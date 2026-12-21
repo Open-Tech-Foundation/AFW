@@ -320,6 +320,44 @@ describe("router", () => {
     }
   });
 
+  test("failed route chunk under other engines' wordings → one full reload", async () => {
+    // Chrome/Firefox/Safari wordings are matched by pattern; these are not (the
+    // first is the exact message a stale tab showed for a content-hashed chunk).
+    // Recovery still fires because the rejection came through the route loader,
+    // which `resolveModule` tags — not because the message was recognised.
+    const messages = [
+      "Loading imported module './ProjectCard-c4f18f0d.js' failed.",
+      "module specifier './page-abc123.js' could not be loaded",
+    ];
+    let reloads = 0;
+    const origReload = window.location.reload;
+    window.location.reload = () => {
+      reloads++;
+    };
+    try {
+      for (const [i, message] of messages.entries()) {
+        clearReloadFlag();
+        const app = document.createElement("div");
+        document.body.appendChild(app);
+        const pages = {
+          "/proj6/app/page.jsx": { default: page("home") },
+          [`/proj6/app/stale${i}/page.jsx`]: () => Promise.reject(new TypeError(message)),
+        };
+        window.history.replaceState({}, "", "/");
+        mountApp({ pages, target: app });
+        await tick();
+
+        await navigate(`/stale${i}`);
+        expect(reloads).toBe(i + 1);
+        expect(app.innerHTML).not.toContain("Failed to load");
+        app.remove();
+      }
+    } finally {
+      window.location.reload = origReload;
+      clearReloadFlag();
+    }
+  });
+
   test("persistent failure after the reload → one reload, then the error (no loop)", async () => {
     const app = document.createElement("div");
     document.body.appendChild(app);

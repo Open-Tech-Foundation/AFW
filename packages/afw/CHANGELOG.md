@@ -15,6 +15,11 @@
 
 ### Fixed
 
+- Stale-chunk recovery after a redeploy now fires for every engine: a route loader
+  rejection is tagged by `resolveModule` instead of relying on matching the browser's
+  error wording, which missed `Loading imported module './chunk-<hash>.js' failed.`
+  That wording fell through to the `Failed to load <path>` overlay instead of the
+  guarded full reload.
 - A conditional whose branch renders a list (`{show ? items.map(…) : <Empty/>}`) removes
   the list when it swaps the branch out. The list's items were left in the page beside the
   next branch, doubling on every swap. This covers items the list added after the branch

@@ -715,7 +715,20 @@ async function hydrateClientRoute(match, query, rootEl, props, outerFolders, out
 
 /** Resolve a route entry (lazy loader or module namespace) to its module. */
 export async function resolveModule(entry) {
-  return typeof entry === "function" ? await entry() : entry;
+  if (typeof entry !== "function") return entry;
+  try {
+    return await entry();
+  } catch (e) {
+    // A rejected lazy loader is a failed chunk import by construction (the loader is
+    // `() => import(...)`), whatever wording the engine gives the error. Tag it so
+    // stale-chunk recovery doesn't depend on matching that wording — see
+    // `isChunkLoadError` below, which keeps its message patterns as a fallback for
+    // errors that never pass through here.
+    try {
+      if (e && (typeof e === "object" || typeof e === "function")) e.__afwChunkLoadError = true;
+    } catch { /* a frozen error object: the message patterns still apply */ }
+    throw e;
+  }
 }
 
 /**
@@ -890,15 +903,20 @@ export async function refreshRouteData() {
 
 /**
  * Whether `e` is a failed dynamic `import()` of a code-split route chunk — the
- * signature of the stale-chunk-after-redeploy problem. The message differs per
- * engine, so match all three:
+ * signature of the stale-chunk-after-redeploy problem. Errors rejected through a
+ * route loader are tagged `__afwChunkLoadError` by `resolveModule`, so recovery
+ * does not hinge on engine wording; the patterns below are a fallback for errors
+ * that reached the router without passing through a loader. The message differs
+ * per engine:
  *   Chrome/Edge: "Failed to fetch dynamically imported module: <url>"
  *   Firefox:     "error loading dynamically imported module: <url>"
  *   Safari:      "Importing a module script failed."
+ *   (other engines, incl. newer Firefox): "Loading imported module '<url>' failed."
  */
 function isChunkLoadError(e) {
+  if (e?.__afwChunkLoadError) return true;
   const msg = (e && (e.message || String(e))) || "";
-  return /dynamically imported module|Importing a module script failed/i.test(msg);
+  return /dynamically imported module|loading imported module|Importing a module script failed/i.test(msg);
 }
 
 // One-time reload guard. sessionStorage survives `location.reload()` and is scoped to
