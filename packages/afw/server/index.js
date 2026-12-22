@@ -34,6 +34,7 @@ export { createMiddleware } from "./middleware.js";
 export { isFilePath } from "../runtime/route-match.js";
 export * from "./cookies.js";
 export { redirect } from "./redirect.js";
+export { notFoundResponse } from "./not-found.js";
 export * from "./loader.js";
 export { ValidationError, action, createServerFunctions, query, serverFunctionKind } from "./server-functions.js";
 import "./builtins.js";

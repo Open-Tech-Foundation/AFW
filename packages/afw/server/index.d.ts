@@ -5,6 +5,7 @@
 export * from "./api.js";
 export * from "./cookies.js";
 export { redirect } from "./redirect.js";
+export { notFoundResponse } from "./not-found.js";
 export * from "../core/signals.js";
 export * from "../core/reactive.js";
 export * from "../core/errors.js";

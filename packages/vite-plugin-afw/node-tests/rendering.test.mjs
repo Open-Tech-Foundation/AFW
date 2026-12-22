@@ -133,6 +133,25 @@ describe("render: static", () => {
     }
   });
 
+  test("without a 404.jsx, browsers get the built-in 404 page", async () => {
+    const { dir, cleanup } = await copyFixture("fullstack");
+    let server;
+    try {
+      await buildApp(dir, { render: "server" });
+      const started = startBuiltServer(dir);
+      server = started.child;
+      const origin = await started.origin;
+      const page = await fetch(`${origin}/nope`, { headers: html });
+      assert.equal(page.status, 404);
+      assert.match(await page.text(), /<h1>Page not found<\/h1>/);
+      const other = await fetch(`${origin}/nope.png`);
+      assert.deepEqual([other.status, await other.text()], [404, "Not Found"]);
+    } finally {
+      server?.kill();
+      await cleanup();
+    }
+  });
+
   test("vite preview serves prerendered pages at their clean URLs, and 404 for unknown ones", async () => {
     const { dir, cleanup } = await copyFixture("spa");
     let server;

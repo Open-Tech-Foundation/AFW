@@ -33,7 +33,7 @@ import {
 } from "@opentf/afw-build";
 import { defaultClientConditions, defaultServerConditions } from "vite";
 
-import { sendWebResponse, toWebRequest } from "@opentf/afw/server/adapters/node";
+import { notFoundResponse, sendWebResponse, toWebRequest } from "@opentf/afw/server/adapters/node";
 import { afwcPath } from "@opentf/afw-compiler/node";
 
 import { nodeHost } from "./host.js";
@@ -477,7 +477,8 @@ export default function afw({
           const notFound = nodeHost.path.join(outDir, "404.html");
           res.statusCode = 404;
           res.setHeader("content-type", "text/html; charset=utf-8");
-          res.end(req.method === "HEAD" ? undefined : (await isFile(notFound)) ? await readFile(notFound) : "Not Found");
+          const body = (await isFile(notFound)) ? await readFile(notFound) : await notFoundResponse(new Request(url, { headers: { accept: "text/html" } })).text();
+          res.end(req.method === "HEAD" ? undefined : body);
         } catch (error) {
           next(error);
         }

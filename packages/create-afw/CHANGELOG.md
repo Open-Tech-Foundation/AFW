@@ -12,6 +12,7 @@
 ### Added
 
 - The esdev app's `server.js` reads `ORIGIN` and `TRUST_PROXY`, for a proxy that ends TLS.
+- An unknown URL gets the built-in 404 page in the esdev app's `server.js`, not the text `Not found`.
 
 ## [0.10.0] - 2026-12-22
 

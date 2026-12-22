@@ -20,7 +20,7 @@ import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 
 import { stampHydrateSentinel } from "@opentf/afw-build/document";
-import { isFilePath, toNodeListener } from "@opentf/afw/server/adapters/node";
+import { isFilePath, notFoundResponse, toNodeListener } from "@opentf/afw/server/adapters/node";
 
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
@@ -48,8 +48,6 @@ async function fileResponse(path, method, headers = {}) {
   return new Response(Readable.toWeb(createReadStream(path)), { status: 200, headers: head });
 }
 
-const notFound = () => new Response("Not Found", { status: 404 });
-
 function clientRoot(clientDir) {
   return normalize(typeof clientDir === "string" ? clientDir : fileURLToPath(clientDir));
 }
@@ -72,7 +70,7 @@ export function staticFiles(clientDir, { html = true } = {}) {
     }
     if (!isFilePath(new URL(request.url).pathname)) return null;
     const file = normalize(join(root, pathname));
-    if (file !== root && !file.startsWith(root.endsWith(sep) ? root : root + sep)) return notFound();
+    if (file !== root && !file.startsWith(root.endsWith(sep) ? root : root + sep)) return notFoundResponse(request);
     if (!html && extname(file).toLowerCase() === ".html") return null;
     const immutable = pathname.startsWith("/assets/") ? { "cache-control": "public, max-age=31536000, immutable" } : {};
     return (await fileResponse(file, method, immutable)) ?? (html ? await fileResponse(join(file, "index.html"), method) : null);
@@ -117,11 +115,11 @@ export function staticFallback(clientDir) {
       const shell = await fileResponse(join(root, "index.html"), request.method.toUpperCase(), { "cache-control": "no-cache" });
       if (shell) return shell;
     }
-    return notFound();
+    return notFoundResponse(request);
   };
 }
 
-/** A prerendered site's fallback: its `404.html` (status 404) for page navigations. */
+/** A prerendered site's fallback: its `404.html` (status 404) for page navigations, else the built-in page. */
 function notFoundPage(clientDir) {
   const root = clientRoot(clientDir);
   return async (request) => {
@@ -129,7 +127,7 @@ function notFoundPage(clientDir) {
       const page = await fileResponse(join(root, "404.html"), request.method.toUpperCase());
       if (page) return new Response(page.body, { status: 404, headers: page.headers });
     }
-    return notFound();
+    return notFoundResponse(request);
   };
 }
 
@@ -154,7 +152,6 @@ export async function startServer({
     handler = createHandler({
       files: staticFiles(clientDir, { html: false }),
       renderPage: app.createPageRenderer({ shell, baseUrl, readStatic: prerenderedPages(clientDir) }),
-      fallback: notFound,
     });
   } else if (render === "static") {
     handler = createHandler({ files: staticFiles(clientDir), fallback: notFoundPage(clientDir) });

@@ -14,6 +14,7 @@
 // approach of the page router (runtime/router.js `matchRoute`) so behavior is
 // identical across pages and API and across every deployment target.
 
+import { notFoundResponse } from "./not-found.js";
 import { compareRoutes, compileRoute, decodeParams, normalizePath as normalize, scopeMatcher, stripAppDir } from "../runtime/route-match.js";
 import { middlewareScopeFromPath, outermostFirst } from "./middleware.js";
 import { parseOrigin, withPublicUrl } from "./origin.js";
@@ -184,7 +185,7 @@ export function createFetchHandler(handler, { fallback, middleware, origin, trus
   const terminal = async (request, env, ctx, context) => {
     const res = await handler(request, env, ctx, context ? { locals: context.locals } : undefined);
     if (res) return res;
-    return fallback ? fallback(request, env, ctx) : new Response("Not Found", { status: 404 });
+    return fallback ? fallback(request, env, ctx) : notFoundResponse(request);
   };
   const handle = middleware && middleware.size > 0
     ? (request, env, ctx) => middleware.run(request, (req, context) => terminal(req, env, ctx, context), { env, ctx })

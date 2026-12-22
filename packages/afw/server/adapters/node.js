@@ -8,9 +8,11 @@
 //   import { toNodeListener } from "@opentf/afw/server/adapters/node";
 //   createServer(toNodeListener(apiHandler)).listen(3000);
 
+import { notFoundResponse } from "../not-found.js";
 import { parseOrigin, publicUrl } from "../origin.js";
 
 export { isFilePath } from "../../runtime/route-match.js";
+export { notFoundResponse };
 
 /** The largest request body read by default: 10 MiB. */
 export const MAX_BODY_BYTES = 10 * 1024 * 1024;
@@ -111,7 +113,7 @@ export function toNodeListener(handler, { fallback, origin, trustProxy, maxBodyB
     try {
       const request = await toWebRequest(req, { origin, trustProxy, maxBodyBytes });
       let webRes = await handler(request);
-      if (!webRes) webRes = fallback ? await fallback(request) : new Response("Not Found", { status: 404 });
+      if (!webRes) webRes = fallback ? await fallback(request) : notFoundResponse(request);
       await sendWebResponse(res, webRes);
     } catch (e) {
       if (e instanceof BodyTooLargeError) {

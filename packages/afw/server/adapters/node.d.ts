@@ -23,6 +23,9 @@ export class BodyTooLargeError extends Error {
 /** May this URL pathname (still encoded) be mapped to a file? See `@opentf/afw/server`. */
 export function isFilePath(pathname: string): boolean;
 
+/** The default 404: an HTML page for browsers. See `@opentf/afw/server`. */
+export { notFoundResponse } from "../not-found.js";
+
 export interface NodeAdapterOptions extends WebRequestOptions {
   /** Response for requests that match no API route (default: a 404). */
   fallback?: (request: Request) => Response | Promise<Response>;

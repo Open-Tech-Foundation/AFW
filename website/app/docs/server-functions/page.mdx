@@ -328,7 +328,6 @@ const shell = await file(new URL("./index.html", outDir)).text();
 const handle = createHandler({
   files,
   renderPage: createPageRenderer({ shell }), // leave out when every page is client
-  fallback: () => new Response("Not Found", { status: 404 }),
   origin: env.ORIGIN, // the public origin, behind a proxy that ends TLS
 });
 serve({ port: Number(env.PORT ?? "3000") }, handle);

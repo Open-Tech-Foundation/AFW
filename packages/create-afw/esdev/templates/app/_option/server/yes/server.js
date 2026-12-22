@@ -48,7 +48,7 @@ const server = serve(
   app.createHandler({
     files,
     renderPage,
-    fallback: () => new Response("Not found", { status: 404 }),
+    // No `fallback`: without an `app/404.jsx`, an unknown URL gets the built-in 404 page.
     // Behind a proxy that ends TLS, requests arrive as http://. Set ORIGIN to the public
     // origin (https://example.com), or TRUST_PROXY=1 to read the proxy's X-Forwarded-*.
     origin: env.ORIGIN,

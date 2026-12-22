@@ -14,6 +14,7 @@
 - `ORIGIN` and `TRUST_PROXY=1` (`startServer({ origin, trustProxy })`): the app's public URL
   behind a proxy that ends TLS.
 - `_params.{js,ts}` files check route params; adding, editing or deleting one updates the dev server.
+- Without an `app/404.jsx`, the server and `vite preview` answer browsers with a built-in 404 page.
 
 ## [0.11.0] - 2026-12-22
 

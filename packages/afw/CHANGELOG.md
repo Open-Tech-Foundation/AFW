@@ -35,6 +35,9 @@
   its loaders `params.id === 7`, and `/products/abc` shows the 404 page on the server, in the
   browser and for the page's data. Typed routes take the types of a `_params.ts`. Needs the
   matching `@opentf/afw-build`.
+- A built-in 404 page: without an `app/404.jsx`, browsers get a small HTML page instead of the
+  text `Not Found`. Used by `createFetchHandler` and `toNodeListener` when they have no `fallback`,
+  and exported as `notFoundResponse(request)`.
 
 ### Fixed
 

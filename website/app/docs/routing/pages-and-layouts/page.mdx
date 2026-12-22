@@ -113,3 +113,8 @@ export default function NotFound() {
   return <h1>Page not found</h1>;
 }
 ```
+
+- It renders inside the root layout, with status 404 when a server answers.
+- Without it, a server answers browsers with a small built-in page, and other clients with
+  the text `Not Found`. Add your own to keep your layout and links.
+- On a static host without `404.jsx`, unknown URLs get the host's own page.

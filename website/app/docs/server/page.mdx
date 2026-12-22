@@ -63,7 +63,8 @@ supplied, they are composed into this handler. For full-stack servers, prefer `a
 ### `createFetchHandler(handler, options?)`
 
 Wraps a `RequestHandler` into a total Fetch handler. A `null` becomes `options.fallback` or
-404. Threads `env`/`ctx` to the handler and fallback.
+a 404: a small HTML page for a browser, text for other clients (`notFoundResponse(request)`,
+exported for a custom `fallback`). Threads `env`/`ctx` to the handler and fallback.
 
 When `options.middleware` is set, the runner wraps **both** API dispatch and the fallback
 (SSR / static assets):

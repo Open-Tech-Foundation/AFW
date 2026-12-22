@@ -7,7 +7,7 @@
 //   const handle = createHandler({
 //     files: serveBuiltFile,                          // optional: built assets
 //     renderPage: createPageRenderer({ shell }),      // optional: server-rendered pages
-//     fallback: () => new Response("Not Found", { status: 404 }),
+//     // fallback: (request) => Response,             // optional: default, the built-in 404
 //   });
 //   const response = await handle(request);
 //   // middleware → API routes → loader data → files → page render → fallback
@@ -269,7 +269,7 @@ export async function serverModule(host, root, { exclude = [], i18n = null, page
     `/**\n` +
     ` * A Fetch handler. Inside the middleware: API routes, loader data (\`<path>/__data.json\`),\n` +
     ` * then \`files(request)\` and \`renderPage(request, { locals })\` when given (each may\n` +
-    ` * return null to pass). Then \`fallback\`. \`files\` is only asked for a plain path, never for\n` +
+    ` * return null to pass). Then \`fallback\`, by default the built-in 404 page. \`files\` is only asked for a plain path, never for\n` +
     ` * this server bundle: a disguised one (\`/%61dmin\`, \`..%2f\`) names no file.\n` +
     ` * \`origin\` and \`trustProxy\`: the app's public URL behind a proxy that ends TLS.\n` +
     ` */\n` +
