@@ -35,6 +35,12 @@ pub fn builtin_tag(name: &str) -> Option<&'static str> {
     })
 }
 
+/// The built-ins that render their `html` prop as their whole content, and keep the
+/// server's copy of it when they hydrate (runtime/raw-html.js, runtime/code-block.js).
+pub fn renders_html_prop(name: &str) -> bool {
+    matches!(name, "RawHtml" | "CodeFence")
+}
+
 /// The tag a component **registers** under (its definition site). Built-ins use
 /// their reserved name; every other component is namespaced by a hash of its
 /// module id so two same-named components in different modules never collide.

@@ -21,6 +21,8 @@
   - Your own function or prop with a hook's name (an `onResize` prop) is not affected.
 - Source maps are about a quarter of the size: copied code maps once per token, not once per
   character.
+- A hydrating page carries the markup of a code fence, or of a `<RawHtml>` with a fixed `html`,
+  once instead of twice. Needs the matching `@opentf/afw`.
 
 ### Fixed
 

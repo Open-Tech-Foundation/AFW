@@ -976,8 +976,16 @@ impl<'a> Emitter<'a> {
                 // cannot recover static props from the hydration payload the way a compiled
                 // component does — their statics must be re-applied here.
                 let builtin = tags::builtin_tag(name).is_some();
+                // Markup fixed at build time is already in the host, which keeps it: applying
+                // it here would only ship a second copy of the string. A spread may carry an
+                // `html` of its own, so then the props are applied in order as usual.
+                let keeps_markup =
+                    tags::renders_html_prop(name) && !props.iter().any(|p| p.name.is_empty());
                 let mut after_spread = false;
                 for prop in props {
+                    if keeps_markup && prop.name == "html" && self.is_constant_string(&prop.value) {
+                        continue;
+                    }
                     self.emit_component_prop(&var, prop, builtin || after_spread);
                     after_spread |= prop.name.is_empty();
                 }
@@ -1477,6 +1485,15 @@ impl<'a> Emitter<'a> {
         }
     }
 
+    /// A prop written as a string: `html="…"`, or `html={"…"}` as the MDX front-end does.
+    fn is_constant_string(&self, value: &PropValue) -> bool {
+        match value {
+            PropValue::Static(_) => true,
+            PropValue::Dynamic(expr) => is_string_literal(self.plain_code(*expr).trim()),
+            _ => false,
+        }
+    }
+
     /// A JSX value in prop position (`content={<CodeBlock/>}`, `tabs={[{ content: <p/> }]}`):
     /// each embedded JSX becomes `hydratableNode(build, adopt)`. The receiving component's
     /// hole adopts the server-rendered nodes with `adopt` during hydration (see `bindText`)
@@ -1724,6 +1741,26 @@ fn node_kind(node: &ViewNode) -> &'static str {
         ViewNode::Fragment(_) => "fragment / multi-node root",
         _ => "this construct",
     }
+}
+
+/// Whether `code` is one string literal and nothing else. A template literal with a hole
+/// is not: its value can change.
+fn is_string_literal(code: &str) -> bool {
+    let mut chars = code.chars().peekable();
+    let Some(quote @ ('"' | '\'' | '`')) = chars.next() else {
+        return false;
+    };
+    while let Some(ch) = chars.next() {
+        match ch {
+            '\\' => {
+                chars.next();
+            }
+            '$' if quote == '`' && chars.peek() == Some(&'{') => return false,
+            _ if ch == quote => return chars.next().is_none(),
+            _ => {}
+        }
+    }
+    false
 }
 
 #[cfg(test)]
@@ -2506,6 +2543,40 @@ mod tests {
             "static prop re-applied on a built-in:\n{}",
             hyd
         );
+    }
+
+    #[test]
+    fn markup_fixed_at_build_time_is_left_in_place_when_adopting() {
+        // The server HTML holds it already; a second copy in the module is dead weight.
+        for (view, copies) in [
+            (r#"<CodeFence html={"<pre>MARK</pre>"}/>"#, 1),
+            (r#"<RawHtml html="<b>MARK</b>"/>"#, 1),
+            (r#"<RawHtml html={'<b title="x">MARK</b>'}/>"#, 1),
+            (r#"<RawHtml html={`<b>MARK</b>`}/>"#, 1),
+            // Not one fixed string: applied when adopting, as before.
+            (r#"<RawHtml html={"<b>MARK</b>" + n}/>"#, 2),
+            (r#"<RawHtml html={`<b>MARK</b>${n}`}/>"#, 2),
+            (r#"<RawHtml html={n ? "<b>MARK</b>" : "x"}/>"#, 2),
+            (r#"<RawHtml {...props} html="<b>MARK</b>"/>"#, 2),
+        ] {
+            let m = emit(&format!(
+                "import {{ RawHtml }} from \"@opentf/afw\"; \
+                 export default function P(props){{ let n = $state(1); return <div>{view}</div>; }}"
+            ));
+            assert!(m.is_complete(), "{view}: {:?}", m.errors);
+            assert_eq!(m.code.matches("MARK").count(), copies, "{view}\n{}", m.code);
+            assert!(hydrate_fn(&m.code).contains("\"afw-internal-"), "claims the host: {view}");
+        }
+    }
+
+    #[test]
+    fn string_literals_are_told_from_expressions_that_start_with_one() {
+        for code in [r#""a""#, r#""a \" b""#, "'it\"s'", "`a\nb`", r#""\\""#, r"`\${x}`"] {
+            assert!(is_string_literal(code), "{code}");
+        }
+        for code in ["", "\"", r#""a" + "b""#, "`a${b}`", "x", r#""a\""#, "'a' ? 'b' : 'c'"] {
+            assert!(!is_string_literal(code), "{code}");
+        }
     }
 
     #[test]
