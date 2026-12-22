@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Added
+
+- `esdev build` prerenders a static site itself: pages, loader data, `sitemap.xml`, `robots.txt`,
+  `404.html`, and for docs and blog sites the search index, feeds and `llms.txt`. Delete `ssg.js`,
+  its `site-ssg` target, the `siteOutputPlugin` entry and `@opentf/afw-cli`. A project that keeps
+  them builds as before. `prerender: false` turns it off.
+
+### Changed
+
+- A static site builds faster and in less memory: one process instead of two, no source maps for
+  the bundle that is only rendered, and a link check that no longer holds up compiling.
+
 ## [0.13.0] - 2026-12-22
 
 ### Added

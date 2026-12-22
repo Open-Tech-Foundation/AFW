@@ -1,8 +1,7 @@
-// Shared plumbing for the SSG library (`@opentf/afw-cli/ssg`): the pre-render
-// driver that a site's `then: "run"` esdev target calls, plus the release-only
-// output hook. esdev owns development, bundling and serving; this module keeps
-// route discovery, the server render bundle, HTML shell injection and the docs
-// output generators (search, feeds, LLM files) that run after a release build.
+// Shared plumbing for static generation: route discovery, the server render bundle, and
+// the docs output generators (search, feeds, LLM files) that run after a release build.
+// Used by the plugin's own `finish` step (site.js) and, through `@opentf/afw-cli/ssg`, by
+// sites that still run a prerender step of their own.
 
 import { build } from "runtime:build";
 import { dirname, join, toFileURL } from "runtime:path";
@@ -12,10 +11,10 @@ import { quiet } from "./reporter.js";
 
 import { exists, findUp, mkdirp, readEntries, readText, resolveFrom, rmrf, writeFile } from "./runtime.js";
 
-// The afwc compiler service and the `runtime:build` transform plugin live in
-// `@opentf/esdev-plugin-afw`. Imported here for the server render bundle and
-// re-exported so the SSG entry keeps a single import site.
-import { closeCompilers, afwPlugin, esdevHost, isUnpublishedPage, resolveCompiler, startCompilerServer } from "@opentf/esdev-plugin-afw";
+import { closeCompilers, resolveCompiler, startCompilerServer } from "../compiler.js";
+import { esdevHost } from "../host.js";
+import { afwPlugin } from "../plugin.js";
+import { isUnpublishedPage } from "../routes.js";
 import { clientRouteFiles, discoverRouteConfigs, readRouteConfigs, resolveRoutePolicies, staticPathConfigs } from "@opentf/afw-build";
 
 export { closeCompilers, resolveCompiler };
@@ -358,18 +357,25 @@ export async function detectLoaderConflicts(appDir, exclude = new Set()) {
   return conflicts;
 }
 
-/** Print the route/page/loader conflicts and exit the prerender step. */
-export async function assertNoRouteConflicts(appDir, exclude = new Set()) {
+/** The app's route/page/loader conflicts as one message, or null when there are none. */
+export async function routeConflictReport(appDir, exclude = new Set()) {
   const conflicts = await detectRouteConflicts(appDir, exclude);
   if (conflicts.length > 0) {
     const lines = conflicts.map((c) => `  ${c.path}\n    page:  ${c.page}\n    route: ${c.route}`).join("\n");
-    fail(`a page and an API route cannot resolve to the same path:\n${lines}\n  Move one to a different folder.`);
+    return `a page and an API route cannot resolve to the same path:\n${lines}\n  Move one to a different folder.`;
   }
   const loaderConflicts = await detectLoaderConflicts(appDir, exclude);
   if (loaderConflicts.length > 0) {
     const lines = loaderConflicts.map((c) => `  ${c.route}\n    loader: ${c.loader}\n    ${c.reason}`).join("\n");
-    fail(`a loader.* file must sit next to the page.* it feeds, and a layout.loader.* next to its layout.*:\n${lines}`);
+    return `a loader.* file must sit next to the page.* it feeds, and a layout.loader.* next to its layout.*:\n${lines}`;
   }
+  return null;
+}
+
+/** Print the route/page/loader conflicts and exit the prerender step. */
+export async function assertNoRouteConflicts(appDir, exclude = new Set()) {
+  const report = await routeConflictReport(appDir, exclude);
+  if (report) fail(report);
 }
 
 /**
@@ -596,11 +602,12 @@ export async function buildServerBundle({
   onCompile,
   tmpName = ".afw-ssg",
   appDir = join(root, "app"),
+  policies = null,
 }) {
   const tmp = join(root, tmpName);
   await mkdirp(tmp);
   const entry = join(tmp, "ssg-entry.js");
-  await writeFile(entry, serverEntrySource(pages, i18n, await routePolicies({ appDir, pages, afwc })));
+  await writeFile(entry, serverEntrySource(pages, i18n, policies ?? await routePolicies({ appDir, pages, afwc })));
 
   const bundle = await build({
     input: entry,
@@ -615,7 +622,7 @@ export async function buildServerBundle({
     ...ENV_COMPILE(root),
     plugins: [
       ...docsPlugins,
-      afwPlugin(afwc, { failOnError: true, target: "ssg", quiet, onResult: (id) => onCompile?.(id) }),
+      afwPlugin(afwc, { failOnError: true, target: "ssg", sourceMap: false, quiet, onResult: (id) => onCompile?.(id) }),
       cssPlugin(),
     ],
   });

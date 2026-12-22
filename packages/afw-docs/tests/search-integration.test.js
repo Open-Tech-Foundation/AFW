@@ -1,4 +1,4 @@
-import { expect, test } from '../../afw-cli/tests/harness.js';
+import { expect, test } from '../../esdev-plugin-afw/tests/site/harness.js';
 import { chmod, file, makeTempDir, mkdir, remove, write } from 'runtime:fs';
 import { dirname, fromFileURL, join } from 'runtime:path';
 import { env, platform } from 'runtime:process';
@@ -53,7 +53,7 @@ test('the Rust writer and JS reader agree on content, metadata, and deployment g
 });
 
 test('enabled indexing failures propagate instead of producing a successful SSG build', async () => {
-  const { runDocsSearchIndex } = await import('../../afw-cli/src/shared.js');
+  const { runDocsSearchIndex } = await import('../../esdev-plugin-afw/site/shared.js');
   expect(await runDocsSearchIndex(root, {}, '/missing-site', binary)).toBeNull();
   let error;
   try {

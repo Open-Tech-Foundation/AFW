@@ -2,7 +2,7 @@ import { expect, test } from 'runtime:test';
 import { build } from 'runtime:build';
 import { mkdir, symlink } from 'runtime:fs';
 import { join, toFileURL } from 'runtime:path';
-import { resolveFrom } from '../src/runtime.js';
+import { resolveFrom } from '../../site/runtime.js';
 import { discard, tempDir, writeTree } from './fixture.js';
 
 test('symlinked package aliases and relative imports share the same runtime state', async () => {

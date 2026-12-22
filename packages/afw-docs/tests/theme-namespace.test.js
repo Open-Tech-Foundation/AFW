@@ -3,7 +3,7 @@
 // `afwd-*` is the theme's own elements. If a component's element reuses a host hook
 // name, the host and the element both match — the host rules (`display: contents`)
 // then flatten the element too, which is how the navbar and sidebar lost their boxes.
-import { describe, expect, test } from "../../afw-cli/tests/harness.js";
+import { describe, expect, test } from "../../esdev-plugin-afw/tests/site/harness.js";
 import { file, readDir } from "runtime:fs";
 import { dirname, fromFileURL, join } from "runtime:path";
 

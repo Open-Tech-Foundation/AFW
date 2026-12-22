@@ -1,4 +1,4 @@
-import { describe, expect, test } from "../../afw-cli/tests/harness.js";
+import { describe, expect, test } from "../../esdev-plugin-afw/tests/site/harness.js";
 
 import { postContentHtml, renderAtomFeed, renderBlogFeed } from "../build/feed.js";
 

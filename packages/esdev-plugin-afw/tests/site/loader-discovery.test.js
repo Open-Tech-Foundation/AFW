@@ -13,7 +13,7 @@ import {
   injectRouteData,
   loaderEntrySource,
   loaderRoutePath,
-} from "../src/shared.js";
+} from "../../site/shared.js";
 
 let root;
 let appDir;

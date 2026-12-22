@@ -75,9 +75,9 @@ export function createAfwPlugin({ target, mode, failOnError = false, onResult, q
 }
 
 /** A getter for one `afwc serve` child, started on first use. */
-export function lazyCompiler() {
+export function lazyCompiler({ sourceMap = true } = {}) {
   let serverPromise = null;
-  return () => (serverPromise ??= resolveCompiler().then(({ afwc }) => startCompilerServer(afwc, { sourceMap: true })));
+  return () => (serverPromise ??= resolveCompiler().then(({ afwc }) => startCompilerServer(afwc, { sourceMap })));
 }
 
 // Plain JS shared modules do not pass through the JSX compiler. Resolve their
@@ -126,10 +126,11 @@ export function moduleType(id) {
  * Compilation runs through one persistent `afwc serve` process per plugin instance
  * (see `startCompilerServer`). `target` picks the codegen backend: `"csr"` (the live
  * DOM build), `"ssg"` (HTML-string renderers), or `"hydrate"` (the dual module — a
- * CSR build factory plus an adopt factory for first-paint hydration).
+ * CSR build factory plus an adopt factory for first-paint hydration). `sourceMap: false`
+ * skips the maps, for a bundle written without one.
  */
-export function afwPlugin(afwc, { failOnError = false, onResult, target = "csr", quiet = () => {} } = {}) {
-  const server = startCompilerServer(afwc, { sourceMap: true });
+export function afwPlugin(afwc, { failOnError = false, onResult, target = "csr", sourceMap = true, quiet = () => {} } = {}) {
+  const server = startCompilerServer(afwc, { sourceMap });
   return {
     // The compiler child is not torn down from a hook — the bundler validates hook
     // names strictly, and there is nothing to tear down per build anyway: one child

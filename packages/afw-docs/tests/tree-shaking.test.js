@@ -1,7 +1,7 @@
 // Importing one component from the `@opentf/afw-docs` barrel bundles that component and
 // what it renders — not the whole library. Compiled components register on the first read
 // of their `.tag` (no import-time side effect), so the bundler drops what is never used.
-import { afterAll, describe, expect, test } from "../../afw-cli/tests/harness.js";
+import { afterAll, describe, expect, test } from "../../esdev-plugin-afw/tests/site/harness.js";
 import { build } from "runtime:build";
 import { makeTempDir, mkdir, remove, write } from "runtime:fs";
 import { dirname, fromFileURL, join } from "runtime:path";

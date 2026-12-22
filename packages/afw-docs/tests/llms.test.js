@@ -1,8 +1,8 @@
-import { afterEach, describe, expect, test } from "../../afw-cli/tests/harness.js";
+import { afterEach, describe, expect, test } from "../../esdev-plugin-afw/tests/site/harness.js";
 import { makeTempDir, remove } from "runtime:fs";
 import { join } from "runtime:path";
 
-import { writeFile } from "../../afw-cli/tests/fixture.js";
+import { writeFile } from "../../esdev-plugin-afw/tests/site/fixture.js";
 import "../build/index.js"; // installs the esdev build host
 import { renderLlmsFullTxt, renderLlmsTxt } from "../build/llms.js";
 

@@ -3,15 +3,20 @@ import { createAfwRoutes } from "./routes.js";
 import { SERVER_LOAD_FILTER, SERVER_RESOLVE_IDS, createAfwServer } from "./server.js";
 import { createAppShape, devRenders } from "./policy.js";
 import { esdevHost } from "./host.js";
+import { env } from "runtime:process";
 import { SOURCE_FILTER, createLinkCheck, resolveAppRoot } from "@opentf/afw-build";
 
 // The default package entry is the plugin a starter lists in esdev.json.
 // Named compiler/routes factories remain available for custom build drivers.
-export function createAfwAppPlugin({ appDir = "app", exclude = [], routes = true, failOnError = true, typedRoutes = false, brokenLinks = "warn", ignoreLinks = [], ...options } = {}) {
+export function createAfwAppPlugin({ appDir = "app", exclude = [], routes = true, failOnError = true, typedRoutes = false, brokenLinks = "warn", ignoreLinks = [], prerender = true, ...options } = {}) {
   if (typeof routes !== "boolean") throw new Error("AFW plugin routes must be a boolean");
   if (typeof typedRoutes !== "boolean") throw new Error("AFW plugin typedRoutes must be a boolean");
+  if (typeof prerender !== "boolean") throw new Error("AFW plugin prerender must be a boolean");
   const links = createLinkCheck(esdevHost, { brokenLinks, ignoreLinks, exclude });
   const getCompiler = lazyCompiler();
+  // The link scan has its own: `afwc serve` answers in order, so on one child every module
+  // would wait for its scan before it compiles.
+  const getLinkCompiler = lazyCompiler({ sourceMap: false });
   if (!routes) return createAfwPlugin({ ...options, failOnError, getCompiler });
   // Each folder's `_config.js` decides how its pages render. One shape per app root and
   // build, shared by every hook below.
@@ -31,18 +36,24 @@ export function createAfwAppPlugin({ appDir = "app", exclude = [], routes = true
       async handler(code, id, ctx) {
         const file = id.split("?")[0];
         if (links.enabled && ctx?.command === "build" && SOURCE_FILTER.test(file)) {
-          await links.record(await getCompiler(), await resolveAppRoot(esdevHost, appDir, file), file, code);
+          links.record(getLinkCompiler, await resolveAppRoot(esdevHost, appDir, file), file, code);
         }
         return compiler.transform.handler(code, id, ctx);
       },
     },
-    // `esdev build`, once every target is built: links no page answers.
+    // `esdev build`, once every target is built: links no page answers, then a static
+    // site's pages. Loaded here, so no other command pays for the prerenderer.
     finish: {
-      async handler(_targets, ctx) {
+      async handler(targets, ctx) {
         const report = await links.report();
-        if (!report) return;
-        if (links.fails) ctx.error(report);
-        ctx.warn(report);
+        if (report && links.fails) ctx.error(report);
+        if (report) ctx.warn(report);
+        if (!prerender) return;
+        const [shape, ...others] = await shapes.built();
+        if (!shape || others.length) return; // several apps in one build: which is the site is not ours to say
+        const { prerenderSite } = await import("./site/site.js");
+        const excluded = new Set([...exclude, ...(env.EXCLUDE_ROUTES ?? "").split(",").filter(Boolean)]);
+        await prerenderSite(targets, { root: esdevHost.cwd(), shape, exclude: excluded, warn: (message) => ctx.warn(message) });
       },
     },
     // A new build reads the route policies again.

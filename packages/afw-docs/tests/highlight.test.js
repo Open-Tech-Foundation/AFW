@@ -1,7 +1,7 @@
 // Code-fence highlighting (build/highlight.js): afwc writes each fence as plain
 // escaped `language-*` markup, and this pass swaps in @opentf/syntax-highlighter's
 // `sh-*` spans in the compiled module — for every compile target.
-import { afterAll, describe, expect, test } from "../../afw-cli/tests/harness.js";
+import { afterAll, describe, expect, test } from "../../esdev-plugin-afw/tests/site/harness.js";
 import { build } from "runtime:build";
 import { makeTempDir, mkdir, remove, write } from "runtime:fs";
 import { dirname, fromFileURL, join } from "runtime:path";

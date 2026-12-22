@@ -6,10 +6,9 @@
 // to animate and no width to fit into, so the step prints one line when it starts and
 // one when it ends, which is what a log wants to hold anyway.
 
-// `stdout` is esdev's, not esrun's: naming it in a static import is a load-time
-// SyntaxError under the runtime a released CLI would run on. Reached through the
-// namespace it is simply absent there, which is the same answer as "no terminal".
-const { stdout } = await import("runtime:process");
+// Imported statically: esdev loads this module with the project's plugins, and a
+// top-level `await` there held every command up for a second (esdev 0.32).
+import { stdout } from "runtime:process";
 
 const FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 const FRAME_IN = "•";

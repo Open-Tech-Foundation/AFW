@@ -421,7 +421,7 @@ async function bundle(target, entry, format) {
 
 // The runtime defines `class … extends HTMLElement` at load (the CSR custom elements). Server
 // render never instantiates them, but the base class must exist for those definitions to
-// evaluate — the same bare stub the toolchain's SSG step installs (afw-cli/src/shared.js).
+// evaluate — the same bare stub the toolchain's SSG step installs (esdev-plugin-afw/site/shared.js).
 globalThis.HTMLElement ??= class {};
 
 if (await exists(TMP)) await remove(TMP, { recursive: true });

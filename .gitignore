@@ -59,6 +59,7 @@ benchmarks/results/
 
 # test scratch trees (removed on a clean run; left behind by a crash)
 packages/afw-cli/tests/afw-*/
+packages/esdev-plugin-afw/tests/site/*-*/
 
 # e2e scratch trees (generated apps, temp bundles)
 .e2e/

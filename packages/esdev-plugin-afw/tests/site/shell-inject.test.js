@@ -14,7 +14,7 @@ import {
   stampHydrateSentinel,
   stampRenderedPath,
   withHtmlLang,
-} from "../src/shared.js";
+} from "../../site/shared.js";
 
 const SHELL =
   `<!doctype html><html><head>\n<title>Default</title>\n</head>` +
@@ -221,7 +221,7 @@ describe("searchProviderWarning", () => {
 
 describe("afwAliases", () => {
   test("pins every runtime export of the package, longer subpaths first", async () => {
-    const root = new URL("../../afw/index.js", import.meta.url).pathname;
+    const root = new URL("../../../afw/index.js", import.meta.url).pathname;
     const aliases = await afwAliases(root);
     const keys = Object.keys(aliases);
     expect(aliases["@opentf/afw"]).toBe(root);

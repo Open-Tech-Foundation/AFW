@@ -25,10 +25,10 @@ export function createAppShape({ exclude = [], getCompiler }) {
     const configs = await readRouteConfigs(esdevHost, await getCompiler(), await discoverRouteConfigs(esdevHost, root, { exclude }));
     const resolved = resolveRoutePolicies({ root, pages: files, configs });
     const renders = routeRenders(resolved);
-    const hasServer = hasServerFiles(await discoverServerFiles(esdevHost, root, { exclude })) ||
-      (await discoverServerModules(esdevHost, root, { exclude })).length > 0;
+    const hasServerModules = (await discoverServerModules(esdevHost, root, { exclude })).length > 0;
+    const hasServer = hasServerFiles(await discoverServerFiles(esdevHost, root, { exclude })) || hasServerModules;
     return {
-      root, resolved, hasServer,
+      root, resolved, hasServer, hasServerModules,
       app: appRender(resolved),
       clientFiles: clientRouteFiles(resolved, root, files),
       renders,
@@ -56,6 +56,10 @@ export function createAppShape({ exclude = [], getCompiler }) {
         }));
       }
       return cache.get(key);
+    },
+    /** The shapes this process's release build has resolved, one per app root. */
+    built() {
+      return Promise.all([...cache].filter(([key]) => key.startsWith("build\0")).map(([, shape]) => shape));
     },
     /** Forget every shape: a new build reads the configs again. */
     reset() {

@@ -97,8 +97,20 @@ HTML without browser Custom Elements, so a server target can point straight at
 | `typedRoutes` | `false` | Write `afw-routes.d.ts` beside `appDir`, so TypeScript checks links against the app's pages |
 | `brokenLinks` | `"warn"` | What a build does with internal links no page or API route answers: `"warn"`, `"error"` (fail) or `"off"` |
 | `ignoreLinks` | `[]` | Paths the check accepts because something else answers them: `"/shop"`, `"/legacy/*"` |
+| `prerender` | `true` | `false` leaves a static site's pages to the browser, or to a prerender step of your own |
 | `routes` | `true` | `false` turns off `@afw/routes`, for libraries |
 | `failOnError` | `true` | `false` replaces a broken module with a diagnostic stub instead of failing the build |
+
+## Static sites
+
+When the pages are `static` and the build has no server target, `esdev build` prerenders them
+into the browser target. No script or extra target is needed.
+
+- It also writes `sitemap.xml`, `robots.txt`, `404.html`, and for docs and blog sites the search
+  index, feeds and `llms.txt`.
+- A page that fails to render fails the build, and the previous build stays in place.
+- `EXCLUDE_ROUTES` takes comma-separated route folders to leave out.
+- A project that still runs an `ssg.js` step keeps it: the plugin does not render the pages twice.
 
 ## Server
 
@@ -176,7 +188,7 @@ instance, so the binary starts once per build.
 | Doc | Purpose |
 | --- | --- |
 | [Installation](https://afw.opentechf.org/docs/getting-started/installation) | Creating and configuring a project |
-| [Static generation](https://afw.opentechf.org/docs/deployment/static-generation) | `render: "static"` with a prerender step |
+| [Static generation](https://afw.opentechf.org/docs/deployment/static-generation) | `render: "static"`, what the build writes, upgrading from `ssg.js` |
 | [Server rendering](https://afw.opentechf.org/docs/deployment/server) | `render: "server"` with a server target |
 | [esdev plugins](https://esrun.opentechf.org/esdev/plugins) | How esdev loads and orders plugins |
 

@@ -1,4 +1,4 @@
-import { expect, test } from "../../afw-cli/tests/harness.js";
+import { expect, test } from "../../esdev-plugin-afw/tests/site/harness.js";
 import vectors from "../search/tokenizer-vectors.json" with { type: "json" };
 import { tokenize } from "../search.js";
 

@@ -1,6 +1,6 @@
 import { expect, test } from "runtime:test";
 import { join } from "runtime:path";
-import { discard, tempDir, writeTree } from "../../afw-cli/tests/fixture.js";
+import { discard, tempDir, writeTree } from "../../esdev-plugin-afw/tests/site/fixture.js";
 import "../build/index.js"; // installs the esdev build host
 import { docsNavPlugin } from "../build/docs-nav-plugin.js";
 

@@ -2,9 +2,9 @@
 // from the project's own `@opentf/afw-docs`.
 import { expect, test } from "runtime:test";
 import { dirname, fromFileURL, join } from "runtime:path";
-import { loadDocsPlugins } from "../src/shared.js";
+import { loadDocsPlugins } from "../../site/shared.js";
 
-const root = dirname(dirname(dirname(dirname(fromFileURL(import.meta.url)))));
+const root = dirname(dirname(dirname(dirname(dirname(fromFileURL(import.meta.url))))));
 const appDir = join(root, "app");
 
 test("a docs or blog site gets the code-fence highlighter", async () => {

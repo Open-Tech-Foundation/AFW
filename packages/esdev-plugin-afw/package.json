@@ -8,6 +8,7 @@
   },
   "exports": {
     ".": "./index.js",
+    "./site": "./site/index.js",
     "./client": {
       "types": "./client.d.ts"
     }
@@ -21,6 +22,7 @@
     "afw.js",
     "server.js",
     "policy.js",
+    "site",
     "client.d.ts"
   ],
   "dependencies": {

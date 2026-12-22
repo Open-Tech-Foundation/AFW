@@ -2,7 +2,7 @@
 
 # @opentf/afw-cli
 
-***Static generation for AFW apps, run as an `esdev build` step***
+***Static-generation helpers for custom AFW prerender scripts***
 
 [Static generation guide](https://afw.opentechf.org/docs/deployment/static-generation) | [Changelog](https://github.com/Open-Tech-Foundation/afw/blob/main/packages/afw-cli/CHANGELOG.md) | [GitHub](https://github.com/Open-Tech-Foundation/afw)
 
@@ -14,9 +14,13 @@
 
 </div>
 
-> Your project owns its build. This package supplies the pieces a prerender step
-> needs: route and loader discovery, page rendering, API and loader bundles, plus a
-> release hook that writes search indexes, feeds and `llms.txt`.
+> [!IMPORTANT]
+> **A new site does not need this package.** `@opentf/esdev-plugin-afw` prerenders static sites
+> itself. Use this one for a prerender script of your own, or to keep an existing `ssg.js`
+> working. To move off it, see
+> [Upgrade from an `ssg.js` step](https://afw.opentechf.org/docs/deployment/static-generation).
+
+An existing setup looks like this:
 
 ```json
 {
@@ -50,8 +54,7 @@ pnpm add -D @opentf/afw-cli @opentf/esdev-plugin-afw
 pnpm add @opentf/afw
 ```
 
-Requires esdev 0.16 or newer. `esdev create my-site --template=docs` generates a
-project with the prerender target, `ssg.js` and the release hook already in place.
+Requires esdev 0.16 or newer.
 
 ## The prerender step
 
@@ -66,8 +69,6 @@ project with the prerender target, `ssg.js` and the release hook already in plac
 | Hand results to the release hook | `writePrerenderReport` |
 
 Pages with dynamic segments are skipped unless they export `getStaticPaths()`.
-The [static generation guide](https://afw.opentechf.org/docs/deployment/static-generation)
-walks through a complete `ssg.js`.
 
 ## The release hook
 

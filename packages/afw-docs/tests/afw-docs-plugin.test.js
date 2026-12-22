@@ -1,7 +1,7 @@
 // `afwDocsPlugin`: the whole esdev docs toolchain as one `esdev.json` entry. It reads
 // afw.config and returns the plugins the config enables (esdev 0.27+ takes a list from
 // one entry), like `afwDocs()` on Vite.
-import { afterAll, describe, expect, test } from "../../afw-cli/tests/harness.js";
+import { afterAll, describe, expect, test } from "../../esdev-plugin-afw/tests/site/harness.js";
 import { copy, file, makeTempDir, mkdir, readDir, realPath, remove, stat, write } from "runtime:fs";
 import { dirname, fromFileURL, join } from "runtime:path";
 import { env } from "runtime:process";

@@ -1,7 +1,7 @@
 import { expect, test } from "runtime:test";
 import { makeTempDir, mkdir, remove, write } from "runtime:fs";
 import { join } from "runtime:path";
-import { discoverPages } from "../src/shared.js";
+import { discoverPages } from "../../site/shared.js";
 
 test("SSG discovery rejects nested Markdown 404 files and respects exclusions", async () => {
   await mkdir(".cache", { recursive: true });

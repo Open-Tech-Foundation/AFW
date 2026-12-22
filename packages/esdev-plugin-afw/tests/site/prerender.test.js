@@ -2,9 +2,9 @@ import { expect, test } from "runtime:test";
 import { file } from "runtime:fs";
 import { dirname, fromFileURL, join } from "runtime:path";
 import { discard, tempDir, writeTree } from "./fixture.js";
-import { runPrerender } from "../src/prerender.js";
+import { runPrerender } from "../../site/prerender.js";
 
-const root = dirname(dirname(dirname(dirname(fromFileURL(import.meta.url)))));
+const root = dirname(dirname(dirname(dirname(dirname(fromFileURL(import.meta.url))))));
 
 test("encoded static URLs write decoded HTML and loader files while retaining encoded canonical URLs", async () => {
   const dir = await tempDir("encoded-prerender");

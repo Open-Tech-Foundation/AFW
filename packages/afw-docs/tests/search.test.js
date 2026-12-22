@@ -1,4 +1,4 @@
-import { expect, test } from "../../afw-cli/tests/harness.js";
+import { expect, test } from "../../esdev-plugin-afw/tests/site/harness.js";
 import { createSearch, excerptParts } from "../search.js";
 
 function varint(value) { const out = []; while (value >= 128) { out.push((value & 127) | 128); value >>= 7; } return [...out, value]; }

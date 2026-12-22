@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `@opentf/afw-cli/ssg` is now the code of `@opentf/esdev-plugin-afw`, which prerenders static
+  sites itself. Existing `ssg.js` scripts keep working; new sites do not need this package.
+
+### Fixed
+
+- Loading the package no longer adds a second to each `esdev` command.
+
 ## [1.41.0] - 2026-12-22
 
 _Dependency updates._
