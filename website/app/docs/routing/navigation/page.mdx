@@ -69,6 +69,12 @@ import { router } from "@opentf/afw";
   the UI automatically when the route changes.
 </Callout>
 
+## What stays on screen
+
+- The [layouts two pages share](/docs/routing/pages-and-layouts#layouts-stay-between-pages)
+  stay, with their state and scroll position. Only the page inside them is replaced.
+- Focus moves to the new page's heading, so screen readers announce it.
+
 ## When only the query changes
 
 - Going from `/users?page=1` to `/users?page=2` keeps the page: its state and focus stay,

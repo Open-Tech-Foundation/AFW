@@ -32,6 +32,40 @@ export default function Layout(props) {
 
 Layouts nest: `app/layout.jsx` wraps `app/blog/layout.jsx` wraps `app/blog/page.jsx`.
 
+### Layouts stay between pages
+
+Going from one page to another keeps the layouts they share: open menus, typed text, scroll
+position and component state are still there. Only the page inside is replaced.
+
+- **Read route state where it is shown**: in the view, `$derived` or `$effect`. `params`,
+  `query` and `router` are live there.
+
+  ```jsx app/users/[id]/layout.jsx
+  export default function UserLayout({ params, children }) {
+    return <section><h2>User {params.id}</h2>{children}</section>; // follows the URL
+  }
+  ```
+
+- **A layout that copies route state is rebuilt** when that state changes, so it never shows
+  old values. Everything inside it is rebuilt too; the layouts above it stay.
+
+  ```jsx
+  const { id } = params;            // copied: rebuilt when `id` changes
+  const path = router.pathname;     // copied: rebuilt on every navigation
+  const path = $derived(router.pathname); // live: the layout stays
+  ```
+
+- **`untracked(() => router.pathname)`** reads a value once on purpose, for a starting state
+  say, and keeps the layout.
+- **`onMount` runs once**, not on every page. To react to a navigation, read
+  `router.pathname` in an `$effect`. It runs just before the new page is in the document.
+- **Values AFW cannot track**, such as `localStorage` or a plain variable, are read once
+  when the layout is built. Keep a signed-in user, say, in `$state` or a
+  [store](/docs/core), so the layout updates after a login.
+- **`{children}` inside a condition**, in the layout or a component around it, means the
+  layout is rebuilt.
+- **After a failed loader** the layouts are rebuilt with the error view.
+
 ## Metadata
 
 Export `metadata` or `generateMetadata` from a page or layout to control `<title>`,
