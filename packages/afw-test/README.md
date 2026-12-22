@@ -142,8 +142,8 @@ import { render } from "@opentf/afw-test";
 | `@opentf/afw-test/setup` | Registers `afterEach(cleanup)` for every test file |
 
 `unmount()` disposes the view's lifecycle hooks and reactive scopes and removes its
-container; calling it twice is safe. Custom-element disconnect callbacks can settle
-asynchronously, so await the effect you assert on when testing teardown.
+container; calling it twice is safe. A component's `onCleanup` runs just
+after `unmount()` returns, so assert on it with `waitFor`; a page's runs during it.
 
 ## Documentation
 
