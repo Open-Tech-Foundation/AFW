@@ -38,7 +38,7 @@ hydrates on that first paint. SPA navigation is layered on top as a progressive 
 Pages hydrate when they are rendered first, on the server or at build time: their
 [render policy](/docs/routing/rendering) is `server` or `static` (`app/_config.js`).
 
-- `static` pages need a prerender step (esdev: a prerender target; Vite: built in).
+- `static` pages are prerendered by the build, in both toolchains.
 - `server` pages need a server entry for request rendering (esdev: your `server.js`; Vite:
   built in).
 - The browser build then compiles release modules for hydration. Server HTML must include

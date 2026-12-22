@@ -1,65 +1,68 @@
 ---
 title: Static Generation
-description: Prerender routes during esdev build with an explicit SSG target.
+description: Prerender static routes at the end of the build.
 ---
-
-import { Callout } from "@opentf/afw-docs";
 
 # Static Generation
 
-The compiler's SSG backend emits string renderers. A project prerender script
-composes routes and layouts into HTML without a server-side DOM.
+- The compiler emits string renderers for static pages, so no server-side DOM is needed.
+- `esdev build` and `vite build` prerender the site at the end of the build. There is no
+  script to write and no extra build target.
 
 ## Configure the build
 
-Set the app's pages to `static` in `app/_config.js` (see [Rendering](/docs/routing/rendering)),
-and add a second build target for the prerender step:
+Set the app's pages to `static` in `app/_config.js` (see [Rendering](/docs/routing/rendering)):
 
 ```js app/_config.js
 import { defineRoute } from "@opentf/afw";
 export default defineRoute({ render: "static" });
 ```
 
+With esdev, one plugin and one browser target are enough:
+
 ```json esdev.json
 {
   "plugins": [
-    { "module": "@opentf/esdev-plugin-afw", "options": { "appDir": "app" } },
-    { "module": "@opentf/afw-cli/ssg", "export": "siteOutputPlugin",
-      "options": { "target": "web", "prerenderTarget": "prerender" } }
+    { "module": "@opentf/esdev-plugin-afw", "options": { "appDir": "app" } }
   ],
   "build": {
     "targets": {
-      "web": { "entry": "index.html", "outDir": "dist", "assets": ["public"] },
-      "prerender": { "entry": "ssg.js", "out": "dist/ssg.js", "then": "run" }
+      "web": { "entry": "index.html", "outDir": "dist", "assets": ["public"] }
     }
   }
 }
 ```
-
-Provide `ssg.js`: it imports helpers from `@opentf/afw-cli/ssg`, locates the staged
-site, discovers pages/loaders, and calls `runPrerender`. This repo's `website/ssg.js`
-is a working example. Install `@opentf/afw-cli` as a development dependency
-and provide the browser entry from [Production Build](/docs/deployment/build). Call `writePrerenderReport(outDir, result)` with the
-`runPrerender` result so the finish plugin receives resolved site metadata.
-The script is required; the compiler plugin does not generate it. The output plugin
-requires esdev 0.16 or newer.
 
 ```bash
 esdev build --minify
 esdev preview
 ```
 
-- The prerender step writes HTML into release staging, alongside the compiled assets,
-  before esdev publishes the completed output.
-- esdev 0.29 and later remove the step's own bundle (`dist/ssg.js`) once it has run, so
-  the server-side render is never deployed beside the pages.
-- In development this repo skips the step when no release staging directory exists.
+- Pages are written into release staging. If one fails to render, the build fails and the
+  previous build stays in place.
+- Development does not prerender: `esdev start` renders in the browser.
+- An app with a server target is not prerendered here. Its
+  [server](/docs/deployment/server) renders the pages.
+- An app with API routes, middleware or server functions needs that server target. Without
+  it, the build prints a warning and skips prerendering.
+- `"prerender": false` in the plugin's options turns this step off.
+- The `EXCLUDE_ROUTES` environment variable takes comma-separated route folders to leave out.
+
+## Upgrade from an `ssg.js` step
+
+Earlier starters ran a prerender script. It still works, and the plugin leaves the
+rendering to it. To remove it:
+
+- Delete `ssg.js`.
+- In `esdev.json`, delete the `site-ssg` target and the `siteOutputPlugin` entry.
+- Uninstall `@opentf/afw-cli`, unless you import its helpers elsewhere.
 
 ## Routes and data
 
-Static routes render with their layout chains. Dynamic routes need `getStaticPaths`.
-Page loaders run at build time; their data is included in the HTML and emitted as
-`<path>/__data.json`. The prerender script resolves route metadata for each `<head>`.
+- Static routes render with their layout chains.
+- Dynamic routes need `getStaticPaths`; without it they are skipped and listed.
+- Loaders run at build time. Their data is in the HTML and in `<path>/__data.json`.
+- Each route's metadata becomes its `<head>`.
 
 ## Hydration
 
@@ -69,12 +72,12 @@ See [Hydration](/docs/deployment/hydration).
 
 ## Search and other generated files
 
-After every build target and prerender step completes, `siteOutputPlugin` indexes
-opted-in docs/blog HTML into `_search/`, then generates feeds and LLM context.
-It uses esdev's release-only `finish` hook and writes into staged output before
-publication. Indexing failures preserve the previous deployment.
+After prerendering, the build also writes:
 
-The finish hook is release-only. esdev can still execute a target marked
-`then: "run"` during development, so the prerender script must check for release
-staging and skip rendering when it is absent. A selected browser-only build skips
-output generation when its configured prerender target is absent.
+- `sitemap.xml` (needs `site.url`), `robots.txt`, and `404.html` from `app/404.jsx`.
+- The search index in `_search/`, with `docs.search: { provider: "afw" }`.
+- The blog's RSS and Atom feeds.
+- `llms.txt` and `llms-full.txt` for docs and blog sites.
+
+A docs or blog site must set `site.url` in `afw.config.js`. A file of the same name in
+`public/` wins over a generated one.

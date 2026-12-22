@@ -369,7 +369,7 @@ Each backend is a **pure function of the IRs / Project Graph**. Adding a target
 - **SSG** _(implemented — `codegen/ssg.rs`)_ — IR → HTML at build time. A pure
   consumer of the View IR that emits JS which **concatenates an HTML string** (runs
   at build time to read initial `.value`s; no DOM, no effects, no lifecycle).
-  Driven by a project's `then: "run"` prerender target (`@opentf/afw-cli/ssg`). Hydration markers (emit only where structure is
+  Driven by the build plugins, at the end of a static site's build (`esdev-plugin-afw/site`; Vite: `vite-plugin-afw`). Hydration markers (emit only where structure is
   variable — lists/conditionals) land with the Hydrate backend.
 - **SSR** _(implemented — app-owned server entry)_ — per-request HTML, rendered through
   the **same** SSG render path (`renderRoute` from `@opentf/afw/server`) rather than a
@@ -466,6 +466,6 @@ host, with `@opentf/afw-docs/build` for esdev and `@opentf/afw-docs/vite` for Vi
 5. **The server contract is a Fetch handler.** API routes, loaders and middleware
    compose into one `Request → Response` handler (`@opentf/afw/server`). ES-Runtime
    and Node are the CI-tested runtimes; other Fetch-native platforms run it through
-   `createFetchHandler`. Under esdev the server entry is app-owned and SSG runs as a
-   prerender target through `@opentf/afw-cli/ssg`; under Vite the plugin generates
+   `createFetchHandler`. Under esdev the server entry is app-owned and the plugin
+   prerenders a static site in its `finish` hook; under Vite the plugin generates
    the server (`dist/server`) and the prerender from the same core.

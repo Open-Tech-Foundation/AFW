@@ -74,7 +74,7 @@ Full-stack deployments usually split **two outputs** from one build:
 
 Your platform serves `dist/` from its CDN or **assets binding**. Configure SPA fallback
 so unknown paths return `index.html` for client-side routes. For a fully pre-rendered site
-(a configured prerender target), every route already has its own HTML — use a 404 page or direct file
+(`render: "static"`), every route already has its own HTML — use a 404 page or direct file
 serving instead.
 
 The exact config is platform-specific (Wrangler `assets`, Deno Deploy static sites, etc.).

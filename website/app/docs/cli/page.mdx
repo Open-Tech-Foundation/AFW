@@ -25,7 +25,7 @@ and manages the development loop.
 
 - Configure plugins and build targets in `esdev.json`. A browser app needs an HTML entry
   whose module script imports `@afw/routes` and calls `mountApp`.
-- Static generation adds a prerender target with `then: run`; a full-stack app adds a
+- Static generation needs no target of its own; a full-stack app adds a
   server target that serves `@afw/server`. See
   [Production Build](/docs/deployment/build) and [Server Setup](/docs/deployment/server).
 - The development loop is esdev's: see its

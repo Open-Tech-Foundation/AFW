@@ -161,8 +161,12 @@ export default defineDocsConfig({
 });
 ```
 
-With `lastUpdated: true`, the `afwDocsPlugin` build plugin emits the dates and
-per-route source paths. Edit links require the
+- Dates are read for release builds only. A dev server shows the edit links but no dates,
+  so starting it never waits for git.
+- With `lastUpdated: true`, the `afwDocsPlugin` build plugin emits the dates and
+  per-route source paths.
+
+Edit links require the
 generated source path and `repoUrl`; they can still appear when a page's timestamp
 is hidden with `lastUpdated: false`.
 
@@ -182,7 +186,7 @@ only when it was edited *after* its publish date, so a fresh post stays clean.
 ## Build plugins
 
 Add one entry to the top-level `plugins` array in your existing `esdev.json`,
-alongside the AFW compiler/routes and site-output plugins (esdev 0.27 or later):
+alongside the AFW plugin (esdev 0.27 or later):
 
 ```json
 {
@@ -201,7 +205,7 @@ alongside the AFW compiler/routes and site-output plugins (esdev 0.27 or later):
 - `lastUpdated` → the per-page dates and edit links.
 - Always → code-fence highlighting of compiled `.md`/`.mdx` pages.
 
-Keep your build targets and `siteOutputPlugin` entry from
+The build prerenders the pages and writes the search index, as described in
 [Static Generation](/docs/deployment/static-generation). The individual plugins
 (`docsNavPlugin`, `blogPostsPlugin`, `lastUpdatedPlugin`, `codeHighlightPlugin`) are
 still exported for custom setups.
@@ -227,9 +231,8 @@ Test search with `vite build` and `vite preview`.
 
 ## Search
 
-Set `docs.search: { provider: "afw" }` and configure `siteOutputPlugin` after
-prerendering. It runs the native `afwc docs index` command and writes `_search/`
-into the static output. `DocsLayout` and `BlogLayout` mark their article content
+Set `docs.search: { provider: "afw" }`. After prerendering, the build runs the native
+`afwc docs index` command and writes `_search/` into the static output. `DocsLayout` and `BlogLayout` mark their article content
 for indexing; navigation and page chrome are excluded.
 
 What is indexed:

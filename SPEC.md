@@ -967,10 +967,9 @@ AFW is designed for high-performance static rendering, allowing the entire app t
 
 ### 9.1 Build-time Rendering
 The compiler's SSG backend emits string renderers using `@opentf/afw/server`.
-No server-side DOM is required. A project prerender script runs after the client
-bundle during `esdev build`, composes pages and layouts, and writes their HTML
-into the staged output. This repository uses `website/ssg.js` and the stable
-`@opentf/afw-cli/ssg` library entry.
+No server-side DOM is required. After the client bundle, the build plugin
+(`@opentf/esdev-plugin-afw` or `@opentf/vite-plugin-afw`) composes pages and layouts
+and writes their HTML into the output. A project needs no script or build target for it.
 
 ### 9.2 Hydration
 The generated HTML marks the app root with `data-afw-hydrate`. The client uses

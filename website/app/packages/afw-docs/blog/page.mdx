@@ -164,7 +164,7 @@ and the build.
 
 ## Search
 
-With `docs.search: { provider: "afw" }` and `siteOutputPlugin` configured,
+With `docs.search: { provider: "afw" }` on a static site,
 `BlogLayout`'s `data-afw-search-body` marker includes post articles in the same index
 as docs pages. The blog index is excluded because it only lists posts.
 
@@ -180,7 +180,7 @@ them all to that day. Set `updated` when you make an edit worth telling readers 
 
 ## Feeds
 
-After prerendering, `siteOutputPlugin` uses the feed helpers to write RSS 2.0 and
+After prerendering, the build writes RSS 2.0 and
 Atom 1.0 feeds to `<dir>/rss.xml` and `<dir>/atom.xml` (for example, `/blog/rss.xml`
 and `/blog/atom.xml`) when a `blog` block is configured. Set `site.url` so feed URLs
 are absolute. Posts appear newest-first unless `order` overrides their display

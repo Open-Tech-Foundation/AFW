@@ -130,7 +130,7 @@ covers the HTML entry, routes and TypeScript setup.
 | [`@opentf/create-afw`](packages/create-afw) | `npm create @opentf/afw`: Vite + Node starters (app, docs, library); the same ones for `esdev create` |
 | [`@opentf/afw-build`](packages/afw-build) | The toolchain-neutral build core both plugins share |
 | [`@opentf/afw-compiler`](packages/afw-compiler) | The `afwc` native binary for every platform: compilation and docs indexing |
-| [`@opentf/afw-cli`](packages/afw-cli) | Static-generation library behind `esdev build` prerender steps |
+| [`@opentf/afw-cli`](packages/afw-cli) | Static-generation helpers for custom prerender scripts (the plugins prerender on their own) |
 | [`@opentf/afw-form`](packages/afw-form) | Path-based reactive forms with sync, async and schema validation |
 | [`@opentf/afw-i18n`](packages/afw-i18n) | ICU messages, `Intl` formatters and URL-prefix locale routing |
 | [`@opentf/afw-test`](packages/afw-test) | Render and query components with Testing Library, under esdev or Vitest |

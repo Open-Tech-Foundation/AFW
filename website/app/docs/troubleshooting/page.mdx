@@ -146,7 +146,7 @@ See [Error boundaries](/docs/core-concepts/error-boundary).
   fetched, not the client-rendered view.
 - **Missing absolute URLs** — set `site.url` in `afw.config.js` for your prerender script so canonicals, `og:image`, and the sitemap are absolute.
 - **Dynamic routes not in the sitemap** — export `getStaticPaths` when pre-rendering
-  with a configured prerender target; otherwise those paths have no static HTML (but a request renderer / SSR still
+  on a `static` site; otherwise those paths have no static HTML (but a request renderer / SSR still
   resolves `generateMetadata` per request).
 
 ## Quick decision tree

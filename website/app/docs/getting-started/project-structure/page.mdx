@@ -13,7 +13,6 @@ The layouts below match the projects both scaffolders write (`esdev create` and
 - Apps and docs sites share the `app/` routing layout; libraries ship source components
   and keep a small preview app.
 - `app/` and `tests/` are the same in both workflows. Only the toolchain files differ:
-  `esdev.json` (with `server.js` or `ssg.js`) or `vite.config.js`.
 - The trees show JavaScript; TypeScript projects use `.ts`/`.tsx` and add `tsconfig.json`.
 
 ## App
@@ -100,7 +99,6 @@ my-docs/
 │  └─ global.css
 ├─ tests/ui/Home.test.js
 ├─ afw.config.js          # site URL, docs/blog sections (@opentf/afw-docs)
-├─ ssg.js                 # esdev: the release prerender step
 ├─ entry.js
 ├─ index.html
 └─ package.json
@@ -155,7 +153,6 @@ Files the toolchain recognizes beyond ordinary components. Extensions `.js`, `.t
 | `esdev.json` | Compiler plugins, build targets, output locations and development settings. |
 | `vite.config.js` | Vite workflow: the AFW plugin (`@opentf/vite-plugin-afw`) and test settings. |
 | `server.js` | esdev, apps with a server: the server entry around the generated `@afw/server`. |
-| `ssg.js` | esdev, static sites: the prerender step a release build runs. |
 | `tests/ui/`, `tests/server/` | Component tests (with a DOM) and server tests (API routes, without one). |
 | `entry.js` | Client bootstrap: imports @afw/routes and calls mountApp. |
 | `index.html` | The HTML shell with an explicit module script. Your entry mounts into `#app`; esdev bundles the module script. |

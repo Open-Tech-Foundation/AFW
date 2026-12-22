@@ -68,8 +68,8 @@ The callable helpers support custom prerender/output scripts:
 | `indexWithAfwSearch({ siteDir, afwc? })` | Runs the native indexer over prerendered HTML and returns `{ pages }`. |
 
 Use [Configuration](/packages/afw-docs/configuration#build-plugins) for plugin
-entries. `siteOutputPlugin` comes from `@opentf/afw-cli/ssg`; it calls the indexing,
-feed and LLM helpers in esdev's release-only finish hook after prerendering.
+entries. The AFW build plugin calls the indexing, feed and LLM helpers after
+prerendering a static site.
 See [Static Generation](/docs/deployment/static-generation).
 
 ## Browser search (`@opentf/afw-docs/search`)

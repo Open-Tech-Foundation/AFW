@@ -66,7 +66,7 @@ export function generateMetadata({ params }) {
 
 Use `generateMetadata` on [dynamic routes](/docs/routing/dynamic-routes) when each path
 needs its own title, description, or share image. Pair it with `getStaticPaths` when you
-pre-render those paths with an esdev prerender target.
+pre-render those paths with `render: "static"`.
 
 A dynamic route **without** `getStaticPaths` produces no pre-rendered HTML, but
 `generateMetadata` still runs per request through a request renderer / SSR — so those pages get
