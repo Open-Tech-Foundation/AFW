@@ -7,10 +7,12 @@ import { file } from "runtime:fs";
 import { env } from "runtime:process";
 import * as app from "@afw/server";
 
-// Beside this bundle: `dist/` in production, `.dev/dist/` under `esdev start`.
-const outDir = new URL("./", import.meta.url);
+// The browser build, beside this bundle: `dist/client/` in production, `.dev/dist/client/`
+// under `esdev start`. Its own folder, so this server's code is never served.
+const outDir = new URL("./client/", import.meta.url);
 
-// Built assets. Pages are not files: `/` and `*.html` go to the page step. Only a
+// Built assets. `createHandler` asks only for plain paths: one that leaves the folder or
+// hides a name from the middleware (`/..%2f`, `//admin`) never gets here. Pages are not files: `/` and `*.html` go to the page step. Only a
 // regular file is one: `/assets/` names a directory, which goes on to the fallback's
 // 404 like any other path that is not a file.
 async function files(request) {
@@ -47,6 +49,10 @@ const server = serve(
     files,
     renderPage,
     fallback: () => new Response("Not found", { status: 404 }),
+    // Behind a proxy that ends TLS, requests arrive as http://. Set ORIGIN to the public
+    // origin (https://example.com), or TRUST_PROXY=1 to read the proxy's X-Forwarded-*.
+    origin: env.ORIGIN,
+    trustProxy: env.TRUST_PROXY === "1",
   }),
 );
 

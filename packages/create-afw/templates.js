@@ -120,12 +120,12 @@ const esdevFile = (name) => readFileSync(new URL(`./toolchain/esdev/${name}`, im
  * and what `esdev start` runs (`dev.servers`): esdev serving the web target on 5173, or,
  * for an app with a server, that server on 3000, rendering the pages and answering /api.
  */
-function esdevConfig(ctx, { plugins = [], targets = {}, dev = ESDEV_WEB_DEV } = {}) {
+function esdevConfig(ctx, { plugins = [], targets = {}, dev = ESDEV_WEB_DEV, webDir = "dist" } = {}) {
   // TypeScript projects get `afw-routes.d.ts`: links to pages are type-checked.
   const afw = { appDir: "app", ...(ctx.ts ? { typedRoutes: true } : {}) };
   return json({
     plugins: [{ module: "@opentf/esdev-plugin-afw", options: afw }, ...plugins],
-    build: { targets: { web: { entry: "index.html", outDir: "dist" }, ...targets } },
+    build: { targets: { web: { entry: "index.html", outDir: webDir }, ...targets } },
     dev,
   });
 }
@@ -135,7 +135,9 @@ const ESDEV_WEB_DEV = { servers: { web: { port: 5173 } } };
 /** The prerender step of a static esdev site: `ssg.js` run after the build (esdev removes its bundle). */
 const ESDEV_SSG_TARGET = { "site-ssg": { entry: "ssg.js", out: "dist/ssg.js", then: "run" } };
 const ESDEV_SITE_OUTPUT = { module: "@opentf/afw-cli/ssg", export: "siteOutputPlugin", options: { root: ".", target: "web", prerenderTarget: "site-ssg" } };
+/** The browser build goes in its own folder, so the server never serves its own bundle. */
 const ESDEV_SERVER = {
+  webDir: "dist/client",
   targets: { server: { entry: "server.js", out: "dist/server.js" } },
   dev: { servers: { server: { port: 3000 } } },
 };
@@ -312,7 +314,7 @@ function scripts(ctx, { server, client = false }) {
       build: "esdev build",
       ...(server
         // Reads only its build (dist/), listens on 3000; it dials nothing, so no --allow-net.
-        ? { start: "esrun --allow-read=dist --allow-listen=0.0.0.0:3000 --allow-env=PORT --allow-imports dist/server.js" }
+        ? { start: "esrun --allow-read=dist --allow-listen=0.0.0.0:3000 --allow-env=PORT,ORIGIN,TRUST_PROXY --allow-imports dist/server.js" }
         : { preview: client ? "esdev preview --spa" : "esdev preview" }),
       test: testScript(ctx, { server }),
       ...(ctx.ts ? { typecheck: "esdev typecheck" } : {}),
@@ -335,7 +337,7 @@ function commandRows(ctx, { server }) {
     [`${pm} run dev`, "Start the dev server"],
     [`${pm} run build`, "Build for production"],
     server
-      ? [`${pm} run start`, ctx.esdev ? "Run the built server on ES-Runtime, on port 3000 (another `PORT` needs the same port in `--allow-listen`)" : "Run the built Node server (`PORT`, `HOST`)"]
+      ? [`${pm} run start`, ctx.esdev ? "Run the built server on ES-Runtime, on port 3000 (another `PORT` needs the same port in `--allow-listen`). Behind an HTTPS proxy, set `ORIGIN` to the public origin" : "Run the built Node server (`PORT`, `HOST`; `ORIGIN` behind an HTTPS proxy)"]
       : [`${pm} run preview`, "Preview the production build"],
     [`${pm} run test`, `Run the tests with ${runner(ctx)}`],
     ...(ctx.ts ? [[`${pm} run typecheck`, "Check types"]] : []),
@@ -378,6 +380,7 @@ function appFiles(ctx) {
       plugins: site ? [ESDEV_SITE_OUTPUT] : [],
       targets: { ...(server ? ESDEV_SERVER.targets : {}), ...(site ? ESDEV_SSG_TARGET : {}) },
       dev: server ? ESDEV_SERVER.dev : ESDEV_WEB_DEV,
+      ...(server ? { webDir: ESDEV_SERVER.webDir } : {}),
     });
     if (server) files["server.js"] = esdevFile("server.js");
     if (site) files["ssg.js"] = esdevFile("ssg.js");

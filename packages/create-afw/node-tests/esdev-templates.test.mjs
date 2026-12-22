@@ -75,7 +75,9 @@ describe("generated esdev starters", () => {
         // Target names (`site-ssg`) are the project's own; a target's keys are esdev's.
         const keys = [...Object.keys(build), ...Object.values(build.targets).flatMap(Object.keys), ...Object.keys(dev)];
         for (const key of keys) assert.match(key, /^[a-z][A-Za-z0-9]*$/, `${name}/${path}: ${key}`);
-        assert.ok(Object.values(build.targets).some((t) => t.outDir === "dist"), `${name}/${path}`);
+        // A server's bundle stays out of the folder it serves files from.
+        const webDir = build.targets.server ? "dist/client" : "dist";
+        assert.ok(Object.values(build.targets).some((t) => t.outDir === webDir), `${name}/${path}`);
       }
     }
     assert.ok(configs >= 7);

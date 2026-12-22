@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Security
+
+- The esdev app with a server builds the browser files into `dist/client`, so `dist/server.js`
+  is no longer downloadable. In an existing app, update `@opentf/esdev-plugin-afw`, set the `web`
+  target's `outDir` to `dist/client` in `esdev.json`, and `outDir` in `server.js` to
+  `new URL("./client/", import.meta.url)`.
+
+### Added
+
+- The esdev app's `server.js` reads `ORIGIN` and `TRUST_PROXY`, for a proxy that ends TLS.
+
 ## [0.10.0] - 2026-12-22
 
 ### Added
