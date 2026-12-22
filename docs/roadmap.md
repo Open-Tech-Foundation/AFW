@@ -15,8 +15,8 @@
 * [x] Fragment support (<>...</>).
 
 ## Phase 3: Advanced Features
-* [ ] Conditional rendering helper.
-* [ ] List rendering helper (keyed reconcile).
+* [x] Conditional rendering: `&&` and ternaries in JSX, compiled; no helper needed.
+* [x] Keyed list rendering: `items.map(…)` with `key`, compiled; no helper needed.
 * [ ] Shadow DOM support for style isolation.
 * [x] Server-Side Rendering (SSR) / Static Site Generation (SSG). Streaming is tracked below.
 
@@ -42,15 +42,18 @@
 * [x] Located compile diagnostics: every compiler failure (syntax, `$state` mutation, callback `ref`, no-component) carries `file:line:column` and a code frame, rendered in the terminal and pushed to the dev overlay as structured fields.
 * [x] JSX/TSX source maps from `afwc`: original statements, expressions and callbacks carry mappings; the esdev plugin returns them for bundler composition. Compiler-generated helpers remain unmapped.
 * [ ] Original Markdown/MDX source maps: current maps target the generated `?afw-jsx` intermediate. The Markdown front end still needs to supply the preceding mapping.
-* [x] Native esdev starters (spa, fullstack, docs, library) verified on esdev 0.16. Open upstream issues: [ESDEV_MIGRATION.md](ESDEV_MIGRATION.md).
+* [x] Native esdev starters (app, docs, library; every option combination) checked with `tsr verify-templates`. Open upstream issues: [ESDEV_MIGRATION.md](ESDEV_MIGRATION.md).
 
 ## Toolchains — esdev + ES-Runtime and Vite + Node
 Both workflows compile the same `app/` through `@opentf/afw-build` (ARCHITECTURE.md §8).
 * [x] Shared core: compiler client, targets, routes, `@afw/server`, HTML document, prerender.
 * [x] Vite: dev with in-place refresh, SPA/SSR/SSG builds, server routes on Node in dev and `dist/server`.
 * [x] Vitest support (`@opentf/afw-test/vitest`, happy-dom and jsdom).
-* [x] `npm create @opentf/afw` starters (spa, fullstack, ssr, ssg; TS or JS).
+* [x] `npm create @opentf/afw` starters (app, docs, library; TS or JS).
 * [x] `@opentf/afw-docs/vite`: navigation, posts, last-updated, search index, feeds, `llms.txt`.
+* [x] Vite's Node server: compression, `ETag`/`304`, graceful shutdown, request body limit, `ORIGIN`/`TRUST_PROXY`.
+* [ ] The same compression and `304`s in the esdev starter's server.
+* [x] Built-in 404 page for browsers when an app has no `404.jsx`.
 * [x] Native addons in server routes (tested with `sharp` in dev and production).
 * [ ] Vite prerender: `<link rel="modulepreload">` hints per route (esdev's prerender emits them).
 * [x] Server-rendered pages in the dev server in both workflows: the client adopts them (compiler `hydrate-hot` target) and component/page/layout refresh keeps working on adopted views.
@@ -99,7 +102,9 @@ Features React, Vue, Svelte and Solid developers expect, built in or from their 
 * [x] Scroll restoration saved per history entry, applied after async page data loads (retries while the page grows).
 * [x] View transitions on client navigation (`mountApp({ viewTransitions: true })`).
 * [x] `PUBLIC_*` env vars: `import.meta.env.PUBLIC_*` works in both toolchains' dev, builds, server rendering, `afw-cli` static generation and tests, with types (esdev 0.28, `@opentf/esrun-types` 0.23).
-* [ ] ESLint plugin for macro misuse; editor tooling; devtools; image optimization.
+* [x] Checked route params: a folder's `_params.{js,ts}` schema; a refused URL is a 404 for the page, its data and client navigation.
+* [x] Misplaced macros and lifecycle hooks are build errors.
+* [ ] ESLint plugin for the same in the editor; editor tooling; devtools; image optimization.
 * [ ] Ecosystem bridges: signals adapters for TanStack Query/Table/Virtual; guides for web-component UI kits, Auth.js/Better Auth, realtime (WebSocket/SSE), Storybook, PWA; persisted/cross-tab state helper.
 
 ## Known issues

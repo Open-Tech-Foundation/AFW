@@ -50,7 +50,7 @@ pnpm add -D @opentf/esdev-plugin-afw
 
 Components compile through [`@opentf/esdev-plugin-afw`](https://www.npmjs.com/package/@opentf/esdev-plugin-afw)
 on [esdev](https://esrun.opentechf.org/esdev) 0.17 or newer. To start from a
-working app instead, run `esdev create my-app --template=spa`.
+working app instead, run `esdev create my-app --template=app`.
 
 ## What's inside
 

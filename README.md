@@ -49,7 +49,7 @@ no re-render, no diff and no memoization to manage.
 | 🧩 **Standard Web Components** | Every component is a native Custom Element, usable from plain HTML or any other framework. |
 | 🦀 **One Rust toolchain** | A single compiler produces client rendering, hydration, static generation and server rendering from the same source. |
 | 🗂️ **File-based routing** | Nested layouts, dynamic and catch-all segments, route guards, loaders and API routes under `app/`. |
-| 🔋 **Batteries included** | Forms, i18n, testing and a documentation theme ship as first-party packages. |
+| 🔋 **Batteries included** | Forms, i18n, testing, a UI kit and a documentation theme ship as first-party packages. |
 
 ## Compared with other frameworks
 
@@ -89,10 +89,10 @@ Reproduce with `tsr bench`.
 AFW has two official workflows over the same components and `app/` routes.
 
 **esdev + ES-Runtime.** [ES-Runtime](https://esrun.opentechf.org)'s `esdev` toolchain
-(0.17 or newer):
+(0.30 or newer):
 
 ```sh
-esdev create my-app --template=spa     # also: fullstack, docs, library
+esdev create my-app --template=app     # also: docs, library
 cd my-app
 esdev start
 ```
@@ -101,9 +101,9 @@ esdev start
 Node hosting):
 
 ```sh
-npm create @opentf/afw my-app          # templates: spa, fullstack, ssr, ssg
+npm create @opentf/afw my-app          # asks for a template: app, docs or library
 cd my-app
-npm install && npm run dev
+npm run dev
 ```
 
 Or add AFW to an existing esdev project:
@@ -127,13 +127,15 @@ covers the HTML entry, routes and TypeScript setup.
 | [`@opentf/afw`](packages/afw) | **Start here.** Runtime: signals, DOM bindings, router, `Link`, server rendering |
 | [`@opentf/esdev-plugin-afw`](packages/esdev-plugin-afw) | esdev plugin: compiles `.jsx`/`.tsx`/`.mdx` and serves file-based routes |
 | [`@opentf/vite-plugin-afw`](packages/vite-plugin-afw) | Vite plugin: the same compilation and routes, server routes and SSR/SSG on Node |
-| [`@opentf/create-afw`](packages/create-afw) | `npm create @opentf/afw`: Vite + Node starters (spa, fullstack, ssr, ssg) |
+| [`@opentf/create-afw`](packages/create-afw) | `npm create @opentf/afw`: Vite + Node starters (app, docs, library); the same ones for `esdev create` |
 | [`@opentf/afw-build`](packages/afw-build) | The toolchain-neutral build core both plugins share |
 | [`@opentf/afw-compiler`](packages/afw-compiler) | The `afwc` native binary for every platform: compilation and docs indexing |
 | [`@opentf/afw-cli`](packages/afw-cli) | Static-generation library behind `esdev build` prerender steps |
 | [`@opentf/afw-form`](packages/afw-form) | Path-based reactive forms with sync, async and schema validation |
 | [`@opentf/afw-i18n`](packages/afw-i18n) | ICU messages, `Intl` formatters and URL-prefix locale routing |
 | [`@opentf/afw-test`](packages/afw-test) | Render and query components with Testing Library, under esdev or Vitest |
+| [`@opentf/afw-ui`](packages/afw-ui) | Accessible UI components: dialog, menu, tabs, form controls, combobox, toasts, layout |
+| [`@opentf/afw-ui-theme`](packages/afw-ui-theme) | The default theme for `afw-ui`: tokens, light and dark, densities |
 | [`@opentf/afw-docs`](packages/afw-docs) | Documentation and blog theme: sidebar, search, TOC, callouts, feeds |
 
 ## Design
@@ -170,7 +172,7 @@ covers the HTML entry, routes and TypeScript setup.
 
 ## Develop
 
-Requires esdev 0.17+, a Rust toolchain, pnpm and [tsr](https://tsr.opentechf.org).
+Requires esdev 0.30+, a Rust toolchain, pnpm and [tsr](https://tsr.opentechf.org).
 Install once with `pnpm install` at the repository root, then:
 
 ```sh
