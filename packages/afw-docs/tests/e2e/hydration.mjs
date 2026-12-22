@@ -231,6 +231,31 @@ const CASES = [
     })()`,
   },
   {
+    name: "Every consumer adopts with its own provider's value (sibling, nested and slotted)",
+    imports: `import { ContextProvider, createContext } from "@opentf/afw";`,
+    // All the `Who` hosts upgrade together, when the first one is claimed: the later ones
+    // then sit in providers the walk has not reached yet. `api.name()` in the body is what
+    // breaks when one of them reads its context too early.
+    consts: `const Api = createContext({ name: () => "default" });
+      const make = (name) => ({ name: () => name });
+      function Who(props) { const api = $context(Api); const first = api.name(); return <i class="who">{props.at}:{first}:{api.name()}</i>; }
+      function Group(props) { return <ContextProvider context={Api} value={make("group")}><div>{props.children}</div></ContextProvider>; }`,
+    setup: `let who = $state("b");`,
+    body: `<div><Who at="0" /><ContextProvider context={Api} value={make("a")}><Who at="1" /><ContextProvider context={Api} value={make("nested")}><Who at="2" /></ContextProvider></ContextProvider><ContextProvider context={Api} value={make(who)}><Who at="3" /></ContextProvider><Group><Who at="4" /></Group><button class="set" onclick={() => (who = "z")}>set</button></div>`,
+    props: {},
+    noSlot: true,
+    expectMarkup: [/nested/, /group/],
+    interact: `(async () => {
+      const read = () => [...document.querySelectorAll("i.who")].map((el) => el.textContent).join(" ");
+      const adopted = [...document.querySelectorAll("i.who")].every((el) => el.__server);
+      const before = read();
+      document.querySelector("button.set").click();
+      await new Promise((r) => setTimeout(r, 30));
+      return adopted && before === "0:default:default 1:a:a 2:nested:nested 3:b:b 4:group:group"
+        && read() === "0:default:default 1:a:a 2:nested:nested 3:b:z 4:group:group";
+    })()`,
+  },
+  {
     name: "Inline component in a paragraph adopts in place (no rebuild)",
     consts: `function Chip(props) { return <span class="chip">{props.label}</span>; }`,
     setup: `let n = $state(1);`,
