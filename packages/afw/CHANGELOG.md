@@ -29,6 +29,13 @@
 
 ### Changed
 
+- Navigating between two pages keeps the layouts they share, with their DOM, state, focus
+  and scroll position; only what is inside them is replaced. Every navigation used to
+  rebuild all layouts. A layout's `params` and `query` are live. A layout that copied the
+  path, a param, the query or the data in a body is rebuilt when that changes, so it is
+  never stale; `untracked()` marks a one-time read as intended. `onMount` in a layout, and
+  in the components it renders, now runs once instead of on every navigation, and a value
+  AFW cannot track (`localStorage`, a plain variable) is no longer read again.
 - A navigation that changes only the query keeps the page and its layouts, with their
   state and focus; bindings, `$derived` and effects that read the query or `router.data`
   update. It used to rebuild everything. A view that copied either in a body
@@ -42,6 +49,8 @@
   `includes`, `indexOf` and `lastIndexOf` accept either.
 - Queued effects run in creation order, so a conditional region's condition runs before
   the bindings inside its branch.
+- `<Link>` follows its props: `href`, `class`, `aria-label`, `aria-current` and `reload`
+  used to be read once, when the link was built.
 
 ### Fixed
 

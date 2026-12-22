@@ -312,6 +312,16 @@ export default function Find() {
   for(const key of 'ada') await send('Input.insertText',{text:key});
   await until('location.search==="?q=ada" && document.getElementById("found").textContent==="page 1 q ada rows none"');
   assert(await evaluate('document.activeElement.id==="q" && document.getElementById("q").value==="ada" && document.getElementById("find")===window.__find && document.getElementById("clicks").textContent==="1"'),'typing into a URL-bound box keeps the page, its state and focus');
+  // A layout kept across a navigation still refreshes in place, around the page shown now.
+  await evaluate('window.__navigate("/other")');
+  await until('document.querySelector("main h1")?.textContent.startsWith("Other")');
+  const layoutFile=project+'/app/layout.jsx';
+  await write(layoutFile,(await file(layoutFile).text()).replace(/Layout [A-Z]/,'Layout K'));
+  await until('document.getElementById("layout")?.textContent==="Layout K"');
+  await until('document.querySelectorAll("main h1").length===1 && document.querySelector("main h1").textContent.startsWith("Other")');
+  await evaluate('window.__main=document.querySelector("main");window.__navigate("/find?page=2")');
+  await until('document.getElementById("found")?.textContent==="page 2 q none rows none"');
+  assert(await evaluate('document.querySelector("main")===window.__main && document.querySelectorAll("main > *").length>0 && !document.body.textContent.includes("Other")'),'a refreshed layout is kept by the next navigation');
   const failures=errors.filter(error => error && !error.includes('/favicon.ico'));
   assert(failures.length===0,'no browser errors: '+JSON.stringify(failures));
   passed = true;

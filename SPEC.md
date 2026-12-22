@@ -890,7 +890,7 @@ Layouts are recursively applied from the root `app/` directory down to the leaf 
 
 ### 8.4 Client-side Navigation
 AFW utilizes the modern **Navigation API** (with fallback to the HTML5 History API) for seamless client-side transitions.
-- **Persistence**: The layout tree is preserved across navigations. Only the components within the changing route segments are unmounted and replaced.
+- **Persistence**: The layouts two routes share are preserved across a client navigation, with their DOM, state and focus; only what is inside them is unmounted and replaced. Their `params` and `query` props are live. A layout is rebuilt, with everything inside it, when a body in it holds a one-time copy of route state the navigation changes (`const { id } = params`, for a changed `id`; a copied `router.pathname`, `router.query` or `router.data`), when it renders `{children}` inside a region that can re-render, or when the loader failed. A read inside `untracked()` is not counted as a copy.
 - **Scroll Restoration**: The router automatically restores scroll position on back/forward navigation and scrolls to top on new navigations (unless specified otherwise).
 
 ### 8.5 The `<Link>` Component

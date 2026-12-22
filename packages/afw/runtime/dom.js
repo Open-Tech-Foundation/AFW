@@ -3,7 +3,7 @@
 // no diffing — just direct, fine-grained DOM writes wired to signals.
 
 import { DEV, warnOnce } from "../core/dev.js";
-import { effect, scope, signal } from "../core/signals.js";
+import { effect, scope, signal, __tracking, untracked } from "../core/signals.js";
 import { claimRegionEnd, claimRegionStart, HydrationMismatch, isHydrating, runBuild } from "./hydrate.js";
 import { transitionHooks as tx } from "./transition-hooks.js";
 
@@ -329,6 +329,7 @@ export function bindText(node, fn) {
       try {
         const adopted = value.adopt({ node: inserted[0] ?? null }, inserted);
         inserted = adopted == null ? [] : Array.isArray(adopted) ? adopted : [adopted];
+        markDynamic(inserted);
         lastText = undefined;
         lastNodeValue = value;
         return;
@@ -378,6 +379,7 @@ export function bindText(node, fn) {
     node.data = "";
     const parent = node.parentNode;
     if (parent) insertValue(parent, value);
+    markDynamic(inserted);
   });
 
   function insertValue(parent, value) {
@@ -621,6 +623,15 @@ function ownedNodes(nodes) {
 }
 
 /**
+ * Mark nodes a region can replace or put back later: it reads something reactive. The
+ * router swaps a page inside a kept layout in place, which is safe only where no region
+ * still holds the old page's nodes (see `slotOf` in router.js).
+ */
+function markDynamic(nodes, dynamic = __tracking()) {
+  if (dynamic) for (const n of nodes) n.__afwDynamic = true;
+}
+
+/**
  * Hand a region's teardown to the scope being built, if any, as well as to the caller: a
  * region nested in a branch or list item is collected by no one else, and its effects
  * would outlive the branch. An effect that reads nothing never re-runs, so its cleanup
@@ -638,15 +649,18 @@ function owned(dispose) {
 function watchConds(conds) {
   let values = null;
   let onChange = null;
+  let dynamic = false;
   const dispose = effect(() => {
     const next = [];
     for (const cond of conds) next.push(cond(next));
+    dynamic = __tracking();
     if (values && next.every((v, i) => Object.is(v, values[i]))) return;
     values = next;
     if (onChange) onChange(next);
   });
   return {
     get values() { return values; },
+    get dynamic() { return dynamic; },
     start(fn) {
       onChange = fn;
       fn(values);
@@ -680,9 +694,11 @@ function childEffect(anchor, fn, current, skipFirst, currentScope = null, firstF
       // Hydration first run subscribes the region effect only; anything the discarded
       // run did create must not stay live alongside the adopted branch.
       built.dispose();
+      markDynamic(current, watch?.dynamic || __tracking());
       return; // keep the adopted DOM on first paint
     }
     const next = regionNodes(built.result);
+    markDynamic(next, watch?.dynamic || __tracking());
     const host = anchor.parentNode;
     // A node with an exit transition stays in place, inert, and removes itself
     // when its animation ends (`tx.leave` returns true).
@@ -758,13 +774,14 @@ export function bindList(parent, sourceFn, renderItem, keyFn) {
  */
 export function hydrateList(cur, sourceFn, adoptItem, renderItem, keyFn) {
   claimRegionStart(cur);
-  const data = sourceFn();
+  // Untracked: the list's own effect, below, reads the source again and follows it.
+  const data = untracked(sourceFn);
   const items = Array.isArray(data) ? data : [];
   const cache = new Map();
   const prevKeys = [];
   for (let index = 0; index < items.length; index++) {
     const item = items[index];
-    const key = keyFn ? keyFn(item, index) : index;
+    const key = keyFn ? untracked(() => keyFn(item, index)) : index;
     const sig = signal(item);
     // Adopt inside a scope so the item owns its bindings' effects; eviction
     // disposes them (same ownership as CSR-built items in reconcileList).

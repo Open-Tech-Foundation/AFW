@@ -95,7 +95,7 @@ Features React, Vue, Svelte and Solid developers expect, built in or from their 
 * [x] Typed routes: `<Link href>`, `navigate()`, `href()` and page and loader `params`, from a generated `afw-routes.d.ts` (`typedRoutes: true`).
 * [x] Broken-link check in every build: `href`s, navigation calls and Markdown links (`brokenLinks`, `ignoreLinks`).
 * [x] Schema-validated search params: `defineSearch(schema)`; a query-only navigation keeps the page.
-* [ ] Keep shared layouts mounted when navigating between two different pages.
+* [x] Shared layouts stay mounted when navigating between two different pages.
 * [x] Scroll restoration saved per history entry, applied after async page data loads (retries while the page grows).
 * [x] View transitions on client navigation (`mountApp({ viewTransitions: true })`).
 * [x] `PUBLIC_*` env vars: `import.meta.env.PUBLIC_*` works in both toolchains' dev, builds, server rendering, `afw-cli` static generation and tests, with types (esdev 0.28, `@opentf/esrun-types` 0.23).

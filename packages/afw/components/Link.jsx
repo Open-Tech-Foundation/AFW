@@ -18,19 +18,16 @@ const prefetchMode = (value) =>
   value === false || value === "false" || value === "none" ? "none" : value === "viewport" ? "viewport" : "intent";
 
 export default function Link(props) {
-  const href = props.href;
-  const className = props.class;
-  const reload = props.reload;
-  // Keep the link in the active locale (no-op when i18n is off). Locale is a
-  // per-load constant under URL-prefix routing, so resolving it once here is
-  // correct — a navigation that changes the locale rebuilds this component.
-  const target = localizePath(href);
+  // Everything the view shows is derived, not copied: a layout stays on screen while the
+  // user navigates, and its links change with the path (`class={… ? "active" : ""}`).
+  // Keep the link in the active locale (no-op when i18n is off).
+  const target = $derived(localizePath(props.href));
   // `reload` (a bare attribute → "") forces a full-page navigation for this link.
   // Absent resolves to null (getAttribute), so use loose `!= null` to treat only a
   // present, non-false value as opting out.
-  const forceReload = reload != null && reload !== false;
-  const ariaLabel = props["aria-label"] || props.ariaLabel;
-  const ariaCurrent = props["aria-current"] || props.ariaCurrent;
+  const forceReload = $derived(props.reload != null && props.reload !== false);
+  const ariaLabel = $derived(props["aria-label"] || props.ariaLabel);
+  const ariaCurrent = $derived(props["aria-current"] || props.ariaCurrent);
   const mode = prefetchMode(props.prefetch);
   const canPrefetch = () => mode !== "none" && !forceReload && shouldInterceptNav();
   const warm = () => {
@@ -66,7 +63,7 @@ export default function Link(props) {
   return (
     <a
       href={target}
-      class={className}
+      class={props.class}
       aria-label={ariaLabel}
       aria-current={ariaCurrent}
       onclick={onclick}

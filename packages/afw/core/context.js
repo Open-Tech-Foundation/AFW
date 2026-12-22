@@ -13,13 +13,14 @@ const bodies = []; // the "in a body" state each host replaced (signals.js)
 /** Push the current component host (compiler-emitted, paired with `exitHost`). */
 export function enterHost(el) {
   hostStack.push(el);
-  bodies.push(__enterBody());
+  bodies.push(__enterBody(el));
 }
 
 /** Pop the current component host (compiler-emitted, in a `finally`). */
 export function exitHost() {
   hostStack.pop();
-  __leaveBody(bodies.pop() ?? false);
+  const prev = bodies.pop();
+  if (prev) __leaveBody(prev);
 }
 
 /**

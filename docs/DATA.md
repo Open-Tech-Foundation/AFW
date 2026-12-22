@@ -81,9 +81,11 @@ stripping), running (`load`/`loadSerialized`), and the HTTP endpoint (`handle`).
   each page's `index.html` (per locale), so a plain static host serves it with
   no server. `__data.json` is a **reserved filename**.
 - **Query-only navigation** reruns the loaders but keeps the page (`runtime/router.js`).
-  `state.searchParams` and `state.data` are *watched* signals: a body that reads one outside
-  a binding, effect or derived value holds a copy, and that view is rebuilt instead
-  (`core/signals.js`, "One-time reads"). Error and 404 views are always rebuilt.
+  Another page keeps the layouts the two routes share. Route state lives in *watched*
+  signals: a body that reads one outside a binding, effect or derived value holds a copy, and
+  the page or layout it is in is rebuilt instead when that state changes (`core/signals.js`,
+  "One-time reads"; `runtime/router.js`, "What a navigation keeps"). Error and 404 views are
+  always replaced.
 - **Endpoint contract**: 200 = the raw loader JSON (no envelope — byte-identical
   to the static file; an `undefined` result is written as `null` so a 200 always
   parses), `content-type: application/json`, `cache-control: no-store` under

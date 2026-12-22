@@ -16,7 +16,7 @@
 
 import { DEV } from "../core/dev.js";
 import { clearError, reportError } from "../core/errors.js";
-import { signal, __onBodyRead, batch } from "../core/signals.js";
+import { __enterBody, __leaveBody, __onBodyRead, batch, signal } from "../core/signals.js";
 import { getRenderContext } from "../core/render-context.js";
 import { resolveMetadataModules } from "../core/metadata.js";
 import { prepareRouteHead, updateRouteHead } from "./head.js";
@@ -42,13 +42,18 @@ const isBrowser = typeof window !== "undefined";
  */
 const normalizePath = (p) => (p || "/").replace(/(.)\/+$/, "$1");
 
+// The kinds of route state, as `watched` masks: which of them a view copied decides whether
+// a navigation can keep it (see "What a navigation keeps").
+const QUERY = 1, DATA = 2, PATH = 4, LOCALE = 8, PARAMS = 16;
+
 const state = {
-  pathname: signal(isBrowser ? normalizePath(window.location.pathname) : "/"),
-  searchParams: signal(new URLSearchParams(isBrowser ? window.location.search : ""), { watched: true }),
-  params: signal({}),
-  locale: signal(null),
-  data: signal(undefined, { watched: true }),
-  toc: signal([]),
+  pathname: signal(isBrowser ? normalizePath(window.location.pathname) : "/", { watched: PATH }),
+  searchParams: signal(new URLSearchParams(isBrowser ? window.location.search : ""), { watched: QUERY }),
+  // Which params a reader of `router.params` uses is not known, so any other path counts.
+  params: signal({}, { watched: PATH }),
+  locale: signal(null, { watched: LOCALE }),
+  data: signal(undefined, { watched: DATA }),
+  toc: signal([], { watched: PATH }),
 };
 
 export const routes = { pages: {}, layouts: {}, loading: {}, errors: {}, notFound: null, loaderRoutes: new Set() };
@@ -142,33 +147,233 @@ let currentNodes = [];
 // replaced by the route's `error.jsx` (see `showRouteError`).
 let currentRegion = null;
 let currentRoute = null;
-// The view's modules (for its metadata) and the search params behind its live `query` prop;
-// `null` while an error or 404 view is shown, which a query change always replaces.
+// The view's modules (for its metadata) and the page's layer (below); the layer is `null`
+// while an error, loading or 404 view is shown, which a navigation always replaces.
 let currentModules = [];
-let currentSearch = null;
+let currentPage = null;
 
-// Does the current view hold a one-time copy of the query or the loader data (see
-// "One-time reads" in core/signals.js)? Then a query change rebuilds it; otherwise the view
-// stays and its bindings update.
-let copied = false;
-if (isBrowser) __onBodyRead(() => { copied = true; });
+// ── What a navigation keeps ─────────────────────────────────────────────────────
+// Each page and layout view has a *layer*: its folder (layouts), its live `params` and
+// `query` props, and `copied`, the kinds of route state its bodies read once instead of in
+// a binding, effect or derived value (see "One-time reads" in core/signals.js). A
+// navigation keeps the outermost layouts the two routes share, as long as none holds a
+// copy of something that changes; when only the query changes, the page too.
 
-/**
- * The `query` prop of a page or layout: one string per name, read from `search` (a signal of
- * the view's own, so leaving for another page never changes it under the old one).
- */
-function liveQuery(search) {
-  const read = () => Object.fromEntries(search.value);
+/** What changed since the views on screen were last brought up to date. */
+let changed = 0;
+
+/** Components that read route state in their body; a layer is found for each when needed. */
+let readers = [];
+if (isBrowser) {
+  __onBodyRead((mask, owner) => {
+    if (owner?.nodeType === 1) {
+      const last = readers.at(-1);
+      if (last?.el === owner) last.mask |= mask;
+      else if (readers.push({ el: owner, mask }) >= 1024) settleReaders();
+    } else {
+      const layer = owner ?? currentNodes.at(-1)?.__afwLayer;
+      if (layer) layer.copied |= mask;
+    }
+  });
+}
+
+/** Charge each component's one-time reads to the page or layout it is in. */
+function settleReaders() {
+  const list = readers;
+  readers = [];
+  for (const { el, mask } of list) {
+    if (!el.isConnected) continue; // gone, and its copy with it
+    let node = el;
+    while (node && !node.__afwLayer) node = node.__portalHost ?? node.parentNode ?? node.host;
+    // Outside every view we know of: charge the outermost, which rebuilds everything.
+    const layer = (node ?? currentNodes.at(-1))?.__afwLayer;
+    if (layer) layer.copied |= mask;
+  }
+}
+
+/** A read-only object whose fields are read from `read()` each time, so it stays live. */
+function liveObject(read, onKey) {
   return new Proxy({}, {
-    get: (_, key) => (typeof key === "string" ? read()[key] : undefined),
+    get: (_, key) => {
+      if (typeof key !== "string") return undefined;
+      onKey?.(key);
+      const values = read();
+      return Object.hasOwn(values, key) ? values[key] : undefined;
+    },
     has: (_, key) => Object.hasOwn(read(), key),
-    ownKeys: () => Object.keys(read()),
+    ownKeys: () => {
+      const keys = Object.keys(read());
+      if (onKey) for (const key of keys) onKey(key);
+      return keys;
+    },
     getOwnPropertyDescriptor(_, key) {
-      const query = read();
-      return Object.hasOwn(query, key) ? { value: query[key], enumerable: true, configurable: true, writable: true } : undefined;
+      const values = read();
+      return Object.hasOwn(values, key) ? { value: values[key], enumerable: true, configurable: true, writable: true } : undefined;
     },
     set: () => false,
   });
+}
+
+/**
+ * The layer of a view about to be built: a layout's (`folder`) or the page's (`null`). Its
+ * props are its own signals, so leaving for another page never changes them under the old
+ * one. Without `search` (a caller outside a navigation) `query` is passed on as it is.
+ */
+function createLayer(folder, params, query, search) {
+  const layer = { folder, entry: folder === null ? null : routes.layouts[folder], copied: 0, keys: new Set(), node: null };
+  layer.search = search ? signal(search, { watched: QUERY }) : null;
+  // A page is never kept for other params, so it gets the plain object.
+  layer.params = folder === null ? null : signal(params, { watched: PARAMS });
+  layer.props = {
+    params: layer.params ? liveObject(() => layer.params.value, (key) => layer.keys.add(key)) : params,
+    query: search ? liveObject(() => Object.fromEntries(layer.search.value)) : query,
+  };
+  return layer;
+}
+
+/** Build (or, with `cursor`, adopt) `layer`'s view: its bodies' reads are charged to it. */
+function buildLayer(layer, view, cursor = null) {
+  const first = cursor?.node ?? null;
+  const parent = first?.parentNode ?? cursor?.parent ?? null;
+  const prev = __enterBody(layer);
+  let node;
+  try {
+    node = buildScopedView(view);
+  } finally {
+    __leaveBody(prev);
+  }
+  // A fragment is empty once inserted, and its nodes come and go: bracket them, so the
+  // view can be found and replaced as a whole.
+  if (node.nodeType === 11 && !node.__afwRange) {
+    const range = [document.createComment(""), document.createComment("")];
+    if (!cursor) {
+      node.prepend(range[0]);
+      node.append(range[1]);
+      node.__afwRange = range;
+    } else if (parent && cursor.node !== first) {
+      parent.insertBefore(range[0], first);
+      parent.insertBefore(range[1], cursor.node);
+      node.__afwRange = range;
+    }
+  }
+  // A layout that returns its children as they are has no nodes of its own.
+  if (!node.__afwLayer) {
+    node.__afwLayer = layer;
+    layer.node = node;
+    for (const n of viewNodes(node)) n.__afwLayer ??= layer;
+  }
+  return node;
+}
+
+/** Run a view's `onMount`s; what they read once counts as the view's copy. */
+function mountLayer(node) {
+  const prev = __enterBody(node.__afwLayer ?? null);
+  try {
+    runMount(node);
+  } finally {
+    __leaveBody(prev);
+  }
+}
+
+const sameValue = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+/** Does `layer` hold a copy of something in `mask`, or of a param that `params` changes? */
+function isStale(layer, mask, params) {
+  if (layer.copied & mask) return true;
+  if (!(layer.copied & PARAMS) || !layer.params) return false;
+  const old = layer.params.peek();
+  return [...layer.keys].some((key) => !sameValue(old[key], params[key]));
+}
+
+/**
+ * The place of `inner`, the view right inside the layout view `outer`: its nodes, when they
+ * can be replaced there. `null` when they are not in the document (a tab that hides them, an
+ * error fallback), or sit in a region that could put them back later (`{open && children}`).
+ */
+function slotOf(inner, outer) {
+  const nodes = viewNodes(inner);
+  if (nodes.length === 0 || inner === outer || !rootEl?.contains(nodes[0])) return null;
+  const parent = nodes[0].parentNode;
+  if (nodes.some((n) => n.parentNode !== parent)) return null;
+  const top = outer.nodeType === 11 ? outer.__afwRange?.[0].parentNode : null;
+  for (let node = nodes[0]; ; node = node.parentNode) {
+    if (!node || node.__afwDynamic) return null;
+    if (node === outer || (top && node.parentNode === top)) return nodes;
+  }
+}
+
+/** The layout views on screen, outermost first. */
+const currentLayouts = () =>
+  currentNodes.filter((n) => n.__afwLayer?.node === n && n.__afwLayer.folder !== null).reverse();
+
+/** How many of the outermost layouts on screen can stay for a route under `folders`. */
+function sharedLayouts(folders, mask, params, needSlot = true) {
+  settleReaders();
+  const views = currentLayouts();
+  let count = 0;
+  while (count < folders.length && count < views.length) {
+    const layer = views[count].__afwLayer;
+    if (layer.folder !== folders[count] || layer.entry !== routes.layouts[layer.folder] || isStale(layer, mask, params)) break;
+    count++;
+  }
+  if (needSlot) while (count > 0 && !slotOf(innerView(views[count - 1]), views[count - 1])) count--;
+  return count;
+}
+
+/** The view right inside a layout view. */
+const innerView = (layout) => currentNodes[currentNodes.indexOf(layout) - 1];
+
+/** Can the whole view stay: the same page, holding no copy of what changes? */
+function canKeepView(match, mask) {
+  if (!currentPage || currentRegion === null) return false;
+  const folders = layoutFolders(match.route);
+  return sharedLayouts(folders, mask, match.params, false) === folders.length && !(currentPage.copied & mask);
+}
+
+/** Bring the live props of the views that stay up to date. */
+function updateLayers(nodes, params, search) {
+  batch(() => {
+    for (const node of nodes) {
+      const layer = node.__afwLayer;
+      if (layer?.search) layer.search.value = search;
+      if (layer?.params && params) layer.params.value = params;
+    }
+  });
+}
+
+/**
+ * Put a new view on screen: `nodes` (inner to outer), inside the `kept` outermost layouts of
+ * the current one, or in the app root when none stays.
+ */
+function placeView(nodes, kept, params, search) {
+  const layouts = currentLayouts();
+  const outer = kept > 0 ? layouts[kept - 1] : null;
+  const index = outer ? currentNodes.indexOf(outer) : currentNodes.length;
+  const old = outer ? slotOf(currentNodes[index - 1], outer) : null;
+  const staying = currentNodes.slice(index);
+  for (const n of currentNodes.slice(0, index)) runCleanup(n);
+  const node = nodes.at(-1); // outermost
+  if (old) {
+    const parent = old[0].parentNode;
+    const next = old.at(-1).nextSibling;
+    // Components that hold on to their slotted children (an error boundary's retry, a
+    // development refresh) must put the new view back, not the old one.
+    const added = node.nodeType === 11 ? [...node.childNodes] : [node];
+    for (let host = parent; host && host !== rootEl; host = host.parentNode) {
+      for (const list of [host._blueprint, host._hotChildren]) {
+        const at = Array.isArray(list) ? list.indexOf(old[0]) : -1;
+        if (at >= 0) list.splice(at, list.lastIndexOf(old.at(-1)) - at + 1, ...added);
+      }
+    }
+    for (const n of old) n.remove();
+    updateLayers(staying, params, search);
+    currentNodes = [...nodes, ...staying];
+    parent.insertBefore(node, next);
+  } else {
+    currentNodes = nodes;
+    rootEl.replaceChildren(node);
+  }
+  for (const n of nodes) mountLayer(n);
 }
 
 /** Opt-in `document.startViewTransition()` around client navigations (`mountApp`). */
@@ -416,8 +621,7 @@ async function resolveAll(entries, resolve) {
  * the ordered `nodes` list (page → … → root) so callers can run lifecycle on each.
  * Each factory owns a reactive scope, disposed with its node on navigation.
  */
-export async function buildRouteNode(match, query = {}, { error = null, loadingShown = false, outer = 0 } = {}) {
-  const props = { params: match.params, query };
+export async function buildRouteNode(match, query = {}, { error = null, loadingShown = false, outer = 0, search = null, share = null } = {}) {
   // `outer` leaves out that many outermost layouts: the server rendered them and the
   // client adopts them, building only what is inside (a client route's part).
   const folders = layoutFolders(match.route).slice(outer);
@@ -443,9 +647,14 @@ export async function buildRouteNode(match, query = {}, { error = null, loadingS
   const modules = [...layoutModules, pageModule].filter(Boolean).map(namespace);
   const layoutFactories = layoutModules.map(module => module?.default ?? module);
   if (!error) setRouteToc(pageModule);
+  // `share(folders)`: how many of the outermost layouts are on screen already and stay.
+  // Asked only now: a component may have read route state while the chunks loaded.
+  let kept = share && !error ? share(keep) : 0;
+  const pageLayer = createLayer(null, match.params, query, search);
   const errorView = (entry, e) => {
     const view = factoryOf(errorModules.get(entry));
-    return buildScopedView(() => view({ ...props, error: e, retry: () => navigate(currentLocation(), true) }));
+    const layer = createLayer(null, match.params, query, search);
+    return buildLayer(layer, () => view({ ...layer.props, error: e, retry: () => navigate(currentLocation(), true) }));
   };
   let node;
   let failed = false; // an error view stands in for the page
@@ -458,12 +667,12 @@ export async function buildRouteNode(match, query = {}, { error = null, loadingS
   } else {
     const pageFactory = pageModule?.default ?? pageModule;
     const loading = factoryOf(loadingModule);
-    let pending = loading ? routePending(loading, props, loadingShown) : null;
+    let pending = loading ? routePending(loading, pageLayer, loadingShown) : null;
     let page;
     try {
       if (pending) enterPending(pending);
       try {
-        page = buildScopedView(() => pageFactory(props));
+        page = buildLayer(pageLayer, () => pageFactory(pageLayer.props));
       } finally {
         if (pending) exitPending();
       }
@@ -484,11 +693,13 @@ export async function buildRouteNode(match, query = {}, { error = null, loadingS
     }
   }
   let region = node;
-  try {
-    for (let i = chain.length - 1; i >= 0; i--) {
+  // Wrap the view in the layouts from index `from` out to `to`.
+  const wrap = (from, to) => {
+    for (let i = from; i >= to; i--) {
       const inner = node;
+      const layer = createLayer(keep[i], match.params, query, search);
       try {
-        node = buildScopedView(() => layoutFactories[i]({ ...props, children: inner }));
+        node = buildLayer(layer, () => layoutFactories[i]({ ...layer.props, children: inner }));
       } catch (e) {
         // A layout that throws is replaced, with everything inside it, by the error view
         // above it; the layouts above it still wrap that view.
@@ -504,11 +715,27 @@ export async function buildRouteNode(match, query = {}, { error = null, loadingS
       node.__afwLayoutRoute = keep[i];
       nodes.push(node);
     }
+  };
+  try {
+    wrap(chain.length - 1, kept);
   } catch (e) {
     for (const n of nodes) runCleanup(n);
     throw e;
   }
-  return { node, nodes, modules, region, failed };
+  return {
+    get node() { return node; },
+    nodes,
+    modules,
+    get region() { return region; },
+    layer: failed ? null : pageLayer,
+    /** The layouts that stay, checked again: one that no longer can is built after all. */
+    settle() {
+      if (kept === 0) return 0;
+      const now = Math.min(kept, share(keep));
+      if (now < kept) wrap(kept - 1, now);
+      return (kept = now);
+    },
+  };
 }
 
 /**
@@ -516,12 +743,13 @@ export async function buildRouteNode(match, query = {}, { error = null, loadingS
  * view is its fallback, held back by {@link LOADING_DELAY} unless the navigation is
  * already showing it (`immediate`).
  */
-function routePending(loading, props, immediate) {
+function routePending(loading, layer, immediate) {
   const pending = document.createElement("afw-internal-pending");
-  const view = buildScopedView(() => loading(props));
+  const view = buildLayer(createLayer(null, layer.props.params, layer.props.query), () => loading(layer.props));
+  pending.__afwLayer = layer;
   pending.fallback = view;
   pending.delay = immediate ? 0 : LOADING_DELAY;
-  pending.__lifecycle = { mounts: [() => runMount(view)], cleanups: [() => runCleanup(view)] };
+  pending.__lifecycle = { mounts: [() => mountLayer(view)], cleanups: [() => runCleanup(view)] };
   return pending;
 }
 
@@ -530,32 +758,30 @@ function routePending(loading, props, immediate) {
  * (on loader data or route chunks) after {@link LOADING_DELAY}. Returns
  * `{ cancel, shown }`; the navigation's own commit replaces the loading view.
  */
-function scheduleRouteLoading(match, query, seq, entry) {
+function scheduleRouteLoading(match, search, seq, entry, mask) {
   const status = { shown: false, cancelled: false, timer: null };
   status.timer = setTimeout(async () => {
     try {
       const chain = layoutChain(match.route);
       const [loadingModule, ...layoutModules] = await resolveAll([entry, ...chain], resolveModule);
       if (status.cancelled || seq !== navSeq) return;
-      const props = { params: match.params, query };
-      let node = buildScopedView(() => factoryOf(loadingModule)(props));
-      const nodes = [node];
-      for (let i = chain.length - 1; i >= 0; i--) {
-        const inner = node;
-        node = buildScopedView(() => factoryOf(layoutModules[i])({ ...props, children: inner }));
-        nodes.push(node);
-      }
       await swapView(() => {
         // A transition runs this later: the page may have committed meanwhile.
-        if (status.cancelled || seq !== navSeq) {
-          for (const n of nodes) runCleanup(n);
-          return;
+        if (status.cancelled || seq !== navSeq) return;
+        const folders = layoutFolders(match.route);
+        const kept = sharedLayouts(folders, changed | mask, match.params);
+        const layer = createLayer(null, match.params, null, search);
+        let node = buildLayer(layer, () => factoryOf(loadingModule)(layer.props));
+        const nodes = [node];
+        for (let i = chain.length - 1; i >= kept; i--) {
+          const inner = node;
+          const outer = createLayer(folders[i], match.params, null, search);
+          node = buildLayer(outer, () => factoryOf(layoutModules[i])({ ...outer.props, children: inner }));
+          node.__afwLayoutRoute = folders[i];
+          nodes.push(node);
         }
-        for (const n of currentNodes) runCleanup(n);
-        currentRegion = null;
-        rootEl.replaceChildren(node);
-        for (const n of nodes) runMount(n);
-        currentNodes = nodes;
+        currentRegion = currentPage = null;
+        placeView(nodes, kept, match.params, search);
         status.shown = true;
       });
     } catch (e) {
@@ -607,14 +833,15 @@ function showRouteError(el, error) {
       const parent = old[0]?.parentNode;
       if (index < 0 || !parent) return;
       const props = { params: state.params.value, query: Object.fromEntries(state.searchParams.value) };
-      const view = buildScopedView(() =>
+      const view = buildLayer(createLayer(null, props.params, props.query), () =>
         factoryOf(module)({ ...props, error, retry: () => navigate(currentLocation(), true) }));
       parent.insertBefore(view, old[0]);
       for (const n of old) n.remove();
       for (let i = 0; i <= index; i++) runCleanup(currentNodes[i]);
       if (index >= currentNodes.indexOf(currentRegion)) currentRegion = null;
       currentNodes = [view, ...currentNodes.slice(index + 1)];
-      runMount(view);
+      currentPage = null;
+      mountLayer(view);
     } catch (e) {
       reportError(e, { phase: "fallback" });
     }
@@ -631,15 +858,14 @@ function showRouteError(el, error) {
  * caller then falls back to a clean CSR build. A thrown `HydrationMismatch` propagates up,
  * disposing each layer's partial wiring on the way (each `hydrateAt` has its own guard).
  */
-export async function hydrateRouteNode(match, query, rootEl, { error = null } = {}) {
+export async function hydrateRouteNode(match, query, rootEl, { error = null, search = null } = {}) {
   // A page the server rendered with an `error.jsx` (a failed loader) adopts that view, at
   // the same site: the page's, or above the layout whose loader failed.
   const broken = error?.afwLayoutRoute ?? null;
   const errorEntry = error ? routeErrorSite(match.route, broken).entry : null;
   if (error && !errorEntry) return null;
-  const props = error
-    ? { params: match.params, query, error, retry: () => navigate(currentLocation(), true) }
-    : { params: match.params, query };
+  const pageLayer = createLayer(null, match.params, query, search);
+  const props = error ? { ...pageLayer.props, error, retry: () => navigate(currentLocation(), true) } : pageLayer.props;
   const folders = layoutFolders(match.route).filter((f) => !broken || (f !== broken && layoutWraps(f, broken)));
   const chain = folders.map((f) => routes.layouts[f]);
   // Page + layout chunks download concurrently (see `resolveAll`). Adoptability is
@@ -648,7 +874,7 @@ export async function hydrateRouteNode(match, query, rootEl, { error = null } = 
   // A client route: the server rendered the layouts above its first client entry and left
   // that region empty. Adopt those layouts and build the rest into the region.
   const split = error ? -1 : clientSplit(match.entry, chain);
-  if (split >= 0) return hydrateClientRoute(match, query, rootEl, props, folders.slice(0, split), chain.slice(0, split));
+  if (split >= 0) return hydrateClientRoute(match, query, search, rootEl, folders.slice(0, split), chain.slice(0, split));
   const [pageMod, ...layoutMods] = await resolveAll([errorEntry ?? match.entry, ...chain], resolveModule);
   if (!error) setRouteToc(pageMod);
   if (!pageMod || typeof pageMod.hydrateAt !== "function") return null;
@@ -660,7 +886,7 @@ export async function hydrateRouteNode(match, query, rootEl, { error = null } = 
   // thunk runs — and pushes — during the outer layout's walk, before the outer pushes).
   const nodes = [];
   let thunk = (c) => {
-    const n = buildScopedView(() => pageMod.hydrateAt(c, props));
+    const n = buildLayer(pageLayer, () => pageMod.hydrateAt(c, props), c);
     nodes.push(n);
     return n;
   };
@@ -669,7 +895,8 @@ export async function hydrateRouteNode(match, query, rootEl, { error = null } = 
     const inner = thunk;
     const folder = folders[i];
     thunk = (c) => {
-      const n = buildScopedView(() => layout.hydrateAt(c, { ...props, children: inner }));
+      const layer = createLayer(folder, match.params, query, search);
+      const n = buildLayer(layer, () => layout.hydrateAt(c, { ...layer.props, children: inner }), c);
       n.__afwLayoutRoute = folder;
       nodes.push(n);
       return n;
@@ -681,7 +908,7 @@ export async function hydrateRouteNode(match, query, rootEl, { error = null } = 
     for (const node of nodes) runCleanup(node);
     throw error;
   }
-  return { nodes, modules: [...layoutMods, pageMod] };
+  return { nodes, modules: [...layoutMods, pageMod], layer: error ? null : pageLayer };
 }
 
 /**
@@ -701,10 +928,10 @@ export function clientSplit(pageEntry, chain) {
  * everything inside it — into the innermost adopted layout's empty `{children}` region.
  * The build is inserted inside `runBuild`, so its components build rather than adopt.
  */
-async function hydrateClientRoute(match, query, rootEl, props, outerFolders, outerEntries) {
+async function hydrateClientRoute(match, query, search, rootEl, outerFolders, outerEntries) {
   const [layoutMods, inner] = await Promise.all([
     resolveAll(outerEntries, resolveModule),
-    buildRouteNode(match, query, { outer: outerEntries.length }),
+    buildRouteNode(match, query, { outer: outerEntries.length, search }),
   ]);
   if (layoutMods.some((m) => !m || typeof m.hydrateAt !== "function")) {
     for (const n of inner.nodes) runCleanup(n);
@@ -715,7 +942,7 @@ async function hydrateClientRoute(match, query, rootEl, props, outerFolders, out
   if (outerEntries.length === 0) {
     // The page or the root layout is the client part: the server left `#app` empty.
     place(rootEl, null);
-    return { nodes, region: inner.region, modules: [...layoutMods, ...inner.modules] };
+    return { nodes, region: inner.region, modules: [...layoutMods, ...inner.modules], layer: inner.layer };
   }
   // The innermost adopted layout's children thunk: the cursor stands on its region's end
   // marker, so the built part goes right before it.
@@ -729,7 +956,8 @@ async function hydrateClientRoute(match, query, rootEl, props, outerFolders, out
     const innerThunk = thunk;
     const folder = outerFolders[i];
     thunk = (c) => {
-      const n = buildScopedView(() => layout.hydrateAt(c, { ...props, children: innerThunk }));
+      const layer = createLayer(folder, match.params, query, search);
+      const n = buildLayer(layer, () => layout.hydrateAt(c, { ...layer.props, children: innerThunk }), c);
       n.__afwLayoutRoute = folder;
       nodes.push(n);
       return n;
@@ -741,7 +969,7 @@ async function hydrateClientRoute(match, query, rootEl, props, outerFolders, out
     for (const node of nodes) runCleanup(node);
     throw error;
   }
-  return { nodes, region: inner.region, modules: [...layoutMods, ...inner.modules] };
+  return { nodes, region: inner.region, modules: [...layoutMods, ...inner.modules], layer: inner.layer };
 }
 
 /** Resolve a route entry (lazy loader or module namespace) to its module. */
@@ -1079,6 +1307,7 @@ async function runNavigation(path, url, { replace = false, isPop = false, hydrat
 
   const notFoundMatch = () => (routes.notFound ? { entry: routes.notFound, params: {}, route: null } : null);
   let match = matchRoute(url.pathname) || notFoundMatch();
+  const { locale } = resolveLocale(url.pathname);
 
   // Loader data (docs/DATA.md): resolved before any state write / history push /
   // DOM swap, mirroring the guard's "settle before commit" flow. First paint over
@@ -1089,12 +1318,21 @@ async function runNavigation(path, url, { replace = false, isPop = false, hydrat
   //
   // A route with a `loading.jsx` shows it inside its layouts when the navigation is
   // still waiting (data, route chunks) after LOADING_DELAY.
-  // Only the query changed: the view on screen can stay (unless it holds a copy, below).
-  const sameView = !hydrate && !!match?.route && match.route === currentRoute && currentRegion !== null && currentSearch !== null
-    && normalizePath(url.pathname) === state.pathname.peek() && !sameSearch(url.searchParams, state.searchParams.peek());
-  const loadingEntry = !hydrate && match?.route && !(sameView && !copied) ? nearestRouteFile(routes.loading, match.route) : null;
+  const params = match?.params ?? {};
+  // What this navigation changes, on top of what one that was given up already did.
+  const changes = (hasData) => changed
+    | (sameSearch(url.searchParams, state.searchParams.peek()) ? 0 : QUERY)
+    | (hasData || state.data.peek() !== undefined ? DATA : 0)
+    | (normalizePath(url.pathname) === state.pathname.peek() ? 0 : PATH)
+    | (locale === state.locale.peek() ? 0 : LOCALE);
+  const expected = changes(routes.loaderRoutes.has(match?.route));
+  // Only the query changed: the page on screen can stay (unless it holds a copy, below).
+  const sameView = !hydrate && !!match?.route && match.route === currentRoute
+    && (expected & PATH) === 0 && (expected & QUERY) !== 0;
+  const loadingEntry = !hydrate && match?.route && !(sameView && canKeepView(match, expected))
+    ? nearestRouteFile(routes.loading, match.route) : null;
   const loading = loadingEntry && isBrowser
-    ? scheduleRouteLoading(match, Object.fromEntries(url.searchParams), seq, loadingEntry)
+    ? scheduleRouteLoading(match, url.searchParams, seq, loadingEntry, expected)
     : null;
   try {
   let data;
@@ -1130,14 +1368,15 @@ async function runNavigation(path, url, { replace = false, isPop = false, hydrat
     }
   }
 
-  const keep = sameView && !copied && !dataError && match?.route === currentRoute;
+  changed = changes(data !== undefined);
+  const keep = sameView && !dataError && match?.route === currentRoute && canKeepView(match, changed);
   batch(() => {
     state.pathname.value = normalizePath(url.pathname);
     state.searchParams.value = url.searchParams;
     if (!keep) state.params.value = match ? match.params : {};
-    state.locale.value = resolveLocale(url.pathname).locale;
+    state.locale.value = locale;
     state.data.value = data;
-    if (keep && currentSearch) currentSearch.value = url.searchParams;
+    if (keep) updateLayers(currentNodes, null, url.searchParams);
   });
 
   // The history entry this navigation lands on; back/forward and the first load keep
@@ -1151,6 +1390,7 @@ async function runNavigation(path, url, { replace = false, isPop = false, hydrat
 
   if (keep) {
     committed = true;
+    changed = 0;
     try {
       const metadata = await resolveMetadataModules(currentModules, { params: match.params, query: Object.fromEntries(url.searchParams) });
       if (seq !== navSeq) return;
@@ -1165,12 +1405,8 @@ async function runNavigation(path, url, { replace = false, isPop = false, hydrat
     return;
   }
 
-  // A new view: watch for copies it makes while it builds. If this navigation is given up,
-  // the old view stays, and so does what was known about it.
-  const search = signal(url.searchParams, { watched: true });
-  const query = liveQuery(search);
-  const copiedBefore = copied;
-  copied = false;
+  const query = Object.fromEntries(url.searchParams);
+  const search = url.searchParams;
 
   // First paint over server-rendered DOM: *adopt* it (hydrate) instead of rebuilding,
   // when the route module exposes a `hydrateAt` adopt factory (compiled with the hydrate
@@ -1188,16 +1424,17 @@ async function runNavigation(path, url, { replace = false, isPop = false, hydrat
   if (hydrate && match) {
     beginHydration();
     try {
-      const adopted = await hydrateRouteNode(match, query, rootEl, { error: dataError });
+      const adopted = await hydrateRouteNode(match, query, rootEl, { error: dataError, search });
       if (adopted) {
         currentNodes = adopted.nodes;
         currentRegion = dataError ? null : adopted.nodes[0];
         currentRoute = match.route;
         currentModules = adopted.modules;
-        currentSearch = search;
+        currentPage = adopted.layer;
+        changed = 0;
         if (spa) landScroll(url, true, entry); // a reload of a server-rendered page
         committed = true;
-        for (const n of adopted.nodes) runMount(n); // onMount for page + every layout
+        for (const n of adopted.nodes) mountLayer(n); // onMount for page + every layout
         clearError({ phase: "route" });
         clearChunkReloadFlag();
         return;
@@ -1216,34 +1453,25 @@ async function runNavigation(path, url, { replace = false, isPop = false, hydrat
 
   // Resolve (and lazily load) the page + its layout chain before tearing down the
   // current view, so a slow/failed import doesn't leave a blank page.
-  let nodes = null;
-  let region = null;
+  let built = null;
   let metadata = {};
-  let modules = [];
-  let failed = false;
   if (match) {
-    let built;
     try {
       built = await buildRouteNode(match, query, {
         error: dataError,
         loadingShown: loading?.shown ?? false,
+        search,
+        share: (folders) => sharedLayouts(folders, changed, params),
       });
       metadata = await resolveMetadataModules(built.modules, { params: match.params, query: Object.fromEntries(url.searchParams) });
       if (seq !== navSeq) {
         for (const node of built.nodes) runCleanup(node);
-        copied ||= copiedBefore;
         return;
       }
-      nodes = built.nodes;
-      region = built.region;
-      modules = built.modules;
-      failed = built.failed;
+      built.settle();
     } catch (e) {
       if (built) for (const node of built.nodes) runCleanup(node);
-      if (seq !== navSeq) {
-        copied ||= copiedBefore;
-        return;
-      }
+      if (seq !== navSeq) return;
       // A failed route-chunk import (stale after a redeploy, or the network dropped):
       // try one guarded full reload for fresh HTML + hashes. If we already reloaded once
       // and it still fails, fall through to the error overlay instead of looping.
@@ -1253,7 +1481,8 @@ async function runNavigation(path, url, { replace = false, isPop = false, hydrat
       rootEl.replaceChildren();
       rootEl.innerHTML = `<pre style="color:#f87171;padding:1rem">Failed to load ${url.pathname}\n${e?.message ?? e}</pre>`;
       currentNodes = [];
-      currentRegion = currentSearch = null;
+      currentRegion = currentPage = null;
+      changed = 0;
       return;
     }
   }
@@ -1262,28 +1491,28 @@ async function runNavigation(path, url, { replace = false, isPop = false, hydrat
   // The swap itself: one synchronous update, so a view transition (when enabled)
   // snapshots the old page before it and animates to the new one after it.
   const commit = () => {
-    for (const n of currentNodes) runCleanup(n);
-    rootEl.replaceChildren();
     updateRouteHead(metadata, url.pathname);
-    if (nodes) {
+    if (built) {
+      const kept = built.settle();
       // Set before inserting: a component that throws as it connects reports into it.
-      currentRegion = region;
+      currentRegion = built.region;
       currentRoute = match.route;
-      currentModules = modules;
-      currentSearch = failed ? null : search;
-      rootEl.appendChild(nodes[nodes.length - 1]); // outermost node
-      for (const n of nodes) runMount(n); // run onMount for page + every layout
-      currentNodes = nodes;
+      currentModules = built.modules;
+      currentPage = built.layer;
+      changed = 0;
+      placeView(built.nodes, kept, match.params, search);
       clearError({ phase: "route" }); // a good render dismisses a prior error overlay
       clearChunkReloadFlag(); // a successful render means the reload (if any) recovered
       if (spa) {
         if (scroll) landScroll(url, isPop, entry);
       } else if (!isPop && scroll && isBrowser) scrollToTarget(url);
-      if (isBrowser) focusRouteContent(rootEl);
+      if (isBrowser) focusRouteContent(rootEl, built.nodes.at(-1));
     } else {
+      for (const n of currentNodes) runCleanup(n);
       rootEl.innerHTML = "<h1>404 — Not Found</h1>";
       currentNodes = [];
-      currentRegion = currentSearch = null;
+      currentRegion = currentPage = null;
+      changed = 0;
     }
   };
   // Never on the first paint: there is no previous page to transition from.
@@ -1302,7 +1531,17 @@ async function runNavigation(path, url, { replace = false, isPop = false, hydrat
 // `children`, so the page and its components move into it without remounting.
 // The nodes a route view occupies in the document: the element itself, or the nodes a
 // fragment root held (see `buildScopedView`).
-const viewNodes = (node) => (node?.nodeType === 11 ? node.__afwNodes ?? [] : node ? [node] : []);
+// A bracketed one (`buildLayer`) is read from the document, so nodes that came or went since
+// it was built are counted right.
+function viewNodes(node) {
+  if (!node) return [];
+  if (node.nodeType !== 11) return [node];
+  const [start, end] = node.__afwRange ?? [];
+  if (!start?.parentNode || start.parentNode !== end.parentNode) return node.__afwNodes ?? [];
+  const nodes = [];
+  for (let n = start; n; n = n === end ? null : n.nextSibling) nodes.push(n);
+  return nodes;
+}
 
 // A route view to pass on as a layout's `children`: a fragment root is empty once
 // inserted, so it is refilled with the nodes it held.
@@ -1321,7 +1560,7 @@ export async function refreshHotRoute(factory, data = null) {
   const match = matchRoute(state.pathname.value) ||
     (routes.notFound ? { entry: routes.notFound, route: state.pathname.value, params: {} } : null);
   if (!match) return;
-  const query = currentSearch ? liveQuery(currentSearch) : Object.fromEntries(state.searchParams.value);
+  const query = Object.fromEntries(state.searchParams.value);
   const inner = index > 0 ? currentNodes[index - 1] : null;
   const innerFirst = viewNodes(inner)[0];
   const innerParent = innerFirst?.parentNode;
@@ -1335,7 +1574,8 @@ export async function refreshHotRoute(factory, data = null) {
     if (seq !== navSeq || currentNodes[index] !== previous) return;
     const focusedId = rootEl.contains(document.activeElement) ? document.activeElement.id : null;
     const scroll = [window.scrollX, window.scrollY];
-    const props = { params: match.params, query };
+    const layer = createLayer(previous.__afwLayer?.folder ?? null, match.params, query, state.searchParams.value);
+    const props = { ...layer.props };
     if (inner) props.children = asChildren(inner);
     // `data` is the edited module's route data; the modules imported above are the
     // originals. currentNodes runs page → innermost layout → root, the chain root first.
@@ -1351,13 +1591,16 @@ export async function refreshHotRoute(factory, data = null) {
     // carry their state across. A layout's page is moved, not rebuilt.
     const carried = collectHotState(old, inner ? viewNodes(inner) : []);
     withHotCarry(carried, () => {
-      node = buildScopedView(() => factory(props, previous));
+      node = buildLayer(layer, () => factory(props, previous));
       old[0].parentNode.insertBefore(node, old[0]);
     });
     for (const n of old) n.remove();
     runCleanup(previous);
+    if (previous.__afwLayoutRoute) node.__afwLayoutRoute = previous.__afwLayoutRoute;
+    if (previous === currentRegion) currentRegion = node;
+    if (previous.__afwLayer && previous.__afwLayer === currentPage) currentPage = layer;
     currentNodes = currentNodes.map((current, i) => (i === index ? node : current));
-    runMount(node);
+    mountLayer(node);
     const metadata = await resolveMetadataModules([...layouts, page], { params: match.params, query });
     if (seq === navSeq) updateRouteHead(metadata, state.pathname.value);
     if (focusedId) document.getElementById(focusedId)?.focus({ preventScroll: true });
@@ -1374,8 +1617,10 @@ export async function refreshHotRoute(factory, data = null) {
 }
 
 /** Move keyboard/screen-reader focus into the newly rendered route after SPA nav. */
-function focusRouteContent(container) {
-  const target = container.querySelector("h1") || container.querySelector("main");
+function focusRouteContent(container, view) {
+  // The new view's own heading first: a layout that stayed may have one too.
+  const target = viewNodes(view).map((n) => (n.matches?.("h1") ? n : n.querySelector?.("h1"))).find(Boolean)
+    || container.querySelector("h1") || container.querySelector("main");
   if (!target) return;
   // Headings and main landmarks are not normally in the tab order. A programmatic
   // tabindex lets focus land there without adding another Tab stop.
@@ -1405,6 +1650,7 @@ export function mountApp({ pages, target, guard: g, i18n, nav, loaders, viewTran
   navMode = nav === "mpa" ? "mpa" : "spa";
   viewTransitions = Boolean(vt) && navMode === "spa";
   committed = false;
+  changed = 0;
   if (isBrowser && navMode === "spa") manageScroll();
   if (i18n) configureI18n(i18n);
   if (pages) registerRoutes(pages);

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "runtime:test";
 
-import { __enterBody, __leaveBody, __onBodyRead, batch, computed, effect, scope, signal } from "./signals.js";
+import { __enterBody, __leaveBody, __onBodyRead, batch, computed, effect, scope, signal, untracked } from "./signals.js";
 
 test("disposing a derived value releases its subscriptions and keeps its last value", () => {
   const source = signal(1);
@@ -291,6 +291,31 @@ test("a body's one-time read of a watched value is noticed; a tracked read is no
     __leaveBody(prev);
     query.value;
     expect(reads).toBe(7);
+  } finally {
+    __onBodyRead(null);
+  }
+});
+
+test("a one-time read reports what it copied and whose body it was", () => {
+  const seen = [];
+  __onBodyRead((mask, owner) => seen.push([mask, owner]));
+  const taken = () => seen.splice(0);
+  const inside = (owner, fn) => { const prev = __enterBody(owner); try { return fn(); } finally { __leaveBody(prev); } };
+  try {
+    const query = signal(1, { watched: 1 });
+    const path = signal("/", { watched: 4 });
+    const both = computed(() => `${path.value}${query.value}`);
+    inside("a", () => { query.value; inside("b", () => both.value); path.value; });
+    expect(taken()).toEqual([[1, "a"], [5, "b"], [4, "a"]]);
+    // A region an effect builds later still belongs to the body that made the effect.
+    const open = signal(false);
+    inside("a", () => effect(() => { if (open.value) scope(() => path.value); }));
+    expect(taken()).toEqual([]);
+    open.value = true;
+    expect(taken()).toEqual([[4, "a"]]);
+    // On purpose, once.
+    expect(inside("a", () => untracked(() => path.value))).toBe("/");
+    expect(taken()).toEqual([]);
   } finally {
     __onBodyRead(null);
   }

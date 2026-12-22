@@ -156,6 +156,30 @@ export default function EnvPage() {
   return <div><EnvGreeting /><p id="env-secret">[{import.meta.env.SECRET_TOKEN ?? "none"}]</p></div>;
 }
 `);
+  // Layouts that stay between two pages: a server section and, inside it, a static page,
+  // a page with several roots, a client page and one below a layout that copies the path.
+  await page("keep/layout.jsx", `import { Link, router } from "@opentf/afw";
+export default function Keep({ children }) {
+  let clicks = $state(0);
+  return <div id="keep"><aside id="rail" style="height:60px;overflow:auto"><button id="bump" onclick={() => clicks++}>{clicks}</button><div style="height:400px"></div></aside>
+    {["one", "many", "client", "fixed", "copy/x", "copy/y"].map((p) => <Link key={p} href={"/keep/" + p} class={router.pathname === "/keep/" + p ? "here" : "away"}>{p}</Link>)}
+    <main id="slot">{children}</main></div>;
+}
+`);
+  const keepPage = (name) => `import { router } from "@opentf/afw";
+export default function P() { let n = $state(0); return <h1 id="title" onclick={() => n++}>${name} {router.pathname} {n}</h1>; }
+`;
+  await page("keep/one/page.jsx", keepPage("one"));
+  await page("keep/fixed/page.jsx", keepPage("fixed"));
+  await page("keep/fixed/_config.js", 'export default { render: "static" };\n');
+  await page("keep/client/page.jsx", keepPage("client"));
+  await page("keep/client/_config.js", 'export default { render: "client" };\n');
+  await page("keep/many/page.jsx", `export default function Many() { let more = $state(false); return <><h1 id="title" onclick={() => (more = true)}>many</h1>{more && <p class="more">more</p>}<p id="tail">tail</p>{more && <p class="more">more</p>}</>; }\n`);
+  await page("keep/copy/layout.jsx", `import { router } from "@opentf/afw";
+export default function Copy({ children }) { const at = router.pathname; return <div id="copy"><i>{at}</i>{children}</div>; }
+`);
+  await page("keep/copy/x/page.jsx", keepPage("x"));
+  await page("keep/copy/y/page.jsx", keepPage("y"));
   // Validated search params, on a server page with a loader and on a static page.
   await writeFile(join(dir, "search.js"), `// A hand-written Standard Schema: the check needs no schema library.
 import { defineSearch } from "@opentf/afw";
@@ -447,6 +471,24 @@ export default function Dashboard() {
   check(await until(`document.readyState === 'complete' && ${found} === 'page 3 q eve rows none' && document.getElementById('q').value === 'eve'`), "a static page opened with a query shows its values");
   await evaluate("document.getElementById('next').click()");
   check(await until(`${found} === 'page 4 q eve rows none'`), "and changes them");
+  // Layouts stay between pages, from whichever page the server rendered first.
+  const slot = "document.getElementById('slot').textContent.trim()";
+  for (const start of ["one", "many", "client", "fixed", "copy/x"]) {
+    await send("Page.navigate", { url: `${origin}/keep/${start}` });
+    await until("document.readyState === 'complete' && !!document.getElementById('title')");
+    await delay(300);
+    await evaluate("window.__keep = document.getElementById('keep'); document.getElementById('bump').click(); document.getElementById('rail').scrollTop = 50; document.getElementById('title').click()");
+    const seen = [];
+    for (const [to, text] of [["copy/y", "/keep/copy/yy /keep/copy/y 0"], ["many", "manytail"], ["client", "client /keep/client 0"], ["copy/x", "/keep/copy/xx /keep/copy/x 0"], ["fixed", "fixed /keep/fixed 0"], ["one", "one /keep/one 0"]]) {
+      if (to === start && seen.length === 0) continue;
+      await evaluate(`document.querySelector('a[href="/keep/${to}"]').click()`);
+      await until(`${slot} === '${text}'`);
+      seen.push(await evaluate(`${slot} === '${text}' && window.__keep === document.getElementById('keep') && document.getElementById('bump').textContent === '1' && document.getElementById('rail').scrollTop === 50 && document.querySelector('a.here').textContent === '${to}' && document.querySelectorAll('a.here').length === 1 && document.activeElement.id === 'title'`));
+    }
+    await evaluate("history.back()");
+    seen.push(!!(await until(`${slot} === 'fixed /keep/fixed 0'`)) && (await evaluate("window.__keep === document.getElementById('keep')")));
+    check(seen.every(Boolean), `a layout keeps its state and scroll between pages, starting at /keep/${start} (${JSON.stringify(seen)})`);
+  }
   check(errors.length === 0, `no browser errors or warnings: ${JSON.stringify(errors)}`);
 } catch (error) {
   check(false, `unexpected error: ${error?.stack ?? error}`);

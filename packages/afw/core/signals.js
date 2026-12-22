@@ -29,56 +29,70 @@ let effectOrder = 0;
 // ── One-time reads ──────────────────────────────────────────────────────────────
 // A view's body runs once. A value it reads there (`const { users } = router.data`),
 // rather than in a binding, effect or derived value, never updates. The router keeps a
-// page across a query change only when its view holds no such copy of the query or the
-// loader data, so it marks those signals `watched` and listens for body reads of them.
-// What an effect derives from a watched signal (a component's prop, a list row's item) is
-// watched as well: a copy of that is just as stale.
+// page or layout across a navigation only when its view holds no such copy of what the
+// navigation changes, so it creates those signals `watched` (a bit mask of its own: the
+// query, the data, the path…) and listens for body reads of them. What an effect derives
+// from a watched signal (a component's prop, a list row's item) is watched as well: a copy
+// of that is just as stale.
 
 /** Is a view, component or region body running, outside any effect or derived value? */
 let inBody = false;
+/** Whose body: a component's host element, or what the router passed for a view. */
+let owner = null;
 let bodyReadListener = null;
 
-/** Call `listener` when a body reads a value that comes from a watched signal. */
+/** Call `listener(mask, owner)` when a body reads a value that comes from a watched signal. */
 export function __onBodyRead(listener) {
   bodyReadListener = listener;
 }
 
-/** Mark the start of a component body; returns the previous state for {@link __leaveBody}. */
-export function __enterBody() {
-  const prev = inBody;
+/** Mark the start of `next`'s body; returns the previous state for {@link __leaveBody}. */
+export function __enterBody(next = null) {
+  const prev = { inBody, owner };
   inBody = true;
+  owner = next;
   return prev;
 }
 export function __leaveBody(prev) {
-  inBody = prev;
+  inBody = prev.inBody;
+  owner = prev.owner;
 }
 
-/** Does `node` come from a watched signal? `read` notes a body's read of it, see `watch`. */
-function fromWatched(node, read = false, seen) {
-  if (node.watched) return true;
-  if (read) node.copied = true;
-  if (!node.sources || node.sources.size === 0 || seen?.has(node)) return false;
+/** The masks of the watched signals `node` comes from. `read` notes a body's read, see `watch`. */
+function watchedMask(node, read = false, seen) {
+  let mask = node.watched || 0;
+  // One reader is remembered; `null` stands for several (or an unknown one).
+  if (read) node.reader = node.reader === undefined || node.reader === owner ? owner : null;
+  if (!node.sources || node.sources.size === 0 || seen?.has(node)) return mask;
   seen ??= new Set();
   seen.add(node);
-  for (const source of node.sources) if (fromWatched(source, read, seen)) return true;
-  return false;
+  for (const source of node.sources) mask |= watchedMask(source, read, seen);
+  return mask;
 }
 
-/** Is an effect running that read a watched signal? What it creates or writes is watched. */
-const watchedEffect = () => bodyReadListener !== null && activeConsumer?.kind === "effect" && fromWatched(activeConsumer);
+/** What the running effect read of the watched signals: what it creates or writes gets it. */
+const effectMask = () =>
+  bodyReadListener !== null && activeConsumer?.kind === "effect" ? watchedMask(activeConsumer) : 0;
 
 /**
  * An effect that read a watched signal writes `node`. A body may have read it before: a
  * hydrated component reads its props from the server's payload, ahead of the parent's binding.
  */
-function watch(node) {
-  node.watched = true;
-  if (node.copied) bodyReadListener();
+function watch(node, mask) {
+  if ((mask & ~node.watched) === 0) return;
+  node.watched |= mask;
+  if (node.reader !== undefined) bodyReadListener(mask, node.reader);
 }
+
+/** Has the running effect read anything reactive so far, so that it can run again? */
+export const __tracking = () => activeConsumer !== null && activeConsumer.sources.size > 0;
 
 /** Register `producer` as a dependency of the consumer currently running. */
 function track(producer) {
-  if (inBody && bodyReadListener !== null && fromWatched(producer, true)) bodyReadListener();
+  if (inBody && bodyReadListener !== null) {
+    const mask = watchedMask(producer, true);
+    if (mask) bodyReadListener(mask, owner);
+  }
   if (activeConsumer) {
     activeConsumer.sources.add(producer);
     producer.subscribers.add(activeConsumer);
@@ -143,15 +157,15 @@ function flush() {
  * A writable reactive value. Reading `.value` inside an effect/computed
  * subscribes to it; writing a changed `.value` notifies dependents.
  */
-export function signal(initial, { watched = false } = {}) {
-  const node = { kind: "signal", value: initial, subscribers: new Set(), watched: watched || watchedEffect() };
+export function signal(initial, { watched = 0 } = {}) {
+  const node = { kind: "signal", value: initial, subscribers: new Set(), watched: watched | effectMask() };
   return {
     get value() {
       track(node);
       return node.value;
     },
     set value(next) {
-      if (!node.watched && watchedEffect()) watch(node);
+      watch(node, effectMask());
       if (Object.is(next, node.value)) return;
       node.value = next;
       propagate(node);
@@ -171,11 +185,14 @@ export function signal(initial, { watched = false } = {}) {
  */
 export function untracked(fn) {
   const prev = activeConsumer;
+  const prevBody = inBody;
   activeConsumer = null;
+  inBody = false; // a one-time read on purpose: the router keeps the view anyway
   try {
     return fn();
   } finally {
     activeConsumer = prev;
+    inBody = prevBody;
   }
 }
 
@@ -278,6 +295,7 @@ export function effect(fn) {
     cleanup: undefined,
     sources: new Set(),
     disposed: false,
+    owner,
     run() {
       if (node.disposed) return;
       runCleanup(node);
@@ -289,9 +307,11 @@ export function effect(fn) {
       // ambient — a flush-time re-run must not donate its children to an
       // unrelated scope that was open when the write occurred.
       const prevBody = inBody;
+      const prevOwner = owner;
       activeConsumer = node;
       activeScope = null;
       inBody = false;
+      owner = node.owner; // a region built in a later run still belongs to the same view
       try {
         const result = node.fn();
         if (typeof result === "function") node.cleanup = result;
@@ -299,6 +319,7 @@ export function effect(fn) {
         activeConsumer = prev;
         activeScope = prevScope;
         inBody = prevBody;
+        owner = prevOwner;
       }
     },
   };
