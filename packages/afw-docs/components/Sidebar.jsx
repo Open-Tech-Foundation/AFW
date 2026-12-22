@@ -28,11 +28,11 @@
 // prefetch this component handles once for the whole tree. A large tree opens only the
 // branch holding the current page. So a page's sidebar costs its open branch, not the site.
 
-import { navigate, onMount, prefetch, router, shouldInterceptNav } from "@opentf/afw";
+import { navigate, onMount, prefetch, router, shouldInterceptNav, untracked } from "@opentf/afw";
 
 import SidebarNode from "./SidebarNode.jsx";
 import NavbarLink from "./NavbarLink.jsx";
-import { EXPAND_ALL_LIMIT, countLinks, sectionTree } from "./nav-source.js";
+import { EXPAND_ALL_LIMIT, countLinks, sectionTree, sectionKey } from "./nav-source.js";
 import { collapseAll } from "./sidebar-collapse.js";
 
 // A sidebar link this event concerns: an `<a href>` inside the tree.
@@ -68,17 +68,17 @@ const DESKTOP_QUERY = "(min-width: 768px)";
 let liveSidebars = 0;
 
 export default function Sidebar(props) {
-  const nav = sectionTree(props.nav, router.pathname);
+  const nav = $derived(sectionTree(props.nav, router.pathname));
   // Given a `nav` prop, the nodes take their items as props; otherwise they look them up.
-  const given = !!props.nav;
+  const given = untracked(() => !!props.nav);
   // Top-level groups start open on a small tree; on a large one only the current branch does.
-  const openTopLevel = countLinks(nav) <= EXPAND_ALL_LIMIT;
+  const openTopLevel = $derived(countLinks(nav) <= EXPAND_ALL_LIMIT);
   // Top-level site links (config.nav). On desktop they live in the navbar; on mobile the
   // navbar hides them and the drawer surfaces them above the section tree, so the whole
   // nav is reachable from one place.
   const navLinks = (props.config && props.config.nav) || [];
   // The collapse-all button is only meaningful when the tree actually has groups.
-  const hasGroups = nav.some((item) => item.items && item.items.length > 0);
+  const hasGroups = $derived(nav.some((item) => item.items && item.items.length > 0));
   let open = $state(false);
   // A drawer below the desktop breakpoint; the sticky column above it (not a dialog then).
   let drawer = $state(false);
@@ -183,8 +183,7 @@ export default function Sidebar(props) {
     close();
   });
 
-  // Keep the active item in view. On navigation a fresh Sidebar mounts (see the
-  // reference-count note above) scrolled to the top, so a deep-in-a-long-tree active link
+  // Keep the active item in view. A fresh Sidebar starts scrolled to the top, so a deep-in-a-long-tree active link
   // would sit off-screen. When it's outside the sidebar's own scroll viewport, bring it
   // into view — adjusting only the sidebar's scrollTop, never the page's scroll.
   $effect(() => {
@@ -282,7 +281,7 @@ export default function Sidebar(props) {
         <nav class="afwd-sidebar-nav" aria-label="Documentation" onclick={onNavClick} onpointerover={onNavIntent} onfocusin={onNavIntent}>
           <ul class="afwd-sidebar-list">
             {nav.map((item, i) => (
-              <SidebarNode item={given ? item : undefined} nodeId={String(i)} open={openTopLevel} />
+              <SidebarNode key={`${sectionKey(nav)}-${i}`} item={given ? item : undefined} nodeId={String(i)} open={openTopLevel} />
             ))}
           </ul>
         </nav>

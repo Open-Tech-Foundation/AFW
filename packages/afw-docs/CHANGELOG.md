@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The docs layout stays on screen between pages: the sidebar keeps its open groups and
+  scroll position, and the breadcrumbs, outline and pagination follow the page. Needs the
+  matching `@opentf/afw`.
+
 ### Fixed
 
 - Opening the mobile sidebar moves focus to its close button on slow devices too. The panel

@@ -39,9 +39,8 @@ export default function DocsLayout(props) {
   // generated nav they look it up themselves (nav-source.js), so the tree is never a prop
   // and never lands in the page's hydration payload. Only an overriding `nav` prop is
   // passed down, as its section: a map keyed by base path (longest prefix wins) or a bare
-  // array for one section. Each section is its own layout instance, so resolving once at
-  // mount is correct.
-  const sectionNav = props.nav ? pickSection(props.nav, router.pathname) : undefined;
+  // array for one section. Derived: the layout stays on screen between its pages.
+  const sectionNav = $derived(props.nav ? pickSection(props.nav, router.pathname) : undefined);
 
   // Last-updated time for the current page, looked up in the build-time map keyed by
   // route (same exact-path match Pagination uses). `$derived` so it tracks navigation.

@@ -58,6 +58,22 @@ afterEach(() => {
   delete window.__afwCloseSidebar;
 });
 
+test("a sidebar that stays on screen shows another section's tree", async () => {
+  const { container } = mount();
+  await tick();
+  const labels = () => [...container.querySelectorAll(".afwd-sidebar-nav a")].map((a) => a.textContent.trim());
+  const shell = container.querySelector(".afwd-sidebar-shell");
+  expect(labels()).toContain("Introduction");
+  const intro = container.querySelector(".afwd-sidebar-nav a");
+  setRouteState({ pathname: "/docs/api" });
+  await tick();
+  expect(container.querySelector(".afwd-sidebar-nav a")).toBe(intro);
+  container.firstChild.nav = [{ title: "Classes", path: "/api/classes" }, { title: "Functions", path: "/api/functions" }];
+  await tick();
+  expect(labels()).toEqual(["Classes", "Functions"]);
+  expect([container.querySelector(".afwd-sidebar-shell") === shell, button()]).toEqual([true, null]);
+});
+
 describe("sidebar collapse-all button", () => {
   test("renders only when the tree has collapsible groups", async () => {
     const flat = mount([{ title: "Introduction", path: "/docs" }]);

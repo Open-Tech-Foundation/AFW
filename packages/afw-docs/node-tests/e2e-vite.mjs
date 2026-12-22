@@ -79,10 +79,31 @@ try {
   check((await evaluate("JSON.stringify(window.__removed)")) === "[]", `the page hydrates in place (removed: ${await evaluate("JSON.stringify(window.__removed)")})`);
 
   await evaluate("window.__marker = 'kept'");
+  // The docs layout stays between pages: same sidebar, and everything around the page follows.
+  const around = `JSON.stringify({
+    kept: document.querySelector('#afw-sidebar') === window.__sidebar,
+    pages: document.querySelectorAll('.afwd-prose h1').length,
+    crumb: document.querySelector('.afwd-breadcrumbs').textContent.trim().endsWith(document.querySelector('.afwd-sidebar-nav [aria-current="page"]')?.textContent.trim() ?? '?'),
+    toc: [...document.querySelectorAll('.afwd-toc-link')].map((a) => a.getAttribute('href').slice(1)).join() === [...document.querySelectorAll('#afw-content :is(h2, h3)[id]')].map((h) => h.id).join(),
+    active: [...document.querySelectorAll('.afwd-sidebar-nav [aria-current="page"]')].map((a) => new URL(a.href).pathname).join() === location.pathname,
+    neighbours: ![...document.querySelectorAll('.afwd-page-link')].some((a) => new URL(a.href).pathname === location.pathname),
+  })`;
+  const follows = JSON.stringify({ kept: true, pages: 1, crumb: true, toc: true, active: true, neighbours: true });
+  await evaluate("window.__sidebar = document.querySelector('#afw-sidebar')");
   await evaluate(`[...document.querySelectorAll('.afwd-sidebar-link')].find((a) => a.textContent.includes('Advanced guide')).click()`);
   check(await until("location.pathname === '/docs/guides/advanced' && document.querySelector('h1')?.textContent.includes('Advanced guide')"), "the sidebar navigates on the client");
   check((await evaluate("window.__marker")) === "kept", "sidebar navigation does not reload");
   check(await until(`document.querySelector('.afwd-sidebar-link.afwd-active')?.textContent.includes('Advanced guide')`), "the active sidebar link follows the route");
+
+  check(await until(`${around} === '${follows}'`, 3000), `the sidebar stays, and breadcrumbs, outline and pagination follow the page (${await evaluate(around)})`);
+  // The outline tracks the headings of the page shown now.
+  await evaluate("(document.querySelector('#afw-content h2[id]'))?.scrollIntoView()");
+  check(await until("!document.querySelector('#afw-content h2[id]') || !!document.querySelector('.afwd-toc-link.afwd-active')", 3000), "the outline highlights the section in view");
+  const before = await evaluate("location.pathname");
+  await evaluate("document.querySelector('.afwd-page-prev').click()");
+  check(await until(`location.pathname !== '${before}' && ${around} === '${follows}'`, 3000), `and again after the pagination link (${await evaluate(around)})`);
+  await evaluate("history.back()");
+  check(await until(`location.pathname === '${before}' && ${around} === '${follows}'`, 3000), "and after going back");
 
   await evaluate("document.querySelector('.afwd-search-trigger').click()");
   check(await until("document.querySelector('.afwd-search-modal')?.open === true"), "the search dialog opens");

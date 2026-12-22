@@ -30,7 +30,7 @@ function breadcrumbJsonLd(trail, siteUrl) {
 }
 
 export default function Breadcrumbs(props) {
-  const nav = sectionTree(props.nav, router.pathname);
+  const nav = $derived(sectionTree(props.nav, router.pathname));
   const siteUrl = props.siteUrl || "";
 
   const findTrail = (items, path, trail) => {

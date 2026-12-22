@@ -5,16 +5,16 @@ import { Link, router } from "@opentf/afw";
 import { sectionTree } from "./nav-source.js";
 
 export default function Pagination(props) {
-  const nav = sectionTree(props.nav, router.pathname);
-
-  const flat = [];
-  const walk = (items) => {
+  const flatten = (items, out = []) => {
     for (const it of items) {
-      if (it.path) flat.push(it);
-      if (it.items) walk(it.items);
+      if (it.path) out.push(it);
+      if (it.items) flatten(it.items, out);
     }
+    return out;
   };
-  walk(nav);
+  // Recomputed only when the section changes: `sectionTree` returns the same tree within one.
+  const nav = $derived(sectionTree(props.nav, router.pathname));
+  const flat = $derived(flatten(nav));
 
   const adjacent = (path) => {
     const i = flat.findIndex((x) => x.path === path);

@@ -34,6 +34,18 @@ export function sectionTree(nav, pathname) {
   return nav || pickSection(navMap, pathname);
 }
 
+/**
+ * Names a section by its first page: the sidebar builds new nodes when the section changes.
+ * Not by the tree object, since a served page's `nav` prop is a copy of the live one.
+ */
+export function sectionKey(tree) {
+  for (const item of tree) {
+    const path = item.path || (item.items && sectionKey(item.items));
+    if (path) return path;
+  }
+  return "";
+}
+
 /** The node at a position id ("0-2-1") in `tree`, or undefined. */
 export function nodeAt(tree, nodeId) {
   let items = tree;

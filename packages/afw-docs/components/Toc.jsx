@@ -6,7 +6,7 @@
 // shift. A page without one (plain JSX) falls back to reading its headings from the DOM
 // after mount, as before.
 
-import { isHydrating, onMount, router } from "@opentf/afw";
+import { isHydrating, onMount, router, untracked } from "@opentf/afw";
 
 const sameOutline = (a, b) =>
   a.length === b.length && a.every((h, i) => h.id === b[i].id && h.text === b[i].text && h.sub === b[i].sub);
@@ -27,7 +27,7 @@ export default function Toc() {
       sub: a.parentElement?.classList.contains("afwd-toc-sub") ?? false,
     }));
 
-  let items = $state(isHydrating() && typeof document !== "undefined" ? fromServer() : fromPage());
+  let items = $state(isHydrating() && typeof document !== "undefined" ? fromServer() : untracked(fromPage));
   let activeId = $state("");
   let observer = null;
 
@@ -39,7 +39,7 @@ export default function Toc() {
     const root = document.getElementById("afw-content");
     if (!root) return;
     const hs = Array.from(root.querySelectorAll("h2[id], h3[id]"));
-    const page = fromPage();
+    const page = untracked(fromPage);
     if (!(initial && items.length > 0)) {
       const next = page.length > 0
         ? page
@@ -60,7 +60,14 @@ export default function Toc() {
 
   onMount(() => {
     build(true);
-    return () => observer && observer.disconnect();
+    // The layout stays while its pages change: read the headings once the new page is in.
+    const article = document.querySelector("#afw-content .afwd-prose");
+    const pages = article && new MutationObserver(() => build());
+    pages?.observe(article, { childList: true });
+    return () => {
+      observer?.disconnect();
+      pages?.disconnect();
+    };
   });
 
   // Rebuild when the route or its headings change (content swaps under the same layout). Effects run at

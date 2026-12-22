@@ -15,7 +15,7 @@
 // The sidebar's "collapse all" button drives every node at once through the shared
 // `collapseAll` signal (components/sidebar-collapse.js).
 
-import { localizePath, router } from "@opentf/afw";
+import { localizePath, router, untracked } from "@opentf/afw";
 
 import { nodeAt, sectionTree } from "./nav-source.js";
 import { collapseAll } from "./sidebar-collapse.js";
@@ -33,17 +33,19 @@ export default function SidebarNode(props) {
   // server/client, so the aria-controls id is collision-free and hydration-safe.
   const nodeId = props.nodeId || "0";
   const given = !!props.item;
-  const tree = given ? null : sectionTree(undefined, router.pathname);
+  // Read once on purpose: the Sidebar builds new nodes for another section (its `key`).
+  const tree = given ? null : untracked(() => sectionTree(undefined, router.pathname));
   const item = props.item || nodeAt(tree, nodeId) || {};
   const depth = nodeId.split("-").length - 1;
   const hasChildren = item.items && item.items.length > 0;
   const panelId = `afw-nav-${nodeId}`;
   // `open` (top-level nodes only): the Sidebar's call — false on a large tree, where only
   // the branch holding the current page starts open.
-  const openTopLevel = props.open !== false;
+  const openTopLevel = untracked(() => props.open !== false);
 
   const containsActive = () => treeContainsPath(item, router.pathname);
-  let expanded = $state(hasChildren && (containsActive() || (depth === 0 && openTopLevel)));
+  // The starting state; the effects below follow the path from here on.
+  let expanded = $state(hasChildren && (untracked(containsActive) || (depth === 0 && openTopLevel)));
 
   // Re-open the branch that holds the active route whenever navigation enters it.
   $effect(() => {

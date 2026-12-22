@@ -2,7 +2,7 @@
 // the link count that decides whether every top-level group starts open.
 import { describe, expect, test } from "runtime:test";
 
-import { EXPAND_ALL_LIMIT, countLinks, nodeAt, pickSection, sectionTree } from "../components/nav-source.js";
+import { EXPAND_ALL_LIMIT, countLinks, nodeAt, pickSection, sectionKey, sectionTree } from "../components/nav-source.js";
 
 const DOCS = [
   { title: "Intro", path: "/docs" },
@@ -43,6 +43,13 @@ describe("nodeAt", () => {
     expect(nodeAt(DOCS, "0-3")).toBe(undefined);
     expect(nodeAt(undefined, "0")).toBe(undefined);
   });
+});
+
+test("sectionKey names a section by its first page, whichever copy of the tree it gets", () => {
+  expect(sectionKey(DOCS)).toBe("/docs");
+  expect(sectionKey(DOCS.slice(1))).toBe("/docs/guide/setup");
+  expect(sectionKey(structuredClone(DOCS))).toBe(sectionKey(DOCS));
+  expect(sectionKey([{ title: "No pages" }])).toBe("");
 });
 
 describe("countLinks", () => {
