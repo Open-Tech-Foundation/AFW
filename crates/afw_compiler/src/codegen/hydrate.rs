@@ -1244,7 +1244,16 @@ impl<'a> Emitter<'a> {
             build_calls.push(format!("(() => {{\n{}\nreturn {build_fn}();\n}})()", build_lines.join("\n")));
         }
 
-        let template = self.code(expr);
+        // With its `? :` / `&&` tests lifted out (see `CondTemplate`), every closure reads the
+        // tests' results from `__m`, and the region swaps only when one changes. Skipped when
+        // a test names a JSX-value local, which each closure substitutes differently.
+        let memo = self.lowered.exprs.conds(expr).filter(|m| {
+            m.conds.iter().all(|c| self.substitute_value_locals(c, Subst::Build) == *c)
+        });
+        let template = match memo {
+            Some(m) => m.code.clone(),
+            None => self.code(expr),
+        };
         // Value locals are substituted in the template, before the branch builders are
         // spliced in: the builders are inline code that must keep their own references.
         let adopt_expr = substitute_branches_pub(&self.substitute_value_locals(&template, Subst::Adopt), &adopt_calls);
@@ -1262,6 +1271,13 @@ impl<'a> Emitter<'a> {
         let nulls = vec!["null".to_string(); branches.len()];
         let deps_expr = substitute_branches_pub(&self.substitute_value_locals(&template, Subst::Deps), &nulls);
         self.uses.hydrate_child = true;
+        if let Some(m) = memo {
+            let conds = m.conds.join(", ");
+            self.bind(format!(
+                "hydrateChild({cur}, (__ic, __m) => ({adopt_expr}), (__m) => ({build_expr}), (__m) => ({deps_expr}), [{conds}])"
+            ));
+            return;
+        }
         self.bind(format!(
             "hydrateChild({cur}, (__ic) => ({adopt_expr}), () => ({build_expr}), () => ({deps_expr}))"
         ));
@@ -2187,8 +2203,8 @@ mod tests {
         // The deps closure drops the value-local reference entirely — the first run evaluates
         // the condition and nothing else.
         assert!(
-            adopt.contains("() => (frame ? null : null)"),
-            "deps closure nulls the branches:\n{}",
+            adopt.contains("(__m) => (__m[0] ? null : null), [() => !!(frame)])"),
+            "deps closure nulls the branches; the test is lifted out:\n{}",
             adopt,
         );
         // The swap arm still routes through `build()`.
@@ -2551,11 +2567,13 @@ mod tests {
         // hydrateChild gets the adopt closure (claims) and the build closure (swaps), both over
         // the same branch expression.
         assert!(
-            hyd.contains("return default_hnode0(__ic);\n})() : (() => {") && hyd.contains("return default_node0();\n})() : (() => {") && hyd.contains("() => (open.value ? null : null))"),
+            hyd.contains("return default_hnode0(__ic);\n})() : (() => {") && hyd.contains("return default_node0();\n})() : (() => {") && hyd.contains("(__m) => (__m[0] ? null : null), [() => !!(open.value)])"),
             "hydrateChild call:\n{}",
             hyd
         );
         assert!(m.code.contains("hydrateChild"), "hydrateChild imported:\n{}", m.code);
+        // The test is lifted out, so the region swaps only when `open` flips.
+        assert!(hyd.contains("(__ic, __m) => (__m[0] ? (() => {"), "lifted test:\n{}", hyd);
     }
 
     #[test]

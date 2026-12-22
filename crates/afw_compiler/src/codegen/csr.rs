@@ -1783,9 +1783,17 @@ impl<'a> Emitter<'a> {
             calls.push(self.inline_node_expr(branch));
         }
 
+        self.uses.bind_child = true;
+        // With its `? :` / `&&` tests lifted out, the region rebuilds only when a test's
+        // result changes (see `CondTemplate`), not on every change to what the tests read.
+        if let Some(memo) = self.lowered.exprs.conds(expr) {
+            let code = substitute_branches(&memo.code, &calls);
+            let conds = memo.conds.join(", ");
+            self.bind(format!("bindChild({anchor}, (__m) => ({code}), [{conds}])"));
+            return;
+        }
         let template = self.lowered.exprs.code(expr).unwrap_or("null").to_string();
         let code = substitute_branches(&template, &calls);
-        self.uses.bind_child = true;
         self.bind(format!("bindChild({anchor}, () => ({code}))"));
     }
 
@@ -3164,9 +3172,26 @@ mod tests {
         assert!(m.code.contains("bindText(t1, () => (label.value))"), "code: {}", m.code);
         // Anchor + bindChild over the templated expression, each branch built inline.
         assert!(m.code.contains("const a1 = document.createComment(\"\");"), "code: {}", m.code);
-        assert!(m.code.contains("bindChild(a1, () => (on.value ? (() => {"), "code: {}", m.code);
+        // The test is lifted into its own thunk: the region swaps only when `on` flips.
+        assert!(m.code.contains("bindChild(a1, (__m) => (__m[0] ? (() => {"), "code: {}", m.code);
+        assert!(m.code.contains("}, [() => !!(on.value)])") || m.code.contains("), [() => !!(on.value)])"), "code: {}", m.code);
         assert!(m.code.contains(" : (() => {"), "code: {}", m.code);
         assert!(!m.code.contains("C_node0"), "no hoisted builder: {}", m.code);
+    }
+
+    #[test]
+    fn lifts_and_and_nested_ternary_tests_but_not_ones_inside_callbacks() {
+        let m = emit_component(&lower(
+            "export function C() { let xs = $state([]); let err = $state(\"\"); \
+             return <div>{err && <p>{err}</p>}{!xs ? <i/> : xs.length === 0 ? <b/> : <ul>{xs.map((x) => <li key={x}>{x ? <u/> : null}</li>)}</ul>}</div>; }",
+        ));
+        assert!(m.is_complete(), "errors: {:?}", m.errors);
+        assert!(m.code.contains("(__m) => (__m[0] && (() => {"), "code: {}", m.code);
+        assert!(m.code.contains("[() => { const v = (err.value); return v ? true : v; }]"), "code: {}", m.code);
+        assert!(m.code.contains("(__m) => (__m[0] ? (() => {"), "code: {}", m.code);
+        assert!(m.code.contains("[() => !!(!xs.value), (__m) => !__m[0] ? !!(xs.value.length === 0) : undefined]"), "code: {}", m.code);
+        // The item's `x ? … : null` is its own region, with its own lifted test.
+        assert!(m.code.contains("[() => !!(x.value)]"), "code: {}", m.code);
     }
 
     #[test]

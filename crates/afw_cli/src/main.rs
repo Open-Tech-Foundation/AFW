@@ -234,6 +234,13 @@ fn compile_module(
         return Err(located(at as usize, 1, msg));
     }
 
+    // A signal, prop or nested function used as a component tag has no tag to create — fail
+    // rather than emit `document.createElement(undefined)`.
+    if let Some((at, msg)) = afw_compiler::lower::local_component_diagnostic(&parsed.program, !as_component) {
+        let len = msg.split('`').nth(1).map_or(1, |tag| tag.len().saturating_sub(2));
+        return Err(located(at as usize, len, msg));
+    }
+
     // A `return` ahead of the view is evaluated once and discarded — fail rather than
     // silently render the other branch.
     if let Some((at, msg)) = afw_compiler::lower::early_return_diagnostic(&parsed.program) {

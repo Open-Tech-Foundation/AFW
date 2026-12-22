@@ -10,8 +10,18 @@
   arguments, at module scope, or in a page or layout) is a compile error that says where
   it belongs.
 
+### Changed
+
+- A signal (`const Tag = $derived(a ? A : B)`), a destructured component prop
+  (`{ icon: Icon }`) or a function declared inside a component, used as `<Tag/>`, is a
+  compile error at the tag. It compiled to an `<undefined>` element. A plain local that
+  holds a component (`const Icon = item.icon`) still works.
+
 ### Fixed
 
+- The tests of a `? :` / `&&` region are emitted apart from its branches, so the region
+  rebuilds only when a test's result changes. A nested test runs only when its branch is
+  reached. Needs the matching `@opentf/afw`.
 - A component's `{children}` slot inside a `<p>` (`<p>{children}</p>`, a Text component)
   hydrates in place. It was refused as a reparse hazard: the component rebuilt on every
   page load and the compiler warned in every app that used it. It is now a recoverable

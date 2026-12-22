@@ -28,7 +28,7 @@ use oxc::ast::ast::{
     StaticMemberExpression, Statement, TSType, TSTypeName, UnaryExpression, UpdateExpression,
     VariableDeclaration, VariableDeclarator,
 };
-use oxc::syntax::operator::UnaryOperator;
+use oxc::syntax::operator::{LogicalOperator, UnaryOperator};
 use oxc::ast_visit::{walk, Visit};
 use oxc::semantic::{Scoping, SymbolId};
 use oxc::span::{GetSpan, Span};
@@ -56,6 +56,23 @@ pub struct ExprTable {
     /// Delimiter used by the optional provenance annotations in this table.
     pub(crate) source_map: Option<String>,
     entries: Vec<ExprInfo>,
+    /// Condition-split forms of dynamic-node templates, by the template's id.
+    memos: Vec<(ExpressionId, CondTemplate)>,
+}
+
+/// A dynamic-node template with the tests of its outermost `? :` / `&&` chain lifted
+/// out, so the region rebuilds only when a test's result changes. `code` reads the
+/// results as `__m[i]` (the closure's parameter) where the template evaluated the
+/// tests; `conds` are the tests as thunks, in the same order, each given the results
+/// before it. A test nested in a branch is guarded by the tests that lead to it, so
+/// `!rows ? a : rows.length ? b : c` never reads `rows.length` while `rows` is null
+/// (an unreached test yields `undefined`). A ternary test yields
+/// a boolean; an `&&` left side yields `true` when truthy and its own (falsy) value
+/// otherwise, so `{count && <b/>}` still renders `0`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CondTemplate {
+    pub code: String,
+    pub conds: Vec<String>,
 }
 
 impl ExprTable {
@@ -68,6 +85,11 @@ impl ExprTable {
     /// The emit-ready JS source behind an interned expression.
     pub fn code(&self, id: ExpressionId) -> Option<&str> {
         self.entries.get(id.0 as usize).map(|e| e.code.as_str())
+    }
+
+    /// The condition-split form of a dynamic-node template, when it has conditions.
+    pub fn conds(&self, id: ExpressionId) -> Option<&CondTemplate> {
+        self.memos.iter().find(|(e, _)| *e == id).map(|(_, m)| m)
     }
 
     /// The dependency set behind an interned expression.
@@ -896,6 +918,92 @@ pub fn id_macro_diagnostic(program: &Program, is_page_module: bool) -> Option<(u
          need up front and derive more with a suffix (`${id}-label`)."
             .to_string(),
     ))
+}
+
+/// A component tag that names a binding with no tag to read: a reactive variable
+/// (`const Tag = $derived(a ? A : B); <Tag/>`), a component's destructured prop
+/// (`{ icon: Icon }`, a signal too), or a function declared inside the component. Each
+/// compiled to `document.createElement(Tag.tag)` with `Tag.tag` undefined: an
+/// `<undefined>` element and no error. A plain local that holds a component
+/// (`const Icon = item.icon`) does carry its tag, and so do a page's props, which are
+/// not signals.
+pub fn local_component_diagnostic(program: &Program, is_page_module: bool) -> Option<(u32, String)> {
+    #[derive(Default)]
+    struct Tagless {
+        names: Vec<String>,
+    }
+    impl<'a> Visit<'a> for Tagless {
+        fn visit_variable_declarator(&mut self, it: &oxc::ast::ast::VariableDeclarator<'a>) {
+            let tagless = match it.init.as_ref().map(unwrap_paren) {
+                Some(Expression::CallExpression(call)) => {
+                    matches!(&call.callee, Expression::Identifier(id)
+                        if matches!(id.name.as_str(), "$state" | "$derived" | "$ref" | "$context"))
+                }
+                Some(Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)) => true,
+                _ => false,
+            };
+            if tagless && let Some(id) = it.id.get_binding_identifier() {
+                self.names.push(id.name.as_str().to_string());
+            }
+            walk::walk_variable_declarator(self, it);
+        }
+        fn visit_function(&mut self, it: &Function<'a>, flags: oxc::syntax::scope::ScopeFlags) {
+            if it.is_declaration() && let Some(id) = &it.id {
+                self.names.push(id.name.as_str().to_string());
+            }
+            walk::walk_function(self, it, flags);
+        }
+    }
+    struct Uses<'n> {
+        tagless: &'n [String],
+        found: Option<(u32, String)>,
+    }
+    impl<'a> Visit<'a> for Uses<'_> {
+        fn visit_jsx_opening_element(&mut self, el: &JSXOpeningElement<'a>) {
+            let name = match &el.name {
+                JSXElementName::IdentifierReference(r) => Some((r.span.start, r.name.as_str())),
+                JSXElementName::Identifier(id) => Some((id.span.start, id.name.as_str())),
+                _ => None,
+            };
+            if let Some((at, name)) = name
+                && is_component_name(name)
+                && self.tagless.iter().any(|l| l == name)
+            {
+                self.found.get_or_insert((at, name.to_string()));
+            }
+            walk::walk_jsx_opening_element(self, el);
+        }
+    }
+    for stmt in &program.body {
+        let Some((_, callable, kind)) = component_of(stmt) else { continue };
+        let Some(body) = callable.body() else { continue };
+        let mut tagless = Tagless::default();
+        for s in &body.statements {
+            tagless.visit_statement(s);
+        }
+        let props_are_plain = is_page_module && matches!(kind, ExportKind::Default);
+        if !props_are_plain
+            && let Some(first) = callable.params().items.first()
+        {
+            tagless.names.extend(first.pattern.get_binding_identifiers().iter().map(|id| id.name.to_string()));
+        }
+        let mut uses = Uses { tagless: &tagless.names, found: None };
+        uses.visit_statement(stmt);
+        if let Some((at, name)) = uses.found {
+            return Some((
+                at,
+                format!(
+                    "`<{name}>` is not a component here: it names a reactive value, a prop or a \
+                     function declared inside the component, and none of those has an element \
+                     tag to create. Choose between components in the view: \
+                     `{{fancy ? <Italic /> : <Bold />}}`; pass rendered content as a prop \
+                     (`icon={{<Star />}}`, then `{{icon}}`); or declare the component at the \
+                     top level of a module."
+                ),
+            ));
+        }
+    }
+    None
 }
 
 pub fn early_return_diagnostic(program: &Program) -> Option<(u32, String)> {
@@ -2239,6 +2347,45 @@ impl<'a> Visit<'a> for NodeTemplater<'a, '_> {
     }
 }
 
+/// How a lifted condition reads: a ternary test as a boolean, an `&&` left side as
+/// `true` or its own falsy value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CondKind {
+    Ternary,
+    And,
+}
+
+/// One lifted test: where it is, how it reads, and the JS guard under which the
+/// expression would have evaluated it (empty for the outermost).
+struct Cond {
+    span: Span,
+    kind: CondKind,
+    guard: String,
+}
+
+/// The tests of a dynamic node's outermost `? :` / `&&` chain, outermost first. Only
+/// the chain itself: a test inside a callback or a branch belongs to another scope.
+/// A test that embeds JSX stays in the template, and so does everything under it:
+/// its result is not available to guard them.
+fn collect_conds(expr: &Expression, guard: &str, out: &mut Vec<Cond>) {
+    let under = |test: String| if guard.is_empty() { test } else { format!("{guard} && {test}") };
+    match expr {
+        Expression::ParenthesizedExpression(p) => collect_conds(&p.expression, guard, out),
+        Expression::ConditionalExpression(c) if !has_jsx_expr(&c.test) => {
+            let i = out.len();
+            out.push(Cond { span: c.test.span(), kind: CondKind::Ternary, guard: guard.to_string() });
+            collect_conds(&c.consequent, &under(format!("__m[{i}]")), out);
+            collect_conds(&c.alternate, &under(format!("!__m[{i}]")), out);
+        }
+        Expression::LogicalExpression(l) if l.operator == LogicalOperator::And && !has_jsx_expr(&l.left) => {
+            let i = out.len();
+            out.push(Cond { span: l.left.span(), kind: CondKind::And, guard: guard.to_string() });
+            collect_conds(&l.right, &under(format!("__m[{i}]")), out);
+        }
+        _ => {}
+    }
+}
+
 /// The placeholder a branch's node-builder call replaces in the template
 /// (NUL-delimited so it can never collide with real source).
 fn branch_placeholder(i: usize) -> String {
@@ -2248,17 +2395,36 @@ fn branch_placeholder(i: usize) -> String {
 /// Build the dynamic-node template: the expression source with `.value` spliced
 /// at `ends` and each embedded JSX span replaced by its slot placeholder.
 fn build_template(source: &str, span: Span, inserts: Vec<Insert>, branches: &[JsxBranch], source_map: Option<&str>) -> String {
+    build_template_with(source, span, inserts, branches, &[], source_map)
+}
+
+/// [`build_template`] that also replaces each `replaced` span with its text; inserts
+/// inside a replaced span are dropped with it.
+fn build_template_with(
+    source: &str,
+    span: Span,
+    inserts: Vec<Insert>,
+    branches: &[JsxBranch],
+    replaced: &[(Span, String)],
+    source_map: Option<&str>,
+) -> String {
     let base = span.start as usize;
     let slice = &source[base..span.end as usize];
     // Edits as (start, end, replacement); text insertions are zero-width.
     let mut edits: Vec<(usize, usize, String)> = Vec::new();
     for (pos, text) in inserts {
+        if replaced.iter().any(|(r, _)| r.start <= pos && pos <= r.end) {
+            continue;
+        }
         let r = pos as usize - base;
         edits.push((r, r, text));
     }
     for (i, b) in branches.iter().enumerate() {
         let s = b.span();
         edits.push((s.start as usize - base, s.end as usize - base, branch_placeholder(i)));
+    }
+    for (r, text) in replaced {
+        edits.push((r.start as usize - base, r.end as usize - base, text.clone()));
     }
     edits.sort_by_key(|e| e.0);
 
@@ -2394,7 +2560,7 @@ impl<'a, 'r> Lowerer<'a, 'r> {
             t.visit_jsx_expression(expr);
             (t.inserts, t.branches)
         };
-        self.finish_dynamic_node(span, inserts, branches)
+        self.finish_dynamic_node(span, inserts, branches, expr.as_expression())
     }
 
     /// As [`lower_dynamic_node`] but for a bare expression (a conditional root
@@ -2411,7 +2577,7 @@ impl<'a, 'r> Lowerer<'a, 'r> {
             t.visit_expression(expr);
             (t.inserts, t.branches)
         };
-        self.finish_dynamic_node(span, inserts, branches)
+        self.finish_dynamic_node(span, inserts, branches, Some(expr))
     }
 
     fn finish_dynamic_node(
@@ -2419,8 +2585,43 @@ impl<'a, 'r> Lowerer<'a, 'r> {
         span: Span,
         inserts: Vec<Insert>,
         branches: Vec<JsxBranch<'a>>,
+        root: Option<&Expression<'_>>,
     ) -> ViewNode {
+        let mut found = Vec::new();
+        if let Some(root) = root {
+            collect_conds(root, "", &mut found);
+        }
+        let memo = (!found.is_empty()).then(|| {
+            let conds = found
+                .iter()
+                .map(|Cond { span: cs, kind, guard }| {
+                    let own: Vec<Insert> =
+                        inserts.iter().filter(|(p, _)| cs.start <= *p && *p <= cs.end).cloned().collect();
+                    let code = build_template(self.source, *cs, own, &[], self.source_map);
+                    match (kind, guard.is_empty()) {
+                        (CondKind::Ternary, true) => format!("() => !!({code})"),
+                        (CondKind::Ternary, false) => {
+                            format!("(__m) => {guard} ? !!({code}) : undefined")
+                        }
+                        (CondKind::And, true) => {
+                            format!("() => {{ const v = ({code}); return v ? true : v; }}")
+                        }
+                        (CondKind::And, false) => format!(
+                            "(__m) => {{ if (!({guard})) return undefined; const v = ({code}); return v ? true : v; }}"
+                        ),
+                    }
+                })
+                .collect();
+            let replaced: Vec<(Span, String)> =
+                found.iter().enumerate().map(|(i, c)| (c.span, format!("__m[{i}]"))).collect();
+            let code =
+                build_template_with(self.source, span, inserts.clone(), &branches, &replaced, self.source_map);
+            CondTemplate { code, conds }
+        });
         let (expr, branches) = self.finish_template(span, inserts, branches);
+        if let Some(memo) = memo {
+            self.exprs.memos.push((expr, memo));
+        }
         ViewNode::DynamicNode { expr, branches }
     }
 
