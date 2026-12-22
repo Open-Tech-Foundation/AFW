@@ -23,13 +23,21 @@ use afw_ir::view::{Prop, PropValue, ViewNode};
 pub fn is_static(node: &ViewNode) -> bool {
     match node {
         ViewNode::Text(_) => true,
-        ViewNode::Element { props, children, .. } => {
-            props.iter().all(is_static_prop) && children.iter().all(is_static)
+        ViewNode::Element { tag, props, children } => {
+            props.iter().all(|p| is_static_prop(p) && !is_control_value(tag, &p.name))
+                && children.iter().all(is_static)
         }
         // Everything else needs wiring: a component self-adopts and owns its own
         // structure, and holes, lists and `{children}` slots are dynamic by nature.
         _ => false,
     }
+}
+
+/// Is this the `value` of a `<select>` or `<textarea>`? HTML has no such attribute: the
+/// value is the selected option, or the text inside, so it is set as a property and the
+/// server renders it through `ssgControl`.
+pub fn is_control_value(tag: &str, prop: &str) -> bool {
+    prop == "value" && matches!(tag, "select" | "textarea")
 }
 
 /// A prop that needs no work beyond what the server HTML already carries.

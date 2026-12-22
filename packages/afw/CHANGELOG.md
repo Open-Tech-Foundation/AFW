@@ -27,6 +27,15 @@
   `403`; that refusal now logs what to set.
 - `isFilePath(pathname)`: whether a URL path may be mapped to a file.
 
+### Fixed
+
+- `<select value={…}>` and `<textarea value={…}>` work. A constant value was ignored, and a
+  select lost its value when its options came from a list or changed later; the value is now kept
+  across option changes, except over a choice the user made since. With no matching option, the
+  first enabled one shows. `<select multiple>` takes an array. Server HTML marks the option
+  `selected` and fills the textarea. Needs the matching `@opentf/afw-compiler`.
+- `value={undefined}` on an `<input>` or `<textarea>` shows an empty field, not "undefined".
+
 ## [0.42.0] - 2026-12-22
 
 ### Added

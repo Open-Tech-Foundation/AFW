@@ -207,6 +207,10 @@ export function attr(name, value) {
  * may come from data: see `isSpreadAttr` for the ones it skips.
  */
 export function ssgAttrs(entries) {
+  return writeAttrs(mergeAttrs(entries));
+}
+
+function mergeAttrs(entries) {
   const merged = new Map();
   for (const entry of entries) {
     if (Array.isArray(entry)) merged.set(entry[0], entry[1]);
@@ -214,12 +218,73 @@ export function ssgAttrs(entries) {
       for (const k in entry) if (isSpreadAttr(k, entry[k])) merged.set(k, entry[k]);
     }
   }
+  return merged;
+}
+
+function writeAttrs(merged) {
   let s = "";
   for (const [name, value] of merged) {
     if (name === "ref" || name === "children" || typeof value === "function") continue;
     s += attr(name, value);
   }
   return s;
+}
+
+/**
+ * A `<select>` or `<textarea>` that has, or may have (a spread), a `value`. HTML has no such
+ * attribute for either: the value is the selected option, or the text inside. `children`
+ * renders the content; `entries` are as in {@link ssgAttrs}.
+ */
+export function ssgControl(tag, entries, children) {
+  const attrs = mergeAttrs(entries);
+  const value = attrs.get("value");
+  attrs.delete("value");
+  const multiple = attrs.get("multiple");
+  let inner = children();
+  if (value != null && tag === "select") {
+    inner = selectOption(inner, value, multiple != null && multiple !== false);
+  } else if (value != null) {
+    inner = escapeHtml(value);
+    // The parser drops a newline right after the tag, so write one for it to drop.
+    if (inner.startsWith("\n")) inner = `\n${inner}`;
+  }
+  return `<${tag}${writeAttrs(attrs)}>${inner}</${tag}>`;
+}
+
+// A tag, with quoted attribute values taken whole (they may hold `<` and `>`).
+const TAG = /<(\/?)([a-z][^\s>/]*)((?:"[^"]*"|[^">])*)>/gi;
+const ATTR = /\s+([^\s=]+)(?:="([^"]*)")?/g;
+
+/**
+ * Put `selected` on the options in `html` (markup this file rendered) that match `value`.
+ * The value decides alone, as in the browser, so any other `selected` is taken off.
+ */
+function selectOption(html, value, multiple) {
+  const values = (Array.isArray(value) && multiple ? value : [value]).map(String);
+  const asAttr = new Set(values.map(escapeAttr));
+  const asText = new Set(values.map((v) => escapeHtml(v).trim().replace(/\s+/g, " ")));
+  let done = false;
+  return html.replace(TAG, (whole, close, name, attrs, at) => {
+    if (close || name.toLowerCase() !== "option") return whole;
+    let bare = "";
+    let own;
+    for (const [text, key, quoted = ""] of attrs.matchAll(ATTR)) {
+      if (key === "value") own = quoted;
+      if (key !== "selected") bare += text;
+    }
+    let match;
+    if (own !== undefined) match = asAttr.has(own);
+    else {
+      // Without a `value`, an option's value is its text.
+      const start = at + whole.length;
+      const end = html.indexOf("</option", start);
+      const text = html.slice(start, end < 0 ? undefined : end).replace(/<!--.*?-->|<[^>]*>/gs, "");
+      match = asText.has(text.trim().replace(/\s+/g, " "));
+    }
+    if (!match || (done && !multiple)) return `<${name}${bare}>`;
+    done = true;
+    return `<${name}${bare} selected>`;
+  });
 }
 
 // Tags that close an open `<p>` (the HTML parser's "close a p element" list). Mirrors

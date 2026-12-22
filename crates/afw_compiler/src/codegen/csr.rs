@@ -1610,8 +1610,20 @@ impl<'a> Emitter<'a> {
                     format!("document.createElement({})", js_string(tag))
                 };
                 self.line(format!("const {var} = {create};"));
-                for prop in props {
-                    self.emit_element_prop(&var, prop);
+                // A select can only show an option it has, so its value is set after its
+                // children; the runtime keeps it when they change later. A spread written
+                // after it may override it, so then the source order stands.
+                let late = props.iter().rposition(|p| static_tree::is_control_value(tag, &p.name));
+                let late = late.filter(|i| props[*i..].iter().all(|p| !p.name.is_empty()));
+                for (i, prop) in props.iter().enumerate() {
+                    if Some(i) == late {
+                        continue;
+                    }
+                    if static_tree::is_control_value(tag, &prop.name) {
+                        self.emit_control_value(&var, prop);
+                    } else {
+                        self.emit_element_prop(&var, prop);
+                    }
                 }
                 let (prev, prev_math) = (self.in_svg, self.in_math);
                 self.in_svg = is_svg && tag != "foreignObject";
@@ -1621,6 +1633,9 @@ impl<'a> Emitter<'a> {
                 }
                 self.in_svg = prev;
                 self.in_math = prev_math;
+                if let Some(i) = late {
+                    self.emit_control_value(&var, &props[i]);
+                }
                 var
             }
             ViewNode::Text(text) => {
@@ -1967,6 +1982,18 @@ impl<'a> Emitter<'a> {
             self.uses.spread = true;
             self.bind(format!("effect(() => spread({el}, ({code}), {as_props}))"));
         }
+    }
+
+    /// The `value` of a `<select>`/`<textarea>`: always a property, a constant one too
+    /// (`static_tree::is_control_value`).
+    fn emit_control_value(&mut self, el: &str, prop: &Prop) {
+        let code = match &prop.value {
+            PropValue::Static(value) => js_string(value),
+            PropValue::Boolean => "\"\"".to_string(),
+            _ => self.dynamic_prop_code(&prop.value),
+        };
+        self.uses.bind_attr = true;
+        self.bind(format!("bindAttr({el}, \"value\", () => ({code}))"));
     }
 
     /// Props on a host element: static → attribute, dynamic → reactive attribute,

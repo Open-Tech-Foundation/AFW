@@ -146,6 +146,24 @@ On a component it crosses as the boolean `true`:
 
 Dynamic booleans remove the attribute when falsy and set it when truthy.
 
+### Form values
+
+`value` works the same on `<input>`, `<textarea>` and `<select>`:
+
+```jsx
+<select value={country} onchange={(e) => country = e.target.value}>
+  {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+</select>
+<textarea value={notes} oninput={(e) => notes = e.target.value} />
+```
+
+- A `<select>` keeps its value when its options load later or change. A choice the user made
+  since the value was last set stays.
+- With no matching option, the first enabled one shows.
+- `<select multiple>` takes an array of values.
+- Server HTML marks the chosen option and fills the textarea, so both are right before any
+  script runs.
+
 ### Spread props
 
 Apply an object's properties in source order with `{...obj}`. Later attributes override

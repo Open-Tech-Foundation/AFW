@@ -556,6 +556,15 @@ impl<'a> Emitter<'a> {
         // runtime `attr(name, value)` piece; on*/ref are dropped (no SSR meaning).
         let mut open = format!("<{tag}");
         let mut dyn_attrs: Vec<String> = Vec::new();
+        if matches!(tag, "select" | "textarea")
+            && props.iter().any(|p| p.name.is_empty() || static_tree::is_control_value(tag, &p.name))
+        {
+            let entries = self.attr_entries(props);
+            let terms =
+                if tag == "textarea" { self.raw_text(tag, children) } else { self.concat(children) };
+            self.server.insert("ssgControl");
+            return vec![format!("ssgControl(\"{tag}\", [{entries}], () => ({}))", join_plus(&terms))];
+        }
         if props.iter().any(|p| p.name.is_empty()) {
             // A spread can carry any name, so a static attribute can't be folded into the
             // open tag: the spread might override it, or be overridden by it. Every

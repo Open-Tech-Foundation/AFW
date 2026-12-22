@@ -569,6 +569,11 @@ Expressions are wrapped in `_effect()` to ensure fine-grained reactivity.
     - **Native Elements**: If an expression evaluates to `null` or `undefined`, the attribute is removed: `el.removeAttribute(key)`.
     - **AFW Components**: If a prop is set to `null` or `undefined`, the value is **preserved** and updated in the underlying signal (`propSignal.value = null`), allowing the component to react to the empty state.
 
+#### 5.2.3.1 `value` of `<select>` and `<textarea>`
+HTML has no such attribute for either, so it never reaches the markup as one.
+- **Client**: set as a property (`bindAttr`), for a `<select>` after its children. The runtime keeps the wanted value per element and applies it again when the options change, unless the user has chosen since it was last set. No match selects the first enabled option.
+- **Server**: `ssgControl(tag, entries, children)` puts `selected` on the matching option, or writes the escaped value as the textarea's text. An element with a spread goes the same way, since the spread may carry a `value`.
+
 #### 5.2.4 Spread Attributes (Order Matters)
 Spread attributes are applied via `_applySpread()`. The order of attributes in JSX is preserved in the output, meaning later attributes can override earlier ones.
 - **Static Override**: `<div {...props} class="override" />`

@@ -22,6 +22,7 @@ import {
   componentId as ssgComponentId,
   ssgAttrs,
   ssgContext,
+  ssgControl,
   ssgSlot,
   defineSSG,
   endHydrationCollect,
@@ -196,6 +197,39 @@ describe.skipIf(!hasBin)("hydration e2e (ssg → hydrate)", () => {
     serverButton.click();
     expect(serverText.data).toBe("4");
     expect(serverButton.childNodes[2]).toBe(serverText); // identity unchanged after update
+  });
+
+  test("select and textarea values are in the server HTML, adopted, and kept as the options change", async () => {
+    const view =
+      'export default function P(){ let v=$state("b"); let items=$state(["a","b","c"]);' +
+      ' return <div><button onclick={() => items = ["c","b","a"]}>r</button><i onclick={() => v = "c"}>set</i>' +
+      '<select value={v}>{items.map(x => <option key={x} value={x}>{x}</option>)}</select>' +
+      '<select value="y"><option value="x">x</option><option value="y">y</option></select>' +
+      '<textarea value={v}></textarea></div>; }';
+    const html = loadModule(await compile(view, "ssg"), { signal, attr, ssgText, ssgList, ssgControl }).default();
+    expect(html).toContain('<option value="b" selected>');
+    expect(html).toContain('<option value="y" selected>');
+    expect(html).toContain("<textarea>b</textarea>");
+
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    const [dynamic, constant] = container.querySelectorAll("select");
+    const textarea = container.querySelector("textarea");
+    expect([dynamic.value, constant.value, textarea.value]).toEqual(["b", "y", "b"]);
+    const mod = loadModule(await compile(view, "hydrate"), {
+      signal, bindText, bindAttr, bindList, cursor, claimElement, claimText, skipNode, hydrateList, template,
+    });
+    mod.hydrate(container);
+    expect(container.querySelector("select")).toBe(dynamic);
+    expect([dynamic.value, constant.value, textarea.value]).toEqual(["b", "y", "b"]);
+
+    container.querySelector("button").click();
+    constant.replaceChildren(...["y", "x"].map((v) => Object.assign(document.createElement("option"), { value: v })).reverse());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect([...dynamic.options].map((o) => o.value)).toEqual(["c", "b", "a"]);
+    expect([dynamic.value, constant.value]).toEqual(["b", "y"]);
+    container.querySelector("i").click();
+    expect([dynamic.value, textarea.value]).toEqual(["c", "c"]);
   });
 
   // Compiler-driven data hydration: a server-rendered island's props cross to the client

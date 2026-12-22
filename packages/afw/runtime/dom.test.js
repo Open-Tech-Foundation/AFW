@@ -2,7 +2,7 @@ import { describe, expect, test } from "runtime:test";
 
 import { resetWarnings } from "../core/dev.js";
 import { effect, signal } from "../core/signals.js";
-import { bindChild, bindList, setHandler, setProp, spread } from "./dom.js";
+import { bindAttr, bindChild, bindList, setHandler, setProp, spread } from "./dom.js";
 
 function render(items, keyFn) {
   const parent = document.createElement("div");
@@ -224,6 +224,104 @@ describe("setProp on a component host", () => {
 
 // `on*` props on a child component: a declared callback or standard handler is a
 // property; any other event is a listener on the host (it bubbles up from the content).
+describe("select and textarea values", () => {
+  const option = (value, disabled = false) => {
+    const el = document.createElement("option");
+    el.value = value;
+    el.textContent = value.toUpperCase();
+    el.disabled = disabled;
+    return el;
+  };
+  const selectOf = (...values) => {
+    const el = document.createElement("select");
+    el.append(...values.map((v) => option(v)));
+    return el;
+  };
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const choose = (el, value) => {
+    el.value = value;
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  test("follows its signal", () => {
+    const el = selectOf("a", "b", "c");
+    const value = signal("b");
+    bindAttr(el, "value", () => value.value);
+    expect(el.value).toBe("b");
+    value.value = "c";
+    expect(el.value).toBe("c");
+  });
+
+  test("options that arrive or are replaced later still show the value", async () => {
+    const el = document.createElement("select");
+    bindAttr(el, "value", () => "b");
+    el.append(option("a"), option("b"));
+    await settle();
+    expect(el.value).toBe("b");
+    el.replaceChildren(option("x"), option("a"), option("b"));
+    await settle();
+    expect(el.value).toBe("b");
+  });
+
+  test("a user's choice survives new options, until the value is set again", async () => {
+    const el = selectOf("a", "b");
+    const value = signal("a");
+    bindAttr(el, "value", () => value.value);
+    choose(el, "b");
+    el.append(option("c"));
+    await settle();
+    expect(el.value).toBe("b");
+    value.value = "c";
+    expect(el.value).toBe("c");
+  });
+
+  test("a choice the app stores is the new value, not a stray one", async () => {
+    const el = selectOf("a", "b");
+    const value = signal("a");
+    bindAttr(el, "value", () => value.value);
+    el.onchange = () => (value.value = el.value);
+    choose(el, "b");
+    el.replaceChildren(option("a"), option("b"));
+    await settle();
+    expect(el.value).toBe("b");
+  });
+
+  test("a value no option has falls back to the first enabled one, as the server HTML does", () => {
+    const el = document.createElement("select");
+    el.append(option("a", true), option("b"), option("c"));
+    const value = signal("c");
+    bindAttr(el, "value", () => value.value);
+    value.value = "zz";
+    expect(el.value).toBe("b");
+  });
+
+  test("an absent value leaves the options' own selection alone", () => {
+    const el = selectOf("a", "b");
+    el.options[1].selected = true;
+    bindAttr(el, "value", () => undefined);
+    expect(el.value).toBe("b");
+  });
+
+  test("multiple takes a list", () => {
+    const el = selectOf("a", "b", "c");
+    el.multiple = true;
+    const value = signal(["a", "c"]);
+    bindAttr(el, "value", () => value.value);
+    const chosen = () => [...el.options].filter((o) => o.selected).map((o) => o.value);
+    expect(chosen()).toEqual(["a", "c"]);
+    value.value = ["b"];
+    expect(chosen()).toEqual(["b"]);
+  });
+
+  test("an undefined value is an empty field, not the word", () => {
+    for (const tag of ["input", "textarea"]) {
+      const el = document.createElement(tag);
+      bindAttr(el, "value", () => undefined);
+      expect(el.value).toBe("");
+    }
+  });
+});
+
 describe("spread", () => {
   test("skips keys that would throw or run as code on a host element, and says so once", () => {
     const el = document.createElement("div");

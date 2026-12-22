@@ -119,15 +119,10 @@ export function Radio({ value, children, ...rest }) {
 export function Select({ value, onValueChange, children, ...rest }) {
   const field = $context(FieldContext);
   const ownId = $id();
-  const el = $ref();
-  // `value` can only select an option once the options exist, so apply it from here.
-  $effect(() => {
-    if (el && value !== undefined && value !== null && el.value !== String(value)) el.value = String(value);
-  });
   return (
     <select
       {...rest}
-      ref={el}
+      value={value}
       id={field?.controlId ?? rest.id ?? ownId}
       class={["afw-ui-select", rest.class]}
       aria-describedby={field?.describedBy() ?? rest["aria-describedby"]}

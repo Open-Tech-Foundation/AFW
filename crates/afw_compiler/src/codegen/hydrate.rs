@@ -916,7 +916,17 @@ impl<'a> Emitter<'a> {
                 }
                 let mut after_spread = false;
                 for prop in props {
-                    self.emit_prop(&var, prop, after_spread);
+                    match &prop.value {
+                        // A constant `value`: the server picked the option, but the runtime
+                        // has to know it to keep it when the options change. A textarea's is
+                        // its content already, unless a spread wrote over it.
+                        PropValue::Static(value) if static_tree::is_control_value(tag, &prop.name) => {
+                            if tag == "select" || after_spread {
+                                self.bind(format!("bindAttr({var}, \"value\", () => ({}))", js_string(value)));
+                            }
+                        }
+                        _ => self.emit_prop(&var, prop, after_spread),
+                    }
                     after_spread |= prop.name.is_empty();
                 }
                 // Raw text (`<textarea>`, `<title>`, `<style>`, `<script>`): its content is

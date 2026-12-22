@@ -8,6 +8,11 @@
   `ssgChildren(…)`, instead of a plain `{ __html }` object that data could imitate. Needs the
   matching `@opentf/afw`.
 
+### Fixed
+
+- The `value` of a `<select>` or `<textarea>` is set as a property, after a select's options,
+  and rendered on the server with `ssgControl`. Needs the matching `@opentf/afw`.
+
 ## [0.29.0] - 2026-12-22
 
 ### Added

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `Select` renders its chosen option in server HTML, and keeps it when its options change.
+
 ## [0.1.0] - 2026-12-22
 
 ### Added

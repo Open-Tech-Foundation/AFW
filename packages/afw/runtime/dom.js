@@ -174,6 +174,51 @@ export function clsx(value) {
   return "";
 }
 
+/** The value each `<select value={…}>` should show, by element: see {@link setSelectValue}. */
+const selects = new WeakMap();
+
+/** Select the options matching the wanted value; with none, what the browser picks itself. */
+function applySelectValue(el, value) {
+  const options = [...el.options];
+  if (el.multiple) {
+    const wanted = new Set((Array.isArray(value) ? value : value == null ? [] : [value]).map(String));
+    for (const option of options) option.selected = wanted.has(option.value);
+    return;
+  }
+  let index = value == null ? -1 : options.findIndex((option) => option.value === String(value));
+  if (index < 0 && el.size <= 1) {
+    index = options.findIndex((option) => !option.disabled && !option.closest("optgroup")?.disabled);
+  }
+  if (el.selectedIndex !== index) el.selectedIndex = index;
+}
+
+/**
+ * Set a `<select>`'s value. A select can only show an option it has, and its options come
+ * and go (a list, a slot, a request), so the value is kept and applied again when they
+ * change. A choice the user made since is theirs: it stays until the value is next set.
+ * `null`/`undefined` from the start leaves the select to its options' `selected`.
+ */
+function setSelectValue(el, value) {
+  let state = selects.get(el);
+  if (!state) {
+    if (value == null) return;
+    state = { value, chosen: false };
+    selects.set(el, state);
+    const onChoice = () => {
+      state.chosen = el.multiple || state.value == null || el.value !== String(state.value);
+    };
+    // Capture: runs before the app's handler, whose new value then clears the flag.
+    el.addEventListener("input", onChoice, true);
+    el.addEventListener("change", onChoice, true);
+    new MutationObserver(() => {
+      if (!state.chosen) applySelectValue(el, state.value);
+    }).observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["value", "disabled"] });
+  }
+  state.value = value;
+  state.chosen = false;
+  applySelectValue(el, value);
+}
+
 /**
  * Apply a single static prop/attribute. Handles `style` objects, `on*` event
  * handlers, property-backed attributes, and boolean/nullish removal; everything
@@ -195,6 +240,11 @@ export function setAttr(el, name, value) {
     return;
   }
   if (AS_PROPERTY.has(name)) {
+    if (name === "value") {
+      if (el.localName === "select") return setSelectValue(el, value);
+      // An absent value is an empty field: assigning `undefined` would show that word.
+      if (value === undefined && (el.localName === "input" || el.localName === "textarea")) value = "";
+    }
     el[name] = value;
     return;
   }

@@ -13,6 +13,7 @@ import {
   endHydrationCollect,
   attr,
   ssgAttrs,
+  ssgControl,
   ssgChildren,
   ssgHtml,
   ssgComponent,
@@ -224,6 +225,56 @@ describe("ssgAttrs", () => {
 
   test("tolerates a null or undefined spread", () => {
     expect(ssgAttrs([null, undefined, ["id", "x"]])).toBe(' id="x"');
+  });
+});
+
+describe("ssgControl", () => {
+  const select = (value, html, more = []) => ssgControl("select", [["value", value], ...more], () => html);
+  const AB = '<option value="a">A</option><option value="b">B</option>';
+
+  test("a select's value becomes `selected`, never an attribute of the select", () => {
+    expect(select("b", AB)).toBe('<select><option value="a">A</option><option value="b" selected>B</option></select>');
+    expect(select("b", AB, [["name", "n"]])).toContain('<select name="n">');
+  });
+
+  test("numbers, option text and hydration markers match", () => {
+    expect(select(2, '<option value="1">x</option><option value="2">y</option>')).toContain('value="2" selected');
+    expect(select("B <1>", "<option>A</option><option> <!--$-->B &lt;1&gt;<!--/-->\n</option>")).toContain("<option selected> <!--$-->B");
+    expect(select('q"&', '<option value="q&quot;&amp;">q</option>')).toContain(" selected");
+  });
+
+  test("the value wins over an option's own `selected`; no match selects none", () => {
+    expect(select("b", '<option value="a" selected>A</option><option value="b">B</option>')).toBe(
+      '<select><option value="a">A</option><option value="b" selected>B</option></select>',
+    );
+    expect(select("zz", AB)).not.toContain("selected");
+    expect(select(null, '<option selected value="a">A</option>')).toContain("<option selected");
+  });
+
+  test("only the first match in a single select; every match with `multiple`", () => {
+    expect(select("a", '<option value="a">1</option><option value="a">2</option>').match(/ selected/g).length).toBe(1);
+    const many = select(["a", "b"], `${AB}<option value="c">C</option>`, [["multiple", ""]]);
+    expect(many.match(/ selected/g).length).toBe(2);
+    expect(many).toContain('<select multiple="">');
+    expect(select(["a"], AB, [["multiple", false]])).toContain('value="a" selected');
+  });
+
+  test("quoted attribute text is not mistaken for markup", () => {
+    const html = '<option title="<option value=> a selected b" value="a">A</option>';
+    expect(select("a", html)).toBe('<select><option title="<option value=> a selected b" value="a" selected>A</option></select>');
+  });
+
+  test("a textarea's value is its escaped text, and keeps a first newline", () => {
+    const textarea = (value, inner = "") => ssgControl("textarea", [["value", value], ["rows", 2]], () => inner);
+    expect(textarea("</textarea><b>&")).toBe('<textarea rows="2">&lt;/textarea&gt;&lt;b&gt;&amp;</textarea>');
+    expect(textarea("\nx")).toBe('<textarea rows="2">\n\nx</textarea>');
+    expect(textarea(0)).toContain(">0<");
+    expect(textarea(undefined, "kept")).toContain(">kept<");
+  });
+
+  test("a value from a spread counts, the later entry winning", () => {
+    expect(ssgControl("select", [{ value: "a" }], () => AB)).toContain('value="a" selected');
+    expect(ssgControl("select", [["value", "a"], { value: "b" }], () => AB)).toContain('value="b" selected');
   });
 });
 
