@@ -25,6 +25,7 @@ export {
   injectMarkup, injectRouteData, localizePath, modulepreloadTags, renderDocument, renderNotFound, splitLocale,
   stampHydrateSentinel, stampRenderedPath, withHtmlLang,
 } from "./document.js";
+export { createLinkCheck, findBrokenLinks, formatBrokenLinks, sourceLinks } from "./links.js";
 export { prerender, robotsTxt, sitemapXml } from "./prerender.js";
 export {
   SERVER_MODULE_FILE, discoverServerModules, serverExports, serverFunctionEndpoint, serverFunctionStub, serverFunctionTable,

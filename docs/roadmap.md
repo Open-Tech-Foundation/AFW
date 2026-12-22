@@ -93,7 +93,8 @@ Features React, Vue, Svelte and Solid developers expect, built in or from their 
 * [x] Route groups `(name)/` (layouts, middleware scoped to the group, loaders, error files; URL collisions are build errors) and optional segments `[[param]]` / `[[...rest]]`.
 * [ ] Layout loaders that rerun only when their params change; root-layout errors.
 * [x] Typed routes: `<Link href>`, `navigate()`, `href()` and page and loader `params`, from a generated `afw-routes.d.ts` (`typedRoutes: true`).
-* [ ] Schema-validated search params; a build check for broken links in JavaScript and MDX pages.
+* [x] Broken-link check in every build: `href`s, navigation calls and Markdown links (`brokenLinks`, `ignoreLinks`).
+* [ ] Schema-validated search params.
 * [x] Scroll restoration saved per history entry, applied after async page data loads (retries while the page grows).
 * [x] View transitions on client navigation (`mountApp({ viewTransitions: true })`).
 * [x] `PUBLIC_*` env vars: `import.meta.env.PUBLIC_*` works in both toolchains' dev, builds, server rendering, `afw-cli` static generation and tests, with types (esdev 0.28, `@opentf/esrun-types` 0.23).

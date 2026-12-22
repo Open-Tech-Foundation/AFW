@@ -8,6 +8,8 @@
   `hydrate()` in `@opentf/afw-test/hydrate`. Needs the matching `@opentf/afw-compiler`.
 - `routeTypes(routes)` and `writeRouteTypes(host, root)`: the source of `afw-routes.d.ts`, and
   writing it beside the app folder when it changed.
+- `createLinkCheck(host, options)`: collects the links of each compiled module and reports
+  those no page or API route answers. Needs the matching `@opentf/afw-compiler`.
 
 ## [0.8.0] - 2026-11-19
 

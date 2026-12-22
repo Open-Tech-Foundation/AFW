@@ -3,7 +3,7 @@
     {
       "module": "@opentf/esdev-plugin-afw",
       "options": {
-        "appDir": "playground/app"
+        "appDir": "playground/app", "ignoreLinks": ["/ui-kit/shell/*"]
       }
     }
   ],

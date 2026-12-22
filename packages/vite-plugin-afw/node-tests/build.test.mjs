@@ -58,6 +58,26 @@ test("typedRoutes writes the route types, drafts included; without it nothing is
   }
 });
 
+test("a build reports links no page answers, and can fail or stay quiet", async () => {
+  const { dir, cleanup } = await copyFixture("spa");
+  const run = async (options) => {
+    const warnings = [];
+    const customLogger = { info() {}, warn: (m) => warnings.push(m), warnOnce: (m) => warnings.push(m), error() {}, clearScreen() {}, hasErrorLogged: () => false, hasWarned: false };
+    await build({ configFile: false, customLogger, root: dir, plugins: [afw(options)], build: { outDir: join(dir, "dist") } });
+    return warnings.join("\n");
+  };
+  try {
+    assert.doesNotMatch(await run(), /broken link/, "the fixture's own links are sound");
+    await writeFile(join(dir, "app", "about", "page.md"), "# About\n\n[home](/) and [gone][1], [logo](/logo.svg), [old](/old/x)\n\n[1]: /gone\n");
+    assert.match(await run({ ignoreLinks: ["/old/*"] }), /1 broken link \(no page or API route answers\):\n {2}app\/about\/page\.md:3:15 {2}\/gone/);
+    await assert.rejects(run({ brokenLinks: "error" }), /2 broken links[^]*\/old\/x/);
+    assert.doesNotMatch(await run({ brokenLinks: "off" }), /broken link/);
+    assert.throws(() => afw({ brokenLinks: true }), /brokenLinks option must be/);
+  } finally {
+    await cleanup();
+  }
+});
+
 test("draft pages are left out of release routes", async () => {
   const { dir, cleanup } = await copyFixture("spa");
   try {

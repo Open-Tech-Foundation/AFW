@@ -20,6 +20,13 @@ export interface AfwPluginOptions {
    * the app's pages. Updated as pages come and go. Default `false`.
    */
   typedRoutes?: boolean;
+  /**
+   * What a build does with internal links that no page or API route answers. Default `"warn"`;
+   * `"error"` fails the build.
+   */
+  brokenLinks?: "warn" | "error" | "off";
+  /** Paths the check accepts because something else answers them: `"/shop"`, `"/legacy/*"`. */
+  ignoreLinks?: string[];
   /** The site's absolute URL, for canonical links and `sitemap.xml`. */
   baseUrl?: string;
 }

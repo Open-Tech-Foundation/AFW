@@ -96,6 +96,8 @@ export async function POST(request) {
 | `appDir` | `"app"` | The routes folder. A bare name is found beside the importing entry |
 | `exclude` | `[]` | Folders under `appDir` that hold no routes |
 | `typedRoutes` | `false` | Write `afw-routes.d.ts` beside `appDir`, so TypeScript checks links against the app's pages |
+| `brokenLinks` | `"warn"` | What a build does with internal links no page or API route answers: `"warn"`, `"error"` (fail) or `"off"` |
+| `ignoreLinks` | `[]` | Paths the check accepts because something else answers them: `"/shop"`, `"/legacy/*"` |
 | `routes` | `true` | `false` drops the `@afw/routes` module |
 | `server` | `"auto"` | Build `dist/server`: `"auto"` when the app has server files or server functions, or `true`/`false` |
 | `i18n` | — | `{ locales, defaultLocale }`: locale prefixes for server routes and rendered pages |

@@ -9,6 +9,10 @@
 - `typedRoutes: true` writes `afw-routes.d.ts` beside the app folder and keeps it in step with
   the pages, so TypeScript checks links, `navigate()` and `href()`. Needs the matching
   `@opentf/afw`.
+- A build lists internal links that no page or API route answers, with their file and line:
+  `href`s, `navigate()` calls and Markdown links. `brokenLinks: "error"` fails the build,
+  `"off"` skips the check, and `ignoreLinks` lists paths something else answers. Needs the
+  matching `@opentf/afw-compiler`.
 
 ## [0.12.0] - 2026-11-19
 

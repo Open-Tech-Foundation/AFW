@@ -28,7 +28,7 @@ import {
   serverFunctionStub,
   appRender, chooseTarget, clientRouteFiles, compileModule, discoverPages, discoverRouteConfigs, discoverServerFiles, formatRouteTable,
   hasServerFiles, readRouteConfigs, resolveAppRoot, resolveCompiler, resolveRoutePolicies, routeManifest, routeRenders,
-  prerender, routesModule, serverModule, stampHydrateSentinel, startCompilerServer, staticPathConfigs, usesServerEntry,
+  createLinkCheck, prerender, routesModule, serverModule, stampHydrateSentinel, startCompilerServer, staticPathConfigs, usesServerEntry,
   validateOptions, writeRouteTypes,
 } from "@opentf/afw-build";
 import { defaultClientConditions, defaultServerConditions } from "vite";
@@ -118,14 +118,17 @@ const slash = (p) => p.replaceAll("\\", "/");
  *   app has API routes, middleware or loaders). `target` forces one compiler backend.
  *   `i18n` — locale prefixes the server's middleware, loaders and pages strip.
  *   `typedRoutes` — write `afw-routes.d.ts` beside `appDir`, so links to pages are type-checked.
+ *   `brokenLinks` — what a build does with links no page answers: "warn", "error" or "off".
+ *   `ignoreLinks` — paths something else answers, like "/legacy/*".
  *   `baseUrl` — the site's absolute URL, for canonical links and `sitemap.xml`.
  */
 export default function afw({
   mode, appDir = "app", exclude = [], routes = true, server: serverBuild = "auto", target, i18n = null,
-  baseUrl = "", typedRoutes = false,
+  baseUrl = "", typedRoutes = false, brokenLinks = "warn", ignoreLinks = [],
 } = {}) {
   validateOptions({ mode, target });
   if (typeof typedRoutes !== "boolean") throw new Error("AFW typedRoutes option must be a boolean");
+  const links = createLinkCheck(nodeHost, { brokenLinks, ignoreLinks, exclude });
   if (![true, false, "auto"].includes(serverBuild)) throw new Error(`AFW server option must be true, false or "auto"`);
 
   let command = "serve";
@@ -331,6 +334,15 @@ export default function afw({
 
     // The dev server starting, or a build.
     buildStart: updateRouteTypes,
+
+    // The browser build holds every page: once its modules are compiled, check their links.
+    async buildEnd(error) {
+      if (error) return;
+      const report = await links.report({ locales: i18n?.locales });
+      if (!report) return;
+      if (links.fails) this.error(report);
+      this.warn(report);
+    },
 
     // A server-only edit: once the SSR graph has dropped the old module (Vite calls this
     // after invalidating it), tell the page, which refetches its data in place
@@ -552,6 +564,9 @@ export default function afw({
         app: (await shape()).app, target, server: serverBuild, dev: command === "serve" && !serverBuild, test: testing, devRenders: true,
       });
       const client = await compiler();
+      if (routes && links.enabled && command === "build" && !serverBuild && !testing) {
+        await links.record(client, await serverRoot(), slash(file), code);
+      }
       try {
         const out = await compileModule(client, code, file, {
           target: moduleTarget,
