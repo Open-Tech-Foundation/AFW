@@ -1,6 +1,6 @@
 ---
 title: afw-test API
-description: render, queries, userEvent, and cleanup.
+description: render, rerender, queries, waiting helpers, userEvent, and cleanup.
 ---
 
 # afw-test API Reference
@@ -12,6 +12,7 @@ Mounts `Component` into a container appended to `document.body` and returns:
 | Member | Description |
 | --- | --- |
 | `container` | The element the component was rendered into. |
+| `rerender(props)` | Sets new props in one update. Props left out keep their value, and so does the component's state. Throws for a page or layout, which reads its props once. |
 | `unmount()` | Removes the component and runs cleanup. |
 | `…queries` | All `@testing-library/dom` bound queries (`getByText`, `getByTestId`, `queryByRole`, …). |
 
@@ -29,6 +30,18 @@ The usual variants apply:
 - `getBy*` — throws if not found (assert presence).
 - `queryBy*` — returns `null` if not found (assert absence).
 - `findBy*` — returns a Promise (await async appearance).
+
+## Testing Library helpers
+
+Re-exported from `@testing-library/dom`, so a test needs one import:
+
+| Export | Use |
+| --- | --- |
+| `screen` | The same queries over the whole document, for portals and dialogs. |
+| `within(element)` | The same queries inside one element, such as a table row. |
+| `waitFor(callback)` | Retry an assertion until it passes or times out. |
+| `waitForElementToBeRemoved(callback)` | Wait until an element is gone. |
+| `fireEvent` | Dispatch a single DOM event. Prefer `userEvent` for real interaction. |
 
 ## `userEvent`
 

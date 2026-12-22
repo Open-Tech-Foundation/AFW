@@ -46,6 +46,8 @@ function Greeting({ name = "world" }) {
 - **Choose in the view:** `{fancy ? <Italic /> : <Bold />}`.
 - **Use a plain local:** `const Icon = item.icon;` then `<Icon />`. It is read once, where
   it is declared, and does not swap later.
+- **Use a lookup table:** `const ICONS = { star: Star };` then `const Icon = ICONS[name];`.
+  The components can be imported or declared in the same file.
 - **Pass rendered content:** `<Button icon={<Star />} />`, and render `{icon}` inside.
 - **Compile error:** a `$derived` or `$state` value, a destructured prop
   (`{ icon: Icon }`) or a function declared inside the component used as `<Tag />`. None of

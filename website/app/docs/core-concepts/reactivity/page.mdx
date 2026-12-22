@@ -102,6 +102,9 @@ Unlike `$state`, `reactive()` is a runtime primitive (no compiler macro), so you
 it and read values directly — no `.value`, no reassignment ceremony. Use it in a
 component body, a module singleton (a shared store), or inside a library.
 
+- `@opentf/afw/reactive` exports the store API on its own. It needs no DOM, so a store module
+  that imports it also loads in plain unit tests, scripts and server code.
+
 Reading a store:
 
 - Array methods hand out the store's own elements: `store.todos.find((t) => t.id === 1).done = true`

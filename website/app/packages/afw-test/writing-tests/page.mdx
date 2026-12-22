@@ -31,6 +31,40 @@ const { getByRole } = render(Greeting, { name: "Ada" });
 expect(getByRole("heading").textContent).toBe("Hello, Ada");
 ```
 
+### Changing props
+
+`rerender` sets new props on the mounted component, as its parent would:
+
+```jsx
+const { getByRole, rerender } = render(Greeting, { name: "Ada" });
+rerender({ name: "Grace" });
+expect(getByRole("heading").textContent).toBe("Hello, Grace");
+```
+
+- All the new props arrive in one update.
+- Props you leave out keep their value, and the component keeps its state.
+- A page or layout reads its props once, so `rerender` throws: `unmount()` it and
+  `render()` it again.
+
+## Wait for async updates
+
+```jsx
+import { render, screen, waitFor } from "@opentf/afw-test";
+
+render(UserList);
+await waitFor(() => expect(screen.getAllByRole("row").length).toBe(3));
+```
+
+## Test a store without a DOM
+
+Import `reactive` from `@opentf/afw/reactive` in the store module. It then loads in
+`esdev test` without `--dom`, where the main `@opentf/afw` entry cannot:
+
+```js store.js
+import { reactive } from "@opentf/afw/reactive";
+export const cart = reactive({ items: [] });
+```
+
 ## Assert on reactive updates
 
 Because AFW updates the DOM surgically, you read the node again after an
