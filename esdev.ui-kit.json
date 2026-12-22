@@ -12,11 +12,6 @@
       "web": {
         "entry": "packages/afw-ui/e2e/index.html",
         "outDir": "packages/afw-ui/e2e/dist"
-      },
-      "site-ssg": {
-        "entry": "packages/afw-ui/e2e/ssg.js",
-        "out": "packages/afw-ui/e2e/dist/ssg.js",
-        "then": "run"
       }
     }
   }
