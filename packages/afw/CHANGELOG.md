@@ -29,6 +29,10 @@
 
 ### Fixed
 
+- An array of JSX values in server-rendered HTML (`const TABS = [<Card>…</Card>]`, then
+  `{TABS}`) keeps its components' children on load. The array is rebuilt then, and its
+  components tried to adopt the children they were just given: each reported a hydration
+  mismatch and lost its content.
 - A `? :` or `&&` region keeps its branch while the condition's result is the same.
   `{items.length === 0 ? <Empty/> : <ul>…</ul>}` rebuilt the whole list on every change to
   `items`, and `{user && <Profile/>}` rebuilt `Profile` for every new `user` object, losing

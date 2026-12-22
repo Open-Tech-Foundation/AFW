@@ -4,7 +4,7 @@
 
 import { DEV, warnOnce } from "../core/dev.js";
 import { effect, scope, signal } from "../core/signals.js";
-import { claimRegionEnd, claimRegionStart, HydrationMismatch, isHydrating } from "./hydrate.js";
+import { claimRegionEnd, claimRegionStart, HydrationMismatch, isHydrating, runBuild } from "./hydrate.js";
 import { transitionHooks as tx } from "./transition-hooks.js";
 
 /** Distinguishes items that carry identity (objects) from interchangeable primitives. */
@@ -377,13 +377,25 @@ export function bindText(node, fn) {
     removeInserted();
     node.data = "";
     const parent = node.parentNode;
-    if (parent) {
+    if (parent) insertValue(parent, value);
+  });
+
+  function insertValue(parent, value) {
+    if (Array.isArray(value)) {
+      for (const item of value) insertValue(parent, item);
+      return;
+    }
+    const place = () => {
       for (const n of toNodes(value)) {
         parent.insertBefore(n, node);
         inserted.push(n);
       }
-    }
-  });
+    };
+    // Built here, not served: during hydration its components must build too, or they
+    // would try to adopt the children they were just given.
+    if (isHydratable(value)) runBuild(place);
+    else place();
+  }
 }
 
 /**

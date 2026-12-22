@@ -6,7 +6,7 @@ import { afterEach, describe, expect, test } from "runtime:test";
 
 import { signal } from "../core/signals.js";
 import { adoptedChildren, bindText, hydratableNode } from "./dom.js";
-import { beginHydration, claimElement, claimText, cursor, endHydration, HydrationMismatch } from "./hydrate.js";
+import { beginHydration, claimElement, claimText, cursor, endHydration, HydrationMismatch, isHydrating } from "./hydrate.js";
 
 afterEach(() => endHydration());
 
@@ -116,6 +116,31 @@ describe("bindText with server content", () => {
     const { host, anchor } = hole("");
     bindText(anchor, () => "late");
     expect(host.textContent).toBe("late");
+  });
+});
+
+describe("an array of JSX values during hydration", () => {
+  // Rebuilt, not adopted: its components must build, or they adopt the children they
+  // were just given and report a mismatch on every page load.
+  test("its components connect as builds, in order, and the pass goes on", () => {
+    const connected = [];
+    class ArrayItem extends HTMLElement {
+      connectedCallback() { connected.push([this.textContent, isHydrating()]); }
+    }
+    customElements.define("x-array-item", ArrayItem);
+    const { host, anchor } = hole("<b>server</b>");
+    document.body.appendChild(host);
+    const item = (text) => hydratableNode(() => {
+      const el = document.createElement("x-array-item");
+      el.textContent = text;
+      return el;
+    }, () => { throw new Error("must not adopt"); });
+    beginHydration();
+    bindText(anchor, () => [item("a"), "text", [item("b"), null]]);
+    expect(isHydrating()).toBe(true);
+    expect(connected).toEqual([["a", false], ["b", false]]);
+    expect(host.textContent).toBe("atextb");
+    host.remove();
   });
 });
 
