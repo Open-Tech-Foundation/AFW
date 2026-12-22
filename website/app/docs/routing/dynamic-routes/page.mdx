@@ -35,6 +35,9 @@ export default function Post() {
 Reading `router.params` inside a binding keeps the view in sync as you navigate
 between matching routes.
 
+In TypeScript, `PageProps<"/blog/[slug]">` types a page's `params`, and
+`href("/blog/[slug]", { slug })` builds its URL: see [Typed Routes](/docs/routing/typed-routes).
+
 ## Generating static paths
 
 Export `getStaticPaths()` from a dynamic page to list its URLs for prerendering:

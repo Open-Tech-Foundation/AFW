@@ -5,6 +5,7 @@ export default {
   rendering: "Rendering",
   "route-groups": "Route Groups",
   navigation: "Navigation",
+  "typed-routes": "Typed Routes",
   "loading-and-errors": "Loading & Error UI",
   middleware: "Middleware",
   cookies: "Cookies",

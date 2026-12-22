@@ -1,0 +1,99 @@
+---
+title: Typed Routes
+description: Type-check links, navigation and route params against the pages in your app.
+---
+
+import { Callout } from "@opentf/afw-docs";
+
+# Typed Routes
+
+With typed routes, a link to a page that does not exist is a type error:
+
+```tsx
+<Link href="/abuot">About</Link>
+//    ~~~~ Type '"/abuot"' is not assignable to type …
+```
+
+New TypeScript projects have them on. They need TypeScript: links in JavaScript and MDX
+files are not checked.
+
+## Turn them on
+
+1. Set the plugin's `typedRoutes` option.
+
+   ```json esdev.json
+   { "plugins": [{ "module": "@opentf/esdev-plugin-afw", "options": { "typedRoutes": true } }] }
+   ```
+
+   ```ts vite.config.ts
+   export default defineConfig({ plugins: [afw({ typedRoutes: true })] });
+   ```
+
+2. Add `afw-routes.d.ts` to `include` in `tsconfig.json`.
+3. Start the dev server or build once, and commit the `afw-routes.d.ts` it writes beside
+   your `app` folder. A type check then works on a fresh checkout.
+
+- The dev server and every build keep the file in step with your pages.
+- Draft and scheduled pages are included, so the file is the same in development and
+  production.
+- Without the file, every path is accepted, as before.
+
+## What is checked
+
+| API | Accepts |
+| --- | --- |
+| `<Link href>`, `prefetch()` | A page's path, with an optional `?query` or `#hash` |
+| `navigate()`, `router.push()`, `router.replace()` | The same |
+| `href(route, params)` | A route pattern and its params |
+| `PageProps<Route>`, `Loader<Route>`, `LoaderContext<Route>` | A route pattern |
+
+## Build a path with `href()`
+
+`href()` fills a route's params in and encodes them:
+
+```tsx
+import { href, Link } from "@opentf/afw";
+
+<Link href={href("/users/[id]", { id: user.id })}>{user.name}</Link>
+href("/docs/[...path]", { path: ["guides", "intro"] }); // "/docs/guides/intro"
+href("/shop/[[...filters]]");                           // "/shop"
+`${href("/users/[id]", { id: 7 })}?tab=posts`;          // "/users/7?tab=posts"
+```
+
+- A missing or unknown param is a type error.
+- Leave [route groups](/docs/routing/route-groups) out of the pattern: `app/(site)/about`
+  is `"/about"`.
+- It throws when a value cannot be part of the URL: empty, `.` or `..`.
+
+<Callout type="tip" title="Prefer it over a template string">
+  `/users/${id}` is accepted too, but TypeScript cannot see what `id` holds: an empty value,
+  or one with a slash, still passes the check.
+</Callout>
+
+## Type a page's params
+
+```tsx app/users/[id]/page.tsx
+import type { PageProps } from "@opentf/afw";
+
+export default function User({ params }: PageProps<"/users/[id]">) {
+  return <h1>User {params.id}</h1>;
+}
+```
+
+```ts app/users/[id]/loader.ts
+import type { Loader } from "@opentf/afw/server";
+
+const load: Loader<"/users/[id]"> = ({ params }) => getUser(params.id);
+export default load;
+```
+
+- `[id]` is a `string`, `[...path]` a `string[]`. An optional param may be `undefined`.
+- `router.params` cannot know which page is showing, so each name is
+  `string | string[] | undefined`. Prefer `PageProps` in a page.
+
+## Links that are not pages
+
+- **External sites, files and API routes:** use a plain `<a>`.
+- **A path known only at run time** (from a CMS, say): cast it, `path as Route`, with
+  `import type { Route } from "@opentf/afw"`.
+- **A catch-all at the root** (`app/[...slug]`) answers every path, so every link passes.
