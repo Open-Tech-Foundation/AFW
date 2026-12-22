@@ -839,6 +839,12 @@ impl<'a> Emitter<'a> {
     }
 }
 
+/// Beyond this many terms, `join_plus` writes `[a, b, …].join("")` instead of `a + b + …`.
+/// A `+` chain is a tree as deep as it is long, and the bundler's parser recurses into it: a
+/// component with a few thousand holes overflowed its stack and crashed the build. An array is
+/// one flat node, whatever its length. Every term is a string, so both give the same result.
+const MAX_PLUS_TERMS: usize = 200;
+
 /// Join JS expression pieces with `+`, dropping empty-string literals and merging
 /// runs of adjacent string literals into one (`"<div" + ">"` → `"<div>"`).
 ///
@@ -870,7 +876,9 @@ fn join_plus(parts: &[String]) -> String {
             _ => out.push((part.clone(), is_lit)),
         }
     }
-    out.into_iter().map(|(s, _)| s).collect::<Vec<_>>().join(" + ")
+    let long = out.len() > MAX_PLUS_TERMS;
+    let terms: Vec<String> = out.into_iter().map(|(s, _)| s).collect();
+    if long { format!("[{}].join(\"\")", terms.join(", ")) } else { terms.join(" + ") }
 }
 
 /// True when `code` is exactly one string literal as emitted by `js_string`: double
@@ -1236,6 +1244,20 @@ mod tests {
         assert!(m.code.contains("return \"<!--[-->\" + \"<!--[-->\""), "item markers:\n{}", m.code);
         let single = emit("export default function P(){ return <ul>{[1,2].map(x => <li>{x}</li>)}</ul>; }", true);
         assert!(!single.code.contains("return \"<!--[-->\""), "single-node item:\n{}", single.code);
+    }
+
+    #[test]
+    fn a_long_view_is_one_flat_array_not_a_deep_plus_chain() {
+        // The bundler's parser recurses into a `+` chain and overflowed its stack.
+        let holes = |n: usize| {
+            emit(&format!("export default function P(){{ let n=$state(1); return <p>{}</p>; }}", "<i>{n}</i>".repeat(n)), true)
+        };
+        let long = holes(3000);
+        assert!(long.is_complete(), "errors: {:?}", long.errors);
+        assert!(long.code.contains("return [\"<p><i><!--$-->\", ssgText(n.value), "), "{}", &long.code[..600]);
+        assert!(long.code.contains("\"<!--/--></i></p>\"].join(\"\")"), "closed by a join");
+        assert!(!long.code.contains("\" + ssgText("), "no chain left");
+        assert!(holes(3).code.contains("\" + ssgText(n.value) + \""), "a short view stays a plain expression");
     }
 
     #[test]

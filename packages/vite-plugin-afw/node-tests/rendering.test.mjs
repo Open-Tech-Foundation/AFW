@@ -103,6 +103,21 @@ describe("render: static", () => {
     }
   });
 
+  test("a component with thousands of holes builds and renders", async () => {
+    const { dir, cleanup } = await copyFixture("spa");
+    try {
+      await mkdir(join(dir, "app", "big"));
+      const holes = Array.from({ length: 6000 }, (_, i) => `<i>{n + ${i}}</i>`).join("");
+      await writeFile(join(dir, "app", "big", "page.jsx"), `export default function Big() { let n = $state(0); return <main>${holes}</main>; }`);
+      await buildApp(dir, { render: "static" });
+      const page = await readFile(join(dir, "dist", "big", "index.html"), "utf8");
+      assert.match(page, /<i><!--\$-->0<!--\/--><\/i>/);
+      assert.match(page, /<i><!--\$-->5999<!--\/--><\/i><\/main>/);
+    } finally {
+      await cleanup();
+    }
+  });
+
   test("vite preview serves prerendered pages at their clean URLs, and 404 for unknown ones", async () => {
     const { dir, cleanup } = await copyFixture("spa");
     let server;

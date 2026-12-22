@@ -12,6 +12,8 @@
 
 - The `value` of a `<select>` or `<textarea>` is set as a property, after a select's options,
   and rendered on the server with `ssgControl`. Needs the matching `@opentf/afw`.
+- A large server-rendered component no longer crashes the build. Its HTML compiled to one long
+  `a + b + …` expression, which overflowed the bundler's stack at a few thousand `{value}`s.
 
 ## [0.29.0] - 2026-12-22
 
