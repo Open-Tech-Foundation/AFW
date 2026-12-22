@@ -589,7 +589,8 @@ whitespace nodes, double mounts). The bar:
   always-available substrate, selectable via `nav` config.
 - **List + conditional region markers** (§3.1, 2.1a/2.1b) — `<!--[-->…<!--]-->` bracket the
   region. `hydrateList` adopts each item root off the shared cursor and seeds the keyed
-  reconcile; `hydrateChild` adopts the rendered conditional branch and swaps it on change.
+  reconcile; `hydrateChild` adopts the rendered conditional branch and swaps it when a
+  condition's result changes.
   Both leave the closing marker as the reconcile/swap anchor — post-hydration changes
   build/move/remove/swap with no first-paint flash.
 - **Layout-chain / `{children}`-slot adoption** (§3.2/§3.4, 2.1c) — a page/layout emits

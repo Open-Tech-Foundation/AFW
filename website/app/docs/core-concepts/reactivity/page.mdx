@@ -102,6 +102,15 @@ Unlike `$state`, `reactive()` is a runtime primitive (no compiler macro), so you
 it and read values directly — no `.value`, no reassignment ceremony. Use it in a
 component body, a module singleton (a shared store), or inside a library.
 
+Reading a store:
+
+- Array methods hand out the store's own elements: `store.todos.find((t) => t.id === 1).done = true`
+  updates the view.
+- Totals follow each field they read: `store.items.reduce((sum, i) => sum + i.qty, 0)`.
+- Getters are tracked: `reactive({ items: [], get count() { return this.items.length; } })`.
+- Elements are proxies, so `store.items[0] === original` is `false`. Compare with
+  `toRawValue(item)`, or use `store.items.includes(original)`.
+
 Helpers that ship alongside it:
 
 | Function | Purpose |

@@ -24,6 +24,14 @@ The compiler wraps these **inline holes** in a dynamic region: a comment anchor 
 `bindChild` effect that swaps the rendered branch when the condition changes — without
 rebuilding the parent.
 
+- The branch is swapped only when the condition's **result** changes. Adding an item under
+  `{items.length === 0 ? <Empty /> : <List items={items} />}` keeps the same `<List>`, with
+  its typed text, focus and state.
+- `{user && <Profile user={user} />}` keeps `Profile` when `user` becomes another object,
+  and passes it the new value.
+- A nested condition runs only when its branch is reached, so
+  `!rows ? <Loading /> : rows.length === 0 ? <Empty /> : …` is safe while `rows` is null.
+
 ## Init-once vs reactive conditionals
 
 A component body runs **once** when the element first connects (`connectedCallback`).
