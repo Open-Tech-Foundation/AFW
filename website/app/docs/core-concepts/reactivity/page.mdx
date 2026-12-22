@@ -82,6 +82,17 @@ $effect(() => {
   won't be observed.
 </Callout>
 
+### Where they go
+
+`$state`, `$derived`, `$ref`, `$context`, `$effect` and the
+[lifecycle hooks](/docs/core-concepts/lifecycle) belong at the top level of a component.
+Anywhere else is a compile error:
+
+- **In a condition:** put the condition inside the effect's callback.
+- **In a helper or at module level:** create shared state with `signal()` or
+  [`reactive()`](#reactive).
+- **`onCleanup` inside `$effect` or `onMount`:** return the cleanup function instead.
+
 ## reactive()
 
 When you'd rather **mutate directly** — deep trees, forms, or anything where the

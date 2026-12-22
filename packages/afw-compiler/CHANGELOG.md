@@ -8,6 +8,18 @@
   `ssgChildren(…)`, instead of a plain `{ __html }` object that data could imitate. Needs the
   matching `@opentf/afw`.
 
+### Changed
+
+- **May stop a build that used to pass:** a macro or lifecycle hook the compiler cannot collect
+  is now an error with its place in the source. These compiled silently, then threw
+  `$state is not defined` in the browser or did nothing. The error says what to write instead.
+  - `$state`, `$derived`, `$ref` and `$context` anywhere but as a variable's whole initial value
+    at the top level of a component: in a helper, at module level, in a condition or destructured.
+  - `$effect`, `$expose`, `onMount`, `onCleanup`, `onResize`, `onMediaQuery` and
+    `onVisibilityChange` anywhere but as a statement at the top level of a component. For
+    `onCleanup` inside `$effect` or `onMount`, return the cleanup.
+  - Your own function or prop with a hook's name (an `onResize` prop) is not affected.
+
 ### Fixed
 
 - The `value` of a `<select>` or `<textarea>` is set as a property, after a select's options,

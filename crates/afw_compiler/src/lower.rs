@@ -1001,6 +1001,129 @@ pub fn id_macro_diagnostic(program: &Program, is_page_module: bool) -> Option<(u
     ))
 }
 
+/// The compiler collects macros and lifecycle hooks only where they belong: `$state` & co.
+/// as the whole initializer of a top-level variable of a component, `$effect`/`$expose` and
+/// the `on*` hooks as top-level statements of one. Anywhere else they used to compile
+/// silently, then throw `$state is not defined` in the browser or, for a hook (a no-op
+/// export), do nothing at all. Returns the first misplaced call's offset, name length and
+/// where it belongs. `$id()` has its own rules ([`id_macro_diagnostic`]).
+///
+/// A hook name counts only when it is the framework's (imported from it, or bound to
+/// nothing): a component may take an `onResize` prop and call it from a handler.
+pub fn misplaced_macro_diagnostic(program: &Program) -> Option<(u32, usize, String)> {
+    const VALUES: &[&str] = &["$state", "$derived", "$ref", "$context"];
+    const HOOKS: &[&str] = &["onMount", "onCleanup", "onResize", "onMediaQuery", "onVisibilityChange"];
+
+    /// The function a misplaced call sits in, for the advice.
+    #[derive(Clone, Copy, PartialEq)]
+    enum Within {
+        Nothing,
+        Effect,
+        Mount,
+    }
+    struct Finder<'r> {
+        scoping: &'r Scoping,
+        /// Local names of the framework's own exports.
+        own: Vec<SymbolId>,
+        allowed: Vec<u32>,
+        within: Within,
+        found: Option<(u32, usize, String)>,
+    }
+    impl Finder<'_> {
+        /// Bound to nothing (a macro needs no import) or imported from the framework.
+        fn is_own(&self, id: &IdentifierReference) -> bool {
+            match id.reference_id.get().and_then(|r| self.scoping.get_reference(r).symbol_id()) {
+                Some(symbol) => self.own.contains(&symbol),
+                None => true,
+            }
+        }
+    }
+    impl<'a> Visit<'a> for Finder<'_> {
+        fn visit_call_expression(&mut self, it: &CallExpression<'a>) {
+            if self.found.is_some() {
+                return;
+            }
+            let outer = self.within;
+            if let Expression::Identifier(id) = &it.callee
+                && self.is_own(id)
+            {
+                let name = id.name.as_str();
+                let value = VALUES.contains(&name);
+                let statement = matches!(name, "$effect" | "$expose") || HOOKS.contains(&name);
+                if (value || statement) && !self.allowed.contains(&it.span.start) {
+                    let msg = if value {
+                        format!(
+                            "`{name}()` must be the whole initial value of a variable at the top level of a \
+                             component: `let name = {name}(…);`. It cannot run inside a helper, handler, \
+                             condition or loop, or outside a component. For state that is shared or created \
+                             by a helper, use `signal()` or `reactive()` from `@opentf/afw`."
+                        )
+                    } else if name == "onCleanup" && outer != Within::Nothing {
+                        let hook = if outer == Within::Effect { "$effect" } else { "onMount" };
+                        format!(
+                            "`onCleanup()` does nothing inside `{hook}()`. Return the cleanup instead: \
+                             `{hook}(() => {{ …; return () => cleanup(); }});`, or call `onCleanup()` at the \
+                             top level of the component."
+                        )
+                    } else {
+                        format!(
+                            "`{name}()` must be a statement at the top level of a component. It is set up once \
+                             per instance, so it cannot run inside a helper, handler, condition or loop, or \
+                             outside a component. Call it at the top level and put the condition inside its \
+                             callback."
+                        )
+                    };
+                    self.found = Some((it.span.start, name.len(), msg));
+                    return;
+                }
+                match name {
+                    "$effect" => self.within = Within::Effect,
+                    "onMount" => self.within = Within::Mount,
+                    _ => {}
+                }
+            }
+            walk::walk_call_expression(self, it);
+            self.within = outer;
+        }
+    }
+
+    let resolved = crate::semantic::resolve(program);
+    let mut own = Vec::new();
+    let mut allowed = Vec::new();
+    for stmt in &program.body {
+        if let Statement::ImportDeclaration(import) = stmt
+            && import.source.value.as_str() == "@opentf/afw"
+        {
+            for spec in import.specifiers.iter().flatten() {
+                own.extend(spec.local().symbol_id.get());
+            }
+        }
+        let Some((_, callable, _)) = component_of(stmt) else { continue };
+        let Some(body) = callable.body() else { continue };
+        for s in &body.statements {
+            match s {
+                Statement::VariableDeclaration(vd) => {
+                    for d in &vd.declarations {
+                        if let (Some(Expression::CallExpression(call)), BindingPattern::BindingIdentifier(_)) = (&d.init, &d.id)
+                            && macro_kind(call).is_some()
+                        {
+                            allowed.push(call.span.start);
+                        }
+                    }
+                }
+                Statement::ExpressionStatement(es) if is_lifecycle_stmt(es) => {
+                    allowed.push(es.expression.span().start);
+                }
+                _ => {}
+            }
+        }
+    }
+    let mut finder =
+        Finder { scoping: resolved.semantic.scoping(), own, allowed, within: Within::Nothing, found: None };
+    finder.visit_program(program);
+    finder.found
+}
+
 /// A component tag that names a binding with no tag to read: a reactive variable
 /// (`const Tag = $derived(a ? A : B); <Tag/>`), a component's destructured prop
 /// (`{ icon: Icon }`, a signal too), or a function declared inside the component. Each

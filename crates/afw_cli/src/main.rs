@@ -266,6 +266,12 @@ fn compile_module(
         return Err(located(at as usize, 3, msg));
     }
 
+    // `$state` in a helper, `$effect` in an `if`, `onCleanup` in an effect: the compiler
+    // never collects them there, so they would fail (or do nothing) in the browser.
+    if let Some((at, len, msg)) = afw_compiler::lower::misplaced_macro_diagnostic(&parsed.program) {
+        return Err(located(at as usize, len, msg));
+    }
+
     let prefix = source_map.then(|| sourcemap::prefix(&source));
     let lowered = match prefix.as_deref() {
         Some(prefix) => lower_module_with_source_map(file, &parsed.program, &source, !as_component, prefix),
