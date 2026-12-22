@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Opening the mobile sidebar moves focus to its close button on slow devices too. The panel
+  was still `visibility: hidden` when focus moved, so focus was lost while the page behind
+  the drawer was inert.
+
 ## [0.40.0] - 2026-11-19
 
 ### Changed

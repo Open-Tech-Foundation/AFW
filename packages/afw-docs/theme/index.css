@@ -801,6 +801,8 @@
   .afwd-sidebar.is-open {
     transform: translateX(0);
     visibility: visible;
+    /* Visible at once, so focus can move into the panel; only closing delays hiding it. */
+    transition-duration: 0.25s, 0s;
   }
   .afwd-sidebar-backdrop {
     position: fixed;
@@ -859,6 +861,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .afwd-sidebar,
+    .afwd-sidebar.is-open,
     .afwd-sidebar-backdrop {
       transition: none;
     }

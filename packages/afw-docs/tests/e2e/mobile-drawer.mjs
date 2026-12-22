@@ -204,8 +204,8 @@ async function run() {
   await evalJS(client, `(() => { const b = document.querySelector('.afwd-navbar-burger'); b.focus(); b.click(); })()`);
   s = await waitForProbe(
     client,
-    (s) => s.asideOpen === true && s.backdropOpacity === "1" && s.asideVisibility === "visible" && s.asideRect.left >= -1,
-    "the drawer to finish opening (slid in, backdrop faded up)",
+    (s) => s.asideOpen === true && s.backdropOpacity === "1" && s.asideVisibility === "visible" && s.asideRect.left >= -1 && String(s.focus).includes("afwd-sidebar-close"),
+    "the drawer to finish opening (slid in, backdrop faded up, focus inside)",
   );
   assert(s.asideOpen === true, "burger opens the drawer");
   assert(s.asideRect.left >= -1 && s.asideRect.width > 0, "drawer slid into view");
@@ -231,6 +231,18 @@ async function run() {
   assert(!s.pageInert && s.asideModal === null, "the page is released after close");
   assert(String(s.focus).includes("afwd-navbar-burger"), "focus returns to the burger");
   assert(s.burgerExpanded === "false", "burger aria-expanded back to false");
+
+  // On a slow device the focus step can run before the slide-in has started: the open
+  // panel must already be focusable then, or focus is lost for good.
+  await client.send("Emulation.setCPUThrottlingRate", { rate: 20 });
+  for (let i = 0; i < 4; i++) {
+    await evalJS(client, `document.querySelector('.afwd-navbar-burger').click()`);
+    await waitForProbe(client, (s) => s.asideOpen === true && String(s.focus).includes("afwd-sidebar-close"), "focus to move into the drawer on a slow device");
+    await evalJS(client, `window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))`);
+    await waitForProbe(client, (s) => s.asideOpen === false && s.asideVisibility === "hidden", "the drawer to close again");
+  }
+  await client.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+  ok("focus moves into the drawer on a slow device");
 
   // Re-open, then Escape closes.
   await evalJS(client, `document.querySelector('.afwd-navbar-burger').click()`);
