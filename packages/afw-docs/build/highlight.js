@@ -82,7 +82,7 @@ export async function highlightModule(code, id) {
   if (!code.includes("afw-code-pre")) return null;
   const blocks = [...code.matchAll(FENCE)];
   if (blocks.length === 0) return null;
-  // The hydrating build carries each page's HTML twice; highlight each block once.
+  // Highlight repeated blocks once.
   const cache = new Map();
   const highlighted = await Promise.all(
     blocks.map(([block, lang, body]) => {

@@ -211,6 +211,26 @@ const CASES = [
     })()`,
   },
   {
+    name: "Markup fixed at build time stays the server's (code fence and RawHtml)",
+    setup: `let label = $state("<i>one</i>");`,
+    body: `<div><CodeFence html={"<div class='afw-code'><button class='afw-copy' type='button'>c</button><pre class='probe'>x = 1</pre></div>"} /><RawHtml html="<b class='fixed'>fixed</b>" /><RawHtml html={label} /><button class="set" onclick={() => (label = "<i>two</i>")}>set</button></div>`,
+    props: {},
+    // The browser is not told this markup again, so it must keep the server's, wire the
+    // copy button, and still render an `html` that changes.
+    noSlot: true,
+    expectMarkup: [/<pre class='probe'>x = 1<\/pre>/, /<b class='fixed'>/, /<i>one<\/i>/],
+    forbidMarkup: [/data-hp?=/],
+    interact: `(async () => {
+      document.querySelector(".afw-copy").click();
+      document.querySelector(".set").click();
+      await new Promise((r) => setTimeout(r, 30));
+      return document.querySelector(".afw-copy").classList.contains("is-copied")
+        && document.querySelector("pre.probe").textContent === "x = 1"
+        && document.querySelector("b.fixed") !== null
+        && document.querySelector("i").textContent === "two";
+    })()`,
+  },
+  {
     name: "Inline component in a paragraph adopts in place (no rebuild)",
     consts: `function Chip(props) { return <span class="chip">{props.label}</span>; }`,
     setup: `let n = $state(1);`,

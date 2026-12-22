@@ -74,11 +74,10 @@ describe("highlightCodeFences on afwc output", () => {
     });
   }
 
-  test("the hydrating module's two copies of a page highlight the same", async () => {
+  test("the hydrating module carries each fence once, highlighted", async () => {
     const out = await highlightCodeFences(await compile(PAGE, "hydrate"));
     const js = fences(out).filter((f) => f.includes("language-js"));
-    expect(js.length >= 2).toBe(true);
-    expect(new Set(js).size).toBe(1);
+    expect(js.length).toBe(1);
   });
 });
 
