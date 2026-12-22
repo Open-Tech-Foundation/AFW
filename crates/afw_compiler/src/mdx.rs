@@ -21,22 +21,9 @@ use markdown::{to_mdast, MdxSignal, ParseOptions};
 /// `<Guide/>` usage; module imports/exports are hoisted, and frontmatter becomes
 /// `export const metadata`.
 pub fn mdx_to_jsx(source: &str, file: &str) -> Result<String, String> {
-    let mut options = ParseOptions::mdx();
-    // Layer GFM tables/strikethrough/task-lists and frontmatter on top of MDX.
-    options.constructs.frontmatter = true;
-    options.constructs.gfm_table = true;
-    options.constructs.gfm_strikethrough = true;
-    options.constructs.gfm_task_list_item = true;
-    options.constructs.gfm_autolink_literal = true;
-    // markdown-rs only recognizes ESM (`import`/`export`) and validates expressions
-    // when parse callbacks are present. We accept everything as-is — the emitted JSX
-    // is validated downstream by oxc, so a JS parser here would be redundant work.
-    options.mdx_esm_parse = Some(Box::new(|_| MdxSignal::Ok));
-    options.mdx_expression_parse = Some(Box::new(|_, _| MdxSignal::Ok));
-
-    let tree = to_mdast(source, &options).map_err(|m| m.to_string())?;
-
+    let tree = parse(source)?;
     let mut emit = Emit::default();
+    collect_definitions(&tree, &mut emit.definitions);
     let body = emit.node(&tree);
 
     let mut out = String::new();
@@ -72,8 +59,74 @@ pub fn mdx_to_jsx(source: &str, file: &str) -> Result<String, String> {
     Ok(out)
 }
 
+/// Parse MDX/Markdown with the constructs AFW supports.
+fn parse(source: &str) -> Result<Node, String> {
+    let mut options = ParseOptions::mdx();
+    // Layer GFM tables/strikethrough/task-lists and frontmatter on top of MDX.
+    options.constructs.frontmatter = true;
+    options.constructs.gfm_table = true;
+    options.constructs.gfm_strikethrough = true;
+    options.constructs.gfm_task_list_item = true;
+    options.constructs.gfm_autolink_literal = true;
+    // markdown-rs only recognizes ESM (`import`/`export`) and validates expressions
+    // when parse callbacks are present. We accept everything as-is — the emitted JSX
+    // is validated downstream by oxc, so a JS parser here would be redundant work.
+    options.mdx_esm_parse = Some(Box::new(|_| MdxSignal::Ok));
+    options.mdx_expression_parse = Some(Box::new(|_, _| MdxSignal::Ok));
+
+    to_mdast(source, &options).map_err(|m| m.to_string())
+}
+
+/// Link and image definitions (`[id]: /url "title"`), by identifier. They may sit anywhere
+/// in the file; the first of a repeated identifier wins, as in CommonMark.
+fn collect_definitions(node: &Node, out: &mut HashMap<String, (String, Option<String>)>) {
+    if let Node::Definition(d) = node {
+        out.entry(d.identifier.clone()).or_insert_with(|| (d.url.clone(), d.title.clone()));
+    }
+    for child in node.children().into_iter().flatten() {
+        collect_definitions(child, out);
+    }
+}
+
+/// The URL and byte offset of each Markdown link, and of each JSX element with a literal
+/// `href`, in document order.
+pub(crate) fn markdown_links(source: &str) -> Vec<(String, usize)> {
+    fn visit(node: &Node, definitions: &HashMap<String, (String, Option<String>)>, out: &mut Vec<(String, usize)>) {
+        let href = |attrs: &[AttributeContent]| {
+            attrs.iter().find_map(|a| match a {
+                AttributeContent::Property(p) if p.name == "href" => match &p.value {
+                    Some(AttributeValue::Literal(url)) => Some(url.clone()),
+                    _ => None,
+                },
+                _ => None,
+            })
+        };
+        let url = match node {
+            Node::Link(n) => Some(n.url.clone()),
+            Node::LinkReference(n) => definitions.get(&n.identifier).map(|(url, _)| url.clone()),
+            Node::MdxJsxFlowElement(n) => href(&n.attributes),
+            Node::MdxJsxTextElement(n) => href(&n.attributes),
+            _ => None,
+        };
+        if let (Some(url), Some(position)) = (url, node.position()) {
+            out.push((url, position.start.offset));
+        }
+        for child in node.children().into_iter().flatten() {
+            visit(child, definitions, out);
+        }
+    }
+    let Ok(tree) = parse(source) else { return Vec::new() };
+    let mut definitions = HashMap::new();
+    collect_definitions(&tree, &mut definitions);
+    let mut out = Vec::new();
+    visit(&tree, &definitions, &mut out);
+    out
+}
+
 #[derive(Default)]
 struct Emit {
+    /// Link and image definitions, by identifier: URL and title.
+    definitions: HashMap<String, (String, Option<String>)>,
     /// Hoisted module-level `import`/`export` statements (from MDX ESM nodes).
     esm: Vec<String>,
     /// Object literal from frontmatter, if any.
@@ -177,29 +230,23 @@ impl Emit {
             Node::ThematicBreak(_) => "<hr/>".into(),
             Node::Blockquote(n) => format!("<blockquote>{}</blockquote>", self.nodes(&n.children)),
             Node::Link(n) => {
-                let title = n
-                    .title
-                    .as_ref()
-                    .map(|t| format!(" title=\"{}\"", attr_escape(t)))
-                    .unwrap_or_default();
-                format!(
-                    "<a href=\"{}\"{title}>{}</a>",
-                    attr_escape(&n.url),
-                    self.nodes(&n.children)
-                )
+                let inner = self.nodes(&n.children);
+                link(&n.url, n.title.as_deref(), &inner)
             }
-            Node::Image(n) => {
-                let title = n
-                    .title
-                    .as_ref()
-                    .map(|t| format!(" title=\"{}\"", attr_escape(t)))
-                    .unwrap_or_default();
-                format!(
-                    "<img src=\"{}\" alt=\"{}\"{title}/>",
-                    attr_escape(&n.url),
-                    attr_escape(&n.alt)
-                )
+            // `[text][id]` / `![alt][id]`: the parser makes a reference only when the
+            // definition exists, so the fallback keeps the text for safety.
+            Node::LinkReference(n) => {
+                let inner = self.nodes(&n.children);
+                match self.definitions.get(&n.identifier) {
+                    Some((url, title)) => link(url, title.as_deref(), &inner),
+                    None => inner,
+                }
             }
+            Node::Image(n) => image(&n.url, &n.alt, n.title.as_deref()),
+            Node::ImageReference(n) => match self.definitions.get(&n.identifier) {
+                Some((url, title)) => image(url, &n.alt, title.as_deref()),
+                None => jsx_text(&n.alt),
+            },
             Node::List(n) => {
                 let tag = if n.ordered { "ol" } else { "ul" };
                 let start = match n.start {
@@ -237,7 +284,7 @@ impl Emit {
                 String::new()
             }
             Node::Html(n) => format!("<RawHtml html={{{}}} />", js_string(&n.value)),
-            // Definitions/references/math: no inline output in v1 (rare in docs).
+            // Definitions are used where they are referenced; footnotes and math have no output.
             _ => String::new(),
         }
     }
@@ -305,6 +352,18 @@ impl Emit {
             }
         }
     }
+}
+
+fn title_attr(title: Option<&str>) -> String {
+    title.map(|t| format!(" title=\"{}\"", attr_escape(t))).unwrap_or_default()
+}
+
+fn link(url: &str, title: Option<&str>, inner: &str) -> String {
+    format!("<a href=\"{}\"{}>{inner}</a>", attr_escape(url), title_attr(title))
+}
+
+fn image(url: &str, alt: &str, title: Option<&str>) -> String {
+    format!("<img src=\"{}\" alt=\"{}\"{}/>", attr_escape(url), attr_escape(alt), title_attr(title))
 }
 
 /// Re-serialize MDX JSX attributes: `name`, `name="literal"`, `name={expr}`, `{...spread}`.
@@ -866,5 +925,18 @@ marker: "
         let out = mdx_to_jsx("use a `{}` brace and a < sign", "doc.mdx").unwrap();
         assert!(!out.contains(" < sign"), "{out}");
         assert!(out.contains("&lt;"), "{out}");
+    }
+
+    #[test]
+    fn reference_links_and_images_use_their_definitions() {
+        let out = mdx_to_jsx(
+            "A [full][1], [collapsed][], [Short Cut] and ![pic][img].\n\n> [1]: /first \"T\"\n\n[1]: /second\n[collapsed]: /col\n[short cut]: /short\n[img]: /p.png\n",
+            "x.mdx",
+        )
+        .unwrap();
+        assert!(out.contains("<a href=\"/first\" title=\"T\">full</a>"), "{out}");
+        assert!(out.contains("<a href=\"/col\">collapsed</a>"), "{out}");
+        assert!(out.contains("<a href=\"/short\">Short Cut</a>"), "{out}");
+        assert!(out.contains("<img src=\"/p.png\" alt=\"pic\"/>"), "{out}");
     }
 }

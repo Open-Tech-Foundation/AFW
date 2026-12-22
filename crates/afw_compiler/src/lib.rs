@@ -33,6 +33,9 @@ pub mod graph;
 /// Source provenance and version-3 source-map emission.
 pub mod sourcemap;
 
+/// The internal links a module writes out, for the build's broken-link check.
+pub mod links;
+
 /// The exports of a `*.server` module and which are server functions.
 pub mod route_config;
 pub mod server_exports;

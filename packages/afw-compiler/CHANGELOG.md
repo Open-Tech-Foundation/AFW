@@ -11,6 +11,8 @@
   it belongs.
 - `--target=test` (and the `test` serve target): the hydrate module followed by its server
   renderers, for `hydrate()` in `@opentf/afw-test`.
+- `afwc serve` answers a `links` request: a module's internal links with their positions, for
+  the build's broken-link check.
 
 ### Changed
 
@@ -21,6 +23,8 @@
 
 ### Fixed
 
+- Markdown reference links and images (`[text][id]`, `[text][]`, `[text]`, `![alt][id]`) render.
+  They were dropped from the page with their text, without a warning.
 - A component can be used as a value in the module that declares it: `export default Star;`
   and `export { Star }` after the declaration, a lookup table (`{ star: Star }`), and a
   tag in a module-level statement (`const TABS = [<Star/>]`). Each threw

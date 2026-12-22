@@ -438,6 +438,16 @@ fn serve(source_map: bool) -> ExitCode {
             }
             continue;
         }
+        // `links` lists a module's internal links instead of compiling it, for the build's
+        // broken-link check: `OK` with `{"links":[{"url","line","column"}]}`.
+        if target_tok == "links" {
+            let items: Vec<serde_json::Value> = afw_compiler::links::links(std::path::Path::new(&id), &source)
+                .iter()
+                .map(|l| serde_json::json!({ "url": l.url, "line": l.line, "column": l.column }))
+                .collect();
+            write_frame(&mut writer, true, serde_json::json!({ "links": items }).to_string().as_bytes());
+            continue;
+        }
         // `server-exports` lists a `.server` module's exports instead of compiling it
         // (docs/SERVER_FUNCTIONS.md): `OK` with `{"exports":[{"name","kind"}]}`.
         if target_tok == "server-exports" {
