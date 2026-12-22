@@ -455,6 +455,17 @@ in production too, where wrong data would otherwise pass silently.
 > (lists/conditionals/`{children}` done in 2.1a–2.1d) are the structural-region axis; data hydration is orthogonal
 > to them.
 
+**What the payload cannot order — waiting for a parent.** Registering a component upgrades all of
+its hosts at once, including ones the walk has not reached. `awaitHydrationProps` holds a host
+back, and resumes it inside the pass, in two cases:
+
+- A **function prop** is still unset (the payload only names it, `__afwFn`).
+- The nearest **`<ContextProvider>`** has no value yet, so `$context` would read `undefined`. The
+  provider's `value` setter resumes the hosts waiting on it. A provider the server rendered
+  without a value holds nothing up.
+
+If the awaited value never comes, the host builds from scratch when the pass ends.
+
 ### 3.8 The server's bytes must re-parse into the tree they were written as _(implemented)_
 
 Every claim in §3.1 rests on one assumption: what the SSG backend serialized is what the

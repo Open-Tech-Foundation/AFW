@@ -313,6 +313,7 @@ export function hydrationProps(el) {
  */
 export function awaitHydrationProps(host) {
   if (!_hydrating || host.__afwAwait) return !!host.__afwAwait;
+  if (awaitProvider(host)) return true;
   const names = hydrationProps(host)?.__afwFn;
   if (!Array.isArray(names)) return false;
   // Only declared props: their setters report the assignment (an undeclared one never would).
@@ -327,6 +328,34 @@ export function awaitHydrationProps(host) {
     if (!host.isConnected) return;
     host.replaceChildren();
     untracked(() => host.connectedCallback());
+  });
+  return true;
+}
+
+/**
+ * Registering a component upgrades every one of its hosts in the page at once, including
+ * those inside a `<ContextProvider>` the walk has not reached. `$context` would read
+ * `undefined` there, so the host waits for the nearest provider's value and adopts then,
+ * still inside the pass. Checking the nearest is enough: whatever sets it has itself waited
+ * for the providers further out.
+ */
+function awaitProvider(host) {
+  const provider = host.closest?.("[data-afw-ctx]");
+  if (!provider?._waiting) return false;
+  // Rendered without a value: there is nothing to wait for. (The payload lists what it has.)
+  const sent = provider.hasAttribute("data-h") || provider.hasAttribute("data-hp") ? hydrationProps(provider) : null;
+  if (sent && !("value" in sent) && !sent.__afwFn?.includes("value")) return false;
+  const resume = () => {
+    provider._waiting?.delete(resume);
+    // Untracked: the value is set from the parent's prop effect.
+    if (host.isConnected) untracked(() => host.connectedCallback());
+  };
+  provider._waiting.add(resume);
+  // The value never came: build from scratch once the pass is over.
+  afterHydration(() => {
+    if (!provider._waiting?.has(resume)) return;
+    if (host.isConnected) host.replaceChildren();
+    resume();
   });
   return true;
 }

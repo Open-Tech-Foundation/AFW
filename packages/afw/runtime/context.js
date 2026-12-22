@@ -24,12 +24,18 @@ export class ContextProviderElement extends HTMLElement {
   constructor() {
     super();
     this._signal = signal(undefined);
+    // Consumers that upgraded before this provider had its value (`awaitProvider` in
+    // hydrate.js); null once a value was set.
+    this._waiting = new Set();
   }
   set context(ctx) {
     if (ctx && ctx.id) this.setAttribute("data-afw-ctx", ctx.id);
   }
   set value(v) {
     this._signal.value = v;
+    const waiting = this._waiting;
+    this._waiting = null;
+    waiting?.forEach((resume) => resume());
   }
   get value() {
     return this._signal.value;

@@ -41,6 +41,10 @@
 
 ### Fixed
 
+- `$context` no longer reads `undefined` while a server-rendered page starts. When one component
+  sat under several `<ContextProvider>`s, all its copies started before the later providers had
+  their value: a copy using the value directly (`api.load()`) threw, others logged a hydration
+  mismatch. Each copy now waits for its nearest provider.
 - `<select value={…}>` and `<textarea value={…}>` work. A constant value was ignored, and a
   select lost its value when its options came from a list or changed later; the value is now kept
   across option changes, except over a choice the user made since. With no matching option, the
