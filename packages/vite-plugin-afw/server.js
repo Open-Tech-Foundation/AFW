@@ -7,20 +7,24 @@
 //   node dist/server/index.js            # PORT and HOST from the environment
 //
 // Behind a proxy that ends TLS, set ORIGIN (the public origin) or TRUST_PROXY=1 (read
-// `X-Forwarded-*`). MAX_BODY_BYTES changes the request body limit (10 MiB).
+// `X-Forwarded-*`). MAX_BODY_BYTES changes the request body limit (10 MiB). COMPRESS=0
+// leaves compression to the proxy. On SIGTERM or SIGINT the server stops accepting
+// connections, finishes the requests it has (SHUTDOWN_TIMEOUT ms, 8000) and exits.
 //
 // For a custom server, import `createHandler` (and, for ssr, `createPageRenderer`)
 // from `dist/server/app.js`; the handler is a plain Fetch handler.
 
-import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
-import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 
 import { stampHydrateSentinel } from "@opentf/afw-build/document";
 import { isFilePath, notFoundResponse, toNodeListener } from "@opentf/afw/server/adapters/node";
+
+import { fileBody, withHttpCaching } from "./http.js";
+
+export { withHttpCaching };
 
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
@@ -39,13 +43,21 @@ async function fileResponse(path, method, headers = {}) {
     return null;
   }
   if (!info.isFile()) return null;
+  const type = TYPES[extname(path).toLowerCase()] ?? "application/octet-stream";
+  const { body, etag } = await fileBody(path, info);
   const head = {
-    "content-type": TYPES[extname(path).toLowerCase()] ?? "application/octet-stream",
+    "content-type": type,
     "content-length": String(info.size),
+    etag,
+    // A page may change with the next deploy: ask each time (a `304` when it has not).
+    ...(type.startsWith("text/html") ? { "cache-control": "no-cache" } : {}),
     ...headers,
   };
-  if (method === "HEAD") return new Response(null, { status: 200, headers: head });
-  return new Response(Readable.toWeb(createReadStream(path)), { status: 200, headers: head });
+  if (method === "HEAD") {
+    await body.cancel();
+    return new Response(null, { status: 200, headers: head });
+  }
+  return new Response(body, { status: 200, headers: head });
 }
 
 function clientRoot(clientDir) {
@@ -132,19 +144,49 @@ function notFoundPage(clientDir) {
 }
 
 /**
+ * On SIGTERM or SIGINT, stop accepting connections, let the requests in progress finish for
+ * up to `timeout` ms, then exit. A second signal ends the process at once.
+ */
+function stopOnSignal(server, timeout) {
+  const signals = ["SIGTERM", "SIGINT"];
+  const stop = () => {
+    for (const signal of signals) process.removeListener(signal, stop);
+    // A kept-alive connection turns idle when its last response is sent.
+    const idle = setInterval(() => server.closeIdleConnections(), 50);
+    const late = setTimeout(() => server.closeAllConnections(), timeout);
+    server.close(() => {
+      clearInterval(idle);
+      clearTimeout(late);
+      // The app's own handler for the signal (closing a database, say) decides when to exit.
+      if (signals.every((signal) => process.listenerCount(signal) === 0)) process.exit(0);
+    });
+    server.closeIdleConnections();
+  };
+  for (const signal of signals) process.on(signal, stop);
+  server.once("close", () => {
+    for (const signal of signals) process.removeListener(signal, stop);
+  });
+}
+
+/**
  * Start the app on Node. `app` is the built `@afw/server` module; `clientDir` the
  * built client (`dist/client`). `render` is how the app renders overall: `client` (every
  * page is the app shell), `static` (prerendered files, `404.html`) or `server` (pages
  * rendered per request, static routes served prebuilt). Resolves to the listening
- * `http.Server`. `origin`, `trustProxy` and `maxBodyBytes` are `toNodeListener`'s.
+ * `http.Server`. `origin`, `trustProxy` and `maxBodyBytes` are `toNodeListener`'s;
+ * `compress` is `withHttpCaching`'s. `shutdownTimeout` is how long a stop signal waits for
+ * requests in progress, in ms; `false` leaves the signals to you.
  */
 export async function startServer({
   app, createHandler = app?.createHandler, clientDir, render = "client", baseUrl = "",
   port = Number(process.env.PORT ?? 3000), host = process.env.HOST ?? "0.0.0.0",
   origin = process.env.ORIGIN || undefined, trustProxy = /^(1|true)$/i.test(process.env.TRUST_PROXY ?? ""),
   maxBodyBytes = process.env.MAX_BODY_BYTES ? Number(process.env.MAX_BODY_BYTES) : undefined,
+  compress = !/^(0|false)$/i.test(process.env.COMPRESS ?? ""),
+  shutdownTimeout = process.env.SHUTDOWN_TIMEOUT ? Number(process.env.SHUTDOWN_TIMEOUT) : 8000,
 } = {}) {
   if (Number.isNaN(maxBodyBytes)) throw new TypeError("startServer: maxBodyBytes (MAX_BODY_BYTES) must be a number of bytes");
+  if (Number.isNaN(shutdownTimeout)) throw new TypeError("startServer: shutdownTimeout (SHUTDOWN_TIMEOUT) must be a number of milliseconds");
   let handler;
   if (render === "server") {
     if (typeof app?.createPageRenderer !== "function") throw new Error('startServer: render "server" needs an app built with pages');
@@ -158,10 +200,11 @@ export async function startServer({
   } else {
     handler = createHandler({ fallback: staticFallback(clientDir) });
   }
-  const server = createServer(toNodeListener(handler, { origin, trustProxy, maxBodyBytes }));
+  const server = createServer(toNodeListener(withHttpCaching(handler, { compress }), { origin, trustProxy, maxBodyBytes }));
   return new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(port, host, () => {
+      if (shutdownTimeout !== false) stopOnSignal(server, shutdownTimeout);
       const address = server.address();
       console.log(`AFW server listening on http://${host === "0.0.0.0" ? "localhost" : host}:${address.port}`);
       resolve(server);

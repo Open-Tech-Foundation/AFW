@@ -25,7 +25,23 @@ export function startServer(options: {
   trustProxy?: boolean;
   /** Largest request body, in bytes (default: `MAX_BODY_BYTES`, else 10 MiB). */
   maxBodyBytes?: number;
+  /** Compress text responses with brotli or gzip (default: on, unless `COMPRESS=0`). */
+  compress?: boolean;
+  /**
+   * How long SIGTERM or SIGINT waits for requests in progress before the process exits, in ms
+   * (default: `SHUTDOWN_TIMEOUT`, else 8000). `false` leaves the signals to you.
+   */
+  shutdownTimeout?: number | false;
 }): Promise<Server>;
+
+/**
+ * Wrap a Fetch handler for a custom server, as `startServer` does: `304 Not Modified` for an
+ * unchanged ETag, and brotli or gzip bodies for text (`compress: false` turns that off).
+ */
+export function withHttpCaching<A extends unknown[]>(
+  handler: (request: Request, ...args: A) => Response | Promise<Response>,
+  options?: { compress?: boolean },
+): (request: Request, ...args: A) => Promise<Response>;
 
 /** A `readStatic` for `createPageRenderer`: the prerendered HTML of a static route under `clientDir`, or null. */
 export function prerenderedPages(clientDir: string | URL): (pathname: string) => Promise<string | null>;

@@ -23,6 +23,7 @@
     "index.js",
     "index.d.ts",
     "host.js",
+    "http.js",
     "server.js",
     "server.d.ts",
     "client.d.ts"

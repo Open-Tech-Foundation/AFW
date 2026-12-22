@@ -15,6 +15,11 @@
   behind a proxy that ends TLS.
 - `_params.{js,ts}` files check route params; adding, editing or deleting one updates the dev server.
 - Without an `app/404.jsx`, the server and `vite preview` answer browsers with a built-in 404 page.
+- The Node server compresses text with brotli or gzip (`COMPRESS=0` or
+  `startServer({ compress: false })` turns it off), and answers `304` for built files and static
+  pages the browser already has. `withHttpCaching(handler)` does the same in a custom server.
+- The Node server stops cleanly on `SIGTERM` and `SIGINT`: requests in progress finish, for up to
+  8 seconds (`SHUTDOWN_TIMEOUT` or `startServer({ shutdownTimeout })`).
 
 ## [0.11.0] - 2026-12-22
 
