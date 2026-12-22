@@ -3,7 +3,7 @@
 //! return HTML strings. Component output is composed via a tag→renderer registry,
 //! mirroring how CSR composes by Custom Element tag.
 
-import { escapeAttr, escapeHtml, isTrustedHtml, lazyTrustedHtml, stringifyProps, trustedHtml } from "../core/html.js";
+import { isSpreadAttr, escapeAttr, escapeHtml, isTrustedHtml, lazyTrustedHtml, stringifyProps, trustedHtml } from "../core/html.js";
 export { escapeAttr, escapeHtml } from "../core/html.js";
 
 import { getRenderContext } from "../core/render-context.js";
@@ -203,14 +203,15 @@ export function attr(name, value) {
  * objects for spreads. A later entry overrides an earlier one with the same name, which is
  * the order the client's `spread`/`setAttribute` calls apply them in. A served tag can't
  * repeat an attribute (the parser keeps the first one), so the merge has to happen here.
- * Event handlers and functions have no HTML form and are left to the client.
+ * Event handlers and functions have no HTML form and are left to the client. A spread's keys
+ * may come from data: see `isSpreadAttr` for the ones it skips.
  */
 export function ssgAttrs(entries) {
   const merged = new Map();
   for (const entry of entries) {
     if (Array.isArray(entry)) merged.set(entry[0], entry[1]);
     else if (entry && typeof entry === "object") {
-      for (const k in entry) merged.set(k, entry[k]);
+      for (const k in entry) if (isSpreadAttr(k, entry[k])) merged.set(k, entry[k]);
     }
   }
   let s = "";

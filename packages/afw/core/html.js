@@ -8,6 +8,16 @@ export function escapeAttr(s) {
   return String(s).replace(/[&"]/g, (c) => (c === "&" ? "&amp;" : "&quot;"));
 }
 
+const ATTR_NAME = /^[A-Za-z_:][-\w:.]*$/;
+
+/**
+ * May a spread (`<div {...data}>`) write the key `name` as an attribute? The keys can come
+ * from data, so a name that would end the attribute (`x><script>`) is refused, and so is
+ * a handler in a string (`{ "onclick": "…" }`), which the browser would run as code. The
+ * server and the browser share the rule, so both render the same attributes.
+ */
+export const isSpreadAttr = (name, value) =>
+  ATTR_NAME.test(name) && (typeof value === "function" || !/^on/i.test(name));
 
 /**
  * Markup the compiler rendered: a JSX value on the server, where there is no DOM node to

@@ -14,6 +14,12 @@
   beyond it; it held any body in memory. Server functions stop reading at their own limit
   instead of checking it after the whole body arrived.
 
+- Spreading data (`<div {...data}>`) can no longer inject markup or code through its keys. A key
+  that is not a plain attribute name is skipped (it could end the tag in server HTML, and threw
+  in the browser), and so is an `on*` key holding a string, which the browser would run. On a
+  component, `innerHTML`, `outerHTML` and `__proto__` are skipped unless it declares them as
+  props. Function handlers work as before. A skipped key warns in development.
+
 ### Added
 
 - `origin` and `trustProxy` for `createFetchHandler` and `toNodeListener`: the app's public URL

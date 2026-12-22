@@ -177,6 +177,14 @@ export function Button({ variant = "plain", children, ...rest }) {
 <Button aria-label="Close" data-track="dialog-close">×</Button>;
 ```
 
+Spreading data you did not write is safe from script injection. A spread skips:
+
+- a key that is not a plain attribute name, such as `x><script>`;
+- an `on*` key holding a string (`{ "onclick": "…" }`); function handlers work;
+- `innerHTML`, `outerHTML` and `__proto__` on a component that does not declare them.
+
+It does not check values: a URL from data can still be `javascript:…`, so validate links.
+
 ### React aliases
 
 `className` and `htmlFor` are rewritten to `class` and `for` at compile time — use

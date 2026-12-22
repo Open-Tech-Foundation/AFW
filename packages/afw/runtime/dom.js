@@ -3,7 +3,7 @@
 // no diffing — just direct, fine-grained DOM writes wired to signals.
 
 import { DEV, warnOnce } from "../core/dev.js";
-import { isTrustedHtml } from "../core/html.js";
+import { isSpreadAttr, isTrustedHtml } from "../core/html.js";
 import { effect, scope, signal, __tracking, untracked } from "../core/signals.js";
 import { claimRegionEnd, claimRegionStart, HydrationMismatch, isHydrating, runBuild } from "./hydrate.js";
 import { transitionHooks as tx } from "./transition-hooks.js";
@@ -273,15 +273,27 @@ export function setHandler(el, name, fn) {
   else if (typeof fn === "function") el.addEventListener(name.slice(2).toLowerCase(), fn);
 }
 
+/** Properties every element has that parse a string as HTML, or replace its prototype. */
+const MARKUP_PROPS = new Set(["innerHTML", "outerHTML", "__proto__"]);
+
 /**
  * Apply every own enumerable key of `obj` to `el` (`<div {...obj}/>`, SPEC §5.5).
  * `asProps` sets element properties (for components) instead of attributes (for
  * host elements). Keys are applied in object order; the caller wraps this in an
  * effect so a reactive source re-applies.
+ *
+ * The keys may come from data, so the ones that would turn it into markup or code are
+ * skipped: see `isSpreadAttr` for a host element, `MARKUP_PROPS` for a component.
  */
 export function spread(el, obj, asProps) {
   if (!obj) return;
   for (const k in obj) {
+    if (asProps ? MARKUP_PROPS.has(k) && !Object.hasOwn(el._props ?? {}, k) : !isSpreadAttr(k, obj[k])) {
+      if (DEV) {
+        warnOnce(`spread:${k}`, `A spread onto <${el.localName}> skipped the key ${JSON.stringify(k)}: it is not a safe attribute name, or it holds code or markup in a string.`);
+      }
+      continue;
+    }
     if (asProps && el.__afwLazy) el.__afwLazy.set(k, obj[k]);
     else if (asProps) el[k] = obj[k];
     else setAttr(el, k, obj[k]);

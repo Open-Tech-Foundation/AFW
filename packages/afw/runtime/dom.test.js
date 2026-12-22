@@ -2,7 +2,7 @@ import { describe, expect, test } from "runtime:test";
 
 import { resetWarnings } from "../core/dev.js";
 import { effect, signal } from "../core/signals.js";
-import { bindChild, bindList, setHandler, setProp } from "./dom.js";
+import { bindChild, bindList, setHandler, setProp, spread } from "./dom.js";
 
 function render(items, keyFn) {
   const parent = document.createElement("div");
@@ -224,6 +224,46 @@ describe("setProp on a component host", () => {
 
 // `on*` props on a child component: a declared callback or standard handler is a
 // property; any other event is a listener on the host (it bubbles up from the content).
+describe("spread", () => {
+  test("skips keys that would throw or run as code on a host element, and says so once", () => {
+    const el = document.createElement("div");
+    const data = JSON.parse('{"x><script>":"v","a b":"v","onclick":"alert(1)","ONERROR":"alert(1)","id":"ok"}');
+    const warnings = captureWarnings(() => {
+      spread(el, data, false);
+      spread(el, data, false);
+    });
+    expect([...el.attributes].map((a) => a.name)).toEqual(["id"]);
+    expect(warnings.length).toBe(4);
+    expect(warnings[0]).toContain("skipped the key");
+  });
+
+  test("a function handler still works", () => {
+    const el = document.createElement("button");
+    let clicks = 0;
+    spread(el, { onclick: () => clicks++ }, false);
+    el.click();
+    expect(clicks).toBe(1);
+  });
+
+  test("data cannot set a component host's markup or prototype", () => {
+    const el = document.createElement("afw-spread-host");
+    const proto = Object.getPrototypeOf(el);
+    captureWarnings(() => spread(el, JSON.parse('{"innerHTML":"<img src=x>","__proto__":{"a":1},"label":"ok"}'), true));
+    expect(el.childNodes.length).toBe(0);
+    expect(Object.getPrototypeOf(el)).toBe(proto);
+    expect(el.label).toBe("ok");
+  });
+
+  test("a component may declare a prop with such a name", () => {
+    const el = document.createElement("afw-spread-declared");
+    el._props = { innerHTML: {} };
+    let got;
+    Object.defineProperty(el, "innerHTML", { set: (v) => (got = v) });
+    spread(el, { innerHTML: "x" }, true);
+    expect(got).toBe("x");
+  });
+});
+
 describe("setHandler", () => {
   class WithCallback extends HTMLElement {
     set onPick(fn) { this._pick = fn; }

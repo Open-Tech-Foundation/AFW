@@ -206,6 +206,22 @@ describe("ssgAttrs", () => {
     expect(attr("class", "")).toBe(' class=""'); // an explicit empty string stays
   });
 
+  test("a spread cannot inject markup through a key", () => {
+    for (const key of ["x><script>alert(1)</script>", "a b", 'a"b', "a'b", "a=b", "a/b", "a\nb", "", "0"]) {
+      expect(ssgAttrs([JSON.parse(JSON.stringify({ [key]: "v", id: "ok" }))])).toBe(' id="ok"');
+    }
+  });
+
+  test("a spread cannot carry a handler as a string, in any case", () => {
+    expect(ssgAttrs([{ onclick: "alert(1)", ONERROR: "alert(1)", onLoad: true, title: "t" }])).toBe(' title="t"');
+  });
+
+  test("ordinary spread names survive", () => {
+    expect(ssgAttrs([{ "data-x.y": 1, "aria-label": "a", "xlink:href": "#i", viewBox: "0 0 1 1", _x: "1" }])).toBe(
+      ' data-x.y="1" aria-label="a" xlink:href="#i" viewBox="0 0 1 1" _x="1"',
+    );
+  });
+
   test("tolerates a null or undefined spread", () => {
     expect(ssgAttrs([null, undefined, ["id", "x"]])).toBe(' id="x"');
   });

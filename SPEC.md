@@ -575,6 +575,7 @@ Spread attributes are applied via `_applySpread()`. The order of attributes in J
   - The compiler generates the spread effect followed by the static `setAttribute("class", "override")`.
 - **Dynamic Override**: `<div class="base" {...props} />`
   - The static attribute is set first, but the spread effect may later override it if `props` contains a `class` key.
+- **Keys from data**: a spread skips a key that is not a plain attribute name (`/^[A-Za-z_:][-\w:.]*$/`) and an `on*` key whose value is not a function, on the server and in the browser alike (`isSpreadAttr`). On a component it skips `innerHTML`, `outerHTML` and `__proto__` unless declared as props.
 - **Runtime Event Normalization**: The `_applySpread` runtime helper MUST replicate the compiler's event normalization rules (see Section 5.3). When spreading an object containing `{ onClick: fn }`, it must be applied as `.onclick` to native elements and `.onClick` to components.
 
 ### 5.3 Event Handlers
