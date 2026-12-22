@@ -18,3 +18,11 @@ export function mount(view: any, target: any): any;
 export function runMount(node: any): void;
 /** Run a node's collected `onCleanup`/disposer teardown (idempotent). */
 export function runCleanup(node: any): void;
+/** The nodes a route view occupies in the document. */
+export function viewNodes(node: any): Node[];
+/** The node to insert for a page's or layout's `children`, each time it is shown. */
+export function slotView(children: any): Node;
+/** A layout's `children` while hydrating: claims the view inside it and keeps it. */
+export function slotThunk(claim: (cur: any) => any): ((cur: any) => any) & { view?: any };
+/** Bracket an adopted fragment view, so its nodes can be found again. */
+export function bracketAdopted(view: any, first: any, cur: any, parent: any): void;

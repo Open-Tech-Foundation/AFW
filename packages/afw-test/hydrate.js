@@ -3,7 +3,7 @@
 // both halves. An entry of its own: other tests don't load the server renderer.
 
 import {
-  __setResourceServer, beginHydration, buildScopedView, cursor, endHydration, runBuild, runCleanup, runMount,
+  __setResourceServer, beginHydration, buildScopedView, cursor, endHydration, runBuild, runCleanup, runMount, slotThunk,
 } from '@opentf/afw/runtime';
 import { collectRenderFailures, hasServerRenderer, ssgComponent } from '@opentf/afw/server';
 
@@ -56,6 +56,9 @@ export function hydrate(target, props = {}, { layouts = [] } = {}) {
       document.body.appendChild(container);
     } else {
       connect(container, () => adopt(views, props, container, nodes));
+      if (nodes.length < views.length) {
+        throw new Error('a layout hides its children at first, so the server sent no page to adopt and the browser builds the route; test it with render() or mountApp()');
+      }
     }
     for (const node of nodes) runMount(node);
   } catch (error) {
@@ -125,7 +128,7 @@ function connect(container, adoptPage) {
 /** Thread one cursor through the layouts down to the page, as the router does. */
 function adopt(views, props, container, nodes) {
   const claim = views.reduceRight((children, view) => (cur) => {
-    const node = buildScopedView(() => view.hydrateAt(cur, children ? { ...props, children } : props));
+    const node = buildScopedView(() => view.hydrateAt(cur, children ? { ...props, children: slotThunk(children) } : props));
     nodes.push(node);
     return node;
   }, null);

@@ -178,6 +178,24 @@ export default function P() { let n = $state(0); return <h1 id="title" onclick={
   await page("keep/copy/layout.jsx", `import { router } from "@opentf/afw";
 export default function Copy({ children }) { const at = router.pathname; return <div id="copy"><i>{at}</i>{children}</div>; }
 `);
+  // Layouts that use `children` as a value: shown and hidden, passed as a prop, hidden at first.
+  const showLayout = (name, view, start = true) => page(`${name}/layout.jsx`, `import { Link } from "@opentf/afw";
+import Main from "../Main.jsx";
+export default function Show({ children }) {
+  let show = $state(${start});
+  return <div id="shell"><button id="toggle" onclick={() => (show = !show)}>toggle</button><Link href="/${name}/many">many</Link>${view}</div>;
+}
+`);
+  await page("Main.jsx", "export default function Main({ body }) { return <main>{body}</main>; }\n");
+  await showLayout("show", "{show && children}");
+  await showLayout("showprop", "<Main body={children} />{show && <i>on</i>}");
+  await showLayout("showlater", "{show ? children : <i>hidden</i>}", false);
+  for (const name of ["show", "showprop", "showlater"]) {
+    await page(`${name}/one/page.jsx`, keepPage("one"));
+    await page(`${name}/client/page.jsx`, keepPage("client"));
+    await page(`${name}/client/_config.js`, 'export default { render: "client" };\n');
+    await page(`${name}/many/page.jsx`, `export default function Many() { let n = $state(0); return <><h1 id="title" onclick={() => n++}>many {n}</h1><p id="tail">tail</p></>; }\n`);
+  }
   await page("keep/copy/x/page.jsx", keepPage("x"));
   await page("keep/copy/y/page.jsx", keepPage("y"));
   // Validated search params, on a server page with a loader and on a static page.
@@ -471,6 +489,40 @@ export default function Dashboard() {
   check(await until(`document.readyState === 'complete' && ${found} === 'page 3 q eve rows none' && document.getElementById('q').value === 'eve'`), "a static page opened with a query shows its values");
   await evaluate("document.getElementById('next').click()");
   check(await until(`${found} === 'page 4 q eve rows none'`), "and changes them");
+  // `children` as a value in a layout: served, adopted, hidden, shown again, navigated.
+  for (const name of ["show", "showprop", "showlater"]) {
+    for (const start of ["one", "many", "client"]) {
+      const html = await (await fetch(`${origin}/${name}/${start}`)).text();
+      const served = html.replace(/<script[^]*?<\/script>| data-hp="[^"]*"/g, "");
+      const seen = [name === "showlater" || start === "client" ? !served.includes('id="title"') : served.includes('id="title"') && !served.includes("&lt;")];
+      await send("Page.navigate", { url: `${origin}/${name}/${start}` });
+      const count = "document.querySelectorAll('#title').length";
+      const toggle = () => evaluate("document.getElementById('toggle').click()");
+      if (name === "showlater") {
+        seen.push(await until("document.querySelector('#shell i')?.textContent === 'hidden'"));
+        await delay(300);
+        await toggle();
+      }
+      seen.push(await until(`${count} === 1`));
+      await delay(200);
+      await evaluate("window.__title = document.getElementById('title'); 0");
+      if (name !== "showprop") {
+        await toggle();
+        seen.push(await until(`${count} === 0`));
+        await toggle();
+      }
+      seen.push(await until(`${count} === 1 && document.getElementById('title') === window.__title`));
+      await evaluate("document.querySelector('#shell a').click()");
+      if (name === "showlater") {
+        // The layout is rebuilt by a navigation, so it starts hidden again.
+        seen.push(await until("location.pathname.endsWith('/many') && document.querySelector('#shell i')?.textContent === 'hidden'"));
+        await toggle();
+      }
+      seen.push(await until(`location.pathname.endsWith('/many') && ${count} === 1 && document.getElementById('title').textContent.startsWith('many') && document.querySelectorAll('#tail').length === 1`));
+      check(seen.every(Boolean), `children as a value: /${name}/${start} (${JSON.stringify(seen)})`);
+    }
+  }
+
   // Layouts stay between pages, from whichever page the server rendered first.
   const slot = "document.getElementById('slot').textContent.trim()";
   for (const start of ["one", "many", "client", "fixed", "copy/x"]) {

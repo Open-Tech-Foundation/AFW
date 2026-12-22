@@ -555,12 +555,7 @@ export function hydrateChild(cur, adoptFn, buildFn, depsFn, conds) {
     // returns no node, but it claimed every node up to the cursor. Those are the branch's:
     // without them the first swap would leave the served items beside the new ones.
     // They are a range (see `regionNodes`): items the list adds later land inside it.
-    if (value == null && cur.node !== first) {
-      const claimed = [];
-      for (let n = first; n && n !== cur.node; n = n.nextSibling) claimed.push(n);
-      first.__afwRangeEnd = claimed[claimed.length - 1];
-      return claimed;
-    }
+    if (value == null && cur.node !== first) return claimedNodes(first, cur);
     // A branch that evaluates to text — `{count && <b/>}` with `count` 0, or
     // `{ok ? <b/> : "none"}` — was written by the server as a text node in the region:
     // claim it rather than build a second one beside it.
@@ -576,6 +571,14 @@ export function hydrateChild(cur, adoptFn, buildFn, depsFn, conds) {
   // Seed with the adopted nodes and skip the first effect run's DOM write: the branch is
   // already in place; from the second run on it swaps normally.
   return childEffect(anchor, buildFn, adoptedScope.result, true, adoptedScope, depsFn || buildFn, watch);
+}
+
+/** The nodes an adopted branch claimed, from `first` up to the cursor, as a range. */
+export function claimedNodes(first, cur) {
+  const claimed = [];
+  for (let n = first; n && n !== cur.node; n = n.nextSibling) claimed.push(n);
+  if (claimed.length) first.__afwRangeEnd = claimed[claimed.length - 1];
+  return claimed;
 }
 
 /**
@@ -702,8 +705,13 @@ function childEffect(anchor, fn, current, skipFirst, currentScope = null, firstF
     const host = anchor.parentNode;
     // A node with an exit transition stays in place, inert, and removes itself
     // when its animation ends (`tx.leave` returns true).
-    for (const n of ownedNodes(current)) {
-      if (n.parentNode === host && !(tx.leave && tx.leave(n))) host.removeChild(n);
+    const gone = ownedNodes(current).filter((n) => n.parentNode === host && !(tx.leave && tx.leave(n)));
+    if (gone.length === 1) gone[0].remove();
+    else if (gone.length > 1) {
+      // Kept together, out of the document: regions inside them still find their place, and
+      // a page a layout hides (`{open && children}`) comes back whole.
+      const aside = document.createDocumentFragment();
+      for (const n of gone) aside.appendChild(n);
     }
     if (host) for (const n of next) host.insertBefore(n, anchor);
     if (tx.enter && host) for (const n of next) tx.enter(n, initial);

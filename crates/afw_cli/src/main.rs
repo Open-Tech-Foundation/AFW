@@ -211,7 +211,7 @@ fn compile_module(
     };
 
     let session = ParseSession::new();
-    let parsed = session.parse(Path::new(file), &source);
+    let mut parsed = session.parse(Path::new(file), &source);
     if !parsed.is_clean() {
         // Report the first error: later ones are usually the parser's confusion
         // cascading from it, and the developer fixes them top-down anyway.
@@ -226,6 +226,8 @@ fn compile_module(
             None => Diag::new(file, msg),
         });
     }
+
+    afw_compiler::slots::wrap_children(&session, &mut parsed.program, !as_component);
 
     // A function-valued `ref` is unsupported — fail with actionable guidance rather
     // than miscompiling it into `(fn).value = el`.

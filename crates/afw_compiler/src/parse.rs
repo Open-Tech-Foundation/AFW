@@ -32,6 +32,10 @@ impl ParseSession {
         Self { allocator: Allocator::default() }
     }
 
+    pub(crate) fn allocator(&self) -> &Allocator {
+        &self.allocator
+    }
+
     /// Parse a module's `source`. The file `path` selects the dialect
     /// (`.tsx` / `.jsx` / `.ts` / `.js`); unknown extensions default to TSX,
     /// the framework's authoring format.

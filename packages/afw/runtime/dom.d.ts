@@ -122,6 +122,8 @@ export function bindChild(anchor: any, fn: any, conds?: Array<() => unknown>): (
  * is not a dependency of this region. Older codegen passes no `depsFn` — fall back to `buildFn`.
  */
 export function hydrateChild(cur: any, adoptFn: any, buildFn: any, depsFn: any, conds?: Array<() => unknown>): () => void;
+/** The nodes an adopted branch claimed, from `first` up to the cursor, as a range. */
+export function claimedNodes(first: any, cur: any): Node[];
 /**
  * Render a keyed list (`array.map(...)`, SPEC §5.4.4) into `parent`, reconciling
  * by key on every change to `sourceFn`'s dependencies.

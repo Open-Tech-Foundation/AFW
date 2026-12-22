@@ -1734,7 +1734,12 @@ fn classify<'a>(callable: Callable<'a>, scoping: &Scoping, source: &str, is_page
     if is_page {
         match callable.params().items.first().map(|p| &p.pattern) {
             Some(BindingPattern::BindingIdentifier(bi)) => {
-                page_param = Some(bi.name.as_str().to_string());
+                let param = bi.name.as_str().to_string();
+                // `const { children } = props;` names the same slot.
+                if let Some(symbol) = callable.body().and_then(|b| crate::slots::body_children(b, &param)) {
+                    children = Some(ChildrenInfo { local: "children".into(), symbol: Some(symbol) });
+                }
+                page_param = Some(param);
             }
             Some(BindingPattern::ObjectPattern(obj)) => {
                 page_param = Some("__props".to_string());
@@ -1753,6 +1758,13 @@ fn classify<'a>(callable: Callable<'a>, scoping: &Scoping, source: &str, is_page
                     };
                     let local = bi.name.as_str().to_string();
                     if key == "children" {
+                        // Rendered as the slot; a reference left over (`children ? a : b`)
+                        // reads the prop itself.
+                        if let (Some(symbol), Some(body)) = (bi.symbol_id.get(), callable.body())
+                            && reads_outside_slot(body, scoping, symbol)
+                        {
+                            page_aliases.push(PageAlias { local: local.clone(), key: key.to_string(), default: None });
+                        }
                         children = Some(ChildrenInfo { local, symbol: bi.symbol_id.get() });
                     } else {
                         page_aliases.push(PageAlias {
@@ -2101,6 +2113,31 @@ impl<'a> Visit<'a> for PropsKeyCollector<'_> {
         }
         walk::walk_static_member_expression(self, it);
     }
+}
+
+/// Whether `body` reads `symbol`, a page's `children`, other than as the `{children}` slot.
+fn reads_outside_slot(body: &FunctionBody, scoping: &Scoping, symbol: SymbolId) -> bool {
+    struct Reads<'s> {
+        scoping: &'s Scoping,
+        symbol: SymbolId,
+        found: bool,
+    }
+    impl<'a> Visit<'a> for Reads<'_> {
+        fn visit_jsx_child(&mut self, it: &JSXChild<'a>) {
+            if let JSXChild::ExpressionContainer(c) = it
+                && matches!(c.expression, JSXExpression::Identifier(_))
+            {
+                return;
+            }
+            walk::walk_jsx_child(self, it);
+        }
+        fn visit_identifier_reference(&mut self, it: &IdentifierReference<'a>) {
+            self.found |= resolves_to(self.scoping, it, self.symbol);
+        }
+    }
+    let mut reads = Reads { scoping, symbol, found: false };
+    reads.visit_function_body(body);
+    reads.found
 }
 
 /// Collects the end offsets of identifier references that resolve to signals,

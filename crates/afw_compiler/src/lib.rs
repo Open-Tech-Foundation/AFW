@@ -23,6 +23,9 @@ pub mod semantic;
 /// Stage 3: Lower the Semantic Model into the domain-specific IRs.
 pub mod lower;
 
+/// `children` as a value in a page or layout, rewritten to the slot before lowering.
+pub mod slots;
+
 /// Stage 4: Codegen — IR consumers per target (CSR / Hydrate / SSG / SSR / API).
 pub mod codegen;
 

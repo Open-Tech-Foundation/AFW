@@ -23,6 +23,14 @@
 
 ### Fixed
 
+- `children` works as a value in a page or layout: `{show && children}`,
+  `show ? children : <p/>`, `const body = children`, `<Box main={children}/>`,
+  `const { children } = props` and `return children`. A destructured `children` threw
+  "children is not defined", and the server printed the page as escaped text.
+- A component that renders `{show && children}` keeps its content working after a
+  server-rendered load. The caller's handlers and bindings in it were not connected.
+- A fragment inside a condition (`{open && <>…</>}`) hydrates. The page or component around
+  it was rebuilt on load, with a compiler warning. Needs the matching `@opentf/afw`.
 - Markdown reference links and images (`[text][id]`, `[text][]`, `[text]`, `![alt][id]`) render.
   They were dropped from the page with their text, without a warning.
 - A component can be used as a value in the module that declares it: `export default Star;`

@@ -11,7 +11,8 @@
 - `hydrate(Component, props)` from `@opentf/afw-test/hydrate`: renders on the server, lets
   the browser half adopt that HTML, and returns what `render()` does plus `serverHTML`. It
   throws when the server render fails or the HTML could not be adopted. A page is passed as
-  its module, with `{ layouts }` around it. Needs the plugin option `target: "test"` and
+  its module, with `{ layouts }` around it; a layout that hides its page at first throws,
+  since there is nothing to adopt. Needs the plugin option `target: "test"` and
   the matching `@opentf/afw` and `@opentf/afw-compiler`.
 
 ## [1.37.0] - 2026-11-19

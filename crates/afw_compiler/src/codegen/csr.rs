@@ -71,6 +71,7 @@ struct Uses {
     bind_attr: bool,
     bind_list: bool,
     bind_child: bool,
+    slot_view: bool,
     spread: bool,
     handle_error: bool,
     host: bool,
@@ -118,6 +119,7 @@ impl Uses {
         self.bind_attr |= o.bind_attr;
         self.bind_list |= o.bind_list;
         self.bind_child |= o.bind_child;
+        self.slot_view |= o.slot_view;
         self.spread |= o.spread;
         self.handle_error |= o.handle_error;
         self.host |= o.host;
@@ -197,6 +199,9 @@ fn import_header(uses: &Uses, runtime_imports: &[String]) -> String {
     }
     if uses.bind_child {
         names.push("bindChild");
+    }
+    if uses.slot_view {
+        names.push("slotView");
     }
     if uses.spread {
         names.push("spread");
@@ -1914,7 +1919,8 @@ impl<'a> Emitter<'a> {
             let n = self.fresh("__c");
             self.line(format!("for (const {n} of {local}) {parent}.appendChild({n});"));
         } else if let Some(param) = self.lowered.page_param.clone() {
-            self.line(format!("if ({param}.children) {parent}.appendChild({param}.children);"));
+            self.uses.slot_view = true;
+            self.line(format!("if ({param}.children) {parent}.appendChild(slotView({param}.children));"));
         } else {
             self.errors.push("children slot outside a component with children".into());
         }
@@ -2781,7 +2787,7 @@ mod tests {
         ));
         assert!(m.is_complete(), "errors: {:?}", m.errors);
         assert!(
-            m.code.contains("if (props.children) el0.appendChild(props.children);"),
+            m.code.contains("if (props.children) el0.appendChild(slotView(props.children));"),
             "code: {}",
             m.code
         );

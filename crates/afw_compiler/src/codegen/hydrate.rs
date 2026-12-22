@@ -86,6 +86,7 @@ struct Uses {
     hydrate_list: bool,
     hydrate_child: bool,
     claim_region: bool,
+    claimed_nodes: bool,
     skip_slot: bool,
     hydrate_slot: bool,
     hydrate_hole: bool,
@@ -105,6 +106,7 @@ fn merge_uses(into: &mut Uses, from: &Uses) {
     into.hydrate_list |= from.hydrate_list;
     into.hydrate_child |= from.hydrate_child;
     into.claim_region |= from.claim_region;
+    into.claimed_nodes |= from.claimed_nodes;
     into.skip_slot |= from.skip_slot;
     into.hydrate_slot |= from.hydrate_slot;
     into.hydrate_hole |= from.hydrate_hole;
@@ -328,6 +330,9 @@ fn claim_import(uses: &Uses) -> String {
     }
     if uses.hydrate_child {
         names.push("hydrateChild");
+    }
+    if uses.claimed_nodes {
+        names.push("claimedNodes");
     }
     if uses.claim_region {
         names.push("claimRegionStart");
@@ -814,7 +819,7 @@ impl<'a> Emitter<'a> {
         let saved_lines = std::mem::take(&mut self.lines);
         let saved_counter = self.counter;
         self.counter = 0;
-        let root = self.emit_node("__vc", node);
+        let root = self.emit_branch("__vc", node);
         let body = std::mem::replace(&mut self.lines, saved_lines);
         self.counter = saved_counter;
 
@@ -854,14 +859,24 @@ impl<'a> Emitter<'a> {
     /// server renders as consecutive siblings directly under the host (CSR flattens the same
     /// nodes out of a `DocumentFragment`). Adopt each in sequence; a single-node root
     /// (element / component / list / conditional) is adopted directly. Scoped to the root
-    /// walk — a `Fragment` nested as a conditional *branch* still needs a single returned
-    /// node, so it stays unsupported (a safe rebuild fallback) in `emit_node`.
+    /// walk — a conditional *branch* must also answer with its nodes: [`Self::emit_branch`].
     fn emit_root_view(&mut self, cur: &str, view: &ViewNode) {
         if let ViewNode::Fragment(children) = view {
             self.emit_children(cur, children);
         } else {
             self.emit_node(cur, view);
         }
+    }
+
+    /// Adopt a branch or JSX value and return an expression for what it claimed. One with
+    /// any number of nodes (`{open && <>…</>}`) answers with the run it claimed.
+    fn emit_branch(&mut self, cur: &str, view: &ViewNode) -> String {
+        let ViewNode::Fragment(children) = view else { return self.emit_node(cur, view) };
+        self.uses.claimed_nodes = true;
+        let first = self.fresh("first");
+        self.line(format!("const {first} = {cur}.node;"));
+        self.emit_children(cur, children);
+        format!("claimedNodes({first}, {cur})")
     }
 
     /// Adopt a run of sibling nodes off `cur`. A nested `<>…</>` contributes its children
@@ -1294,7 +1309,7 @@ impl<'a> Emitter<'a> {
         self.counter = 0;
         self.sink = None;
 
-        let root = self.emit_node("__ic", branch);
+        let root = self.emit_branch("__ic", branch);
 
         let body = std::mem::replace(&mut self.lines, saved_lines);
         self.counter = saved_counter;

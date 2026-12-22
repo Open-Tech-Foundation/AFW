@@ -54,6 +54,9 @@
 
 ### Fixed
 
+- A layout can hide its page and show it again: the page comes back with its state, also when
+  it has several root elements and after a server-rendered load. A layout that starts with
+  its page hidden builds the route in the browser, since there is no HTML to adopt.
 - An array of JSX values in server-rendered HTML (`const TABS = [<Card>…</Card>]`, then
   `{TABS}`) keeps its components' children on load. The array is rebuilt then, and its
   components tried to adopt the children they were just given: each reported a hydration

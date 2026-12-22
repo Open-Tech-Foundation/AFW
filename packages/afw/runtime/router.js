@@ -22,7 +22,7 @@ import { resolveMetadataModules } from "../core/metadata.js";
 import { prepareRouteHead, updateRouteHead } from "./head.js";
 import { beginHydration, cursor, endHydration, renderedForPath, runBuild } from "./hydrate.js";
 import { collectHotState, withHotCarry } from "./hot-carry.js";
-import { buildScopedView, runCleanup, runMount } from "./mount.js";
+import { bracketAdopted, buildScopedView, runCleanup, runMount, slotThunk, slotView, viewNodes } from "./mount.js";
 import { RouteNotFound, RouteRedirect, fetchRouteData, isNotFoundPayload, readInlineRouteData, routeErrorFrom } from "./route-data.js";
 import { enterPending, exitPending } from "./pending-scope.js";
 import { setRouteErrorHandler } from "./route-errors.js";
@@ -244,17 +244,12 @@ function buildLayer(layer, view, cursor = null) {
   }
   // A fragment is empty once inserted, and its nodes come and go: bracket them, so the
   // view can be found and replaced as a whole.
-  if (node.nodeType === 11 && !node.__afwRange) {
+  if (cursor) bracketAdopted(node, first, cursor, parent);
+  else if (node.nodeType === 11 && !node.__afwRange) {
     const range = [document.createComment(""), document.createComment("")];
-    if (!cursor) {
-      node.prepend(range[0]);
-      node.append(range[1]);
-      node.__afwRange = range;
-    } else if (parent && cursor.node !== first) {
-      parent.insertBefore(range[0], first);
-      parent.insertBefore(range[1], cursor.node);
-      node.__afwRange = range;
-    }
+    node.prepend(range[0]);
+    node.append(range[1]);
+    node.__afwRange = range;
   }
   // A layout that returns its children as they are has no nodes of its own.
   if (!node.__afwLayer) {
@@ -892,7 +887,7 @@ export async function hydrateRouteNode(match, query, rootEl, { error = null, sea
   };
   for (let i = chain.length - 1; i >= 0; i--) {
     const layout = layoutMods[i];
-    const inner = thunk;
+    const inner = slotThunk(thunk);
     const folder = folders[i];
     thunk = (c) => {
       const layer = createLayer(folder, match.params, query, search);
@@ -908,6 +903,7 @@ export async function hydrateRouteNode(match, query, rootEl, { error = null, sea
     for (const node of nodes) runCleanup(node);
     throw error;
   }
+  if (!allClaimed(nodes, chain.length + 1)) return null;
   return { nodes, modules: [...layoutMods, pageMod], layer: error ? null : pageLayer };
 }
 
@@ -946,14 +942,16 @@ async function hydrateClientRoute(match, query, search, rootEl, outerFolders, ou
   }
   // The innermost adopted layout's children thunk: the cursor stands on its region's end
   // marker, so the built part goes right before it.
+  let placed = false;
   let thunk = (c) => {
+    placed = true;
     if (!c.node?.parentNode) throw new Error("hydrate: no region for the client part of this route");
     place(c.node.parentNode, c.node);
     return inner.node;
   };
   for (let i = outerEntries.length - 1; i >= 0; i--) {
     const layout = layoutMods[i];
-    const innerThunk = thunk;
+    const innerThunk = slotThunk(thunk);
     const folder = outerFolders[i];
     thunk = (c) => {
       const layer = createLayer(folder, match.params, query, search);
@@ -969,7 +967,19 @@ async function hydrateClientRoute(match, query, search, rootEl, outerFolders, ou
     for (const node of nodes) runCleanup(node);
     throw error;
   }
+  if (!allClaimed(nodes, placed ? inner.nodes.length + outerEntries.length : Infinity)) return null;
   return { nodes, region: inner.region, modules: [...layoutMods, ...inner.modules], layer: inner.layer };
+}
+
+/**
+ * Did the walk reach every view? A layout that starts with its page hidden
+ * (`{open && children}`) leaves it out of the served HTML, so there is nothing to adopt and
+ * no view to show later: what was adopted is released, and the route is built instead.
+ */
+function allClaimed(nodes, count) {
+  if (nodes.length === count) return true;
+  for (const node of nodes) runCleanup(node);
+  return false;
 }
 
 /** Resolve a route entry (lazy loader or module namespace) to its module. */
@@ -1529,29 +1539,6 @@ async function runNavigation(path, url, { replace = false, isPop = false, hydrat
 // the declarations still match (see `registerHotRoute`), outer layouts keep their
 // nodes and state, and an edited layout receives the existing inner route view as
 // `children`, so the page and its components move into it without remounting.
-// The nodes a route view occupies in the document: the element itself, or the nodes a
-// fragment root held (see `buildScopedView`).
-// A bracketed one (`buildLayer`) is read from the document, so nodes that came or went since
-// it was built are counted right.
-function viewNodes(node) {
-  if (!node) return [];
-  if (node.nodeType !== 11) return [node];
-  const [start, end] = node.__afwRange ?? [];
-  if (!start?.parentNode || start.parentNode !== end.parentNode) return node.__afwNodes ?? [];
-  const nodes = [];
-  for (let n = start; n; n = n === end ? null : n.nextSibling) nodes.push(n);
-  return nodes;
-}
-
-// A route view to pass on as a layout's `children`: a fragment root is empty once
-// inserted, so it is refilled with the nodes it held.
-function asChildren(node) {
-  if (node?.nodeType !== 11) return node;
-  const frag = document.createDocumentFragment();
-  frag.append(...viewNodes(node));
-  return frag;
-}
-
 export async function refreshHotRoute(factory, data = null) {
   const index = currentNodes.findIndex(node => node.__afwHotFactory === factory);
   if (!rootEl || index < 0) return;
@@ -1576,7 +1563,7 @@ export async function refreshHotRoute(factory, data = null) {
     const scroll = [window.scrollX, window.scrollY];
     const layer = createLayer(previous.__afwLayer?.folder ?? null, match.params, query, state.searchParams.value);
     const props = { ...layer.props };
-    if (inner) props.children = asChildren(inner);
+    if (inner) props.children = slotView(inner);
     // `data` is the edited module's route data; the modules imported above are the
     // originals. currentNodes runs page → innermost layout → root, the chain root first.
     const namespace = module => typeof module === "function" ? { default: module } : module;
