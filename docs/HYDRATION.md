@@ -341,6 +341,16 @@ log the slot path to the dev overlay and **rebuild that component via CSR**. The
 of the page stays hydrated. Whole-page bail-out is not used — it throws away good work
 and hides where the mismatch was.
 
+**Content left out by the server.** A component that starts with its `{children}` hidden
+(`{open && <div>{children}</div>}`) serves no slot, and only its caller holds the code that
+builds them. `ssgComponent` marks the host (`data-afw-closed`) when a renderer with a slot
+(`placesChildren`) never rendered it; `hydrateSlot` then throws `HiddenContent`, a mismatch
+that is expected and not reported, so the caller is rebuilt: a component on its own, or the
+route when a page or layout wrote the children. A layout that starts with its page hidden
+takes the same path (`checkClaimed` in `router.js`). Emitting a build function beside every
+adopt function would avoid the rebuild, but costs every component with children bundle size,
+more so when nested.
+
 **Implemented:** the component's adopt arm is wrapped in `try { <adopt> } catch (e)`; a
 `HydrationMismatch` is reported via `reportError` (not routed to `<ErrorBoundary>` — the
 component *recovers*) and the shared `__build` closure rebuilds the subtree after clearing

@@ -186,6 +186,14 @@ export default function Show({ children }) {
   return <div id="shell"><button id="toggle" onclick={() => (show = !show)}>toggle</button><Link href="/${name}/many">many</Link>${view}</div>;
 }
 `);
+  // Components that start closed: the caller's content is not in the served HTML.
+  await page("Fold.jsx", `export default function Fold({ children }) { let open = $state(false); return <section><button class="fold" onclick={() => (open = !open)}>fold</button>{open && <div>{children}</div>}</section>; }\n`);
+  await page("Faq.jsx", `import Fold from "./Fold.jsx";
+export default function Faq() { let n = $state(0); return <Fold><button class="inner" onclick={() => n++}>faq {n}</button></Fold>; }\n`);
+  await page("fold/part/page.jsx", `import Faq from "../../Faq.jsx";
+export default function P() { return <div><h1 id="title">part</h1><Faq /></div>; }\n`);
+  await page("fold/whole/page.jsx", `import Fold from "../../Fold.jsx";
+export default function P() { let n = $state(0); return <div><h1 id="title">whole</h1><div style="height:3000px">tall</div><Fold><button class="inner" onclick={() => n++}>faq {n}</button></Fold></div>; }\n`);
   await page("Main.jsx", "export default function Main({ body }) { return <main>{body}</main>; }\n");
   await showLayout("show", "{show && children}");
   await showLayout("showprop", "<Main body={children} />{show && <i>on</i>}");
@@ -489,6 +497,31 @@ export default function Dashboard() {
   check(await until(`document.readyState === 'complete' && ${found} === 'page 3 q eve rows none' && document.getElementById('q').value === 'eve'`), "a static page opened with a query shows its values");
   await evaluate("document.getElementById('next').click()");
   check(await until(`${found} === 'page 4 q eve rows none'`), "and changes them");
+  // Content that starts closed: only the component that wrote it is built, or the route.
+  for (const start of ["part", "whole"]) {
+    const seen = [!(await (await fetch(`${origin}/fold/${start}`)).text()).includes('class="inner"')];
+    await send("Page.navigate", { url: `${origin}/fold/${start}` });
+    await until("document.readyState === 'complete' && !!document.querySelector('.fold')");
+    await delay(400);
+    const removed = await evaluate("JSON.stringify(window.__removed)");
+    seen.push(start === "whole" || !removed.includes("title"));
+    await evaluate("document.querySelector('.fold').click()");
+    seen.push(await until("document.querySelector('.inner')?.textContent === 'faq 0'"));
+    await evaluate("document.querySelector('.inner').click()");
+    seen.push(await until("document.querySelector('.inner')?.textContent === 'faq 1' && document.querySelectorAll('#title').length === 1"));
+    if (start === "whole") {
+      // A reload keeps the scroll position through the rebuild.
+      await evaluate("window.scrollTo(0, 1200)");
+      await delay(200);
+      await send("Page.reload");
+      await delay(200);
+      await until("document.readyState === 'complete'");
+      await delay(500);
+      seen.push((await evaluate("scrollY")) === 1200);
+    }
+    check(seen.every(Boolean), `content that starts closed opens and works: /fold/${start} (${JSON.stringify(seen)} removed ${removed})`);
+  }
+
   // `children` as a value in a layout: served, adopted, hidden, shown again, navigated.
   for (const name of ["show", "showprop", "showlater"]) {
     for (const start of ["one", "many", "client"]) {

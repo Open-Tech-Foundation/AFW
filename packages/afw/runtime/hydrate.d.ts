@@ -192,3 +192,7 @@ export class HydrationPayloadError extends Error {
  * made the parser close it early. Compiler-emitted.
  */
 export function hydrateParagraph(cur: any, adopt: (el: any) => void, build: (slot: Node[] | null) => any, slotTag?: string): any;
+/** Content the server left out because it starts hidden: its caller is rebuilt. */
+export class HiddenContent extends HydrationMismatch {
+  expected: true;
+}

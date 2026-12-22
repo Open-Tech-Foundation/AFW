@@ -67,6 +67,16 @@ export class HydrationMismatch extends Error {
   }
 }
 
+/**
+ * Content the server left out because it starts hidden: a component's children
+ * (`{open && <div>{children}</div>}`) or a layout's page. There is nothing to adopt, and
+ * whoever wrote that content holds the only code that builds it, so the component or route
+ * is rebuilt. Expected, so it is not reported as an error.
+ */
+export class HiddenContent extends HydrationMismatch {
+  expected = true;
+}
+
 // ── the hydration flag ────────────────────────────────────────────────────────
 // True during the initial hydration pass. A component's connectedCallback reads it
 // to decide whether to *adopt* its server children or *build* a fresh subtree — the
@@ -677,11 +687,15 @@ export function slotChildren(host) {
  * within `host` and adopts from the first slotted node via `adoptFn(cursor)`. Independent of
  * when the component upgrades: the markers are static server DOM and adoption only *wires*
  * (never moves) nodes, so it commutes with the component's own `skipSlot`. A missing marker
- * (a rebuilt component, or no children) is a no-op.
+ * (a rebuilt component, or no children) is a no-op, unless the server marked the host: its
+ * children start hidden, and the caller rebuilds ({@link HiddenContent}).
  */
 export function hydrateSlot(host, adoptFn) {
   const start = findSlotStart(host);
   if (start) adoptFn({ node: start.nextSibling });
+  else if (host.hasAttribute("data-afw-closed")) {
+    throw new HiddenContent(`${describe(host)} starts without its children`);
+  }
 }
 
 /**

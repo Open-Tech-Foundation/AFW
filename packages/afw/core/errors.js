@@ -25,6 +25,7 @@ export function onError(handler) {
  * listening — logs to the console so errors are never silently swallowed.
  */
 export function reportError(error, context = {}) {
+  if (error?.expected === true && context.phase === "hydrate") return; // see `HiddenContent`
   for (const handler of handlers) {
     try {
       handler(error, context);

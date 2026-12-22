@@ -326,6 +326,10 @@ impl<'a> Emitter<'a> {
         // Its slot children arrive as a thunk it renders where `{children}` sits (`ssgSlot`),
         // so they render inside any `<ContextProvider>` it wraps them in.
         out.push_str(&format!("{name}_ssg.lazyChildren = true;\n"));
+        // It has a place for them: `ssgComponent` marks the host when a render leaves them out.
+        if lowered.children_local.is_some() {
+            out.push_str(&format!("{name}_ssg.placesChildren = true;\n"));
+        }
         out.push_str(&format!("defineSSG({name}_ssg.tag, {name}_ssg);\n"));
         if self.embedded {
             // The client class is the module's export.
@@ -1377,6 +1381,9 @@ mod tests {
         let m = emit("export function Wrap({ children }) { return <div>{children}</div>; }", false);
         assert!(m.code.contains("ssgSlot(__children)"), "code:\n{}", m.code);
         assert!(m.code.contains("Wrap_ssg.lazyChildren = true;"), "code:\n{}", m.code);
+        assert!(m.code.contains("Wrap_ssg.placesChildren = true;"), "code:\n{}", m.code);
+        let m = emit("export function Plain({ a }) { return <div>{a}</div>; }", false);
+        assert!(!m.code.contains("placesChildren"), "code:\n{}", m.code);
     }
 
     #[test]

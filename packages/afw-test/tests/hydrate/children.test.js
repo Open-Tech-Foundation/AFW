@@ -2,6 +2,8 @@
 import { expect, test } from "@opentf/afw-test/test";
 import { hydrate } from "@opentf/afw-test/hydrate";
 
+import Closing from "../fixtures/children/Closed.jsx";
+import * as closed from "../fixtures/children/closed/page.jsx";
 import Host from "../fixtures/children/Panel.jsx";
 import * as and from "../fixtures/children/and/layout.jsx";
 import * as props from "../fixtures/children/props/layout.jsx";
@@ -45,8 +47,41 @@ for (const [name, layout] of Object.entries(views)) {
   }
 }
 
-test("a layout that hides its page at first says why there is nothing to adopt", () => {
-  expect(() => hydrate(one, {}, { layouts: [hidden] })).toThrow("a layout hides its children at first");
+test("content a component hides at first is built where it is used, and works", async () => {
+  const errors = [];
+  const onError = (e) => errors.push(e.detail.error);
+  window.addEventListener("afw:error", onError);
+  const ui = hydrate(Closing);
+  window.removeEventListener("afw:error", onError);
+  expect(errors).toEqual([]);
+  // Left out of the HTML, and marked, only where there was content to leave out.
+  expect(ui.serverHTML).not.toContain("<button class=\"n\"");
+  expect(ui.serverHTML.match(/data-afw-closed/g).length).toBe(3); // User's, Forwards' Card and the Closed in it
+  expect(ui.serverHTML).toContain("<i>open</i>");
+  const [user, forwards] = ui.container.querySelectorAll(".t");
+  const shown = () => [...ui.container.querySelectorAll(".n")].map((b) => b.textContent);
+  expect(shown()).toEqual([]);
+  user.click();
+  forwards.click();
+  expect(shown()).toEqual(["a0", "0", "0"]);
+  for (const b of ui.container.querySelectorAll(".n")) b.click();
+  expect(shown()).toEqual(["a1", "1", "1"]);
+  ui.rerender({ name: "b" });
+  expect(shown()).toEqual(["b1", "1", "1"]);
+  expect(ui.container.querySelectorAll("h1, i").length).toBe(2);
+});
+
+test("a page with hidden content, or in a layout that hides it, is built once", () => {
+  for (const [page, layouts, open] of [[closed, [and], [".t"]], [closed, [hidden], ["#t", ".t"]], [closed, [], [".t"]]]) {
+    const calls = [];
+    const ui = hydrate(page, { log: (c) => calls.push(c) }, { layouts });
+    for (const selector of open) ui.container.querySelector(selector).click();
+    const button = ui.container.querySelector(".n");
+    button.click();
+    expect([button.textContent, calls]).toEqual(["1", ["mount"]]);
+    ui.unmount();
+    expect(calls).toEqual(["mount", "cleanup"]);
+  }
 });
 
 test("a component shows and hides its children; a fragment branch adopts and swaps", () => {

@@ -20,7 +20,7 @@ import { __enterBody, __leaveBody, __onBodyRead, batch, signal } from "../core/s
 import { getRenderContext } from "../core/render-context.js";
 import { resolveMetadataModules } from "../core/metadata.js";
 import { prepareRouteHead, updateRouteHead } from "./head.js";
-import { beginHydration, cursor, endHydration, renderedForPath, runBuild } from "./hydrate.js";
+import { beginHydration, cursor, endHydration, HiddenContent, renderedForPath, runBuild } from "./hydrate.js";
 import { collectHotState, withHotCarry } from "./hot-carry.js";
 import { bracketAdopted, buildScopedView, runCleanup, runMount, slotThunk, slotView, viewNodes } from "./mount.js";
 import { RouteNotFound, RouteRedirect, fetchRouteData, isNotFoundPayload, readInlineRouteData, routeErrorFrom } from "./route-data.js";
@@ -899,11 +899,11 @@ export async function hydrateRouteNode(match, query, rootEl, { error = null, sea
   }
   try {
     thunk(cursor(rootEl)); // outermost adopts at the container; the chain threads inward
+    checkClaimed(nodes.length === chain.length + 1);
   } catch (error) {
     for (const node of nodes) runCleanup(node);
     throw error;
   }
-  if (!allClaimed(nodes, chain.length + 1)) return null;
   return { nodes, modules: [...layoutMods, pageMod], layer: error ? null : pageLayer };
 }
 
@@ -963,23 +963,21 @@ async function hydrateClientRoute(match, query, search, rootEl, outerFolders, ou
   }
   try {
     thunk(cursor(rootEl));
+    checkClaimed(placed && nodes.length === inner.nodes.length + outerEntries.length);
   } catch (error) {
     for (const node of nodes) runCleanup(node);
     throw error;
   }
-  if (!allClaimed(nodes, placed ? inner.nodes.length + outerEntries.length : Infinity)) return null;
   return { nodes, region: inner.region, modules: [...layoutMods, ...inner.modules], layer: inner.layer };
 }
 
 /**
  * Did the walk reach every view? A layout that starts with its page hidden
  * (`{open && children}`) leaves it out of the served HTML, so there is nothing to adopt and
- * no view to show later: what was adopted is released, and the route is built instead.
+ * no view to show later: the route is built instead.
  */
-function allClaimed(nodes, count) {
-  if (nodes.length === count) return true;
-  for (const node of nodes) runCleanup(node);
-  return false;
+function checkClaimed(claimed) {
+  if (!claimed) throw new HiddenContent("a layout starts without its page");
 }
 
 /** Resolve a route entry (lazy loader or module namespace) to its module. */

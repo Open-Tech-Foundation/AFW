@@ -54,6 +54,11 @@
 
 ### Fixed
 
+- Children that a component hides at first (`{open && <div>{children}</div>}`, a closed
+  accordion) show when it opens on a server-rendered page. They never appeared: the HTML
+  does not hold them, and nothing in the browser built them. The server now marks such a
+  host, and the component that wrote the children is rebuilt on load, or the route when a
+  page or layout wrote them. Needs the matching `@opentf/afw-compiler`.
 - A layout can hide its page and show it again: the page comes back with its state, also when
   it has several root elements and after a server-rendered load. A layout that starts with
   its page hidden builds the route in the browser, since there is no HTML to adopt.

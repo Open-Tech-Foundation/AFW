@@ -3,7 +3,7 @@
 // both halves. An entry of its own: other tests don't load the server renderer.
 
 import {
-  __setResourceServer, beginHydration, buildScopedView, cursor, endHydration, runBuild, runCleanup, runMount, slotThunk,
+  HiddenContent, __setResourceServer, beginHydration, buildScopedView, cursor, endHydration, runBuild, runCleanup, runMount, slotThunk,
 } from '@opentf/afw/runtime';
 import { collectRenderFailures, hasServerRenderer, ssgComponent } from '@opentf/afw/server';
 
@@ -56,13 +56,14 @@ export function hydrate(target, props = {}, { layouts = [] } = {}) {
       document.body.appendChild(container);
     } else {
       connect(container, () => adopt(views, props, container, nodes));
-      if (nodes.length < views.length) {
-        throw new Error('a layout hides its children at first, so the server sent no page to adopt and the browser builds the route; test it with render() or mountApp()');
-      }
+      if (nodes.length < views.length) throw new HiddenContent('a layout starts without its page');
     }
     for (const node of nodes) runMount(node);
   } catch (error) {
-    problems.push(error);
+    // Content that starts hidden is not in the HTML: the browser builds the page, as the
+    // router does.
+    if (error instanceof HiddenContent) build(views, props, container, nodes);
+    else problems.push(error);
   } finally {
     endHydration();
     window.removeEventListener('afw:error', onProblem);
@@ -123,6 +124,21 @@ function connect(container, adoptPage) {
     });
   document.body.appendChild(container);
   runBuild(() => { for (const [place, el] of built) place.replaceWith(el); });
+}
+
+/** Build a page the browser cannot adopt, in its layouts, in place of the server's HTML. */
+function build(views, props, container, nodes) {
+  for (const node of nodes.splice(0)) runCleanup(node);
+  runBuild(() => {
+    const root = views.reduceRight((children, view) => {
+      const node = buildScopedView(() => view.default(children ? { ...props, children } : props));
+      nodes.push(node);
+      return node;
+    }, null);
+    container.replaceChildren(root);
+    if (!container.isConnected) document.body.appendChild(container);
+  });
+  for (const node of nodes) runMount(node);
 }
 
 /** Thread one cursor through the layouts down to the page, as the router does. */

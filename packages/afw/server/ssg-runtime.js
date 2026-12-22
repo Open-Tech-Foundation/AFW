@@ -316,6 +316,18 @@ export function ssgComponent(tag, props, children) {
     if (tag === "afw-internal-context-provider") children = ssgProvide(props?.context, props?.value, children);
     else if (!render?.lazyChildren) children = children();
   }
+  // Children a render leaves out (`{open && <div>{children}</div>}`, closed) are not in the
+  // HTML, so the browser cannot adopt them: the mark makes the caller build them instead
+  // (`hydrateSlot`).
+  let leftOut = false;
+  if (render?.placesChildren && typeof children === "function") {
+    const slot = children;
+    leftOut = true;
+    children = () => {
+      leftOut = false;
+      return slot();
+    };
+  }
   let inner;
   // The `$id()` frame for this host: its base is allocated on the body's first
   // `componentId` call, and stamped on the host below.
@@ -340,6 +352,7 @@ export function ssgComponent(tag, props, children) {
   if (render && render.hostAttrs) attrs += render.hostAttrs(props || {}) || "";
   // The host's `$id()` base, read back by the client's `componentId` when it adopts.
   if (frame.uid != null) attrs += ` data-afw-uid="${frame.uid}"`;
+  if (leftOut) attrs += " data-afw-closed";
   if (id != null) {
     attrs += ` data-h="${id}"`;
   } else {
