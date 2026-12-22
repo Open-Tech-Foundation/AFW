@@ -1,0 +1,81 @@
+---
+title: Testing Hydration
+description: Render on the server, adopt in the browser, and fail the test when the two disagree.
+---
+
+import { Callout } from "@opentf/afw-docs";
+
+# Testing Hydration
+
+`render` builds a component in the browser. `hydrate` does what a first page load does:
+
+- renders the component to HTML on the server,
+- puts that HTML in the document,
+- lets the browser adopt it and wire its events and bindings.
+
+## Configure
+
+Set the plugin's `target` to `"test"`. `render` works the same with it, so one config
+covers every test:
+
+```json esdev.test.json
+{
+  "plugins": [{
+    "module": "@opentf/esdev-plugin-afw",
+    "export": "createAfwPlugin",
+    "options": { "target": "test", "failOnError": true }
+  }],
+  "test": { "setup": ["@opentf/afw-test/setup"] }
+}
+```
+
+With Vite, use `afw({ target: "test" })` in the Vitest config only, not in the config that
+builds the app.
+
+## Test a component
+
+```js Counter.test.js
+import { expect, test } from "@opentf/afw-test/test";
+import { userEvent } from "@opentf/afw-test";
+import { hydrate } from "@opentf/afw-test/hydrate";
+import Counter from "./Counter.jsx";
+
+test("works on a server-rendered page", async () => {
+  const { serverHTML, getByRole } = hydrate(Counter, { start: 2 });
+  expect(serverHTML).toContain("Count:");
+
+  await userEvent.setup().click(getByRole("button"));
+  expect(getByRole("button").textContent).toBe("Count: 3");
+});
+```
+
+It returns everything `render` does, plus `serverHTML`.
+
+## Test a page
+
+Pass the page's module, and its layouts from the outermost in:
+
+```js
+import * as page from "../app/users/[id]/page.jsx";
+import * as layout from "../app/layout.jsx";
+
+const { getByRole } = hydrate(page, { params: { id: "42" } }, { layouts: [layout] });
+```
+
+## What fails the test
+
+- A component or page that throws while it renders on the server. In production a component
+  that throws is served empty.
+- HTML the browser could not adopt: a different element, or a branch only one side renders.
+  In production that component is rebuilt on load, losing typed text and focus.
+
+## What it does not catch
+
+- `typeof window` checks: both halves run in the test's DOM, so they see a browser. Test
+  those pages against a real build.
+- Text that differs, such as a clock. The browser's text wins, with a console warning.
+- Loaders and `_config.js`: pass the data the page needs as props.
+
+<Callout type="tip" title="Browser APIs in a component">
+  Read them in `onMount`. The server and the first browser render then agree.
+</Callout>

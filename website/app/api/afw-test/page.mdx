@@ -1,6 +1,6 @@
 ---
 title: afw-test API
-description: render, rerender, queries, waiting helpers, userEvent, and cleanup.
+description: render, rerender, hydrate, queries, waiting helpers, userEvent, and cleanup.
 ---
 
 # afw-test API Reference
@@ -21,6 +21,21 @@ const { container, getByRole, unmount } = render(Greeting, { name: "Ada" });
 expect(getByRole("heading").textContent).toBe("Hello, Ada");
 unmount();
 ```
+
+## `hydrate(target, props?, options?)`
+
+From `@opentf/afw-test/hydrate`. Renders on the server, then adopts that HTML in the
+browser. Needs the plugin option `target: "test"`; see
+[Testing Hydration](/packages/afw-test/hydration).
+
+| Argument | Description |
+| --- | --- |
+| `target` | A component, or a page's module (`import * as page`). |
+| `props` | The component's or page's props. |
+| `options.layouts` | Layout modules around a page, outermost first. |
+
+- Returns what `render` returns, plus `serverHTML`.
+- Throws when the server render fails, or when the browser could not adopt the HTML.
 
 ## Queries
 

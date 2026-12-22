@@ -56,6 +56,9 @@ esdev test --config=esdev.test.json --dom
 
 </Steps>
 
+To test server-rendered pages too, set `"target": "test"`; see
+[Testing Hydration](/packages/afw-test/hydration).
+
 <Callout type="info" title="Automatic cleanup">
   The setup module calls `cleanup()` after each test. Component disconnect and page
   teardown dispose their lifecycle and effects. Await observable teardown when testing
