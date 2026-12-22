@@ -136,7 +136,7 @@ run = "esdev test --config=esdev.test.json --dom packages/afw-i18n/i18n.test.js"
 # The userEvent suite runs here and again in a real browser (test-e2e-afw-test).
 [tasks.test-afw-test]
 deps = ["build-compiler", "warm-test-deps"]
-run = "esdev test --config=esdev.test.json --dom --setup=@opentf/afw-test/setup packages/afw-test/tests/render.test.js packages/afw-test/tests/setup.test.js packages/afw-test/tests/types.test.js packages/afw-test/tests/browser/user-event.test.js"
+run = "esdev test --config=esdev.test.json --dom --setup=@opentf/afw-test/setup packages/afw-test/tests/render.test.js packages/afw-test/tests/conditional.test.js packages/afw-test/tests/setup.test.js packages/afw-test/tests/types.test.js packages/afw-test/tests/browser/user-event.test.js"
 
 # Website demo behavior, against the site's own installed packages (`tsr site-install`).
 [tasks.test-site]
