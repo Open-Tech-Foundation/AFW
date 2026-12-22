@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-22
+
 ### Changed
 
 - The docs layout stays on screen between pages: the sidebar keeps its open groups and

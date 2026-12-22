@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-22
+
 ### Added
 
 - `target: "test"`: the hydrating build with its server renderers in the same module, for

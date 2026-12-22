@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-22
+
 ### Added
 
 - `$id()`: a stable, unique id for a component instance, for `for`/`id`,

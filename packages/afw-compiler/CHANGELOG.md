@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-22
+
 ### Added
 
 - `$id()` macro: `const id = $id();` at the top level of a component lowers to

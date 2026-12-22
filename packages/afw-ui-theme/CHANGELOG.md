@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-22
+
 ### Added
 
 - First release: the default theme for `@opentf/afw-ui`, accented in the macOS system
