@@ -213,7 +213,7 @@ export async function serverModule(host, root, { exclude = [], i18n = null, page
       `    const method = request.method.toUpperCase();\n` +
       `    if (method !== "GET" && method !== "HEAD") return null;\n` +
       `    const url = new URL(request.url);\n` +
-      `    if (readStatic && renders[matchRoute(url.pathname)?.route] === "static") {\n` +
+      `    if (readStatic && isFilePath(url.pathname) && renders[matchRoute(url.pathname)?.route] === "static") {\n` +
       `      const built = await readStatic(url.pathname);\n` +
       `      if (built != null) return new Response(method === "HEAD" ? null : built, {\n` +
       `        headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", "x-afw-render": "static" },\n` +
@@ -240,7 +240,7 @@ export async function serverModule(host, root, { exclude = [], i18n = null, page
     // "import will always be undefined" warning.
     : `export const createPageRenderer = undefined;\n`;
   const code =
-    `import { createApiHandler, createFetchHandler, createLoaderRegistry, createMiddleware, createServerFunctions } from "@opentf/afw/server";\n` +
+    `import { createApiHandler, createFetchHandler, createLoaderRegistry, createMiddleware, createServerFunctions, isFilePath } from "@opentf/afw/server";\n` +
     [r.imports, m.imports, l.imports, fns.imports].filter(Boolean).join("\n") + "\n" +
     `const options = ${JSON.stringify(options)};\n` +
     `const routeModules = {\n${r.map}\n};\n` +
@@ -257,21 +257,29 @@ export async function serverModule(host, root, { exclude = [], i18n = null, page
       layoutLoaders: loaderRoutePatterns(host, root, files.layoutLoaders),
     }))};\n` +
     renderPart +
+    // The browser build may sit beside this bundle, whose own name is not a public file.
+    `const bundle = import.meta.url?.split(/[?#]/)[0].split("/").pop();\n` +
+    `function isPublicFile(request) {\n` +
+    `  const { pathname } = new URL(request.url);\n` +
+    `  return isFilePath(pathname) && !(bundle && (pathname === \`/\${bundle}\` || pathname === \`/\${bundle}.map\`));\n` +
+    `}\n` +
     `/**\n` +
     ` * A Fetch handler. Inside the middleware: API routes, loader data (\`<path>/__data.json\`),\n` +
     ` * then \`files(request)\` and \`renderPage(request, { locals })\` when given (each may\n` +
-    ` * return null to pass). Then \`fallback\`.\n` +
+    ` * return null to pass). Then \`fallback\`. \`files\` is only asked for a plain path, never for\n` +
+    ` * this server bundle: a disguised one (\`/%61dmin\`, \`..%2f\`) names no file.\n` +
+    ` * \`origin\` and \`trustProxy\`: the app's public URL behind a proxy that ends TLS.\n` +
     ` */\n` +
-    `export function createHandler({ files, renderPage, fallback } = {}) {\n` +
+    `export function createHandler({ files, renderPage, fallback, origin, trustProxy } = {}) {\n` +
     `  const terminal = async (request, env, ctx, init) => {\n` +
     `    const locals = init?.locals ?? {};\n` +
     `    return (await apiRoutes(request, env, ctx, init)) ??\n` +
     `      (await serverFunctions.handle(request, { locals, env, ctx })) ??\n` +
     `      (await loaders.handle(request, { locals })) ??\n` +
-    `      (files ? await files(request) : null) ??\n` +
+    `      (files && isPublicFile(request) ? await files(request) : null) ??\n` +
     `      (renderPage ? await renderPage(request, { locals }) : null);\n` +
     `  };\n` +
-    `  return createFetchHandler(terminal, { middleware, fallback });\n` +
+    `  return createFetchHandler(terminal, { middleware, fallback, origin, trustProxy });\n` +
     `}\n`;
   return { code, files: [...files.routes, ...files.middleware, ...files.loaders, ...files.layoutLoaders, ...serverPageFiles, ...fns.files] };
 }

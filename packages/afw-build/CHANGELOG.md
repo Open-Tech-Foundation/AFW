@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Security
+
+- `createHandler` calls `files`, and `createPageRenderer` calls `readStatic`, only for a plain
+  path, and never for the server bundle itself. With the esdev starter's `server.js`,
+  `/..%2f.env` read files outside `dist/` and `/server.js` downloaded the server's code.
+  Existing apps are covered once rebuilt with this version. Needs the matching `@opentf/afw`.
+
+### Added
+
+- `createHandler({ origin, trustProxy })`: the app's public URL behind a proxy that ends TLS.
+
 ## [0.9.0] - 2026-12-22
 
 ### Added

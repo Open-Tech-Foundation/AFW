@@ -82,7 +82,8 @@ describe("serverModule", () => {
     expect(code).toContain('import * as l1 from "/site/app/todos/loader.js";');
     expect(code).toContain('const options = {"appDir":"/site/app","i18n":{"locales":["en","fr"],"defaultLocale":"en"}};');
     expect(code).toContain('export const loaderRoutes = ["/","/todos"];');
-    expect(code).toContain("export function createHandler({ files, renderPage, fallback } = {})");
+    expect(code).toContain("export function createHandler({ files, renderPage, fallback, origin, trustProxy } = {})");
+    expect(code).toContain("(files && isPublicFile(request) ? await files(request) : null)");
     expect(files.length).toBe(4);
   });
 
@@ -141,7 +142,7 @@ describe("serverModule with route policies", () => {
     expect(code).toContain('registerStaticPaths({\n  ["/posts/[slug]"]: sp0.paths,\n});');
     expect(code).toContain('const renders = {"/":"server","/posts/[slug]":"static"};');
     expect(code).toContain("export function createPageRenderer({ shell: html, baseUrl = \"\", readStatic = null })");
-    expect(code).toContain('if (readStatic && renders[matchRoute(url.pathname)?.route] === "static") {');
+    expect(code).toContain('if (readStatic && isFilePath(url.pathname) && renders[matchRoute(url.pathname)?.route] === "static") {');
     expect(code).toContain('"x-afw-render": renders[doc.route]');
   });
 });

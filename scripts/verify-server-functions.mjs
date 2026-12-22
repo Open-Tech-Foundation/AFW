@@ -295,6 +295,14 @@ try {
     if (res.status === 200 && (await res.json()).v.user === "ada") answered++;
   }
   assert(answered >= 1, "the built server answers its server functions under the middleware");
+  // This server keeps its bundle beside the assets and maps paths to files itself, as the
+  // starter did before 0.11: the generated handler still keeps it inside its public files.
+  await write(`${project}/private.txt`, "outside-dist");
+  for (const path of ["/..%2fprivate.txt", "/..%2fserver.js", "/server.js", "//server.js", "/%73erver.js"]) {
+    const res = await fetch(prod + path);
+    const body = await res.text();
+    assert(res.status === 404 && !body.includes("outside-dist") && !body.includes("runtime:http"), `${path} names no public file`);
+  }
   assert(client.includes("hello-from-env") && !client.includes("do-not-ship-me"), "the client bundle carries PUBLIC_* and no other variable");
   // The dev section above edited the greeting, so production renders the edited text.
   const envProd = (await (await fetch(`${prod}/env`, { headers: { accept: "text/html" } })).text()).replace(/<!--[\s\S]*?-->/g, "");
