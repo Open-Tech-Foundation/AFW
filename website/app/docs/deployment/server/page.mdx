@@ -97,6 +97,9 @@ export default defineRoute({ render: "server" });
 esrun --allow-read=dist --allow-listen=0.0.0.0:3000 --allow-env=PORT,ORIGIN --allow-imports dist/server.js
 ```
 
+- **Request bodies:** ES-Runtime's `serve({ maxRequestBodySize })` sets the largest one, 128 MiB
+  by default; a larger body is answered with `413`. The starter's `server.js` sets 10 MiB, and
+  `MAX_BODY_BYTES` changes it.
 - `createHandler` calls `files` only for a plain path. One that hides a separator, a dot or
   a letter (`/..%2f.env`, `/%61dmin`) or repeats a slash names no file.
 - Keep the browser build in its own folder. A server bundle inside the folder it serves
