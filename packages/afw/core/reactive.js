@@ -38,6 +38,11 @@ const ARRAY_MUTATORS = new Set([
   "push", "pop", "shift", "unshift", "splice", "reverse", "sort", "fill", "copyWithin",
 ]);
 
+// Array methods that compare elements by identity. They run over the raw array with
+// raw arguments, so `items.includes(item)` finds an element whether `item` came from
+// the store (a proxy) or from the original data.
+const ARRAY_IDENTITY = new Set(["includes", "indexOf", "lastIndexOf"]);
+
 /** Only plain objects and arrays are wrapped; class instances, Dates, etc. pass through. */
 function isWrappable(v) {
   if (v === null || typeof v !== "object") return false;
@@ -65,6 +70,30 @@ function toRaw(v) {
   return v && typeof v === "object" && v[RAW] !== undefined ? v[RAW] : v;
 }
 
+/**
+ * Strip reactive wrappers from a value before it is stored, including ones nested in
+ * new plain objects and arrays: `s.items = s.items.filter(…)` assigns an array of the
+ * store's own proxies, which must land as raw data (so `snapshot()` can clone it and
+ * identity checks see one object, not two). Objects the store already holds are clean
+ * — everything reaches them through `set` — so they are not walked again.
+ */
+function toRawDeep(v, seen = new Set()) {
+  let raw = toRaw(v);
+  if (!isWrappable(raw) || proxyCache.has(raw) || seen.has(raw)) return raw;
+  seen.add(raw);
+  for (const key of Object.keys(raw)) {
+    if (Object.getOwnPropertyDescriptor(raw, key).get) continue; // computed, not stored
+    const inner = raw[key];
+    if (inner && typeof inner === "object") {
+      const clean = toRawDeep(inner, seen);
+      if (clean === inner) continue;
+      if (Object.isFrozen(raw)) raw = Array.isArray(raw) ? [...raw] : { ...raw };
+      raw[key] = clean;
+    }
+  }
+  return raw;
+}
+
 const handler = {
   get(target, key, receiver) {
     if (key === RAW) return target;
@@ -83,7 +112,9 @@ const handler = {
       return target.length;
     }
 
-    const value = target[key];
+    // Through the receiver, so a getter (`get total() { return this.items… }`) reads
+    // the store and its reads are tracked.
+    const value = Reflect.get(target, key, receiver);
 
     if (typeof value === "function") {
       if (Array.isArray(target)) {
@@ -92,23 +123,29 @@ const handler = {
         if (ARRAY_MUTATORS.has(key)) {
           return (...args) => batch(() => value.apply(receiver, args));
         }
-        // Read methods (map/filter/forEach/…) subscribe to *structure* only and
-        // run over the raw array, so they re-run when the list grows/shrinks but
-        // not when an individual element's value changes. This is what keeps a
-        // `list.map(i => <input/>)` from re-rendering (and dropping focus) on
-        // every keystroke — the element's own binding handles its value.
-        getStructSig(target).value;
-        return value.bind(target);
+        if (ARRAY_IDENTITY.has(key)) {
+          getStructSig(target).value;
+          for (let i = 0; i < target.length; i++) getKeySig(target, String(i)).value;
+          return (...args) => value.apply(target, args.map(toRaw));
+        }
+        // Read methods (map/filter/find/reduce/forEach/…) run over the store, like
+        // any other read: callbacks get the store's elements, so the fields they
+        // read are tracked (a `reduce` total follows each `qty`), and what they
+        // return is the store's too (`items.find(…).done = true` notifies).
+        // A compiled `{items.map((i) => <li/>)}` does not call this: it is a keyed
+        // list whose rows each bind their own fields.
+        return value.bind(receiver);
       }
       return value.bind(receiver);
     }
 
     getKeySig(target, key).value; // subscribe to this leaf/branch
+    if (isReactive(value)) return value;
     return isWrappable(value) ? wrap(value) : value;
   },
 
-  set(target, key, value) {
-    const raw = toRaw(value);
+  set(target, key, value, receiver) {
+    const raw = toRawDeep(value);
 
     if (key === "length" && Array.isArray(target)) {
       if (target.length !== raw) {
@@ -118,7 +155,10 @@ const handler = {
       return true;
     }
 
-    const had = Object.prototype.hasOwnProperty.call(target, key);
+    const own = Object.getOwnPropertyDescriptor(target, key);
+    // A setter runs against the store, so what it writes is tracked.
+    if (own && (own.get || own.set)) return Reflect.set(target, key, value, receiver);
+    const had = own !== undefined;
     if (had && Object.is(target[key], raw)) return true;
 
     target[key] = raw;

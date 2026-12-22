@@ -160,3 +160,83 @@ describe("reactive — helpers", () => {
     expect(() => reactive(null)).toThrow();
   });
 });
+
+// Array read methods run over the store: their callbacks and results are the store's
+// elements, so field reads are tracked and writes through a found element notify.
+describe("reactive — array reads and getters", () => {
+  test("find() returns the store's element; mutating it notifies", () => {
+    const s = reactive({ items: [{ id: 1, qty: 1 }] });
+    const seen = [];
+    effect(() => { seen.push(s.items[0].qty); });
+    const hit = s.items.find((i) => i.id === 1);
+    expect(isReactive(hit)).toBe(true);
+    hit.qty++;
+    expect(seen).toEqual([1, 2]);
+  });
+
+  test("filter() results write back to the store", () => {
+    const s = reactive({ todos: [{ done: false }, { done: true }] });
+    const seen = [];
+    effect(() => { seen.push(s.todos.filter((t) => t.done).length); });
+    s.todos.filter((t) => !t.done).forEach((t) => { t.done = true; });
+    expect(seen).toEqual([1, 2]);
+  });
+
+  test("reduce() follows each element's fields", () => {
+    const s = reactive({ items: [{ qty: 1 }, { qty: 2 }] });
+    const seen = [];
+    effect(() => { seen.push(s.items.reduce((t, i) => t + i.qty, 0)); });
+    s.items[0].qty = 10;
+    expect(seen).toEqual([3, 12]);
+  });
+
+  test("a getter reads the store, so it is tracked", () => {
+    const s = reactive({ a: 1, get double() { return this.a * 2; } });
+    const seen = [];
+    effect(() => { seen.push(s.double); });
+    s.a = 5;
+    expect(seen).toEqual([2, 10]);
+  });
+
+  test("includes/indexOf find an element by its proxy or its raw object", () => {
+    const raw = { id: 1 };
+    const s = reactive({ items: [raw] });
+    const proxy = s.items[0];
+    expect(s.items.includes(proxy)).toBe(true);
+    expect(s.items.includes(raw)).toBe(true);
+    expect(s.items.indexOf(proxy)).toBe(0);
+  });
+
+  test("assigning filtered store elements stores raw data (snapshot still clones)", () => {
+    const s = reactive({ items: [{ id: 1 }, { id: 2 }] });
+    s.items = s.items.filter((i) => i.id === 2);
+    expect(isReactive(toRawValue(s).items[0])).toBe(false);
+    expect(snapshot(s)).toEqual({ items: [{ id: 2 }] });
+    s.items[0].id = 3;
+    expect(s.items[0].id).toBe(3);
+  });
+});
+
+describe("reactive — store edge cases", () => {
+  test("setter accessor writes are tracked", () => {
+    const s = reactive({ a: 1, get b() { return this.a; }, set b(v) { this.a = v; } });
+    const seen = []; effect(() => { seen.push(s.a); }); s.b = 4; expect(seen).toEqual([1, 4]);
+  });
+  test("includes follows a replaced element", () => {
+    const s = reactive({ tags: ["x", "y"] });
+    const seen = []; effect(() => { seen.push(s.tags.includes("z")); }); s.tags[1] = "z"; expect(seen).toEqual([false, true]);
+  });
+  test("frozen new value holding a store element", () => {
+    const s = reactive({ items: [{ id: 1 }], pick: null });
+    s.pick = Object.freeze([s.items[0]]);
+    expect(snapshot(s).pick).toEqual([{ id: 1 }]);
+  });
+  test("for-of, spread, concat, flat, sort", () => {
+    const s = reactive({ items: [{ n: 2 }, { n: 1 }] });
+    const seen = []; effect(() => { let t = 0; for (const i of s.items) t += i.n; seen.push(t); });
+    s.items[0].n = 5; expect(seen).toEqual([3, 6]);
+    s.items.sort((a, b) => a.n - b.n); expect(toRawValue(s).items.map((i) => i.n)).toEqual([1, 5]);
+    expect(s.items.concat([{ n: 9 }]).length).toBe(3); expect([[1], [2]].flat().length).toBe(2);
+    expect(JSON.stringify(s)).toBe('{"items":[{"n":1},{"n":5}]}');
+  });
+});

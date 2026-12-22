@@ -1510,3 +1510,46 @@ describe.skipIf(!hasBin)("a conditional whose served branch is a list", () => {
     }
   });
 });
+
+describe.skipIf(!hasBin)("a served conditional whose condition's result holds", () => {
+  const source =
+    "export default function U({ user }) { return <p>{!user ? <i>out</i> : user.name === \"\" ? <u>anon</u> : <b>{user.name}</b>}</p>; }";
+
+  test("keeps the adopted branch, then swaps without reading the lost value", async () => {
+    const ssgFn = loadComponent(await compile(source, "ssg", true), "U_ssg", { computed, ssgList, ssgText, defineSSG });
+    const html = ssgComponent(ssgFn.tag, { user: { name: "Ada" } }, () => "");
+    const U = loadComponent(await compile(source, "hydrate", true), "UElement", {
+      signal, computed, effect, cursor, claimElement, claimText, bindText, bindList, bindChild, hydrateList, hydrateChild,
+      skipNode, skipSlot, hydrationProps, isHydrating, runBuild, HydrationMismatch, reportError, handleError, slotChildren,
+    });
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    const served = container.querySelector("b");
+    const errors = [];
+    const original = console.error;
+    console.error = (...args) => errors.push(args.join(" "));
+    beginHydration();
+    try {
+      document.body.appendChild(container);
+      const host = container.querySelector(U.tag);
+      if (!host._mounted) host.connectedCallback();
+    } finally {
+      endHydration();
+    }
+    const host = container.querySelector(U.tag);
+    try {
+      expect(container.querySelector("b")).toBe(served); // adopted
+      host.user = { name: "Grace" };
+      expect(container.querySelector("b")).toBe(served); // same result: kept, text updated
+      expect(served.textContent).toBe("Grace");
+      host.user = null;
+      expect(container.querySelector("p").textContent).toBe("out");
+      host.user = { name: "" };
+      expect(container.querySelector("p").textContent).toBe("anon");
+      expect(errors).toEqual([]);
+    } finally {
+      console.error = original;
+      container.remove();
+    }
+  });
+});

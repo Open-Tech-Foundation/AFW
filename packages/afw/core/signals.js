@@ -23,6 +23,8 @@ let batchDepth = 0;
 let flushing = false;
 /** Effects queued to run on the next flush. A Set so each runs at most once. */
 const pendingEffects = new Set();
+/** Creation counter: an effect's place in the flush order. */
+let effectOrder = 0;
 
 /** Register `producer` as a dependency of the consumer currently running. */
 function track(producer) {
@@ -54,7 +56,13 @@ function propagate(producer) {
   }
 }
 
-/** Run all queued effects, including any they queue in turn. */
+/**
+ * Run all queued effects, including any they queue in turn. Each round runs in creation
+ * order, so an enclosing region's condition runs before the bindings built inside it:
+ * when `{user && <b>{user.name}</b>}` loses its `user`, the branch is disposed first and
+ * `user.name` is never read. Subscription order cannot promise that, because an effect
+ * that re-runs moves behind the ones it encloses.
+ */
 function flush() {
   if (flushing) return;
   flushing = true;
@@ -62,6 +70,7 @@ function flush() {
     while (pendingEffects.size > 0) {
       const batch = [...pendingEffects];
       pendingEffects.clear();
+      if (batch.length > 1) batch.sort((a, b) => a.order - b.order);
       for (const effectNode of batch) {
         if (effectNode.disposed) continue;
         // A throwing reactive update is reported but must not break the scheduler
@@ -206,6 +215,7 @@ export function scope(fn) {
 export function effect(fn) {
   const node = {
     kind: "effect",
+    order: effectOrder++,
     fn,
     cleanup: undefined,
     sources: new Set(),

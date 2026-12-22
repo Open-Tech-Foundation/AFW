@@ -13,8 +13,27 @@
   callback prop or a standard handler property, otherwise a listener on the host.
   Compiler-emitted; needs the matching `@opentf/afw-compiler`.
 
+### Changed
+
+- `reactive()` array methods (`map`, `filter`, `find`, `reduce`, `forEach`, …) give their
+  callbacks the store's elements and return them. An effect now follows the element fields
+  it reads this way, where it used to follow only additions and removals. To compare a
+  returned element with your original object by `===`, use `toRawValue(item)`;
+  `includes`, `indexOf` and `lastIndexOf` accept either.
+- Queued effects run in creation order, so a conditional region's condition runs before
+  the bindings inside its branch.
+
 ### Fixed
 
+- A `? :` or `&&` region keeps its branch while the condition's result is the same.
+  `{items.length === 0 ? <Empty/> : <ul>…</ul>}` rebuilt the whole list on every change to
+  `items`, and `{user && <Profile/>}` rebuilt `Profile` for every new `user` object, losing
+  typed text, focus and child state. Needs the matching `@opentf/afw-compiler`.
+- A conditional or list nested in a branch or list item is disposed with it. Its bindings
+  stayed subscribed after the branch was swapped out.
+- `reactive()`: `items.find(…).done = true` updates the view; it changed the data only.
+  Getters and setters on a store run against the store, so their reads and writes are
+  tracked, and `includes`/`indexOf` follow a replaced element.
 - Stale-chunk recovery after a redeploy now fires for every engine: a route loader
   rejection is tagged by `resolveModule` instead of relying on matching the browser's
   error wording, which missed `Loading imported module './chunk-<hash>.js' failed.`

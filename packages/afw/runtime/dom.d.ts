@@ -100,7 +100,7 @@ export function bindAttr(el: any, name: any, fn: any): () => void;
  * nodes are replaced with the new ones, inserted just before the anchor.
  * Returns the effect disposer.
  */
-export function bindChild(anchor: any, fn: any): () => void;
+export function bindChild(anchor: any, fn: any, conds?: Array<() => unknown>): () => void;
 /**
  * Hydrate a server-rendered conditional / dynamic-node region (docs/HYDRATION.md §3.1,
  * 2.1b). The cursor `cur` is at the `<!--[-->` marker; between it and `<!--]-->` sits the
@@ -121,7 +121,7 @@ export function bindChild(anchor: any, fn: any): () => void;
  * reactivity *inside* a branch is wired by that branch's own bindText/bindAttr effects, so it
  * is not a dependency of this region. Older codegen passes no `depsFn` — fall back to `buildFn`.
  */
-export function hydrateChild(cur: any, adoptFn: any, buildFn: any, depsFn: any): () => void;
+export function hydrateChild(cur: any, adoptFn: any, buildFn: any, depsFn: any, conds?: Array<() => unknown>): () => void;
 /**
  * Render a keyed list (`array.map(...)`, SPEC §5.4.4) into `parent`, reconciling
  * by key on every change to `sourceFn`'s dependencies.

@@ -494,9 +494,16 @@ export function toNodes(value) {
  * region is delimited by `anchor` (a comment); on every change the previous
  * nodes are replaced with the new ones, inserted just before the anchor.
  * Returns the effect disposer.
+ *
+ * `conds` are the region's conditions (the tests of its `? :` / `&&` chain), which the
+ * compiler passes as separate thunks; `fn(values)` then reads their results from
+ * `values` instead of re-evaluating them. The branch is rebuilt only when a condition's
+ * result changes: `{items.length === 0 ? <Empty/> : <ul>…</ul>}` keeps the same `<ul>`
+ * (its rows, typed text, focus and child state) when an item is added. Without `conds`
+ * (older codegen) the region rebuilds on every change to what `fn` reads.
  */
-export function bindChild(anchor, fn) {
-  return childEffect(anchor, fn, [], false);
+export function bindChild(anchor, fn, conds) {
+  return childEffect(anchor, fn, [], false, null, fn, conds ? watchConds(conds) : null);
 }
 
 /**
@@ -519,13 +526,17 @@ export function bindChild(anchor, fn) {
  * reactivity *inside* a branch is wired by that branch's own bindText/bindAttr effects, so it
  * is not a dependency of this region. Older codegen passes no `depsFn` — fall back to `buildFn`.
  */
-export function hydrateChild(cur, adoptFn, buildFn, depsFn) {
+export function hydrateChild(cur, adoptFn, buildFn, depsFn, conds) {
   claimRegionStart(cur);
   const first = cur.node;
+  // With `conds` (see `bindChild`) every closure reads the conditions' results from the
+  // values passed in. They are watched from before the adoption, so a change reaches the
+  // region ahead of the adopted bindings inside it.
+  const watch = conds ? watchConds(conds) : null;
   // Adopt inside a scope so the adopted branch owns its bindings' effects; the
   // region disposes it when a reactive change swaps the branch out.
   const adoptedScope = scope(() => {
-    const value = adoptFn(cur);
+    const value = adoptFn(cur, watch?.values);
     // A branch that adopts a region of its own — `{keys ? keys.map(…) : children}`, a list —
     // returns no node, but it claimed every node up to the cursor. Those are the branch's:
     // without them the first swap would leave the served items beside the new ones.
@@ -550,7 +561,7 @@ export function hydrateChild(cur, adoptFn, buildFn, depsFn) {
   const anchor = claimRegionEnd(cur);
   // Seed with the adopted nodes and skip the first effect run's DOM write: the branch is
   // already in place; from the second run on it swaps normally.
-  return childEffect(anchor, buildFn, adoptedScope.result, true, adoptedScope, depsFn || buildFn);
+  return childEffect(anchor, buildFn, adoptedScope.result, true, adoptedScope, depsFn || buildFn, watch);
 }
 
 /**
@@ -597,21 +608,61 @@ function ownedNodes(nodes) {
   return out;
 }
 
+/**
+ * Hand a region's teardown to the scope being built, if any, as well as to the caller: a
+ * region nested in a branch or list item is collected by no one else, and its effects
+ * would outlive the branch. An effect that reads nothing never re-runs, so its cleanup
+ * runs exactly once, on dispose.
+ */
+function owned(dispose) {
+  return effect(() => dispose);
+}
+
+/**
+ * Track a region's conditions. `values` holds their results; `start(fn)` runs `fn(values)`
+ * now and again whenever a result changes. Each thunk gets the results before it, which
+ * guard a nested condition (`!rows ? a : rows.length ? b : c`).
+ */
+function watchConds(conds) {
+  let values = null;
+  let onChange = null;
+  const dispose = effect(() => {
+    const next = [];
+    for (const cond of conds) next.push(cond(next));
+    if (values && next.every((v, i) => Object.is(v, values[i]))) return;
+    values = next;
+    if (onChange) onChange(next);
+  });
+  return {
+    get values() { return values; },
+    start(fn) {
+      onChange = fn;
+      fn(values);
+    },
+    dispose,
+  };
+}
+
 /** The child-region effect shared by {@link bindChild} (empty seed, no skip) and
  * {@link hydrateChild} (seeded with adopted nodes, first DOM write skipped). On each run
  * the previous nodes are replaced with the new ones, inserted before `anchor`; the
- * previous branch's scope is disposed so its bindings' effects don't outlive it. */
-function childEffect(anchor, fn, current, skipFirst, currentScope = null, firstFn = fn) {
+ * previous branch's scope is disposed so its bindings' effects don't outlive it.
+ *
+ * With `watch` (see {@link watchConds}), the branch gets an effect of its own, replaced
+ * when a condition's result changes and left alone otherwise. It calls `fn(values)`, so it
+ * reacts only to what the branch itself reads (a text branch like `{ok ? name : <b/>}`
+ * still updates with `name`). */
+function childEffect(anchor, fn, current, skipFirst, currentScope = null, firstFn = fn, watch = null) {
   let first = skipFirst;
   // The region's first DOM write; enter transitions skip it unless they opt in.
   // A hydrated region's first write is a later swap, never initial.
   let initial = !skipFirst;
-  const disposeEffect = effect(() => {
+  const write = (produce, firstProduce) => {
     // Build in a scope: the branch's nested bindings (text/attr/list effects)
     // belong to this run and are disposed when the branch is replaced.
     // On a hydration first run this evaluates `firstFn` — the condition with null
     // branches — which subscribes the region without constructing (or stealing) DOM.
-    const built = scope(() => toNodes((first ? firstFn : fn)()));
+    const built = scope(() => toNodes((first ? firstProduce : produce)()));
     if (first) {
       first = false;
       // Hydration first run subscribes the region effect only; anything the discarded
@@ -632,11 +683,39 @@ function childEffect(anchor, fn, current, skipFirst, currentScope = null, firstF
     if (currentScope) currentScope.dispose();
     currentScope = built;
     current = next;
-  });
-  return () => {
-    disposeEffect();
-    if (currentScope) currentScope.dispose();
   };
+  if (!watch) {
+    const disposeEffect = effect(() => write(fn, firstFn));
+    return owned(() => {
+      disposeEffect();
+      if (currentScope) currentScope.dispose();
+    });
+  }
+  let disposeBranch = null;
+  watch.start((values) => {
+    if (disposeBranch) disposeBranch();
+    // A branch that throws while it is first built still needs its disposer, or the
+    // failed effect would stay subscribed and write into the region later.
+    let building = true;
+    let failed = false;
+    let failure;
+    disposeBranch = effect(() => {
+      try {
+        write(() => fn(values), () => firstFn(values));
+      } catch (error) {
+        if (!building) throw error;
+        failed = true;
+        failure = error;
+      }
+    });
+    building = false;
+    if (failed) throw failure;
+  });
+  return owned(() => {
+    watch.dispose();
+    if (disposeBranch) disposeBranch();
+    if (currentScope) currentScope.dispose();
+  });
 }
 
 /**
@@ -773,13 +852,13 @@ function reconcileList(anchor, sourceFn, renderItem, keyFn, cache, prevKeys) {
     }
     initial = false;
   });
-  return () => {
+  return owned(() => {
     disposeEffect();
     for (const entry of cache.values()) {
       if (entry.dispose) entry.dispose();
     }
     cache.clear();
-  };
+  });
 }
 
 /**

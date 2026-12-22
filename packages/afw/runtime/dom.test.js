@@ -1,7 +1,7 @@
 import { describe, expect, test } from "runtime:test";
 
 import { resetWarnings } from "../core/dev.js";
-import { signal } from "../core/signals.js";
+import { effect, signal } from "../core/signals.js";
 import { bindChild, bindList, setHandler, setProp } from "./dom.js";
 
 function render(items, keyFn) {
@@ -253,5 +253,78 @@ describe("setHandler", () => {
     inner.dispatchEvent(new CustomEvent("saved", { bubbles: true }));
     expect(seen).toEqual(["click", "focusout", "saved"]);
     el.remove();
+  });
+});
+
+// `bindChild(anchor, fn, conds)`: the compiler lifts the tests of a `? :` / `&&` chain into
+// `conds`, and the region rebuilds only when a test's result changes — not on every change
+// to what the tests read. `{items.length === 0 ? <Empty/> : <ul>…</ul>}` keeps its `<ul>`.
+describe("bindChild — lifted conditions", () => {
+  const mount = (fn, conds) => {
+    const host = document.createElement("div");
+    const anchor = document.createComment("");
+    host.appendChild(anchor);
+    bindChild(anchor, fn, conds);
+    return host;
+  };
+
+  test("keeps the branch while the condition's result holds", () => {
+    const items = signal(["a"]);
+    let builds = 0;
+    const host = mount(
+      (m) => (m[0] ? document.createElement("p") : (builds++, document.createElement("ul"))),
+      [() => !!(items.value.length === 0)],
+    );
+    const ul = host.querySelector("ul");
+    items.value = ["a", "b"];
+    expect(host.querySelector("ul")).toBe(ul);
+    expect(builds).toBe(1);
+    items.value = [];
+    expect(host.querySelector("p")).toBeTruthy();
+    expect(host.querySelector("ul")).toBe(null);
+    items.value = ["c"];
+    expect(builds).toBe(2);
+  });
+
+  test("an && left side renders its own falsy value", () => {
+    const count = signal(0);
+    const host = mount(
+      (m) => m[0] && document.createElement("b"),
+      [() => { const v = count.value; return v ? true : v; }],
+    );
+    expect(host.textContent).toBe("0");
+    count.value = 3;
+    expect(host.querySelectorAll("b").length).toBe(1);
+    const b = host.querySelector("b");
+    count.value = 4;
+    expect(host.querySelector("b")).toBe(b);
+  });
+
+  test("a branch still follows what it reads itself", () => {
+    const ok = signal(true);
+    const name = signal("Ada");
+    const host = mount((m) => (m[0] ? name.value : document.createElement("i")), [() => !!ok.value]);
+    expect(host.textContent).toBe("Ada");
+    name.value = "Grace";
+    expect(host.textContent).toBe("Grace");
+  });
+
+  test("flipping the condition disposes the old branch before its bindings run", () => {
+    const user = signal({ name: "Ada" });
+    const seen = [];
+    const host = mount(
+      (m) => {
+        if (!m[0]) return null;
+        const b = document.createElement("b");
+        effect(() => { seen.push(user.value.name); b.textContent = user.value.name; });
+        return b;
+      },
+      [() => { const v = user.value; return v ? true : v; }],
+    );
+    user.value = { name: "Grace" };
+    expect(host.textContent).toBe("Grace");
+    user.value = null; // the branch's effect would throw on `null.name`
+    expect(host.textContent).toBe("");
+    expect(seen).toEqual(["Ada", "Grace"]);
   });
 });
