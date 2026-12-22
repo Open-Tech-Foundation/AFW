@@ -11,9 +11,9 @@ export {
 } from "./compile.js";
 export { ensureCompiler, findUp, resolveCompiler } from "./resolve-compiler.js";
 export {
-  ROUTES_ID,
+  ROUTES_ID, ROUTE_TYPES_FILE,
   discoverLoaders, discoverPages, findGuard, isUnpublishedPage, isUnpublishedSource, loaderPageRoutes,
-  resolveAppRoot, routeKey, routesModule,
+  resolveAppRoot, routeKey, routeTypes, routesModule, writeRouteTypes,
 } from "./routes.js";
 export {
   CONFIG_FILE, RENDERS,

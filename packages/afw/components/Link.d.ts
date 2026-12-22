@@ -1,6 +1,8 @@
 import type { JSX } from "../jsx-runtime.js";
+import type { Route } from "../runtime/href.js";
 export interface LinkProps {
-  href: string;
+  /** A page of the app. Use a plain `<a>` for external sites and API routes. */
+  href: Route;
   children?: unknown;
   class?: JSX.IntrinsicElements["a"]["class"];
   reload?: boolean | "";

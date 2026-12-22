@@ -1,3 +1,5 @@
+import type { CurrentParams, NavigateTarget } from "./href.js";
+
 /** Whether the client router should intercept link clicks (SPA) vs. let the browser
  *  do a full navigation (MPA). Read by `<Link>`. */
 export function shouldInterceptNav(): boolean;
@@ -129,9 +131,9 @@ export function matchRoute(pathname: any): {
  * swaps the rendered page (tearing down the previous one's lifecycle), and
  * updates window.history.
  */
-export function navigate(path: any, replace?: boolean, isPop?: boolean, hydrate?: boolean): Promise<void>;
+export function navigate(path: NavigateTarget, replace?: boolean, isPop?: boolean, hydrate?: boolean): Promise<void>;
 /** Warm a route: load its page and layout chunks and its loader data, reused by the navigation. */
-export function prefetch(path: string): void;
+export function prefetch(path: Extract<NavigateTarget, string>): void;
 /** Reload the current page's loader data into `router.data`. */
 export function refreshRouteData(): Promise<void>;
 export function refreshHotRoute(factory: any): Promise<void>;
@@ -175,13 +177,13 @@ export namespace router {
     const query: {
         [k: string]: any;
     };
-    const params: any;
+    const params: CurrentParams;
     const locale: any;
     const data: any;
     /** The current page's headings (MDX `export const toc`), or `[]`. */
     const toc: { depth: number; id: string; text: string }[];
-    function push(path: any): Promise<void>;
-    function replace(path: any): Promise<void>;
+    function push(path: NavigateTarget): Promise<void>;
+    function replace(path: NavigateTarget): Promise<void>;
 }
 
 /**

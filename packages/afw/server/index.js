@@ -25,6 +25,7 @@ export {
   resolveLocale, localizePath, shouldInterceptNav,
   setLocale, setRouteState, setRouteToc, navigate, prefetch, clientRoute, isClientRoute,
 } from "../runtime/router.js";
+export { href } from "../runtime/href.js";
 export { isHydrating } from "../runtime/hydrate.js";
 export { emit } from "../runtime/events.js";
 export * from "./api.js";

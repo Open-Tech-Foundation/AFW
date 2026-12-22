@@ -6,6 +6,8 @@
 
 - `target: "test"`: the hydrating build with its server renderers in the same module, for
   `hydrate()` in `@opentf/afw-test/hydrate`. Needs the matching `@opentf/afw-compiler`.
+- `routeTypes(routes)` and `writeRouteTypes(host, root)`: the source of `afw-routes.d.ts`, and
+  writing it beside the app folder when it changed.
 
 ## [0.8.0] - 2026-11-19
 

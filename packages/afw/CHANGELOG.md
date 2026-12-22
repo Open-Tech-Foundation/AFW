@@ -16,6 +16,11 @@
 - `@opentf/afw/reactive`: the store on its own (`reactive`, `snapshot`, `toRawValue`,
   `isReactive`), with no DOM needed. A store module that imports it loads in a unit test
   without `--dom`, a script or a server. It shares its signals with `@opentf/afw`.
+- Typed routes: with the plugin option `typedRoutes: true`, `<Link href>`, `navigate()`,
+  `prefetch()`, `router.push()` and `router.replace()` accept only the app's pages.
+  `PageProps<"/users/[id]">`, `Loader<…>` and `LoaderContext<…>` type a route's params.
+  Without the generated `afw-routes.d.ts`, every path is accepted as before.
+- `href(route, params)`: a route's URL with its params filled in and encoded.
 
 ### Changed
 

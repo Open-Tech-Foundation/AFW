@@ -8,6 +8,7 @@
 // renderers and concatenate them, passing `children` as an HTML string.
 
 import { DEV } from "../core/dev.js";
+import { fillRoute } from "../runtime/href.js";
 import { urlOf } from "../runtime/route-match.js";
 import { routeErrorPayload } from "../runtime/route-data.js";
 import { isClientRoute } from "../runtime/route-match.js";
@@ -142,40 +143,23 @@ export async function renderToString(pathname, search = "") {
   return result ? result.html : null;
 }
 
-/** Validate a generated URL segment before encoding it for the route. */
-function encodedSegment(value, route, key) {
-  if ((typeof value !== "string" && typeof value !== "number") ||
-      (typeof value === "number" && !Number.isFinite(value))) {
-    throw new Error(`getStaticPaths for ${route}: parameter "${key}" must be a string or finite number.`);
-  }
-  const text = String(value);
-  if (!text || text === "." || text === ".." || /[\\/\x00-\x1f\x7f]/.test(text)) {
-    throw new Error(`getStaticPaths for ${route}: invalid segment for "${key}". Use an array for catch-all segments.`);
-  }
-  try { return encodeURIComponent(text); }
-  catch { throw new Error(`getStaticPaths for ${route}: invalid Unicode in "${key}".`); }
-}
-
-function fillRoute(route, params) {
-  if (!params || typeof params !== "object" || Array.isArray(params)) {
-    throw new Error(`getStaticPaths for ${route}: params must be an object.`);
-  }
-  // The URL, not the folder: route groups drop out. An optional segment
-  // (`[[lang]]`, `[[...rest]]`) left out of `params` (or undefined) drops out too.
-  const url = urlOf(route).replace(/\/\[\[(\.\.\.)?([^\]]+)\]\]/g, (whole, rest, key) =>
-    params[key] === undefined || (rest && Array.isArray(params[key]) && params[key].length === 0) ? "" : `/[${rest ?? ""}${key}]`);
-  return (url.replace(/\[(\.\.\.)?([^\]]+)\]/g, (_, rest, key) => {
-    if (!Object.prototype.hasOwnProperty.call(params, key)) {
-      throw new Error(`getStaticPaths for ${route}: missing parameter "${key}".`);
-    }
-    const value = params[key];
-    if (rest) {
-      const segments = Array.isArray(value) ? value : [value];
-      if (!segments.length) throw new Error(`getStaticPaths for ${route}: catch-all "${key}" must not be empty.`);
-      return segments.map(segment => encodedSegment(segment, route, key)).join("/");
-    }
-    return encodedSegment(value, route, key);
-  })) || "/";
+/** A static path's URL. Stricter than `href()`: each segment also becomes a file name. */
+function staticPath(route, params) {
+  const fail = (message) => new Error(`getStaticPaths for ${route}: ${message}`);
+  return fillRoute(route, params, {
+    fail,
+    encode(value, key) {
+      if (typeof value !== "string" && !Number.isFinite(value)) {
+        throw fail(`parameter "${key}" must be a string or finite number.`);
+      }
+      const text = String(value);
+      if (!text || text === "." || text === ".." || /[\\/\x00-\x1f\x7f]/.test(text)) {
+        throw fail(`invalid segment for "${key}". Use an array for catch-all segments.`);
+      }
+      try { return encodeURIComponent(text); }
+      catch { throw fail(`invalid Unicode in "${key}".`); }
+    },
+  });
 }
 
 /**
@@ -234,7 +218,7 @@ export async function collectRoutePaths() {
           throw new Error(`getStaticPaths for ${route}: props are unsupported. Use a route loader and router.data for page data.`);
         }
         const params = Object.prototype.hasOwnProperty.call(entry, "params") ? entry.params : entry;
-        add(fillRoute(route, params), params, route);
+        add(staticPath(route, params), params, route);
       }
     } else {
       skipped.push(route);

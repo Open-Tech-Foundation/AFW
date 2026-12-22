@@ -10,6 +10,7 @@ export * from "../core/errors.js";
 export * from "../core/route.js";
 export * from "../core/context.js";
 export * from "../runtime/lifecycle.js";
+export * from "../runtime/href.js";
 export { resource } from "../runtime/resource.js";
 export { clearQueryCache, invalidate } from "../runtime/invalidate.js";
 export { copyText, copyWithFeedback } from "../runtime/clipboard.js";
@@ -110,11 +111,12 @@ export function localeAlternateLinks(
 
 // ── Route loaders (loader.js) ───────────────────────────────────────────────────
 import type { RouteParams } from "./api.js";
+import type { ParamsOf, RoutePattern } from "../runtime/href.js";
 
 /** The context a route loader receives (docs/DATA.md). `request` is the live
  *  Request under serve/dev and undefined at SSG prerender; `locals` is reserved. */
-export interface LoaderContext {
-  params: RouteParams;
+export interface LoaderContext<P extends RoutePattern = RoutePattern> {
+  params: ParamsOf<P>;
   /** One string per name; a repeated name keeps its last value. For every value, read
    *  `new URL(request.url).searchParams.getAll(name)` (request servers only). */
   query: Record<string, string>;
@@ -125,7 +127,7 @@ export interface LoaderContext {
 
 /** A route loader — the default (or named `loader`) export of a `loader.{js,ts}`
  *  file. Returns the page's JSON-serializable data. */
-export type Loader = (context: LoaderContext) => unknown | Promise<unknown>;
+export type Loader<P extends RoutePattern = RoutePattern> = (context: LoaderContext<P>) => unknown | Promise<unknown>;
 
 export interface LoaderMatch {
   route: string;

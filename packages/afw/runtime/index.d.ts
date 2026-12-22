@@ -4,6 +4,7 @@ export * from "./mount.js";
 export * from "./hydrate.js";
 export * from "./lifecycle.js";
 export * from "./router.js";
+export * from "./href.js";
 export * from "./route-data.js";
 export * from "./resource.js";
 export { clearQueryCache, invalidate } from "./invalidate.js";
