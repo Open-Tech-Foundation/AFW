@@ -14,6 +14,7 @@
 // approach of the page router (runtime/router.js `matchRoute`) so behavior is
 // identical across pages and API and across every deployment target.
 
+import { bodyTooLarge, isBodyTooLarge } from "./body-limit.js";
 import { notFoundResponse } from "./not-found.js";
 import { compareRoutes, compileRoute, decodeParams, normalizePath as normalize, scopeMatcher, stripAppDir } from "../runtime/route-match.js";
 import { middlewareScopeFromPath, outermostFirst } from "./middleware.js";
@@ -150,6 +151,7 @@ export function createApiHandler(routeModules = {}, middlewareModules = {}, { ap
       return Response.json(res); // lenient: a plain value becomes a JSON response
     } catch (e) {
       if (e instanceof Response) return e; // handlers/middleware may throw a Response
+      if (isBodyTooLarge(e)) return bodyTooLarge();
       console.error(`✗ API ${request.method} ${pathname}:`, e?.stack ?? e);
       return Response.json({ error: "Internal Server Error" }, { status: 500 });
     }

@@ -20,6 +20,7 @@
 //   • the path is also matched as a file server would resolve it, so `/%61dmin/` and
 //     `//admin` are governed by `/admin` middleware too, whatever serves the files.
 
+import { bodyTooLarge, isBodyTooLarge } from "./body-limit.js";
 import { DATA_FILE } from "../runtime/route-data.js";
 import { compareRoutes, normalizePath as normalize, resolvedPath, scopeMatcher, stripAppDir } from "../runtime/route-match.js";
 
@@ -120,6 +121,7 @@ export function createMiddleware(middlewareModules = {}, { appDir, i18n, groupSc
       );
     } catch (e) {
       if (e instanceof Response) return e; // middleware may throw a Response
+      if (isBodyTooLarge(e)) return bodyTooLarge();
       console.error(`✗ middleware ${request.method} ${url.pathname}:`, e?.stack ?? e);
       return Response.json({ error: "Internal Server Error" }, { status: 500 });
     }

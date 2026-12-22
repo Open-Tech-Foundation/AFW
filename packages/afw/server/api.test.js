@@ -175,6 +175,15 @@ describe("createApiHandler", () => {
     expect(await res.json()).toEqual({ error: "Internal Server Error" });
   });
 
+  test("reading a body over the server's limit is a 413, not a server error", async () => {
+    const POST = () => {
+      throw Object.assign(new Error("body too large"), { code: "ERR_BODY_TOO_LARGE" });
+    };
+    const res = await createApiHandler({ "/app/api/up/route.js": { POST } })(req("/api/up", { method: "POST" }));
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ error: "Payload Too Large" });
+  });
+
   test("a handler may throw a Response to short-circuit", async () => {
     const handle = createApiHandler({
       "/app/api/guarded/route.js": {

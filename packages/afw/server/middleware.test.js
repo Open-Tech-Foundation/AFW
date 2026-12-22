@@ -213,6 +213,15 @@ describe("createMiddleware — responses, locals, rewrites, errors", () => {
     expect((await res.json()).error).toBe("Internal Server Error");
   });
 
+  test("a middleware that reads a body over the server's limit is a 413", async () => {
+    const runner = createMiddleware({
+      "/app/_middleware.js": mw(() => {
+        throw Object.assign(new Error("body too large"), { code: "ERR_BODY_TOO_LARGE" });
+      }),
+    });
+    expect((await runner.run(req("/x"), echo)).status).toBe(413);
+  });
+
   test("returning nothing (forgotten `return next()`) is a 500, not a hang", async () => {
     const runner = createMiddleware({
       "/app/_middleware.js": mw((_r, _c, next) => {
