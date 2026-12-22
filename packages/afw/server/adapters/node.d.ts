@@ -20,6 +20,11 @@ export class BodyTooLargeError extends Error {
   readonly status: 413;
 }
 
+/** A request whose `Host` header or URL is malformed. */
+export class BadRequestError extends Error {
+  readonly status: 400;
+}
+
 /** May this URL pathname (still encoded) be mapped to a file? See `@opentf/afw/server`. */
 export function isFilePath(pathname: string): boolean;
 

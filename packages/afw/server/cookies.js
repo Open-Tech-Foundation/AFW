@@ -48,18 +48,20 @@ export function getCookies(source) {
     const eq = part.indexOf("=");
     if (eq === -1) continue;
     const name = part.slice(0, eq).trim();
-    if (!name || name in out) continue;
+    if (!name || Object.hasOwn(out, name)) continue;
     let value = part.slice(eq + 1).trim();
     // Tolerate the optional RFC 6265 double-quoted form.
     if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1);
-    out[name] = decode(value);
+    // Defined, not assigned: `__proto__` is a cookie name like any other.
+    Object.defineProperty(out, name, { value: decode(value), enumerable: true, configurable: true, writable: true });
   }
   return out;
 }
 
 /** One cookie's (percent-decoded) value, or `undefined` when absent. */
 export function getCookie(source, name) {
-  return getCookies(source)[name];
+  const cookies = getCookies(source);
+  return Object.hasOwn(cookies, name) ? cookies[name] : undefined;
 }
 
 /**

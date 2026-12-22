@@ -26,14 +26,31 @@ export class BodyTooLargeError extends Error {
   }
 }
 
+/** A request whose `Host` header or URL cannot be read; `toNodeListener` answers it with a 400. */
+export class BadRequestError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "BadRequestError";
+    this.status = 400;
+  }
+}
+
+/** The request's URL. A `Host` that is more than a host would change the path the app sees. */
+function requestUrl(protocol, host, path) {
+  const url = `${protocol}://${host}${path}`;
+  if (/[\s/?#@\\]/.test(host) || !URL.canParse(url)) throw new BadRequestError("Malformed Host header or URL");
+  return url;
+}
+
 /**
  * Build a WHATWG `Request` from a Node `IncomingMessage`. `origin` and `trustProxy` give
  * it the public URL behind a proxy (../origin.js). A body over `maxBodyBytes` rejects
- * with {@link BodyTooLargeError} without being held in memory (`Infinity`: no limit).
+ * with {@link BodyTooLargeError} without being held in memory (`Infinity`: no limit). A
+ * malformed `Host` rejects with {@link BadRequestError}.
  */
 export async function toWebRequest(req, { protocol = "http", origin, trustProxy, maxBodyBytes = MAX_BODY_BYTES } = {}) {
   const host = req.headers.host ?? "localhost";
-  const url = `${protocol}://${host}${req.url}`;
+  const url = requestUrl(protocol, host, req.url);
   const method = req.method ?? "GET";
   const headers = new Headers();
   for (const [k, v] of Object.entries(req.headers)) {
@@ -120,6 +137,11 @@ export function toNodeListener(handler, { fallback, origin, trustProxy, maxBodyB
         // The rest of the body is still on its way: close the connection after answering.
         res.writeHead(413, { "content-type": "application/json", connection: "close" });
         res.end(JSON.stringify({ error: "Request body too large" }));
+        return;
+      }
+      if (e instanceof BadRequestError) {
+        res.writeHead(400, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: "Bad Request" }));
         return;
       }
       console.error("✗ API (node adapter):", e?.stack ?? e);

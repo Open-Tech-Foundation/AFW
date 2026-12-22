@@ -288,3 +288,21 @@ describe("createFetchHandler", () => {
     expect(await (await fetchHit(new Request("http://x/api/x"))).json()).toBe("ok");
   });
 });
+
+describe("a malformed Host header", () => {
+  test("is a 400, and never reaches the app", async () => {
+    let calls = 0;
+    const listener = toNodeListener(async () => (calls++, new Response("ok")));
+    for (const host of ["a b", "x:notaport", "[::1", "x/admin", "user@x", "x?y", "x#", ""]) {
+      const res = fakeRes();
+      await listener(fakeReq({ headers: { host } }), res);
+      expect([host, res.statusCode, res.body]).toEqual([host, 400, '{"error":"Bad Request"}']);
+    }
+    expect(calls).toBe(0);
+    for (const host of ["x", "x:8080", "[::1]:3000", "127.0.0.1"]) {
+      const res = fakeRes();
+      await listener(fakeReq({ headers: { host } }), res);
+      expect(res.statusCode).toBe(200);
+    }
+  });
+});

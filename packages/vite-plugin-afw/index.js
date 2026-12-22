@@ -33,7 +33,7 @@ import {
 } from "@opentf/afw-build";
 import { defaultClientConditions, defaultServerConditions } from "vite";
 
-import { notFoundResponse, sendWebResponse, toWebRequest } from "@opentf/afw/server/adapters/node";
+import { BadRequestError, notFoundResponse, sendWebResponse, toWebRequest } from "@opentf/afw/server/adapters/node";
 import { afwcPath } from "@opentf/afw-compiler/node";
 
 import { nodeHost } from "./host.js";
@@ -444,8 +444,8 @@ export default function afw({
             await sendWebResponse(res, response);
           } catch (error) {
             req.url = url;
-            if (error?.status === 413) {
-              res.writeHead(413, { "content-type": "text/plain", connection: "close" });
+            if (error instanceof BadRequestError || error?.status === 413) {
+              res.writeHead(error.status, { "content-type": "text/plain", connection: "close" });
               return res.end(error.message);
             }
             devServer.ssrFixStacktrace?.(error);

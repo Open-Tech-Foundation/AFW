@@ -109,3 +109,14 @@ describe("setCookie / deleteCookie", () => {
     );
   });
 });
+
+describe("cookies named like an object's own members", () => {
+  test("an absent one is undefined, and a sent one is read", () => {
+    for (const name of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
+      expect(getCookie("a=1", name)).toBe(undefined);
+      expect(getCookie(`${name}=x; a=1`, name)).toBe("x");
+    }
+    expect(Object.keys(getCookies("__proto__=x; constructor=y; constructor=z"))).toEqual(["__proto__", "constructor"]);
+    expect(getCookies("constructor=y; constructor=z").constructor).toBe("y");
+  });
+});

@@ -57,6 +57,10 @@
   `"server-render"`. Needs the matching `@opentf/afw-compiler`.
 - Cookies on a redirect thrown by a loader are set on a client navigation too, not only on a full
   page load.
+- The Node adapter answers a malformed `Host` header with `400`, not `500` and an error in the log.
+  A `Host` with a path in it (`x/admin`) no longer changes the path the app sees.
+- `getCookie(request, "constructor")` is `undefined` when there is no such cookie; it returned a
+  built-in function. A cookie with such a name is read too.
 
 ## [0.42.0] - 2026-12-22
 
