@@ -14,9 +14,9 @@ gives you out of the box, and it is explicit about where AFW is behind.
 The everyday features AFW is still missing, and the plan for each, are on the
 [Roadmap](/docs/roadmap).
 
-<Callout type="info" title="Checked November 2026">
-  Versions compared: Next.js 16, TanStack Start 1.0, React Router 7, Nuxt 4,
-  SvelteKit 2, Astro 6, SolidStart 2, and AFW 0.39. Frameworks move quickly;
+<Callout type="info" title="Checked December 2026">
+  Versions compared: Next.js 16, TanStack Start 1, React Router 8, Nuxt 4,
+  SvelteKit 3, Astro 7, SolidStart 2, and AFW 0.42. Frameworks move quickly;
   each one's own documentation is the authority on its current features. Runtime and
   build-speed numbers are on [Benchmarks](/docs/benchmarks), not here.
 </Callout>
@@ -32,7 +32,7 @@ The everyday features AFW is still missing, and the plan for each, are on the
 | **Nuxt** | Vue | Virtual DOM with compiler hints | Vite | Nitro (many presets) | Mature |
 | **SvelteKit** | Svelte 5 (`.svelte` + runes) | Compiled, fine-grained | Vite | Adapters (Node, serverless, static) | Mature |
 | **Astro** | Any (React, Vue, Svelte, Solid…) or none | Static HTML plus islands | Vite | Adapters (Node, serverless) | Mature |
-| **SolidStart** | Solid (JSX + signals) | Signals → direct DOM, no virtual DOM | Vite | Node and serverless platforms | Stable (2.0); Solid 2 moves its server features into core |
+| **SolidStart** | Solid (JSX + signals) | Signals → direct DOM, no virtual DOM | Vite | Node and serverless platforms | Stable (2), in maintenance: Solid 2 has its server features in core |
 
 ## How to read the tables
 
@@ -52,7 +52,7 @@ The everyday features AFW is still missing, and the plan for each, are on the
 | Hydration that reuses server DOM | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Per-component hydration (islands) | ✅ ¹ | 🟡 ² | ❌ | ❌ | 🟡 | ❌ | ✅ | ❌ |
 | Server components | ❌ | ✅ | 🟡 ³ | 🟡 ³ | 🟡 | ❌ | 🟡 ⁴ | ❌ |
-| Incremental / cached regeneration | ❌ | ✅ | 🟡 | 🟡 | ✅ | 🟡 | 🟡 | 🟡 |
+| Incremental / cached regeneration | ❌ | ✅ | 🟡 | 🟡 | ✅ | 🟡 | ✅ | 🟡 |
 
 1. Every AFW component is its own Custom Element and adopts its server-rendered DOM
    independently; there is no page-level hydration root to opt out of.
@@ -67,43 +67,46 @@ The everyday features AFW is still missing, and the plan for each, are on the
 
 | | AFW | Next.js | TanStack Start | React Router | Nuxt | SvelteKit | Astro | SolidStart |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| File-based routes, dynamic and catch-all segments | ✅ | ✅ | ✅ | ✅ ⁵ | ✅ | ✅ | ✅ | ✅ |
+| File-based routes, dynamic and catch-all segments | ✅ | ✅ | ✅ | ✅ ⁶ | ✅ | ✅ | ✅ | ✅ |
 | Nested layouts | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | ✅ |
-| Fully type-checked routes and params | ❌ | 🟡 | ✅ | ✅ | 🟡 | 🟡 | ❌ | ❌ |
+| Fully type-checked routes and params | ✅ ⁷ | ✅ ⁷ | ✅ | ✅ | 🟡 | 🟡 | ❌ | ❌ |
 | Route groups and optional segments | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
-| Per-route error and loading UI | ✅ ⁶ | ✅ | ✅ | ✅ | 🟡 | 🟡 | ❌ | 🟡 |
+| Per-route error and loading UI | ✅ ⁸ | ✅ | ✅ | ✅ | 🟡 | 🟡 | ❌ | 🟡 |
 | Server middleware | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Client-side route guards | ✅ | 🟡 | ✅ | 🟡 | ✅ | 🟡 | ❌ | 🟡 |
 | Link prefetching | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| View transitions | ✅ | 🟡 | 🟡 | ✅ | 🟡 | 🟡 | ✅ | ❌ |
+| View transitions | ✅ | 🟡 | 🟡 | ✅ ⁹ | 🟡 | 🟡 | ✅ | ❌ |
 | Locale-prefix routing (i18n) | ✅ | 🟡 | ❌ | ❌ | 🟡 | 🟡 | ✅ | ❌ |
 
-5. React Router supports file-based routes through its file-routes convention or a
+6. React Router supports file-based routes through its file-routes convention or a
    route config file.
-6. [`loading.jsx` and `error.jsx`](/docs/routing/loading-and-errors) per folder;
+7. Behind an option: AFW's [`typedRoutes`](/docs/routing/typed-routes) (on in new TypeScript
+   projects) and Next.js' `typedRoutes`.
+8. [`loading.jsx` and `error.jsx`](/docs/routing/loading-and-errors) per folder;
    `<Pending>` and `<ErrorBoundary>` for sections within a page.
+9. Works in version 8, but deprecated in favour of React's own `<ViewTransition>`.
 
 ## Data and server
 
 | | AFW | Next.js | TanStack Start | React Router | Nuxt | SvelteKit | Astro | SolidStart |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Route data loaders | ✅ ⁷ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Mutations / server functions | 🟡 ¹¹ | ✅ | ✅ | ✅ | 🟡 | 🟡 ⁸ | ✅ | ✅ |
+| Route data loaders | ✅ ¹⁰ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Mutations / server functions | 🟡 ¹⁴ | ✅ | ✅ | ✅ | 🟡 | 🟡 ¹¹ | ✅ | ✅ |
 | API routes | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Cookie helpers | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Server code on Node with any npm package | ✅ ⁹ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Server code on Node with any npm package | ✅ ¹² | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Deploy as a standard Fetch handler | ✅ | 🟡 | ✅ | ✅ | ✅ | 🟡 | 🟡 | ✅ |
-| Capability-secured server runtime | ✅ ¹⁰ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Capability-secured server runtime | ✅ ¹³ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
-7. Page and [layout loaders](/docs/data-fetching/route-loaders#layout-loaders). A loader can redirect or refuse by throwing a `Response`.
-8. SvelteKit has stable form actions; its remote functions are still experimental.
-9. In the Vite + Node workflow, API routes, middleware and loaders run on Node in
+10. Page and [layout loaders](/docs/data-fetching/route-loaders#layout-loaders). A loader can redirect or refuse by throwing a `Response`.
+11. SvelteKit has stable form actions; its remote functions are still experimental.
+12. In the Vite + Node workflow, API routes, middleware and loaders run on Node in
    development and production, native addons such as `sharp` included.
-10. In the esdev workflow, the server runs on ES-Runtime, which grants file, network
+13. In the esdev workflow, the server runs on ES-Runtime, which grants file, network
     and process access only as declared. It does not run Node APIs.
-11. Typed `query()` / `action()` server functions with schema validation, under folder
-    middleware, and `invalidate()` to refetch after an action. No progressive-enhancement
-    forms or single-flight updates yet.
+14. Typed `query()` / `action()` server functions with schema validation, under folder
+    middleware, with `invalidate()`, a query cache, and actions that send refreshed data back
+    in the same response. No forms that work without JavaScript yet.
 
 ## Pages, content and SEO
 
@@ -112,10 +115,10 @@ The everyday features AFW is still missing, and the plan for each, are on the
 | Page metadata API (title, Open Graph, canonical) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | 🟡 | 🟡 |
 | Sitemap and robots.txt from the build | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | 🟡 | ❌ |
 | Markdown and MDX pages | ✅ | 🟡 | ❌ | ❌ | 🟡 | ❌ | ✅ | 🟡 |
-| Docs and blog theme: sidebar, search, RSS/Atom, `llms.txt` | ✅ ¹¹ | ❌ | ❌ | ❌ | 🟡 | ❌ | 🟡 | ❌ |
+| Docs and blog theme: sidebar, search, RSS/Atom, `llms.txt` | ✅ ¹⁵ | ❌ | ❌ | ❌ | 🟡 | ❌ | 🟡 | ❌ |
 | Image optimization | ❌ | ✅ | ❌ | ❌ | 🟡 | 🟡 | ✅ | ❌ |
 
-11. [`@opentf/afw-docs`](/packages/afw-docs) — the theme this site is built with.
+15. [`@opentf/afw-docs`](/packages/afw-docs) — the theme this site is built with.
 
 ## Tooling and libraries
 
@@ -125,14 +128,14 @@ The everyday features AFW is still missing, and the plan for each, are on the
 | Hot reload that keeps component state | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | ✅ |
 | Compile errors with file, line and code frame | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | TypeScript | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| First-party forms library | ✅ | ❌ | ✅ ¹² | ❌ | ❌ | ❌ | ❌ | ❌ |
+| First-party forms library | ✅ | ❌ | ✅ ¹⁶ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | First-party i18n library | ✅ | ❌ | ❌ | ❌ | 🟡 | ❌ | 🟡 | ❌ |
 | First-party component testing library | ✅ | ❌ | ❌ | ❌ | 🟡 | ❌ | 🟡 | ❌ |
-| Components usable outside the framework | ✅ ¹³ | ❌ | ❌ | ❌ | ❌ | 🟡 | ❌ | ❌ |
-| Devtools | 🟡 | ✅ | ✅ | 🟡 | ✅ | 🟡 | ✅ | 🟡 |
+| Components usable outside the framework | ✅ ¹⁷ | ❌ | ❌ | ❌ | ❌ | 🟡 | ❌ | ❌ |
+| Devtools | ❌ | ✅ | ✅ | 🟡 | ✅ | 🟡 | ✅ | 🟡 |
 
-12. TanStack Form, from the same project.
-13. Every AFW component is a standard Custom Element, so it works in plain HTML or
+16. TanStack Form, from the same project.
+17. Every AFW component is a standard Custom Element, so it works in plain HTML or
     inside another framework. Svelte can compile components to custom elements as an
     option.
 
@@ -149,21 +152,19 @@ The everyday features AFW is still missing, and the plan for each, are on the
   [esdev and ES-Runtime](/docs/getting-started/installation) — a single binary with a
   capability-secured server runtime — or with Vite and Node, for server code that
   needs the Node ecosystem.
-- **More of the stack is first-party.** Forms, i18n, component testing and a
-  documentation theme with search, feeds and `llms.txt` ship from the same project,
-  versioned together.
+- **More of the stack is first-party.** Forms, i18n, component testing, a
+  [UI kit](/packages/afw-ui) and a documentation theme with search, feeds and `llms.txt`
+  ship from the same project.
 
 ## Where AFW is behind
 
 AFW is alpha. Compared with the frameworks above it does not yet have:
 
-- **Complete server functions** — AFW has typed `query()` / `action()` calls and
-  `invalidate()`, but not yet forms that submit without JavaScript or single-flight
-  updates, which Next.js, React Router, SvelteKit and SolidStart provide.
+- **Forms without JavaScript** — server actions need JavaScript in the browser. Next.js,
+  React Router, SvelteKit and SolidStart have forms that submit without it.
 - **Streaming server rendering** — pages render to one complete HTML string, and
   loaders finish before rendering starts.
-- **Routing conventions** — fully type-checked routes in the style of TanStack Router.
-- **Image optimization**, and **cached or incremental regeneration**.
+- **Image optimization**, **devtools**, and **cached or incremental regeneration**.
 - **Ecosystem and maturity** — none of the others is new, and React, Vue and Svelte
   each come with a large library ecosystem AFW cannot match yet. APIs can change
   between minor versions.
@@ -175,7 +176,7 @@ tracks these.
 
 **Next.js** — you want React with Server Components, a caching model built into the
 framework, and the largest ecosystem and hosting support. AFW has no server
-components and no data cache.
+components, and its query cache is in the browser only.
 
 **TanStack Start** — you want React (or Solid) with end-to-end type safety: typed
 routes, search params and server functions. AFW type-checks links, params, search params and
@@ -196,7 +197,8 @@ JavaScript by default. AFW is a single-framework alternative with built-in docs 
 blog support.
 
 **SolidStart** — you want Solid's signals and JSX, which are the closest to AFW's
-model; SolidStart has server functions and streaming today.
+model; SolidStart has streaming and forms that work without
+JavaScript today. New Solid 2 projects use the server features in Solid itself.
 
 **AFW** — you want components that are web standards, fine-grained updates with no
 virtual DOM, and first-party forms, i18n, testing and docs, and you can work with an
@@ -205,12 +207,12 @@ alpha framework while the gaps above close.
 ## Sources
 
 The feature status of the other frameworks comes from their documentation and release
-notes as of November 2026:
+notes as of December 2026:
 [Next.js 16](https://nextjs.org/blog/next-16) ·
 [TanStack Start](https://tanstack.com/start/latest/docs) ·
-[React Router](https://reactrouter.com) ·
+[React Router 8](https://remix.run/blog/react-router-v8) ·
 [Nuxt](https://nuxt.com) ·
 [SvelteKit remote functions](https://svelte.dev/docs/kit/remote-functions) ·
-[Astro 6](https://docs.astro.build/en/guides/upgrade-to/v6/) ·
+[Astro 7](https://astro.build/blog/astro-7/) ·
 [SolidStart 2](https://github.com/solidjs/solid-start/releases).
 Found something out of date? [Open an issue](https://github.com/Open-Tech-Foundation/afw/issues).

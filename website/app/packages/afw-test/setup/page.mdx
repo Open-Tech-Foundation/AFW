@@ -60,9 +60,8 @@ To test server-rendered pages too, set `"target": "test"`; see
 [Testing Hydration](/packages/afw-test/hydration).
 
 <Callout type="info" title="Automatic cleanup">
-  The setup module calls `cleanup()` after each test. Component disconnect and page
-  teardown dispose their lifecycle and effects. Await observable teardown when testing
-  custom-element cleanup reactions.
+  The setup module calls `cleanup()` after each test. To test what a
+  component does when it is removed, [wait for its cleanup](/packages/afw-test/writing-tests#cleanup).
 </Callout>
 
 ## One test file for both workflows

@@ -13,7 +13,7 @@ Mounts `Component` into a container appended to `document.body` and returns:
 | --- | --- |
 | `container` | The element the component was rendered into. |
 | `rerender(props)` | Sets new props in one update. Props left out keep their value, and so does the component's state. Throws for a page or layout, which reads its props once. |
-| `unmount()` | Removes the component and runs cleanup. |
+| `unmount()` | Removes the component. A component's `onCleanup` runs just after, so `await` before asserting on it: see [Cleanup](/packages/afw-test/writing-tests#cleanup). |
 | `…queries` | All `@testing-library/dom` bound queries (`getByText`, `getByTestId`, `queryByRole`, …). |
 
 ```jsx
@@ -73,6 +73,6 @@ await user.type(getByLabelText("Email"), "ada@example.com");
 
 ## `cleanup()`
 
-Removes all mounted components and disposes their effects. Called automatically after
+Removes all mounted components and disposes their effects, with the same timing as `unmount()`. Called automatically after
 each test by the recommended setup; call it manually only if you opt out of the
 `test.setup` setting.

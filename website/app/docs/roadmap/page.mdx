@@ -12,7 +12,7 @@ every day that AFW does not have yet: some of it those frameworks build in, the 
 comes from their package ecosystems. It complements [Comparison](/docs/comparison),
 which compares full-stack framework features.
 
-<Callout type="info" title="Surveyed November 2026">
+<Callout type="info" title="Surveyed November 2026, updated December 2026">
   Items are checked off as they land. The detailed engineering roadmap lives in
   [`docs/roadmap.md`](https://github.com/Open-Tech-Foundation/afw/blob/main/docs/roadmap.md).
 </Callout>
@@ -76,6 +76,8 @@ These items need compiler or runtime support, so a third-party package cannot ad
   - Every build lists links that no page or API route answers, Markdown included: [Broken Links](/docs/routing/broken-links).
 - [x] **Validated search params.**
   - `defineSearch(schema)` reads the query as typed values and changes one at a time: [Search Params](/docs/routing/search-params).
+- [x] **Checked route params.**
+  - A folder's `_params.js` schema turns `/products/7` into a number and `/products/abc` into a 404: [Dynamic Routes](/docs/routing/dynamic-routes#checking-params).
 - [x] **Layouts stay between pages.**
   - A navigation replaces only what is inside the layouts two pages share: [Pages & Layouts](/docs/routing/pages-and-layouts#layouts-stay-between-pages).
 - [x] **Scroll restoration for async pages.**
@@ -88,8 +90,8 @@ These items need compiler or runtime support, so a third-party package cannot ad
 - [ ] **Forms without JavaScript.**
   - `<form action={addTodo}>` posts to a server action and works before hydration; actions can redirect.
   - Others: SvelteKit form actions, React Router `<Form>`, Next.js server actions.
-- [ ] **Query caching and single-flight updates.**
-  - Opt-in cache and deduplication for `query()`, and an action response that carries the refreshed data.
+- [x] **Query caching and single-flight updates.**
+  - Shared and cached `query()` calls, and an action response that carries the refreshed data: [Server Functions](/docs/server-functions).
 - [ ] **Streaming server rendering.**
 
 ### Configuration and tooling
@@ -97,7 +99,7 @@ These items need compiler or runtime support, so a third-party package cannot ad
 - [x] **Public environment variables.**
   - `import.meta.env.PUBLIC_*` in both toolchains' dev servers, builds, server rendering, static generation and tests, with types. See [Environment Variables](/docs/core-concepts/environment-variables).
 - [ ] **Lint rules.**
-  - An ESLint plugin that flags macro misuse (such as `$state` outside a component) in the editor instead of at build time.
+  - The build already rejects misplaced macros (such as `$state` outside a component). An ESLint plugin would flag them in the editor.
 - [ ] **Editor support.**
   - Complete TSX typings and editor tooling for macros.
 - [ ] **Devtools.**
@@ -114,7 +116,7 @@ framework-agnostic core; AFW needs a thin adapter or a tested guide for each.
 | --- | --- | --- | --- |
 | Server-state cache, retries, optimistic updates | TanStack Query, SWR | `@tanstack/query-core` by hand | Signals adapter |
 | Tables and virtual lists | TanStack Table, TanStack Virtual | Their core packages by hand | Signals adapters |
-| Accessible UI primitives: dialog, menu, combobox | Radix, Headless UI, Ark, Bits UI | [`@opentf/afw-ui`](/packages/afw-ui) (next release): dialog, popover, tooltip, menu, tabs, accordion, form controls, combobox, toasts | Listbox, data table, date picker, tree, command palette |
+| Accessible UI primitives: dialog, menu, combobox | Radix, Headless UI, Ark, Bits UI | [`@opentf/afw-ui`](/packages/afw-ui): dialog, popover, tooltip, menu, tabs, accordion, form controls, combobox, toasts | Listbox, data table, date picker, tree, command palette |
 | Persisted state | Zustand `persist`, Pinia plugins | Module-level `signal()` with your own `localStorage` code | Helper for persisted and cross-tab state |
 | Authentication | Auth.js, Better Auth | Fetch-based libraries through [middleware](/docs/routing/middleware) and [cookies](/docs/routing/cookies) | Guide and example |
 | Real-time updates | Socket.IO, server-sent events helpers | Browser `WebSocket` and `EventSource` on the client | Server guide for both toolchains |
@@ -124,7 +126,7 @@ framework-agnostic core; AFW needs a thin adapter or a tested guide for each.
 
 ## Already covered
 
-- **First-party packages:** [forms](/packages/afw-form), [i18n](/packages/afw-i18n), [component testing](/packages/afw-test) and the [docs theme](/packages/afw-docs).
+- **First-party packages:** [forms](/packages/afw-form), [i18n](/packages/afw-i18n), [component testing](/packages/afw-test), a [UI kit](/packages/afw-ui) and the [docs theme](/packages/afw-docs).
 - **Components:** context, portals, error boundaries, CSS Modules and Tailwind.
 - **Server:** middleware, cookies, API routes, and typed server functions with schema validation and same-origin checks on actions.
 - **Content:** page metadata, sitemap, MDX.

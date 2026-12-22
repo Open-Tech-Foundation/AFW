@@ -101,8 +101,23 @@ automatically. To tear down within a test, call `unmount`:
 ```jsx
 const { unmount } = render(Modal, { open: true });
 // …assertions…
-unmount(); // removes the component and runs onCleanup
+unmount(); // removes the component from the page
 ```
+
+A component's cleanup runs just after `unmount()` returns, not during it. To test it, wait:
+
+```jsx
+const stopped = [];
+const { unmount } = render(Clock, { onStop: () => stopped.push("clock") });
+
+unmount();
+await waitFor(() => expect(stopped).toEqual(["clock"]));
+```
+
+- **Why it waits:** an element that is only moved in the page is removed and added again.
+  Cleanup runs once the component is still gone.
+- **Without the wait,** the assertion runs first and fails.
+- **Pages and layouts** clean up during `unmount()`. Waiting works for both.
 
 ## Organizing
 
