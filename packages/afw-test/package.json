@@ -21,6 +21,10 @@
       "types": "./index.d.ts",
       "default": "./index.js"
     },
+    "./hydrate": {
+      "types": "./hydrate.d.ts",
+      "default": "./hydrate.js"
+    },
     "./setup": {
       "types": "./setup.d.ts",
       "default": "./setup.js"
@@ -48,6 +52,9 @@
   "files": [
     "index.js",
     "index.d.ts",
+    "mounted.js",
+    "hydrate.js",
+    "hydrate.d.ts",
     "setup.js",
     "setup.d.ts",
     "vitest.js",

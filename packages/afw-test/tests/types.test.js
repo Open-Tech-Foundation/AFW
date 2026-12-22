@@ -39,6 +39,7 @@ test("published declarations type a strict TypeScript component test", async () 
     await write(join(scratch, "counter.test.tsx"), `
       import "@opentf/afw-test/setup";
       import { cleanup, fireEvent, render, screen, userEvent, waitFor, within, type RenderResult } from "@opentf/afw-test";
+      import { hydrate } from "@opentf/afw-test/hydrate";
       import { reactive } from "@opentf/afw/reactive";
       const store = reactive({ n: 1 });
       store.n = 2;
@@ -47,6 +48,10 @@ test("published declarations type a strict TypeScript component test", async () 
       }
       async function run() {
         const view: RenderResult = render(Counter, { initial: 3 });
+        const served: string = hydrate(Counter, { initial: 3 }).serverHTML;
+        hydrate({ default: Counter }, { initial: served.length }, { layouts: [{ default: Counter }] }).getByRole("button");
+        // @ts-expect-error a prop of the wrong type
+        hydrate(Counter, { initial: "3" });
         const button: HTMLElement = view.getByRole("button", { name: "Count 3" });
         const missing: HTMLElement | null = view.queryByText("nothing");
         const container: HTMLElement = view.container;

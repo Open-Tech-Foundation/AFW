@@ -66,6 +66,19 @@ automatic cleanup:
 }
 ```
 
+## Test hydration
+
+`hydrate` renders on the server and lets the browser adopt the HTML, as a first page load
+does. It throws when either half fails. Set the plugin's `target` to `"test"` first:
+
+```js
+import { hydrate } from "@opentf/afw-test/hydrate";
+
+const { serverHTML, getByRole } = hydrate(Counter, { start: 2 });
+```
+
+See [Testing Hydration](https://afw.opentechf.org/packages/afw-test/hydration).
+
 ## With Vitest
 
 In the Vite + Node workflow, run the same tests under [Vitest](https://vitest.dev).

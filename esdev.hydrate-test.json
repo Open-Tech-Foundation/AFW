@@ -1,0 +1,15 @@
+{
+  "plugins": [
+    {
+      "module": "@opentf/esdev-plugin-afw",
+      "export": "createAfwPlugin",
+      "options": {
+        "target": "test",
+        "failOnError": true
+      }
+    }
+  ],
+  "test": {
+    "timeout": 90000
+  }
+}

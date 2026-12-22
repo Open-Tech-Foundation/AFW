@@ -70,6 +70,38 @@ test("the same tests pass under the jsdom environment", async () => {
   }
 });
 
+test("hydrate() renders on the server and adopts, with target: \"test\"", async () => {
+  const { dir, cleanup } = await copyFixture("vitest");
+  try {
+    const config = join(dir, "vite.config.js");
+    await writeFile(config, (await readFile(config, "utf8")).replace("afw()", 'afw({ target: "test" })'));
+    await writeFile(join(dir, "tests", "hydrate.test.js"), `
+      import { expect, test } from "@opentf/afw-test/test";
+      import { userEvent } from "@opentf/afw-test";
+      import { hydrate } from "@opentf/afw-test/hydrate";
+      import Counter from "../app/Counter.jsx";
+      import * as page from "../app/greet/page.tsx";
+
+      test("a component adopts", async () => {
+        const ui = hydrate(Counter, { start: 2 });
+        expect(ui.serverHTML).toContain("<button");
+        const button = ui.getByRole("button", { name: "Count: 2" });
+        await userEvent.setup().click(button);
+        expect(button.textContent).toBe("Count: 3");
+      });
+      test("a TypeScript page adopts", () => {
+        expect(hydrate(page, { params: {} }).container.children.length).toBe(1);
+      });
+    `);
+    const result = await runVitest(dir);
+    assert.deepEqual(result.errors, []);
+    assert.deepEqual(result.failed, []);
+    assert.equal(result.passed.length, 5);
+  } finally {
+    await cleanup();
+  }
+});
+
 test("a failing assertion and a compile error are reported, not swallowed", async () => {
   const { dir, cleanup } = await copyFixture("vitest");
   try {

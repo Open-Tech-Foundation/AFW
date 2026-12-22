@@ -1,12 +1,11 @@
 import {
-  fireEvent, getQueriesForElement, queries, screen, waitFor, waitForElementToBeRemoved, within,
+  fireEvent, screen, waitFor, waitForElementToBeRemoved, within,
 } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 
 import { mount, runCleanup } from '@opentf/afw/runtime';
-import { batch } from '@opentf/afw/signals';
 
-const mountedComponents = new Map();
+import { track, unmountAll } from './mounted.js';
 
 /** Mount a registered component, page factory, or tag and bind DOM queries to it. */
 export function render(Component, props = {}) {
@@ -43,21 +42,7 @@ export function render(Component, props = {}) {
     container.remove();
     throw error;
   }
-  const unmount = () => {
-    if (!mountedComponents.has(container)) return;
-    mountedComponents.delete(container);
-    try { dispose(); } finally { container.remove(); }
-  };
-  const rerender = (next = {}) => {
-    if (!mountedComponents.has(container)) throw new Error('rerender(): the component is unmounted');
-    if (!host) {
-      throw new Error('rerender(): a page or layout reads its props once, when it mounts; unmount() it and render() it with the new props');
-    }
-    // One update, as a parent's would be: nothing sees half of the new props.
-    batch(() => Object.assign(host, next));
-  };
-  mountedComponents.set(container, unmount);
-  return { container, unmount, rerender, ...getQueriesForElement(container, queries) };
+  return track(container, { host, dispose });
 }
 
 export { fireEvent, screen, userEvent, waitFor, waitForElementToBeRemoved, within };
@@ -66,5 +51,5 @@ export { fireEvent, screen, userEvent, waitFor, waitForElementToBeRemoved, withi
  * Cleans up all mounted components. Automatically called after each test if supported.
  */
 export function cleanup() {
-  for (const unmount of [...mountedComponents.values()]) unmount();
+  unmountAll();
 }
