@@ -109,7 +109,7 @@ const slash = (p) => p.replaceAll("\\", "/");
 
 /**
  * @param {{ appDir?: string, exclude?: string[],
- *           routes?: boolean, server?: boolean | "auto", target?: "csr" | "ssg" | "hydrate",
+ *           routes?: boolean, server?: boolean | "auto", target?: "csr" | "ssg" | "hydrate" | "test",
  *           i18n?: { locales: string[], defaultLocale?: string } }} [options]
  *   How pages render is set per folder in `_config.js` (as in the esdev plugin).
  *   `appDir` — the routes folder; a leaf name anchors beside the importing entry.

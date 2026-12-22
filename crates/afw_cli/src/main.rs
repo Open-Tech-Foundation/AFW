@@ -33,6 +33,8 @@ enum Target {
     Ssg,
     Hydrate,
     HydrateHot,
+    /// Hydrate plus the server renderers, in one module (`@opentf/afw-test/hydrate`).
+    Test,
 }
 
 fn main() -> ExitCode {
@@ -49,6 +51,8 @@ fn main() -> ExitCode {
                 Target::CsrHot
             } else if rest.iter().any(|a| a == "--target=hydrate") {
                 Target::Hydrate
+            } else if rest.iter().any(|a| a == "--target=test") {
+                Target::Test
             } else if rest.iter().any(|a| a == "--target=ssg" || a == "--ssg") {
                 Target::Ssg
             } else {
@@ -60,7 +64,7 @@ fn main() -> ExitCode {
                     rest.iter().any(|a| a == "--sourcemap"),
                 ),
                 None => {
-                    eprintln!("usage: afwc build [--component] [--stdin] [--sourcemap] [--hot] [--target=ssg|hydrate] <file.tsx>");
+                    eprintln!("usage: afwc build [--component] [--stdin] [--sourcemap] [--hot] [--target=ssg|hydrate|test] <file.tsx>");
                     ExitCode::FAILURE
                 }
             }
@@ -289,6 +293,13 @@ fn compile_module(
                 hydrate::emit_hot_module(&lowered.components, &lowered.module_stmts, &lowered.module_exprs);
             (m.code, m.errors)
         }
+        Target::Test => {
+            let m =
+                hydrate::emit_module(&lowered.components, &lowered.module_stmts, &lowered.module_exprs);
+            let server =
+                ssg::emit_embedded(&lowered.components, &lowered.module_stmts, &lowered.module_exprs);
+            (m.code + &server.code, m.errors.into_iter().chain(server.errors).collect())
+        }
         Target::CsrHot => {
             let m = csr::emit_hot_module(&lowered.components, &lowered.module_stmts, &lowered.module_exprs);
             (m.code, m.errors)
@@ -449,6 +460,7 @@ fn serve(source_map: bool) -> ExitCode {
             "ssg" => Target::Ssg,
             "hydrate" => Target::Hydrate,
             "hydrate-hot" => Target::HydrateHot,
+            "test" => Target::Test,
             _ => Target::Csr,
         };
         match compile_module(&id, source, as_component, target, source_map) {

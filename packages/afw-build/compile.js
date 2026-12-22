@@ -8,8 +8,9 @@
  * when any renders per request. It decides the browser build's compiler target.
  */
 export const APP_RENDERS = new Set(["client", "static", "server"]);
-/** Compiler backends: live DOM, HTML-string renderers, or the hydrating dual module. */
-export const TARGETS = new Set(["csr", "ssg", "hydrate"]);
+/** Compiler backends: live DOM, HTML-string renderers, the hydrating dual module, or (for
+ * test runs) that module with its server renderers, for `@opentf/afw-test/hydrate`. */
+export const TARGETS = new Set(["csr", "ssg", "hydrate", "test"]);
 
 /** Source modules the compiler owns. */
 export const SOURCE_FILTER = /\.(mdx|md|[jt]sx)$/;
@@ -23,7 +24,7 @@ export function validateOptions({ mode, target } = {}) {
     throw new Error('The AFW plugin\'s `mode` option was removed: set how pages render in app/_config.js, e.g. `export default defineRoute({ render: "server" })` (or "static", "client").');
   }
   if (target !== undefined && !TARGETS.has(target)) {
-    throw new Error(`Unknown AFW compiler target: ${target} (expected csr, ssg, or hydrate)`);
+    throw new Error(`Unknown AFW compiler target: ${target} (expected csr, ssg, hydrate, or test)`);
   }
 }
 

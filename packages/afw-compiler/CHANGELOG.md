@@ -9,6 +9,8 @@
   misplaced call (in a handler, effect, condition, loop or the JSX, with `let` or
   arguments, at module scope, or in a page or layout) is a compile error that says where
   it belongs.
+- `--target=test` (and the `test` serve target): the hydrate module followed by its server
+  renderers, for `hydrate()` in `@opentf/afw-test`.
 
 ### Changed
 

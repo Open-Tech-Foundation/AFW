@@ -104,6 +104,71 @@ pub fn emit_module(
     SsgModule { code, errors }
 }
 
+/// The module's server half for a **test build**, appended to its hydrate output so a test
+/// can render as the server does and adopt the result, with one module graph (contexts,
+/// stores and imports are the ones the client half uses). It sits in a block of its own,
+/// because the server's helpers share names with the client's (`componentId`, `computed`).
+/// A component's renderer registers under the tag both halves share; a page has no tag, so
+/// its renderer is exported as `__afwServerRender`, next to `hydrateAt`.
+pub fn emit_embedded(
+    components: &[Lowered],
+    module_stmts: &[BodyItem],
+    module_exprs: &ExprTable,
+) -> SsgModule {
+    let mut names: BTreeSet<String> = BTreeSet::new();
+    let mut errors = Vec::new();
+    let mut code = String::new();
+    let mut export = "";
+    let mut collect = |e: Emitter| {
+        names.extend(e.server.iter().chain(e.core.iter()).map(|n| n.to_string()));
+        errors.extend(e.errors);
+    };
+    // Components first: a module-level JSX value below renders them right away.
+    for c in components {
+        let mut e = Emitter::new(c);
+        e.embedded = true;
+        if !c.is_page {
+            code.push_str(&e.component(c));
+        } else if c.ir.id.export == "default" {
+            export = "export let __afwServerRender;\n";
+            code.push_str(&e.page(c));
+        }
+        collect(e);
+    }
+    // JSX values and lazy components mean something else on the server, so their
+    // statements are repeated here. Other module state is shared, not duplicated.
+    let mut e = Emitter::new_module(module_exprs);
+    for item in module_stmts {
+        let source = match item {
+            BodyItem::Jsx { template, .. } => template,
+            BodyItem::Raw(source) if source.contains("lazyComponent(") => source,
+            _ => continue,
+        };
+        let plain = crate::sourcemap::plain(module_exprs.source_map.as_deref(), source).trim().to_string();
+        if plain.starts_with("export default") {
+            continue;
+        }
+        let mut out = String::new();
+        e.emit_stmt(item, &mut out);
+        code.push_str(&if plain.starts_with("export ") { out.replacen("export ", "", 1) } else { out });
+    }
+    collect(e);
+    if code.is_empty() {
+        return SsgModule { code, errors };
+    }
+    for name in components.first().map(|c| c.runtime_imports.as_slice()).unwrap_or_default() {
+        names.insert(name.replacen(" as ", ": ", 1));
+    }
+    let names: Vec<String> = names.into_iter().collect();
+    SsgModule {
+        code: format!(
+            "import * as __afwServer from \"@opentf/afw/server\";\n{export}{{\nconst {{ {} }} = __afwServer;\n{code}}}\n",
+            names.join(", "),
+        ),
+        errors,
+    }
+}
+
 fn import_header(core: &BTreeSet<&str>, server: &BTreeSet<&str>, runtime: &[String]) -> String {
     let mut out = String::new();
     // Generated state/computed helpers must stay usable without a DOM. The
@@ -153,6 +218,8 @@ struct Emitter<'a> {
     /// slot among the markers of the components nested around it. `None` for a page.
     self_tag: Option<String>,
     counter: u32,
+    /// Emitting into a client module for a test build (see [`emit_embedded`]).
+    embedded: bool,
 }
 
 impl<'a> Emitter<'a> {
@@ -171,6 +238,7 @@ impl<'a> Emitter<'a> {
                 Some(tags::def_tag(&lowered.name, &lowered.ir.id.module))
             },
             counter: 0,
+            embedded: false,
         }
     }
 
@@ -185,6 +253,7 @@ impl<'a> Emitter<'a> {
             module_components: Vec::new(),
             self_tag: None,
             counter: 0,
+            embedded: false,
         }
     }
 
@@ -208,7 +277,9 @@ impl<'a> Emitter<'a> {
         }
         let view = self.html_expr(&lowered.ir.view);
         let export = &lowered.ir.id.export;
-        let header = if export == "default" {
+        let header = if self.embedded {
+            format!("__afwServerRender = function ({param}) {{\n")
+        } else if export == "default" {
             format!("export default function ({param}) {{\n")
         } else {
             format!("export function {export}({param}) {{\n")
@@ -237,7 +308,13 @@ impl<'a> Emitter<'a> {
         out.push_str("  try {\n");
         out.push_str(&indent(&decls, "  "));
         out.push_str(&format!("    return {view};\n"));
-        out.push_str("  } catch (e) { return \"\"; }\n"); // fail soft (client handles it)
+        if self.embedded {
+            // A test wants the failure, not the empty host production falls back to.
+            self.server.insert("ssgRenderFailed");
+            out.push_str(&format!("  }} catch (e) {{ return ssgRenderFailed({}, e); }}\n", js_string(name)));
+        } else {
+            out.push_str("  } catch (e) { return \"\"; }\n"); // fail soft (client handles it)
+        }
         out.push_str("}\n");
         self.server.insert("defineSSG");
         // Module-namespaced tag attached to the render fn so a parent that imports
@@ -250,7 +327,9 @@ impl<'a> Emitter<'a> {
         // so they render inside any `<ContextProvider>` it wraps them in.
         out.push_str(&format!("{name}_ssg.lazyChildren = true;\n"));
         out.push_str(&format!("defineSSG({name}_ssg.tag, {name}_ssg);\n"));
-        if lowered.is_default_export {
+        if self.embedded {
+            // The client class is the module's export.
+        } else if lowered.is_default_export {
             out.push_str(&format!("export default {name}_ssg;\n"));
         } else if lowered.is_named_export {
             // `export function Badge()`: a page's `import { Badge }` and `<Badge/>` read

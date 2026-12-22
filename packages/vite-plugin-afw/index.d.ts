@@ -12,7 +12,7 @@ export interface AfwPluginOptions {
   /** Build `dist/server`: `"auto"` (default) when the app has API routes, middleware, loaders or server functions. */
   server?: boolean | "auto";
   /** Force one compiler backend (tests, custom builds). */
-  target?: "csr" | "ssg" | "hydrate";
+  target?: "csr" | "ssg" | "hydrate" | "test";
   /** Locale prefixes for server routes and rendered pages. */
   i18n?: { locales: string[]; defaultLocale?: string } | null;
   /** The site's absolute URL, for canonical links and `sitemap.xml`. */

@@ -29,6 +29,32 @@ export function defineSSG(tag, render) {
   return render;
 }
 
+/** Whether a component compiled for the server is registered under `tag`. */
+export function hasServerRenderer(tag) {
+  return Object.hasOwn(registry, tag);
+}
+
+// A component that throws serves an empty host, which the client then renders. A test
+// build reports the throw here instead of dropping it, for a test to fail on.
+let _renderFailures = null;
+
+/** A test build's component renderer threw: record it, and render nothing as production does. */
+export function ssgRenderFailed(component, error) {
+  _renderFailures?.push({ component, error });
+  return "";
+}
+
+/** Run `render`, returning its HTML and the components that threw meanwhile (test builds). */
+export function collectRenderFailures(render) {
+  const outer = _renderFailures;
+  const failures = (_renderFailures = []);
+  try {
+    return { html: render(), failures };
+  } finally {
+    _renderFailures = outer;
+  }
+}
+
 // ── hydration props collector (compiler-driven data hydration) ────────────────
 // The lossy path is passing rich props through string attributes. Instead, each
 // server-rendered island gets a `data-h` id and its JSON-safe props are recorded into a

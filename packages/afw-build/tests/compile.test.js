@@ -27,6 +27,10 @@ describe("targets", () => {
     expect(usesServerEntry({ server: true })).toBe(true);
     expect(usesServerEntry({ target: "csr", server: true })).toBe(false);
     expect(usesServerEntry({})).toBe(false);
+    // A test build holds both halves; its own imports stay the browser's.
+    expect(usesServerEntry({ target: "test" })).toBe(false);
+    expect(chooseTarget({ target: "test", test: true })).toBe("test");
+    expect(() => validateOptions({ target: "test" })).not.toThrow();
   });
 
   test("the removed mode option and unknown targets fail early", () => {

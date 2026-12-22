@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- `target: "test"`: the hydrating build with its server renderers in the same module, for
+  `hydrate()` in `@opentf/afw-test/hydrate`. Needs the matching `@opentf/afw-compiler`.
+
 ## [0.12.0] - 2026-11-19
 
 ### Changed

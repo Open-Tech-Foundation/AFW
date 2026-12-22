@@ -173,6 +173,12 @@ export function styleString(value: unknown): string;
 export function attr(name: string, value: unknown): string;
 export function ssgText(v: unknown): string;
 export function ssgList<T>(arr: T[], fn: (item: T, index: number) => string): string;
+/** Whether a component compiled for the server is registered under `tag`. */
+export function hasServerRenderer(tag: string): boolean;
+/** Test builds: run `render`, returning its HTML and the components that threw meanwhile. */
+export function collectRenderFailures(render: () => string): { html: string; failures: { component: string; error: unknown }[] };
+/** Test builds: record a component renderer's throw and render nothing. */
+export function ssgRenderFailed(component: string, error: unknown): "";
 export function ssgComponent(tag: string, props?: Record<string, unknown>, children?: unknown): string;
 /** Render `children()` with `context` provided as `value` (a server-rendered `<ContextProvider>`). */
 export function ssgProvide(context: unknown, value: unknown, children: () => string): string;
