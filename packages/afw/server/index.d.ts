@@ -11,6 +11,7 @@ export * from "../core/route.js";
 export * from "../core/context.js";
 export * from "../runtime/lifecycle.js";
 export * from "../runtime/href.js";
+export * from "../runtime/search.js";
 export { resource } from "../runtime/resource.js";
 export { clearQueryCache, invalidate } from "../runtime/invalidate.js";
 export { copyText, copyWithFeedback } from "../runtime/clipboard.js";
@@ -117,9 +118,11 @@ import type { ParamsOf, RoutePattern } from "../runtime/href.js";
  *  Request under serve/dev and undefined at SSG prerender; `locals` is reserved. */
 export interface LoaderContext<P extends RoutePattern = RoutePattern> {
   params: ParamsOf<P>;
-  /** One string per name; a repeated name keeps its last value. For every value, read
-   *  `new URL(request.url).searchParams.getAll(name)` (request servers only). */
+  /** One string per name; a repeated name keeps its last value. */
   query: Record<string, string>;
+  /** The whole query: `searchParams.getAll(name)` for repeated names, and what
+   *  `defineSearch(…).parse()` takes. Empty when the page is built ahead of a request. */
+  searchParams: URLSearchParams;
   request?: Request;
   locale: string | null;
   locals: Record<string, unknown>;

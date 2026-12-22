@@ -37,13 +37,13 @@ is a build error (`detectLoaderConflicts`, afw-cli shared.js).
 ### Signature
 
 ```js
-export default async function loader({ params, query, request, locale, locals }) {
+export default async function loader({ params, query, searchParams, request, locale, locals }) {
   return db.todos.list();   // any JSON-serializable value
 }
 ```
 
-`query` holds one value per name; a repeated name keeps its last value. Under a
-request server, `new URL(request.url).searchParams.getAll(name)` reads every value.
+`query` holds one value per name; a repeated name keeps its last value. `searchParams` is
+the whole query, for `getAll(name)` and `defineSearch(…).parse(searchParams)`.
 
 A named `loader` export is also accepted — the spelling Phase B's co-located
 form will compile to. An app-owned server passes the live Fetch `Request`;
@@ -80,6 +80,10 @@ stripping), running (`load`/`loadSerialized`), and the HTTP endpoint (`handle`).
   string). Under `--ssg`, the *same* URL is written as a literal file next to
   each page's `index.html` (per locale), so a plain static host serves it with
   no server. `__data.json` is a **reserved filename**.
+- **Query-only navigation** reruns the loaders but keeps the page (`runtime/router.js`).
+  `state.searchParams` and `state.data` are *watched* signals: a body that reads one outside
+  a binding, effect or derived value holds a copy, and that view is rebuilt instead
+  (`core/signals.js`, "One-time reads"). Error and 404 views are always rebuilt.
 - **Endpoint contract**: 200 = the raw loader JSON (no envelope — byte-identical
   to the static file; an `undefined` result is written as `null` so a 200 always
   parses), `content-type: application/json`, `cache-control: no-store` under

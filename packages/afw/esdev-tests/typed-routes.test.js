@@ -96,6 +96,35 @@ test("links, navigation, params and href() follow the generated routes", async (
   if (!ok) throw new Error(text);
 });
 
+test("defineSearch() types follow the schema", async () => {
+  const { ok, text } = await typecheck({
+    "afw-routes.d.ts": routeTypes(ROUTES),
+    "app.tsx": `
+      import { defineSearch, Link } from "@opentf/afw";
+      import type { Loader, StandardSchemaV1 } from "@opentf/afw/server";
+      declare const schema: StandardSchemaV1<unknown, { page: number; sort: "name" | "date"; tag: string[]; q?: string }>;
+      const search = defineSearch(schema, { arrays: ["tag"] });
+      const page: number = search.value.page; const q: string | undefined = search.value.q;
+      search.set({ page: 2 }); search.set((now) => ({ page: now.page + 1, q: undefined }), { replace: true, scroll: true });
+      const link = <Link href={search.href("/about", { sort: "date", tag: ["a"] })}>x</Link>;
+      const load: Loader<"/about"> = ({ searchParams }) => search.parse(searchParams).tag.length;
+      // @ts-expect-error page is a number
+      search.set({ page: "2" });
+      // @ts-expect-error not a value of sort
+      search.href("/about", { sort: "size" });
+      // @ts-expect-error no such param
+      search.set({ pag: 2 });
+      // @ts-expect-error no such page
+      search.href("/abuot", { page: 2 });
+      // @ts-expect-error not a param
+      defineSearch(schema, { arrays: ["tags"] });
+      // @ts-expect-error read-only: use set()
+      search.value = { page: 1, sort: "name", tag: [] };
+    `,
+  });
+  if (!ok) throw new Error(text);
+});
+
 test("without the generated file, or with no pages, any path is accepted as before", async () => {
   const app = `
     import { href, Link, navigate, router, type PageProps } from "@opentf/afw";

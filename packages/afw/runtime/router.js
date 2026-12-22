@@ -16,7 +16,7 @@
 
 import { DEV } from "../core/dev.js";
 import { clearError, reportError } from "../core/errors.js";
-import { signal } from "../core/signals.js";
+import { signal, __onBodyRead, batch } from "../core/signals.js";
 import { getRenderContext } from "../core/render-context.js";
 import { resolveMetadataModules } from "../core/metadata.js";
 import { prepareRouteHead, updateRouteHead } from "./head.js";
@@ -44,10 +44,10 @@ const normalizePath = (p) => (p || "/").replace(/(.)\/+$/, "$1");
 
 const state = {
   pathname: signal(isBrowser ? normalizePath(window.location.pathname) : "/"),
-  searchParams: signal(new URLSearchParams(isBrowser ? window.location.search : "")),
+  searchParams: signal(new URLSearchParams(isBrowser ? window.location.search : ""), { watched: true }),
   params: signal({}),
   locale: signal(null),
-  data: signal(undefined),
+  data: signal(undefined, { watched: true }),
   toc: signal([]),
 };
 
@@ -142,6 +142,34 @@ let currentNodes = [];
 // replaced by the route's `error.jsx` (see `showRouteError`).
 let currentRegion = null;
 let currentRoute = null;
+// The view's modules (for its metadata) and the search params behind its live `query` prop;
+// `null` while an error or 404 view is shown, which a query change always replaces.
+let currentModules = [];
+let currentSearch = null;
+
+// Does the current view hold a one-time copy of the query or the loader data (see
+// "One-time reads" in core/signals.js)? Then a query change rebuilds it; otherwise the view
+// stays and its bindings update.
+let copied = false;
+if (isBrowser) __onBodyRead(() => { copied = true; });
+
+/**
+ * The `query` prop of a page or layout: one string per name, read from `search` (a signal of
+ * the view's own, so leaving for another page never changes it under the old one).
+ */
+function liveQuery(search) {
+  const read = () => Object.fromEntries(search.value);
+  return new Proxy({}, {
+    get: (_, key) => (typeof key === "string" ? read()[key] : undefined),
+    has: (_, key) => Object.hasOwn(read(), key),
+    ownKeys: () => Object.keys(read()),
+    getOwnPropertyDescriptor(_, key) {
+      const query = read();
+      return Object.hasOwn(query, key) ? { value: query[key], enumerable: true, configurable: true, writable: true } : undefined;
+    },
+    set: () => false,
+  });
+}
 
 /** Opt-in `document.startViewTransition()` around client navigations (`mountApp`). */
 let viewTransitions = false;
@@ -420,10 +448,12 @@ export async function buildRouteNode(match, query = {}, { error = null, loadingS
     return buildScopedView(() => view({ ...props, error: e, retry: () => navigate(currentLocation(), true) }));
   };
   let node;
+  let failed = false; // an error view stands in for the page
   const nodes = [];
   if (error) {
     if (!pageError) throw error;
     node = errorView(pageError, error);
+    failed = true;
     nodes.push(node);
   } else {
     const pageFactory = pageModule?.default ?? pageModule;
@@ -443,6 +473,7 @@ export async function buildRouteNode(match, query = {}, { error = null, loadingS
       if (pending) runCleanup(pending);
       pending = null;
       page = errorView(pageError, e);
+      failed = true;
     }
     nodes.push(page);
     node = page;
@@ -477,7 +508,7 @@ export async function buildRouteNode(match, query = {}, { error = null, loadingS
     for (const n of nodes) runCleanup(n);
     throw e;
   }
-  return { node, nodes, modules, region };
+  return { node, nodes, modules, region, failed };
 }
 
 /**
@@ -650,7 +681,7 @@ export async function hydrateRouteNode(match, query, rootEl, { error = null } = 
     for (const node of nodes) runCleanup(node);
     throw error;
   }
-  return { nodes };
+  return { nodes, modules: [...layoutMods, pageMod] };
 }
 
 /**
@@ -684,7 +715,7 @@ async function hydrateClientRoute(match, query, rootEl, props, outerFolders, out
   if (outerEntries.length === 0) {
     // The page or the root layout is the client part: the server left `#app` empty.
     place(rootEl, null);
-    return { nodes, region: inner.region };
+    return { nodes, region: inner.region, modules: [...layoutMods, ...inner.modules] };
   }
   // The innermost adopted layout's children thunk: the cursor stands on its region's end
   // marker, so the built part goes right before it.
@@ -710,7 +741,7 @@ async function hydrateClientRoute(match, query, rootEl, props, outerFolders, out
     for (const node of nodes) runCleanup(node);
     throw error;
   }
-  return { nodes, region: inner.region };
+  return { nodes, region: inner.region, modules: [...layoutMods, ...inner.modules] };
 }
 
 /** Resolve a route entry (lazy loader or module namespace) to its module. */
@@ -962,9 +993,39 @@ function clearChunkReloadFlag() {
  * updates window.history.
  */
 export async function navigate(path, replace = false, isPop = false, hydrate = false) {
+  return startNavigation(path, { replace, isPop, hydrate });
+}
+
+/** The URL a navigation in progress is heading for, so the next one can build on it. */
+let heading = null;
+
+/** {@link navigate} with options; `scroll: false` leaves the scroll position alone. */
+export async function startNavigation(path, options = {}) {
   if (!path || !rootEl) return;
+  const url = (heading = new URL(path, window.location.origin));
+  try {
+    await runNavigation(path, url, options);
+  } finally {
+    if (heading === url) heading = null;
+  }
+}
+
+/** The search params the app is at, or on its way to; `null` when it leaves for another page. */
+export function targetSearch() {
+  if (!heading) return state.searchParams.peek();
+  return normalizePath(heading.pathname) === state.pathname.peek() ? heading.searchParams : null;
+}
+
+/** Without a mounted app (a component test), a search change only updates the route state. */
+export function setSearch(params) {
+  state.searchParams.value = params;
+}
+export const hasApp = () => rootEl !== null;
+
+const sameSearch = (a, b) => a.toString() === b.toString();
+
+async function runNavigation(path, url, { replace = false, isPop = false, hydrate = false, scroll = true }) {
   const seq = ++navSeq;
-  const url = new URL(path, window.location.origin);
   // SPA mode restores scroll itself (scroll.js): save where the page being left was,
   // before anything (a loading view, the new page) replaces it.
   const spa = isBrowser && navMode === "spa";
@@ -1028,7 +1089,10 @@ export async function navigate(path, replace = false, isPop = false, hydrate = f
   //
   // A route with a `loading.jsx` shows it inside its layouts when the navigation is
   // still waiting (data, route chunks) after LOADING_DELAY.
-  const loadingEntry = !hydrate && match?.route ? nearestRouteFile(routes.loading, match.route) : null;
+  // Only the query changed: the view on screen can stay (unless it holds a copy, below).
+  const sameView = !hydrate && !!match?.route && match.route === currentRoute && currentRegion !== null && currentSearch !== null
+    && normalizePath(url.pathname) === state.pathname.peek() && !sameSearch(url.searchParams, state.searchParams.peek());
+  const loadingEntry = !hydrate && match?.route && !(sameView && !copied) ? nearestRouteFile(routes.loading, match.route) : null;
   const loading = loadingEntry && isBrowser
     ? scheduleRouteLoading(match, Object.fromEntries(url.searchParams), seq, loadingEntry)
     : null;
@@ -1066,11 +1130,15 @@ export async function navigate(path, replace = false, isPop = false, hydrate = f
     }
   }
 
-  state.pathname.value = normalizePath(url.pathname);
-  state.searchParams.value = url.searchParams;
-  state.params.value = match ? match.params : {};
-  state.locale.value = resolveLocale(url.pathname).locale;
-  state.data.value = data;
+  const keep = sameView && !copied && !dataError && match?.route === currentRoute;
+  batch(() => {
+    state.pathname.value = normalizePath(url.pathname);
+    state.searchParams.value = url.searchParams;
+    if (!keep) state.params.value = match ? match.params : {};
+    state.locale.value = resolveLocale(url.pathname).locale;
+    state.data.value = data;
+    if (keep && currentSearch) currentSearch.value = url.searchParams;
+  });
 
   // The history entry this navigation lands on; back/forward and the first load keep
   // the one already there. Its key finds the scroll position saved for it.
@@ -1080,6 +1148,29 @@ export async function navigate(path, replace = false, isPop = false, hydrate = f
     if (replace) window.history.replaceState({}, "", path);
     else window.history.pushState({}, "", path);
   }
+
+  if (keep) {
+    committed = true;
+    try {
+      const metadata = await resolveMetadataModules(currentModules, { params: match.params, query: Object.fromEntries(url.searchParams) });
+      if (seq !== navSeq) return;
+      updateRouteHead(metadata, url.pathname);
+    } catch (e) {
+      reportError(e, { phase: "route", path: url.pathname });
+    }
+    if (spa) {
+      if (scroll) landScroll(url, isPop, entry);
+    } else if (!isPop && scroll && isBrowser) scrollToTarget(url);
+    clearError({ phase: "route" });
+    return;
+  }
+
+  // A new view: watch for copies it makes while it builds. If this navigation is given up,
+  // the old view stays, and so does what was known about it.
+  const search = signal(url.searchParams, { watched: true });
+  const query = liveQuery(search);
+  const copiedBefore = copied;
+  copied = false;
 
   // First paint over server-rendered DOM: *adopt* it (hydrate) instead of rebuilding,
   // when the route module exposes a `hydrateAt` adopt factory (compiled with the hydrate
@@ -1097,12 +1188,13 @@ export async function navigate(path, replace = false, isPop = false, hydrate = f
   if (hydrate && match) {
     beginHydration();
     try {
-      const query = Object.fromEntries(url.searchParams);
       const adopted = await hydrateRouteNode(match, query, rootEl, { error: dataError });
       if (adopted) {
         currentNodes = adopted.nodes;
         currentRegion = dataError ? null : adopted.nodes[0];
         currentRoute = match.route;
+        currentModules = adopted.modules;
+        currentSearch = search;
         if (spa) landScroll(url, true, entry); // a reload of a server-rendered page
         committed = true;
         for (const n of adopted.nodes) runMount(n); // onMount for page + every layout
@@ -1127,23 +1219,31 @@ export async function navigate(path, replace = false, isPop = false, hydrate = f
   let nodes = null;
   let region = null;
   let metadata = {};
+  let modules = [];
+  let failed = false;
   if (match) {
     let built;
     try {
-      built = await buildRouteNode(match, Object.fromEntries(url.searchParams), {
+      built = await buildRouteNode(match, query, {
         error: dataError,
         loadingShown: loading?.shown ?? false,
       });
       metadata = await resolveMetadataModules(built.modules, { params: match.params, query: Object.fromEntries(url.searchParams) });
       if (seq !== navSeq) {
         for (const node of built.nodes) runCleanup(node);
+        copied ||= copiedBefore;
         return;
       }
       nodes = built.nodes;
       region = built.region;
+      modules = built.modules;
+      failed = built.failed;
     } catch (e) {
       if (built) for (const node of built.nodes) runCleanup(node);
-      if (seq !== navSeq) return;
+      if (seq !== navSeq) {
+        copied ||= copiedBefore;
+        return;
+      }
       // A failed route-chunk import (stale after a redeploy, or the network dropped):
       // try one guarded full reload for fresh HTML + hashes. If we already reloaded once
       // and it still fails, fall through to the error overlay instead of looping.
@@ -1153,6 +1253,7 @@ export async function navigate(path, replace = false, isPop = false, hydrate = f
       rootEl.replaceChildren();
       rootEl.innerHTML = `<pre style="color:#f87171;padding:1rem">Failed to load ${url.pathname}\n${e?.message ?? e}</pre>`;
       currentNodes = [];
+      currentRegion = currentSearch = null;
       return;
     }
   }
@@ -1168,18 +1269,21 @@ export async function navigate(path, replace = false, isPop = false, hydrate = f
       // Set before inserting: a component that throws as it connects reports into it.
       currentRegion = region;
       currentRoute = match.route;
+      currentModules = modules;
+      currentSearch = failed ? null : search;
       rootEl.appendChild(nodes[nodes.length - 1]); // outermost node
       for (const n of nodes) runMount(n); // run onMount for page + every layout
       currentNodes = nodes;
       clearError({ phase: "route" }); // a good render dismisses a prior error overlay
       clearChunkReloadFlag(); // a successful render means the reload (if any) recovered
-      if (spa) landScroll(url, isPop, entry);
-      else if (!isPop && isBrowser) scrollToTarget(url);
+      if (spa) {
+        if (scroll) landScroll(url, isPop, entry);
+      } else if (!isPop && scroll && isBrowser) scrollToTarget(url);
       if (isBrowser) focusRouteContent(rootEl);
     } else {
       rootEl.innerHTML = "<h1>404 — Not Found</h1>";
       currentNodes = [];
-      currentRegion = null;
+      currentRegion = currentSearch = null;
     }
   };
   // Never on the first paint: there is no previous page to transition from.
@@ -1217,7 +1321,7 @@ export async function refreshHotRoute(factory, data = null) {
   const match = matchRoute(state.pathname.value) ||
     (routes.notFound ? { entry: routes.notFound, route: state.pathname.value, params: {} } : null);
   if (!match) return;
-  const query = Object.fromEntries(state.searchParams.value);
+  const query = currentSearch ? liveQuery(currentSearch) : Object.fromEntries(state.searchParams.value);
   const inner = index > 0 ? currentNodes[index - 1] : null;
   const innerFirst = viewNodes(inner)[0];
   const innerParent = innerFirst?.parentNode;

@@ -4,7 +4,7 @@
 // named `loader` export, the Phase B compiler convention) returns the page's
 // JSON-serializable data:
 //
-//   export default async function loader({ params, query, request, locale, locals }) {
+//   export default async function loader({ params, query, searchParams, request, locale, locals }) {
 //     return db.todos.list();
 //   }
 //
@@ -163,7 +163,9 @@ export function createLoaderRegistry(loaderModules = {}, { appDir, i18n, pageRou
    *  `undefined` at SSG prerender; `locals` is the per-request bag pipeline
    *  middleware stamped (middleware.js) — empty at prerender, where none runs. */
   async function load(m, { request, query = {}, locals = {} } = {}) {
-    const context = { params: m.params, query, request, locale: m.locale, locals };
+    // `searchParams` has every value of a repeated name; `query` keeps the last.
+    const searchParams = request ? new URL(request.url).searchParams : new URLSearchParams(query);
+    const context = { params: m.params, query, searchParams, request, locale: m.locale, locals };
     const chain = m.layouts ?? [];
     if (!chain.length) return m.fn ? m.fn(context) : undefined;
     // Every loader at once; a failing layout loader is tagged with its folder, so the

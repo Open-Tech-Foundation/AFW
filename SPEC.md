@@ -926,12 +926,12 @@ app/todos/loader.js     → its server loader
 
 ```js
 // app/todos/loader.js — never shipped to the client; DB/server imports are safe.
-export default async function loader({ params, query, request, locale, locals }) {
+export default async function loader({ params, query, searchParams, request, locale, locals }) {
   return db.todos.list();          // any JSON-serializable value
 }
 ```
 
-- **Signature**: default export (or named `loader`). `params` follows the `[param]`/`[...rest]` conventions (percent-decoded, catch-alls as arrays); `query` is the parsed query string, one value per name with the last repeated value winning (empty at SSG time; `new URL(request.url).searchParams.getAll(name)` reads every value); `request` is the live `Request` when supplied by a request server and `undefined` at SSG prerender; `locale` is the active locale; `locals` is the per-request bag stamped by `_middleware.*` (Section 11.5) — empty at SSG prerender, where no middleware runs.
+- **Signature**: default export (or named `loader`). `params` follows the `[param]`/`[...rest]` conventions (percent-decoded, catch-alls as arrays); `query` is the parsed query string, one value per name with the last repeated value winning (empty at SSG time); `searchParams` is the whole query as `URLSearchParams`; `request` is the live `Request` when supplied by a request server and `undefined` at SSG prerender; `locale` is the active locale; `locals` is the per-request bag stamped by `_middleware.*` (Section 11.5) — empty at SSG prerender, where no middleware runs.
 - **Where it runs**: at build time in an `esdev build` prerender script, or per request through an app-provided server entry — never in the browser.
 - **Reading the data**: the page reads the reactive **`router.data`**, like `router.params`. It is `undefined` when the route has no loader (or the loader 404'd).
 - **The wire format**: first paint inlines the data as `<script type="application/json" id="__afw_data">`; SPA navigation fetches `GET <path>/__data.json` (the same URL prerendering writes as a literal file next to each page's `index.html`, so static hosts serve it with no server). `__data.json` is a **reserved filename**.

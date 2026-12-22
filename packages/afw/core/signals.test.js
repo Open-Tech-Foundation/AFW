@@ -1,6 +1,6 @@
 import { describe, expect, test } from "runtime:test";
 
-import { batch, computed, effect, scope, signal } from "./signals.js";
+import { __enterBody, __leaveBody, __onBodyRead, batch, computed, effect, scope, signal } from "./signals.js";
 
 test("disposing a derived value releases its subscriptions and keeps its last value", () => {
   const source = signal(1);
@@ -260,4 +260,38 @@ describe("scope", () => {
     s.value = 1; // child must still be alive — ambient never owned it
     expect(childRuns).toBe(2);
   });
+});
+
+test("a body's one-time read of a watched value is noticed; a tracked read is not", () => {
+  let reads = 0;
+  __onBodyRead(() => reads++);
+  const count = (fn) => { const before = reads; scope(fn); return reads - before; };
+  try {
+    const query = signal(1, { watched: true });
+    const other = signal(1);
+    const derived = computed(() => query.value + 1);
+    const chained = computed(() => derived.value + other.value);
+    expect(count(() => other.value)).toBe(0);
+    expect(count(() => query.value)).toBe(1);
+    expect(count(() => chained.value)).toBe(1);
+    expect(count(() => { effect(() => { query.value; chained.value; }); computed(() => query.value).value; })).toBe(1); // the derived value itself
+    // What an effect derives from it, as a component's prop is, counts too.
+    const prop = signal(0);
+    effect(() => { prop.value = query.value * 2; });
+    expect(count(() => prop.value)).toBe(1);
+    // Also when the body read it, directly or through a derived value, before the effect ran.
+    const early = signal(0);
+    expect(count(() => { computed(() => early.value).value; })).toBe(0);
+    expect(count(() => { effect(() => { early.value = query.value * 3; }); })).toBe(1);
+    // A region built inside an effect is a body again.
+    expect(count(() => { effect(() => { scope(() => query.value); }); })).toBe(1);
+    // Component bodies outside a scope; event handlers are neither.
+    const prev = __enterBody();
+    query.value;
+    __leaveBody(prev);
+    query.value;
+    expect(reads).toBe(7);
+  } finally {
+    __onBodyRead(null);
+  }
 });

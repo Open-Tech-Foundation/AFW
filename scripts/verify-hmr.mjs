@@ -281,6 +281,37 @@ try {
   assert(await evaluate('window.__hmrDocumentToken')===typesToken,'writing the route types does not reload the page');
   await remove(project+'/app/items',{recursive:true});
   await typesUntil(text=>text.includes('"/other": ')&&!text.includes('items'),'a deleted page leaves the route types');
+  // Validated search params: typing into a box bound to the URL keeps the page.
+  await write(project+'/search.js',`// A hand-written Standard Schema: the check needs no schema library.
+import { defineSearch } from "@opentf/afw";
+const read = (v) => {
+  const page = v.page === undefined ? 1 : Number(v.page);
+  if (!Number.isInteger(page) || page < 1) return { issues: [{ message: "a page number", path: ["page"] }] };
+  return { value: { page, q: v.q ?? "" } };
+};
+export const search = defineSearch({ "~standard": { version: 1, vendor: "test", validate: read } });
+`);
+  await mkdir(project+'/app/find',{recursive:true});
+  await write(project+'/app/find/page.jsx',`import { Link, router } from "@opentf/afw";
+import { search } from "../../search.js";
+export default function Find() {
+  let clicks = $state(0);
+  return <section id="find" style="min-height:3000px">
+    <input id="q" value={search.value.q} oninput={(e) => search.set({ q: e.target.value, page: 1 }, { replace: true })} />
+    <button id="next" onclick={() => search.set({ page: search.value.page + 1 })}>next</button>
+    <Link href={search.href("/find", { page: 7 })}>seven</Link>
+    <button id="clicks" onclick={() => clicks++}>{clicks}</button>
+    <p id="found">page {search.value.page} q {search.value.q || "none"} rows {router.data?.rows ?? "none"}</p>
+  </section>;
+}
+`);
+  await delay(1500);
+  await send('Page.navigate',{url:origin+'/find?page=2'});
+  await until('document.getElementById("found")?.textContent==="page 2 q none rows none"');
+  await evaluate('window.__find=document.getElementById("find");document.getElementById("clicks").click();document.getElementById("q").focus()');
+  for(const key of 'ada') await send('Input.insertText',{text:key});
+  await until('location.search==="?q=ada" && document.getElementById("found").textContent==="page 1 q ada rows none"');
+  assert(await evaluate('document.activeElement.id==="q" && document.getElementById("q").value==="ada" && document.getElementById("find")===window.__find && document.getElementById("clicks").textContent==="1"'),'typing into a URL-bound box keeps the page, its state and focus');
   const failures=errors.filter(error => error && !error.includes('/favicon.ico'));
   assert(failures.length===0,'no browser errors: '+JSON.stringify(failures));
   passed = true;

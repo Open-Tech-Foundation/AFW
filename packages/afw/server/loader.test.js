@@ -140,6 +140,12 @@ describe("load context", () => {
     expect(result).toBe("7");
     expect(seen.params).toEqual({ id: "7" });
     expect(seen.query).toEqual({ q: "1" });
+    expect([...seen.searchParams]).toEqual([]);
+    await registry.handle(new Request("http://x/items/7/__data.json?tag=a&tag=b"));
+    expect([seen.query, seen.searchParams.getAll("tag")]).toEqual([{ tag: "b" }, ["a", "b"]]);
+    await registry.load(registry.match("/items/7"), { query: { q: "1" } });
+    expect(seen.searchParams.get("q")).toBe("1");
+    await registry.load(registry.match("/items/7"), { request, query: { q: "1" } });
     expect(seen.request).toBe(request);
     expect(seen.locale).toBe(null);
     expect(seen.locals).toEqual({});

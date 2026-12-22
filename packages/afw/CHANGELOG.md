@@ -21,9 +21,20 @@
   `PageProps<"/users/[id]">`, `Loader<…>` and `LoaderContext<…>` type a route's params.
   Without the generated `afw-routes.d.ts`, every path is accepted as before.
 - `href(route, params)`: a route's URL with its params filled in and encoded.
+- `defineSearch(schema, { arrays })`: the query as typed, checked values, through any
+  Standard Schema library. `search.value` is live, `search.set()` changes some values,
+  `search.href()` builds a link and `search.parse()` reads a loader's `searchParams`. A bad
+  value falls back to its default, and defaults stay out of the URL.
+- Loaders receive `searchParams`, with every value of a repeated name.
 
 ### Changed
 
+- A navigation that changes only the query keeps the page and its layouts, with their
+  state and focus; bindings, `$derived` and effects that read the query or `router.data`
+  update. It used to rebuild everything. A view that copied either in a body
+  (`const { users } = router.data`) is still rebuilt, so it is never stale. `onMount` no
+  longer runs again on a kept page: use `$effect` to react to the query. A link still
+  scrolls to the top, but focus stays where it is.
 - `reactive()` array methods (`map`, `filter`, `find`, `reduce`, `forEach`, …) give their
   callbacks the store's elements and return them. An effect now follows the element fields
   it reads this way, where it used to follow only additions and removals. To compare a

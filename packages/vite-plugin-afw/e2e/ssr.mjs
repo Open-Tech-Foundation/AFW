@@ -156,6 +156,44 @@ export default function EnvPage() {
   return <div><EnvGreeting /><p id="env-secret">[{import.meta.env.SECRET_TOKEN ?? "none"}]</p></div>;
 }
 `);
+  // Validated search params, on a server page with a loader and on a static page.
+  await writeFile(join(dir, "search.js"), `// A hand-written Standard Schema: the check needs no schema library.
+import { defineSearch } from "@opentf/afw";
+const read = (v) => {
+  const page = v.page === undefined ? 1 : Number(v.page);
+  if (!Number.isInteger(page) || page < 1) return { issues: [{ message: "a page number", path: ["page"] }] };
+  return { value: { page, q: v.q ?? "" } };
+};
+export const search = defineSearch({ "~standard": { version: 1, vendor: "test", validate: read } });
+`);
+  const findPage = `import { Link, router } from "@opentf/afw";
+import { search } from "../../search.js";
+export default function Find() {
+  let clicks = $state(0);
+  return <section id="find" style="min-height:3000px">
+    <input id="q" value={search.value.q} oninput={(e) => search.set({ q: e.target.value, page: 1 }, { replace: true })} />
+    <button id="next" onclick={() => search.set({ page: search.value.page + 1 })}>next</button>
+    <Link href={search.href("/%s", { page: 7 })}>seven</Link>
+    <button id="clicks" onclick={() => clicks++}>{clicks}</button>
+    <p id="found">page {search.value.page} q {search.value.q || "none"} rows {router.data?.rows ?? "none"}</p>
+  </section>;
+}
+`;
+  await page("find/page.jsx", findPage.replace("%s", "find"));
+  await page("find/loader.js", `import { search } from "../../search.js";
+export default function loader({ searchParams }) { const { page, q } = search.parse(searchParams); return { rows: \`\${q || "all"}-\${page}\` }; }
+`);
+  // Copies made in a body, on a page the client adopts: in the page, and in a component.
+  await page("find-copy/Tenfold.jsx", `export default function Tenfold({ page }) { const n = page * 10; return <b id="tenfold">{n}</b>; }\n`);
+  await page("find-copy/page.jsx", `import { router } from "@opentf/afw";
+export default function Copy() { const { rows } = router.data; return <p id="copied">{rows}</p>; }
+`);
+  await page("find-copy/loader.js", `export default function loader({ query }) { return { rows: "rows " + query.page }; }\n`);
+  await page("find-copy/child/page.jsx", `import Tenfold from "../Tenfold.jsx";
+export default function Child({ query }) { return <div><Tenfold page={Number(query.page)} /></div>; }
+`);
+  await page("find-static/page.jsx", findPage.replace("%s", "find-static"));
+  await page("find-static/_config.js", 'export default { render: "static" };\n');
   // The app renders on the server; per-route policies add a static page and a client section whose page
   // reads `window` as it loads (so the server must never import it).
   await page("about/_config.js", 'export default { render: "static" };\n');
@@ -374,6 +412,41 @@ export default function Dashboard() {
   await evaluate(`document.querySelector('a[href="/"]').click()`);
   check(await until("!!document.getElementById('counter')"), "client navigation from a static route to a server one");
 
+  // Validated search params on a server page: the query of the request, then live changes.
+  const found = "document.getElementById('found')?.textContent";
+  const findHtml = await (await fetch(`${origin}/find?page=2&q=ada`, { headers: { accept: "text/html" } })).text();
+  check(findHtml.replace(/<!--.*?-->/g, "").includes("page 2 q ada rows ada-2"), "the server renders the query's values and the loader's data for them");
+  check((await (await fetch(`${origin}/find?page=x`, { headers: { accept: "text/html" } })).text()).replace(/<!--.*?-->/g, "").includes("page 1 q none rows all-1"), "a bad param renders its default");
+  await send("Page.navigate", { url: `${origin}/find?page=2` });
+  check(await until(`document.readyState === 'complete' && ${found} === 'page 2 q none rows all-2'`), "the search page loads");
+  await delay(300);
+  check((await evaluate("JSON.stringify(window.__removed)")) === "[]", "the search page adopts the server DOM");
+  await evaluate("window.__find = document.getElementById('find'); document.getElementById('clicks').click(); document.getElementById('q').focus(); window.scrollTo(0, 10)");
+  const depth = await evaluate("history.length");
+  for (const key of "ada") await send("Input.insertText", { text: key });
+  check(await until(`location.search === '?q=ada' && ${found} === 'page 1 q ada rows ada-1'`), "typing updates the URL and refetches the loader data");
+  const same = "document.getElementById('find') === window.__find && document.getElementById('clicks').textContent === '1'";
+  check(await evaluate(`${same} && document.activeElement.id === 'q' && document.getElementById('q').value === 'ada' && scrollY === 10 && history.length === ${depth}`),
+    `typing keeps the page, its state, focus, scroll and history (${await evaluate("JSON.stringify([document.getElementById('find') === window.__find, document.getElementById('clicks').textContent, document.activeElement.id, document.getElementById('q').value, scrollY, history.length])")}, history was ${depth})`);
+  await evaluate("document.getElementById('next').click()");
+  check(await until(`location.search === '?q=ada&page=2' && ${found} === 'page 2 q ada rows ada-2'`), "a button changes one value and keeps the other");
+  await evaluate("history.back()");
+  check(await until(`location.search === '?q=ada' && ${found} === 'page 1 q ada rows ada-1'`) && (await evaluate(same)), "back restores the query and keeps the page");
+  await evaluate("document.querySelector('#find a').click()");
+  check(await until(`location.search === '?page=7' && ${found} === 'page 7 q none rows all-7' && scrollY === 0`) && (await evaluate(same)), "a link that changes only the query keeps the page and goes to the top");
+  for (const [path, id, first, second] of [["/find-copy", "copied", "rows 1", "rows 2"], ["/find-copy/child", "tenfold", "10", "20"]]) {
+    await send("Page.navigate", { url: `${origin}${path}?page=1` });
+    await until(`document.readyState === 'complete' && document.getElementById('${id}')?.textContent === '${first}'`);
+    await delay(300);
+    await evaluate(`history.pushState({}, '', '${path}?page=2'); dispatchEvent(new PopStateEvent('popstate'))`);
+    check(await until(`document.getElementById('${id}')?.textContent === '${second}'`), `an adopted view that copied the query is rebuilt (${path})`);
+  }
+  // A static page is built without a query: the browser applies the URL's.
+  check((await (await fetch(`${origin}/find-static?page=3`)).text()).replace(/<!--.*?-->/g, "").includes("page 1 q none"), "a static page is built with the defaults");
+  await send("Page.navigate", { url: `${origin}/find-static?page=3&q=eve` });
+  check(await until(`document.readyState === 'complete' && ${found} === 'page 3 q eve rows none' && document.getElementById('q').value === 'eve'`), "a static page opened with a query shows its values");
+  await evaluate("document.getElementById('next').click()");
+  check(await until(`${found} === 'page 4 q eve rows none'`), "and changes them");
   check(errors.length === 0, `no browser errors or warnings: ${JSON.stringify(errors)}`);
 } catch (error) {
   check(false, `unexpected error: ${error?.stack ?? error}`);

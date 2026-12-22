@@ -26,6 +26,7 @@ export {
   setLocale, setRouteState, setRouteToc, navigate, prefetch, clientRoute, isClientRoute,
 } from "../runtime/router.js";
 export { href } from "../runtime/href.js";
+export { defineSearch } from "../runtime/search.js";
 export { isHydrating } from "../runtime/hydrate.js";
 export { emit } from "../runtime/events.js";
 export * from "./api.js";

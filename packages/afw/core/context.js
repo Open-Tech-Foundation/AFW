@@ -1,5 +1,5 @@
 // Context tokens and host lookup, shared by browser and server entries.
-import { signal } from "./signals.js";
+import { signal, __enterBody, __leaveBody } from "./signals.js";
 
 let nextId = 0;
 
@@ -8,15 +8,18 @@ let nextId = 0;
 // components synchronously inside the parent's connect — each push is balanced by
 // a pop in the generated `finally`, so the parent's host is restored after.
 const hostStack = [];
+const bodies = []; // the "in a body" state each host replaced (signals.js)
 
 /** Push the current component host (compiler-emitted, paired with `exitHost`). */
 export function enterHost(el) {
   hostStack.push(el);
+  bodies.push(__enterBody());
 }
 
 /** Pop the current component host (compiler-emitted, in a `finally`). */
 export function exitHost() {
   hostStack.pop();
+  __leaveBody(bodies.pop() ?? false);
 }
 
 /**

@@ -26,8 +26,59 @@ const pendingEffects = new Set();
 /** Creation counter: an effect's place in the flush order. */
 let effectOrder = 0;
 
+// ── One-time reads ──────────────────────────────────────────────────────────────
+// A view's body runs once. A value it reads there (`const { users } = router.data`),
+// rather than in a binding, effect or derived value, never updates. The router keeps a
+// page across a query change only when its view holds no such copy of the query or the
+// loader data, so it marks those signals `watched` and listens for body reads of them.
+// What an effect derives from a watched signal (a component's prop, a list row's item) is
+// watched as well: a copy of that is just as stale.
+
+/** Is a view, component or region body running, outside any effect or derived value? */
+let inBody = false;
+let bodyReadListener = null;
+
+/** Call `listener` when a body reads a value that comes from a watched signal. */
+export function __onBodyRead(listener) {
+  bodyReadListener = listener;
+}
+
+/** Mark the start of a component body; returns the previous state for {@link __leaveBody}. */
+export function __enterBody() {
+  const prev = inBody;
+  inBody = true;
+  return prev;
+}
+export function __leaveBody(prev) {
+  inBody = prev;
+}
+
+/** Does `node` come from a watched signal? `read` notes a body's read of it, see `watch`. */
+function fromWatched(node, read = false, seen) {
+  if (node.watched) return true;
+  if (read) node.copied = true;
+  if (!node.sources || node.sources.size === 0 || seen?.has(node)) return false;
+  seen ??= new Set();
+  seen.add(node);
+  for (const source of node.sources) if (fromWatched(source, read, seen)) return true;
+  return false;
+}
+
+/** Is an effect running that read a watched signal? What it creates or writes is watched. */
+const watchedEffect = () => bodyReadListener !== null && activeConsumer?.kind === "effect" && fromWatched(activeConsumer);
+
+/**
+ * An effect that read a watched signal writes `node`. A body may have read it before: a
+ * hydrated component reads its props from the server's payload, ahead of the parent's binding.
+ */
+function watch(node) {
+  node.watched = true;
+  if (node.copied) bodyReadListener();
+}
+
 /** Register `producer` as a dependency of the consumer currently running. */
 function track(producer) {
+  if (inBody && bodyReadListener !== null && fromWatched(producer, true)) bodyReadListener();
   if (activeConsumer) {
     activeConsumer.sources.add(producer);
     producer.subscribers.add(activeConsumer);
@@ -92,14 +143,15 @@ function flush() {
  * A writable reactive value. Reading `.value` inside an effect/computed
  * subscribes to it; writing a changed `.value` notifies dependents.
  */
-export function signal(initial) {
-  const node = { kind: "signal", value: initial, subscribers: new Set() };
+export function signal(initial, { watched = false } = {}) {
+  const node = { kind: "signal", value: initial, subscribers: new Set(), watched: watched || watchedEffect() };
   return {
     get value() {
       track(node);
       return node.value;
     },
     set value(next) {
+      if (!node.watched && watchedEffect()) watch(node);
       if (Object.is(next, node.value)) return;
       node.value = next;
       propagate(node);
@@ -147,13 +199,16 @@ export function computed(fn) {
       if (node.disposed) return node.value;
       if (node.stale) {
         const prev = activeConsumer;
+        const prevBody = inBody;
         clearSources(node);
         activeConsumer = node;
+        inBody = false;
         try {
           node.value = node.fn();
           node.stale = false;
         } finally {
           activeConsumer = prev;
+          inBody = prevBody;
         }
       }
       track(node);
@@ -186,12 +241,15 @@ export function computed(fn) {
 export function scope(fn) {
   const disposers = [];
   const prev = activeScope;
+  const prevBody = inBody;
   activeScope = disposers;
+  inBody = true;
   let result;
   try {
     result = fn();
   } finally {
     activeScope = prev;
+    inBody = prevBody;
   }
   return {
     result,
@@ -230,14 +288,17 @@ export function effect(fn) {
       // do (an explicit inner scope()), never to whatever scope happens to be
       // ambient — a flush-time re-run must not donate its children to an
       // unrelated scope that was open when the write occurred.
+      const prevBody = inBody;
       activeConsumer = node;
       activeScope = null;
+      inBody = false;
       try {
         const result = node.fn();
         if (typeof result === "function") node.cleanup = result;
       } finally {
         activeConsumer = prev;
         activeScope = prevScope;
+        inBody = prevBody;
       }
     },
   };

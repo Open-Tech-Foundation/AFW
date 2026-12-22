@@ -16,6 +16,7 @@ export * from "./hydrate.js";
 export * from "./lifecycle.js";
 export * from "./router.js";
 export { href } from "./href.js";
+export { defineSearch } from "./search.js";
 export * from "./route-data.js";
 export * from "./resource.js";
 export { clearQueryCache, invalidate } from "./invalidate.js";
