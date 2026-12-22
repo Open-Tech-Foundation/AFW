@@ -5,6 +5,8 @@ import {
 import Panel from './fixtures/Panel.jsx';
 import Icons, { Moon, Star } from './fixtures/Values.jsx';
 import Counter from './fixtures/Counter.jsx';
+import Cleanups from './fixtures/Cleanups.jsx';
+import { onError } from '@opentf/afw';
 test('renders a compiled component with initial props and drives a click', async () => {
   const { getByRole } = render(Counter, { initial: 2 });
   const button = getByRole('button', { name: 'Count: 2' });
@@ -19,6 +21,25 @@ test('unmount disposes component lifecycle once', async () => {
   await new Promise(resolve => setTimeout(resolve, 0));
   expect(container.isConnected).toBe(false);
   expect(disposed).toBe(1);
+});
+
+test('a cleanup that throws is reported, and the element can be mounted again', async () => {
+  const ran = [], errors = [];
+  const off = onError((error, context) => errors.push([error.message, context.phase, context.component]));
+  const { container, getByRole } = render(Cleanups, { ran });
+  const host = getByRole('button').parentElement;
+  const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+  host.remove();
+  await settle();
+  expect(ran).toEqual(['first', 'last']);
+  expect(errors).toEqual([['cleanup failed', 'cleanup', 'Cleanups']]);
+  expect(host.childNodes.length).toBe(0);
+  container.append(host);
+  await userEvent.click(getByRole('button', { name: 'Count: 0' }));
+  expect(getByRole('button').textContent).toBe('Count: 1');
+  off();
+  cleanup();
+  await settle();
 });
 
 test('mounts factory pages with props and runs their mount and cleanup lifecycle', async () => {

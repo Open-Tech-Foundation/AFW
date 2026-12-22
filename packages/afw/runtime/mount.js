@@ -1,7 +1,7 @@
 // Mounting a factory-style view (pages/layouts compile to factory functions;
 // SPEC §2.2). Components compile to Custom Elements and mount via the DOM.
 
-import { reportError } from "../core/errors.js";
+import { reportError, runCleanups } from "../core/errors.js";
 import { scope } from "../core/signals.js";
 
 // Keep partial builds owned too: scope() only returns a disposer when its
@@ -77,14 +77,9 @@ export function runMount(node) {
 export function runCleanup(node) {
   const lc = node && node.__lifecycle;
   if (!lc) return;
-  for (const cb of lc.cleanups) {
-    try {
-      cb();
-    } catch (e) {
-      console.error(e);
-    }
-  }
+  const { cleanups } = lc;
   lc.cleanups = [];
+  runCleanups(cleanups);
 }
 
 /**

@@ -49,7 +49,7 @@ The following properties are defined on every component instance in the `constru
     - **Initial Value Chain**: The framework resolves values in this order: `Property Value` → `Attribute Value (string)` → `undefined`.
 - `_onMounts`: An array of functions to run on `connectedCallback`.
     - **Initialization**: Initialized as `[]` in the `constructor`.
-- `_onCleanups`: An array of functions to run on `disconnectedCallback`.
+- `_onCleanups`: An array of functions to run on `disconnectedCallback`. All of them run: one that throws is reported (`runCleanups`) and does not stop the rest.
     - **Initialization**: Initialized as `[]` in the `constructor`.
 - `_children`: An array storing the original `childNodes` of the element.
     - **Population**: Captured in `connectedCallback` using `Array.from(this.childNodes)` *before* the compiler clears the element for rendering.

@@ -75,7 +75,7 @@ import {
 } from "./index.js";
 // Side effect: registers the real <afw-internal-portal> custom element used by the Portal test.
 import "./portal.js";
-import { onError, reportError } from "../core/errors.js";
+import { onError, reportError, runCleanups } from "../core/errors.js";
 
 async function findUp(name, from) {
   let dir = from;
@@ -122,7 +122,7 @@ function loadComponent(code, name, bindings) {
   // Helpers every hydrate build may reference, supplied unless a test overrides them.
   // Every component brackets its connect with the host stack (`enterHost`/`exitHost`).
   // A server build renders a component's slot through `ssgSlot`.
-  bindings = { hydratableNode, adoptedChildren, enterHost, exitHost, awaitHydrationProps, hydrationPropSet, ssgChildren, ssgHtml, ssgSlot, setHandler, ...bindings };
+  bindings = { hydratableNode, adoptedChildren, enterHost, exitHost, awaitHydrationProps, hydrationPropSet, ssgChildren, ssgHtml, ssgSlot, setHandler, runCleanups, ...bindings };
   const names = Object.keys(bindings);
   return new Function(...names, `${body}\n; return ${name};`)(...names.map((n) => bindings[n]));
 }
@@ -142,7 +142,7 @@ function loadModule(code, bindings) {
     .replace(/export class /g, "class ")
     .replace(/^export default \w+;$/gm, "");
   // Helpers every hydrate build may reference, supplied unless a test overrides them.
-  bindings = { hydratableNode, adoptedChildren, awaitHydrationProps, hydrationPropSet, ssgChildren, ssgHtml, ssgSlot, setHandler, ...bindings };
+  bindings = { hydratableNode, adoptedChildren, awaitHydrationProps, hydrationPropSet, ssgChildren, ssgHtml, ssgSlot, setHandler, runCleanups, ...bindings };
   const names = Object.keys(bindings);
   const ret =
     "\n; return {" +

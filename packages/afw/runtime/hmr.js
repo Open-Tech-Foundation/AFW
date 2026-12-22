@@ -3,6 +3,7 @@
 // and `keep` where esdev has it (see `keep` below). The Custom Elements registry
 // caches lifecycle callbacks at define time, so stable callbacks dispatch to the
 // current implementation rather than redefining an existing tag.
+import { runCleanups } from "../core/errors.js";
 import { scope } from "../core/signals.js";
 import { collectHotState, takeHotState, withHotCarry } from "./hot-carry.js";
 import { invalidate } from "./invalidate.js";
@@ -165,9 +166,7 @@ export function hotState(host, key, create) {
 function cleanup(host) {
   const disposers = host._cleanups || [];
   host._cleanups = [];
-  for (const dispose of disposers) {
-    try { dispose(); } catch (error) { console.error(error); }
-  }
+  runCleanups(disposers);
 }
 
 function refresh(record, hosts) {

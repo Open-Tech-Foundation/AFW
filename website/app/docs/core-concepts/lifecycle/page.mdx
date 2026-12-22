@@ -41,6 +41,9 @@ outlives a render:
 onCleanup(() => socket.close());
 ```
 
+- Every cleanup runs, even when an earlier one throws. The error is reported through
+  `onError` with the phase `"cleanup"`.
+
 ## onResize
 
 Watches the component's own element with a `ResizeObserver` and calls back with the

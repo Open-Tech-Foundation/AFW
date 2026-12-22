@@ -35,6 +35,10 @@
   first enabled one shows. `<select multiple>` takes an array. Server HTML marks the option
   `selected` and fills the textarea. Needs the matching `@opentf/afw-compiler`.
 - `value={undefined}` on an `<input>` or `<textarea>` shows an empty field, not "undefined".
+- An `onCleanup` that throws no longer stops the component's other cleanups, which leaked its
+  timers and listeners and left the element unable to mount again. The error is reported
+  (`onError`, phase `"cleanup"`) with the component's name. Needs the matching
+  `@opentf/afw-compiler`.
 
 ## [0.42.0] - 2026-12-22
 

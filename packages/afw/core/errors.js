@@ -20,7 +20,7 @@ export function onError(handler) {
 
 /**
  * Report a caught error. `context` carries where it happened
- * (`{ phase: "render" | "effect" | "mount" | "event" | "route", … }`).
+ * (`{ phase: "render" | "effect" | "mount" | "cleanup" | "event" | "route", … }`).
  * Notifies subscribers, emits the `afw:error` window event, and — if nobody is
  * listening — logs to the console so errors are never silently swallowed.
  */
@@ -38,6 +38,20 @@ export function reportError(error, context = {}) {
   }
   if (handlers.size === 0) {
     console.error(`[afw${context.phase ? `:${context.phase}` : ""}]`, error);
+  }
+}
+
+/**
+ * Run a view's cleanups. Each runs even when an earlier one throws: a skipped one is a timer,
+ * a listener or a subscription that outlives the view. Failures are reported.
+ */
+export function runCleanups(cleanups, context) {
+  for (const cleanup of cleanups ?? []) {
+    try {
+      cleanup();
+    } catch (error) {
+      reportError(error, { phase: "cleanup", ...context });
+    }
   }
 }
 

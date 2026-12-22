@@ -207,7 +207,9 @@ fn import_header(uses: &Uses, runtime_imports: &[String]) -> String {
         names.push("spread");
     }
     if uses.handle_error {
+        // Every component has both: its build may throw, and it is torn down.
         names.push("handleError");
+        names.push("runCleanups");
     }
     if uses.host {
         names.push("enterHost");
@@ -739,8 +741,12 @@ fn component_body_ex<'a>(
     code.push_str("    const __teardown = () => {\n");
     code.push_str("      if (!this._pendingTeardown) return;\n");
     code.push_str("      this._pendingTeardown = false;\n");
-    code.push_str("      if (this._cleanups) for (const dispose of this._cleanups) dispose();\n");
+    code.push_str("      const __cleanups = this._cleanups;\n");
     code.push_str("      this._cleanups = [];\n");
+    code.push_str(&format!(
+        "      runCleanups(__cleanups, {{ component: {} }});\n",
+        js_string(&lowered.name)
+    ));
     code.push_str("      this._mounted = false;\n");
     if hot {
         code.push_str("      this._hotState = null; this._hotChildren = null;\n");
@@ -2449,7 +2455,7 @@ mod tests {
         // the `lower` helper) namespaces the tag so same-named components don't collide.
         assert_eq!(
             m.code,
-            "import { signal, bindText, handleError, enterHost, exitHost } from \"@opentf/afw\";\n\
+            "import { signal, bindText, handleError, runCleanups, enterHost, exitHost } from \"@opentf/afw\";\n\
              export class CounterElement extends HTMLElement {\n  \
              static get tag() {\n    \
              if (typeof customElements !== \"undefined\" && !customElements.get(\"afw-counter-4e54f4d4\")) customElements.define(\"afw-counter-4e54f4d4\", CounterElement);\n    \
@@ -2482,8 +2488,9 @@ mod tests {
              const __teardown = () => {\n      \
              if (!this._pendingTeardown) return;\n      \
              this._pendingTeardown = false;\n      \
-             if (this._cleanups) for (const dispose of this._cleanups) dispose();\n      \
+             const __cleanups = this._cleanups;\n      \
              this._cleanups = [];\n      \
+             runCleanups(__cleanups, { component: \"Counter\" });\n      \
              this._mounted = false;\n      \
              this.replaceChildren();\n    \
              };\n    \
@@ -2527,7 +2534,7 @@ mod tests {
         assert!(m.code.contains("exitHost();"), "code: {}", m.code);
         // The bare binding reads `.value` (auto-injected like any signal).
         assert!(m.code.contains("bindText(t1, () => (theme.value))"), "code: {}", m.code);
-        assert!(m.code.contains("import { bindText, bindAttr, handleError, enterHost, exitHost, readContext }"), "code: {}", m.code);
+        assert!(m.code.contains("import { bindText, bindAttr, handleError, runCleanups, enterHost, exitHost, readContext }"), "code: {}", m.code);
     }
 
     #[test]
@@ -3212,7 +3219,7 @@ mod tests {
             "export function C() { let on = $state(true); let label = $state(\"hi\"); return <div>{on ? <strong>{label}</strong> : <em>off</em>}</div>; }",
         ));
         assert!(m.is_complete(), "errors: {:?}", m.errors);
-        assert!(m.code.contains("import { signal, bindText, bindChild, handleError, enterHost, exitHost }"), "code: {}", m.code);
+        assert!(m.code.contains("import { signal, bindText, bindChild, handleError, runCleanups, enterHost, exitHost }"), "code: {}", m.code);
         // Inner reactive text inside a branch still wired.
         assert!(m.code.contains("bindText(t1, () => (label.value))"), "code: {}", m.code);
         // Anchor + bindChild over the templated expression, each branch built inline.
@@ -3309,7 +3316,7 @@ mod tests {
             "export function C() { let o = $state({}); let xs = $state([]); return <div {...o} class=\"base\">{...xs}</div>; }",
         ));
         assert!(m.is_complete(), "errors: {:?}", m.errors);
-        assert!(m.code.contains("import { signal, effect, bindChild, spread, handleError, enterHost, exitHost }"), "code: {}", m.code);
+        assert!(m.code.contains("import { signal, effect, bindChild, spread, handleError, runCleanups, enterHost, exitHost }"), "code: {}", m.code);
         // Spread applied (effect), then the static class override — source order.
         let spread_at = m.code.find("effect(() => spread(el0, (o.value), false))").expect("spread");
         let class_at = m.code.find("el0.setAttribute(\"class\", \"base\")").expect("class");

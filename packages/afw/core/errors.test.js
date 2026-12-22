@@ -1,6 +1,6 @@
 import { describe, expect, test } from "runtime:test";
 
-import { clearError, onError, reportError } from "./errors.js";
+import { clearError, onError, reportError, runCleanups } from "./errors.js";
 import { effect, signal } from "./signals.js";
 
 describe("error bus", () => {
@@ -35,6 +35,26 @@ describe("error bus", () => {
     clearError({ phase: "route" });
     window.removeEventListener("afw:error-clear", handler);
     expect(fired).toBe(true);
+  });
+
+  test("a throwing cleanup is reported and the rest still run", () => {
+    const seen = [];
+    const off = onError((error, context) => seen.push([error.message, context]));
+    const ran = [];
+    runCleanups([
+      () => ran.push("a"),
+      () => { throw new Error("one"); },
+      () => ran.push("b"),
+      () => { throw new Error("two"); },
+      () => ran.push("c"),
+    ], { component: "Clock" });
+    off();
+    expect(ran).toEqual(["a", "b", "c"]);
+    expect(seen).toEqual([
+      ["one", { phase: "cleanup", component: "Clock" }],
+      ["two", { phase: "cleanup", component: "Clock" }],
+    ]);
+    runCleanups(undefined);
   });
 
   test("a throwing effect is reported and the scheduler survives", () => {

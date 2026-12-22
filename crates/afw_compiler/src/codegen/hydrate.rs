@@ -589,7 +589,7 @@ impl<'a> Emitter<'a> {
             (format!("export function {at_name}({at_params})"), String::new())
         };
         format!(
-            "{decl} {{\n  const __disposers = [];\n  try {{\n{}    return {root};\n  }} catch (__e) {{\n    for (const __d of __disposers) __d();\n    throw __e;\n  }}\n}}\n{register}export function {name}({wrap_params}) {{\n  return {at_name}({wrap_args});\n}}\n",
+            "{decl} {{\n  const __disposers = [];\n  try {{\n{}    return {root};\n  }} catch (__e) {{\n    for (const __d of __disposers) try {{ __d(); }} catch (__x) {{ console.error(__x); }}\n    throw __e;\n  }}\n}}\n{register}export function {name}({wrap_params}) {{\n  return {at_name}({wrap_args});\n}}\n",
             self.render("    ")
         )
     }
@@ -1897,7 +1897,7 @@ mod tests {
         // The effect disposer is collected so a mid-walk mismatch can dispose it (issue 6).
         assert!(hyd.contains("__disposers.push(bindText(t5, () => (n.value)));"), "wire text:\n{}", hyd);
         assert!(hyd.contains("const __disposers = [];"), "disposer sink:\n{}", hyd);
-        assert!(hyd.contains("for (const __d of __disposers) __d();"), "mismatch cleanup:\n{}", hyd);
+        assert!(hyd.contains("for (const __d of __disposers) try { __d(); }"), "mismatch cleanup:\n{}", hyd);
         assert!(!hyd.contains("createElement"), "adopt creates no nodes:\n{}", hyd);
         assert!(!hyd.contains("appendChild"), "adopt appends nothing:\n{}", hyd);
     }
@@ -2015,7 +2015,7 @@ mod tests {
             m.code
         );
         assert!(
-            m.code.contains("import { signal, bindText, handleError, enterHost, exitHost, isHydrating, runBuild, HydrationMismatch, reportError, awaitHydrationProps }"),
+            m.code.contains("import { signal, bindText, handleError, runCleanups, enterHost, exitHost, isHydrating, runBuild, HydrationMismatch, reportError, awaitHydrationProps }"),
             "hydration helpers imported:\n{}",
             m.code
         );

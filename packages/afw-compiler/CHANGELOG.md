@@ -14,6 +14,8 @@
   and rendered on the server with `ssgControl`. Needs the matching `@opentf/afw`.
 - A large server-rendered component no longer crashes the build. Its HTML compiled to one long
   `a + b + …` expression, which overflowed the bundler's stack at a few thousand `{value}`s.
+- A component's teardown runs every cleanup, through `runCleanups`. Needs the matching
+  `@opentf/afw`.
 
 ## [0.29.0] - 2026-12-22
 
