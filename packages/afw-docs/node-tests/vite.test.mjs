@@ -103,7 +103,10 @@ describe("vite dev", () => {
   test("serves the generated modules, drafts included", async () => {
     assert.match(await moduleCode("@opentf/afw-docs/nav"), /Secret draft/);
     assert.match(await moduleCode("@opentf/afw-docs/posts"), /From the future/);
-    assert.match(await moduleCode("@opentf/afw-docs/updated"), /2026-01-02/);
+    // Edit links, but no dates: those are read for a build only.
+    const updated = await moduleCode("@opentf/afw-docs/updated");
+    assert.match(updated, /docs\/getting-started\/page\.mdx/);
+    assert.doesNotMatch(updated, /2026-01-02/);
   });
 
   test("a new page invalidates the navigation and reloads", async () => {

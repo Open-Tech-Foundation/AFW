@@ -75,7 +75,7 @@ export default function afwDocs({ config: given, appDir: appDirOption = "app", e
     const drafts = command === "serve";
     if (name === "nav") return docsNavModule({ appDir, exclude: excluded, importModule: importFresh, drafts });
     if (name === "posts") return blogPostsModule({ appDir, contentDir: blogDir(config), exclude: excluded, drafts });
-    return lastUpdatedModule({ appDir, exclude: excluded, blogDir: blogDir(config) });
+    return lastUpdatedModule({ appDir, exclude: excluded, blogDir: blogDir(config), dates: command !== "serve" });
   }
 
   return {

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed
+
+- A dev server no longer reads "Last updated" dates from git, so it starts without waiting and
+  does not read them again on each save. It keeps the "Edit this page" links. Release builds are
+  unchanged.
+
 ## [0.41.0] - 2026-12-22
 
 ### Changed

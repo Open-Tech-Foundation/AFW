@@ -111,6 +111,17 @@ describe("last-updated map", () => {
     }
   });
 
+  test("a dev server reads no dates and watches no page, and keeps the edit links", async () => {
+    const plugin = lastUpdatedPlugin({ appDir: relative(cwd(), appDir) });
+    const { code, dependsOn } = await plugin.load.handler("afw-virtual:afw-last-updated", { command: "start" });
+    expect(code).toContain("export default {};");
+    expect(dependsOn).toEqual([]);
+    expect(JSON.parse(code.match(/^export const editPaths = (.*);$/m)[1])["/docs"]).toBe("app/docs/page.mdx");
+    const built = await plugin.load.handler("afw-virtual:afw-last-updated", { command: "build" });
+    expect(JSON.parse(built.code.match(/^export default (.*);$/m)[1])["/docs"]).toBe("2026-03-01T10:00:00+05:30");
+    expect(built.dependsOn.length).toBeGreaterThan(0);
+  });
+
   test("edit paths are repository-relative", async () => {
     const plugin = lastUpdatedPlugin({ appDir: relative(cwd(), appDir) });
     const { code } = await plugin.load.handler("afw-virtual:afw-last-updated");

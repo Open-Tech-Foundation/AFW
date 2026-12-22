@@ -5,8 +5,8 @@
 //   2. The file's last git commit (committer date, `git log -1 --format=%cI`).
 //
 // No file-mtime fallback: mtime is noise (a checkout/copy bumps it), so when the file
-// isn't in git history the value is simply null and the UI omits it. This runs in dev
-// and build alike — the displayed time is always the real last content change.
+// isn't in git history the value is simply null and the UI omits it. The displayed time is
+// always the real last content change; a dev server shows none (last-updated-plugin.js).
 
 import { dirname, join, runOut } from "./host.js";
 

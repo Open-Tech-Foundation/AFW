@@ -90,7 +90,8 @@ to an existing project, import its stylesheet and register the build plugins:
 
 - `docs` → the sidebar navigation (`@opentf/afw-docs/nav`).
 - `blog` → the post list (`@opentf/afw-docs/posts`), from `blog.dir`.
-- `lastUpdated` → the per-page dates and edit links (`@opentf/afw-docs/updated`).
+- `lastUpdated` → the per-page dates and edit links (`@opentf/afw-docs/updated`). Dates come
+  from git in release builds; a dev server has the edit links only.
 - Always → code-fence highlighting with
   [`@opentf/syntax-highlighter`](https://syntax-highlighter.opentechf.org), at build
   time on each compiled `.md`/`.mdx` page. Prerendered and client-rendered pages carry

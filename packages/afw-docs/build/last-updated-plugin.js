@@ -5,6 +5,10 @@
 // the current route up in that map to render a "Last updated" line — so every section
 // gets it from one switch, no per-section config.
 //
+// Release builds only: the dates read the whole history of `app/`, which takes seconds on a
+// cold disk, and a dev server would repeat it on every page edit. In development the map is
+// empty, so the UI omits the line; the edit links stay.
+//
 // The same map is needed by the SSG step for the `article:modified_time` SEO tag, so
 // the scan is exposed as a callable (`loadLastUpdated`) too.
 
@@ -37,9 +41,9 @@ export function lastUpdatedPlugin({ appDir, exclude = new Set(), blogDir } = {})
     },
     load: {
       filter: { id: RESOLVED_ID },
-      async handler(id) {
+      async handler(id, ctx) {
         if (id !== RESOLVED_ID) return null;
-        const { code, files } = await lastUpdatedModule({ appDir, exclude, blogDir });
+        const { code, files } = await lastUpdatedModule({ appDir, exclude, blogDir, dates: ctx?.command !== "start" });
         return { code, dependsOn: files };
       },
     },
@@ -52,11 +56,14 @@ export function lastUpdatedPlugin({ appDir, exclude = new Set(), blogDir } = {})
  * export: the `{ route: ISO }` last-updated map. Named `editPaths`:
  * `{ route: repo-relative-file }`, for building "Edit this page" links.
  *
+ * `dates: false` (a dev server) leaves the dates out: no history is read, and with no date
+ * to follow, `files` is empty and an edited page does not rebuild the module.
+ *
  * @returns {Promise<{ code: string, files: string[] }>}
  */
-export async function lastUpdatedModule({ appDir, exclude = new Set(), blogDir } = {}) {
+export async function lastUpdatedModule({ appDir, exclude = new Set(), blogDir, dates = true } = {}) {
   const watch = [];
-  const { updated, editPaths } = await collect(appDir, exclude, watch, blogDir);
+  const { updated, editPaths } = await collect(appDir, exclude, watch, blogDir, dates);
   return {
     code: `export default ${JSON.stringify(updated)};\nexport const editPaths = ${JSON.stringify(editPaths)};\n`,
     files: watch,
@@ -74,7 +81,7 @@ export async function loadLastUpdated({ appDir, exclude = new Set(), blogDir } =
 /** Git repo root containing `dir`, or null (so edit links degrade gracefully). */
 const gitRoot = (dir) => runOut("git", ["rev-parse", "--show-toplevel"], dir);
 
-async function collect(appDir, exclude, watch, blogDir) {
+async function collect(appDir, exclude, watch, blogDir, dates = true) {
   // Plugin options are plain config data, so a relative `appDir` ("app") is relative
   // to the project directory plugins run in. Resolve it here: git runs from each
   // page's own folder, where a relative page path would point somewhere else.
@@ -88,6 +95,9 @@ async function collect(appDir, exclude, watch, blogDir) {
   const gitDate = async (file) => (await (gitDates ??= gitLastUpdatedAll(appDir))).get(file) ?? null;
   // One walk over every page under app/ — covers all sections (and the home page).
   await walk(appDir, "", exclude, async (file, route) => {
+    // Repo-relative path (POSIX separators) for the "Edit this page" link.
+    if (root0) editPaths[route] = relative(root0, file).split(/[\\/]/).join("/");
+    if (!dates) return;
     watch.push(file);
     const fm = MD_RE.test(file) ? await readFrontmatter(file) : {};
     // A blog post's "updated" is an author's statement, so it is read from frontmatter
@@ -97,8 +107,6 @@ async function collect(appDir, exclude, watch, blogDir) {
       ? (frontmatterUpdated(fm) ? await resolveLastUpdated(file, frontmatterUpdated(fm)) : null)
       : await resolveLastUpdated(file, fm.lastUpdated, gitDate);
     if (iso) updated[route] = iso;
-    // Repo-relative path (POSIX separators) for the "Edit this page" link.
-    if (root0) editPaths[route] = relative(root0, file).split(/[\\/]/).join("/");
   });
   return { updated, editPaths };
 }
