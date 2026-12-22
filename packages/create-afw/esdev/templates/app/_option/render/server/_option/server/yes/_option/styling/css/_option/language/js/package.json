@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "esdev start",
     "build": "esdev build",
-    "start": "esrun --allow-read=dist --allow-listen=0.0.0.0:3000 --allow-env=PORT,ORIGIN,TRUST_PROXY --allow-imports dist/server.js",
+    "start": "esrun --allow-read=dist --allow-listen=0.0.0.0:3000 --allow-env=PORT,ORIGIN,TRUST_PROXY,MAX_BODY_BYTES --allow-imports dist/server.js",
     "test": "esdev test tests/server && esdev test --dom --setup=@opentf/afw-test/setup tests/ui"
   },
   "dependencies": {

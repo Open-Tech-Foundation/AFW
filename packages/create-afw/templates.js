@@ -311,7 +311,7 @@ function scripts(ctx, { server, client = false }) {
       build: "esdev build",
       ...(server
         // Reads only its build (dist/), listens on 3000; it dials nothing, so no --allow-net.
-        ? { start: "esrun --allow-read=dist --allow-listen=0.0.0.0:3000 --allow-env=PORT,ORIGIN,TRUST_PROXY --allow-imports dist/server.js" }
+        ? { start: "esrun --allow-read=dist --allow-listen=0.0.0.0:3000 --allow-env=PORT,ORIGIN,TRUST_PROXY,MAX_BODY_BYTES --allow-imports dist/server.js" }
         : { preview: client ? "esdev preview --spa" : "esdev preview" }),
       test: testScript(ctx, { server }),
       ...(ctx.ts ? { typecheck: "esdev typecheck" } : {}),

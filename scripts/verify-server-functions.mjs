@@ -68,10 +68,12 @@ async function files(request) {
 }
 const shell = await file(new URL("./index.html", outDir)).text();
 const handle = createHandler({ files, renderPage: createPageRenderer({ shell }), fallback: () => new Response("Not found", { status: 404 }) });
-const server = serve({ hostname: "127.0.0.1", port: Number(env.PORT ?? "${appPort}") }, handle);
+const server = serve({ hostname: "127.0.0.1", port: Number(env.PORT ?? "${appPort}"), maxRequestBodySize: Number(env.MAX_BODY_BYTES ?? 10 * 1024 * 1024) }, handle);
 console.log("listening on http://127.0.0.1:" + (await server.addr).port);
 `);
 await mkdir(`${project}/app/todos`, { recursive: true });
+await mkdir(`${project}/app/api/size`, { recursive: true });
+await write(`${project}/app/api/size/route.js`, "export const POST = async (request) => ({ size: (await request.text()).length });");
 await write(`${project}/app/_config.js`, 'export default { render: "server" };\n');
 await write(`${project}/app/_middleware.js`, `export default async function middleware(request, context, next) {
   context.locals.user = "ada";
@@ -283,7 +285,7 @@ try {
   const endpoint = client.match(/\/todos\/__fn\/[0-9a-f]{16}/g);
   assert(endpoint?.length >= 1, "the client bundle calls the endpoints");
   const prodPort = appPort + 7;
-  await launch(["esdev", "dist/server.js"], { env: { PORT: String(prodPort) } });
+  await launch(["esdev", "dist/server.js"], { env: { PORT: String(prodPort), MAX_BODY_BYTES: "65536" } });
   const prod = `http://127.0.0.1:${prodPort}`;
   await ready(`${prod}/`);
   const prodHtml = await (await fetch(`${prod}/todos`, { headers: { accept: "text/html" } })).text();
@@ -295,6 +297,19 @@ try {
     if (res.status === 200 && (await res.json()).v.user === "ada") answered++;
   }
   assert(answered >= 1, "the built server answers its server functions under the middleware");
+  // The server's body limit: refused before the app runs when the size is declared, and
+  // answered 413 (not 500) by the API handler when a streamed body turns out too large.
+  const upload = (body, init) => fetch(`${prod}/api/size`, { method: "POST", body, ...init });
+  const streamed = (size) => new ReadableStream({
+    async start(controller) {
+      for (let sent = 0; sent < size; sent += 16384) { controller.enqueue(new Uint8Array(16384)); await delay(1); }
+      controller.close();
+    },
+  });
+  assert((await (await upload("x".repeat(65536))).json()).size === 65536, "an API route reads a body at the limit");
+  assert((await upload("x".repeat(65537))).status === 413, "a declared body over the limit is a 413");
+  assert((await (await upload(streamed(32768), { duplex: "half" })).json()).size === 32768, "a streamed body within the limit is read");
+  assert((await upload(streamed(131072), { duplex: "half" })).status === 413, "a streamed body over the limit is a 413");
   // This server keeps its bundle beside the assets and maps paths to files itself, as the
   // starter did before 0.11: the generated handler still keeps it inside its public files.
   await write(`${project}/private.txt`, "outside-dist");

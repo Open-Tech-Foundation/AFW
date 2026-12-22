@@ -12,6 +12,9 @@
 ### Added
 
 - The esdev app's `server.js` reads `ORIGIN` and `TRUST_PROXY`, for a proxy that ends TLS.
+- The esdev app's `server.js` accepts request bodies up to 10 MiB, as the Node server does, and
+  `MAX_BODY_BYTES` changes it. Existing apps have ES-Runtime's 128 MiB until they set
+  `maxRequestBodySize` in `serve()`.
 - An unknown URL gets the built-in 404 page in the esdev app's `server.js`, not the text `Not found`.
 
 ### Changed

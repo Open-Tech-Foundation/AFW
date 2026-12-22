@@ -44,7 +44,12 @@ const renderPage = app.createPageRenderer
   : async (request) => (["GET", "HEAD"].includes(request.method.toUpperCase()) ? html(request.method.toUpperCase() === "HEAD" ? null : shell) : null);
 
 const server = serve(
-  { port: Number(env.PORT ?? "3000") },
+  {
+    port: Number(env.PORT ?? "3000"),
+    // The largest request body accepted, 10 MiB unless MAX_BODY_BYTES says otherwise; a
+    // larger one is answered 413. Server functions have their own, smaller limit.
+    maxRequestBodySize: Number(env.MAX_BODY_BYTES ?? 10 * 1024 * 1024),
+  },
   app.createHandler({
     files,
     renderPage,
