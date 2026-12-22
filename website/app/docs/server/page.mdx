@@ -213,6 +213,6 @@ createServer(toNodeListener(fetch)).listen(3000);
 
 | Export | From | Purpose |
 | --- | --- | --- |
-| `toNodeListener(handler, opts?)` | `@opentf/afw/server/adapters/node` | Fetch handler → Node `(req, res)` listener. |
+| `toNodeListener(handler, opts?)` | `@opentf/afw/server/adapters/node` | Fetch handler → Node `(req, res)` listener. Options: `fallback`, `maxBodyBytes` (10 MiB; `413` over it), `origin`, `trustProxy`. |
 | `toWebRequest(req)` | `@opentf/afw/server/adapters/node` | Node `IncomingMessage` → `Request`. |
 | `sendWebResponse(res, webRes)` | `@opentf/afw/server/adapters/node` | Write a `Response` to a Node `ServerResponse`. |

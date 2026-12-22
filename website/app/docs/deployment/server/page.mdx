@@ -30,6 +30,8 @@ serves the client, answers the app's server code and renders pages. For your own
 server, import `createHandler` from `dist/server/app.js`.
 
 - **Start it** with `node dist/server/index.js`, the starter's `start` script. `PORT` and `HOST` come from the environment.
+- **Behind an HTTPS proxy**, set `ORIGIN`: see [Behind a proxy](#behind-a-proxy).
+- **Request bodies** are read up to 10 MiB, then answered with `413`. `MAX_BODY_BYTES` changes the limit.
 - **Bun runs it too:** `bun dist/server/index.js`, for a deploy without Node. The starter's `start` script keeps `node`; call Bun directly, or change the script.
 
 **esdev + ES-Runtime** — the app owns its server entry, a server target:
@@ -41,8 +43,9 @@ import { file } from "runtime:fs";
 import { env } from "runtime:process";
 import { createHandler, createPageRenderer } from "@afw/server";
 
-// Beside this bundle: dist/ in production, .dev/dist/ under `esdev start`.
-const outDir = new URL("./", import.meta.url);
+// The browser build, beside this bundle: dist/client/ in production, .dev/dist/client/
+// under `esdev start`. Its own folder, so this server's code is never served.
+const outDir = new URL("./client/", import.meta.url);
 
 async function files(request) {
   const { pathname } = new URL(request.url);
@@ -58,6 +61,7 @@ const handle = createHandler({
   files,
   renderPage: createPageRenderer({ shell }), // leave out when every page is client
   fallback: () => new Response("Not Found", { status: 404 }),
+  origin: env.ORIGIN, // the public origin, behind a proxy that ends TLS
 });
 serve({ port: Number(env.PORT ?? "3000") }, handle);
 ```
@@ -72,7 +76,7 @@ export default defineRoute({ render: "server" });
 {
   "plugins": [{ "module": "@opentf/esdev-plugin-afw", "options": { "appDir": "app" } }],
   "build": { "targets": {
-    "web": { "entry": "index.html", "outDir": "dist" },
+    "web": { "entry": "index.html", "outDir": "dist/client" },
     "server": { "entry": "server.js", "out": "dist/server.js" }
   } },
   "dev": { "servers": { "server": { "port": 3000 } } }
@@ -83,9 +87,35 @@ export default defineRoute({ render: "server" });
   its `port`, and restarts it when server code changes.
 - The server renders the pages and answers `/api` itself, so it is the one entry: no
   `web` entry and no proxy.
-- `esdev build`, then `esdev dist/server.js`, for production.
+- `esdev build`, then run it on ES-Runtime with only the access it needs (the starter's
+  `start` script):
+
+```bash
+esrun --allow-read=dist --allow-listen=0.0.0.0:3000 --allow-env=PORT,ORIGIN --allow-imports dist/server.js
+```
+
+- `createHandler` calls `files` only for a plain path. One that hides a separator, a dot or
+  a letter (`/..%2f.env`, `/%61dmin`) or repeats a slash names no file.
+- Keep the browser build in its own folder. A server bundle inside the folder it serves
+  can be downloaded.
 - Server builds resolve page imports through the DOM-free `@opentf/afw/server` entry,
   so no `HTMLElement` stub is needed.
+
+## Behind a proxy
+
+A proxy that ends TLS (nginx, a load balancer, most hosting platforms) speaks plain HTTP to
+your server, so `request.url` starts with `http://` while the browser is on `https://`.
+Without the public address, [server functions](/docs/server-functions) refuse the app's own
+calls with `403`, and redirects built from `request.url` go to `http://`.
+
+| Setting | Vite + Node | Your own server entry |
+| --- | --- | --- |
+| The public origin (recommended) | `ORIGIN=https://example.com` | `createHandler({ origin: "https://example.com" })` |
+| Read `X-Forwarded-Proto` and `X-Forwarded-Host` | `TRUST_PROXY=1` | `createHandler({ trustProxy: true })` |
+
+- The esdev starter's `server.js` reads the same `ORIGIN` and `TRUST_PROXY` variables.
+- Trust the headers only behind a proxy that sets them itself: any client can send them.
+- `origin` wins when both are set.
 
 ## Register pages by hand
 

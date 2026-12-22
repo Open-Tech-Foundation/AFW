@@ -58,7 +58,8 @@ statically:
 - **Vite + Node** — `vite build` emits `dist/server/index.js`; run it with
   `node dist/server/index.js`.
 - **esdev** — build the app's server target, which serves the generated `@afw/server`
-  handler, and run it with `esdev dist/server.js`.
+  handler, and run it on ES-Runtime with
+  [only the access it needs](/docs/deployment/server).
 - **Any Fetch runtime** (Workers, Deno, Bun) — export the same handler as the
   runtime's `fetch`.
 

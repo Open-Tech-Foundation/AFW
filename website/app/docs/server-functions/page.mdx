@@ -283,9 +283,11 @@ Arguments and results use [`@opentf/serialize`](https://github.com/Open-Tech-Fou
 - Only `query()` / `action()` exports are reachable.
 - Cross-site calls are refused (`403`): a request must be same-origin by its `Origin`
   or `Sec-Fetch-Site` header. Non-browser clients without either header are allowed.
+- Behind a proxy that ends TLS, set the public origin, or the app's own calls are refused
+  too: see [Behind a proxy](/docs/deployment/server#behind-a-proxy).
 - `POST` bodies must be `application/json` (`415` otherwise), so a plain HTML form on
   another site cannot submit one.
-- Request input is decoded within limits: 1 MiB (`413` beyond it) and 64 levels of
+- Request input is read and decoded within limits: 1 MiB (`413` beyond it) and 64 levels of
   nesting (`400`). A `__proto__` key stays an ordinary property.
 - Responses are `Cache-Control: no-store`.
 - Errors never send server details to the browser.
@@ -309,8 +311,9 @@ import { file } from "runtime:fs";
 import { env } from "runtime:process";
 import { createHandler, createPageRenderer } from "@afw/server";
 
-// Beside this bundle: dist/ in production, .dev/dist/ under `esdev start`.
-const outDir = new URL("./", import.meta.url);
+// The browser build, beside this bundle: dist/client/ in production, .dev/dist/client/
+// under `esdev start`. Its own folder, so this server's code is never served.
+const outDir = new URL("./client/", import.meta.url);
 
 async function files(request) {
   const { pathname } = new URL(request.url);
@@ -326,6 +329,7 @@ const handle = createHandler({
   files,
   renderPage: createPageRenderer({ shell }), // leave out when every page is client
   fallback: () => new Response("Not Found", { status: 404 }),
+  origin: env.ORIGIN, // the public origin, behind a proxy that ends TLS
 });
 serve({ port: Number(env.PORT ?? "3000") }, handle);
 ```
@@ -340,7 +344,7 @@ export default defineRoute({ render: "server" });
 {
   "plugins": [{ "module": "@opentf/esdev-plugin-afw", "options": { "appDir": "app" } }],
   "build": { "targets": {
-    "web": { "entry": "index.html", "outDir": "dist" },
+    "web": { "entry": "index.html", "outDir": "dist/client" },
     "server": { "entry": "server.js", "out": "dist/server.js" }
   } },
   "dev": { "servers": { "server": { "port": 3000 } } }
@@ -356,7 +360,7 @@ export default defineRoute({ render: "server" });
 - Both workflows: an edit to a server function, loader, middleware or API route keeps
   the page, its component state and its scroll position, and reloads its live resources
   and loader data.
-- `esdev build`, then `esdev dist/server.js`, runs it in production.
+- `esdev build`, then `esrun --allow-read=dist …`, runs it in production: see [Server](/docs/deployment/server).
 - Browser targets get the stubs automatically.
 
 <Callout type="warning" title="A static site cannot call server functions">

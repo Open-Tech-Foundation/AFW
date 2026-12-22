@@ -58,7 +58,7 @@ in [`@opentf/afw-i18n`](/api/afw-i18n).
 | --- | --- |
 | `ErrorBoundary` | Catches render/mount errors in its subtree and shows a fallback — see [Error boundaries](/docs/core-concepts/error-boundary). |
 | `Portal` | Renders children into a different DOM location — see [Portal](/docs/core-concepts/portal). |
-| `RawHtml` | Injects a trusted HTML string. |
+| `RawHtml` | Injects a trusted HTML string. The only way data becomes markup: `{value}` is always text. |
 | `createContext(default)` | Context token with a fallback when no provider is found. |
 | `ContextProvider` | `<ContextProvider context={…} value={…}>` — publishes `value` to descendants. |
 | `readContext(ctx)` | Returns the resolved signal (`.value`); `$context` lowers to this in components. |
