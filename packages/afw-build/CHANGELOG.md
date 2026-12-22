@@ -15,6 +15,11 @@
 - `_params.{js,ts}` files are discovered (`discoverParams`) and added to the route table, the
   page loaders and the route types. Needs the matching `@opentf/afw`.
 
+### Changed
+
+- `createLinkCheck().record(getCompiler, …)` takes a function that resolves to the compiler, and
+  no longer waits for the scan; `report()` does.
+
 ## [0.9.0] - 2026-12-22
 
 ### Added

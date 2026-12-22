@@ -94,8 +94,9 @@ export function formatBrokenLinks(broken, base = "") {
 
 /**
  * Collects links while a build compiles its modules, then reports them. `record` is called
- * per compiled module (once per file, however many targets compile it); `report` returns
- * the message to print, or `null`, and starts over for the next build.
+ * per compiled module (once per file, however many targets compile it) and does not wait for
+ * the scan: give it a compiler of its own, so no module queues behind one. `report` waits,
+ * returns the message to print, or `null`, and starts over for the next build.
  */
 export function createLinkCheck(host, { brokenLinks = "warn", ignoreLinks = [], exclude = [] } = {}) {
   validateLinkOptions({ brokenLinks, ignoreLinks });
@@ -103,20 +104,23 @@ export function createLinkCheck(host, { brokenLinks = "warn", ignoreLinks = [], 
   return {
     enabled: brokenLinks !== "off",
     fails: brokenLinks === "error",
-    async record(compiler, root, file, source) {
+    /** `getCompiler()` resolves to the `afwc serve` client that lists the links. */
+    record(getCompiler, root, file, source) {
       // An installed package's own links are not the app's to fix.
       if (brokenLinks === "off" || /[\\/]node_modules[\\/]/.test(file)) return;
       if (!apps.has(root)) apps.set(root, new Map());
       const modules = apps.get(root);
       if (modules.has(file)) return;
-      modules.set(file, []);
-      modules.set(file, await sourceLinks(compiler, file, source));
+      const scan = Promise.resolve().then(getCompiler).then((compiler) => sourceLinks(compiler, file, source));
+      scan.catch(() => {}); // `report` throws it; until then it is not unhandled
+      modules.set(file, scan);
     },
     async report({ locales } = {}) {
       const found = [...apps];
       apps.clear();
       const parts = [];
-      for (const [root, modules] of found) {
+      for (const [root, scans] of found) {
+        const modules = new Map(await Promise.all([...scans].map(async ([file, scan]) => [file, await scan])));
         const broken = await findBrokenLinks(host, root, modules, { exclude, ignoreLinks, locales });
         if (broken.length) parts.push(formatBrokenLinks(broken, host.path.dirname(root)));
       }

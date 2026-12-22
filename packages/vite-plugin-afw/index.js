@@ -145,6 +145,7 @@ export default function afw({
   let projectRoot = nodeHost.cwd();
   let server = null; // the afwc client, started on the first compiled module
   let serverPromise = null;
+  let linkServerPromise = null;
   let afwcBinary; // the resolved compiler path, shared with other plugins' build steps
 
   // The compiler binary. Resolved on demand: under Vite's builder each environment
@@ -170,7 +171,17 @@ export default function afw({
     return serverPromise;
   }
 
+  // The broken-link scan's own child: on one, every module would wait for its scan before it
+  // compiles (`afwc serve` answers in order).
+  function linkCompiler() {
+    linkServerPromise ??= compiler().then(() => startCompilerServer(afwcBinary, { spawn: nodeHost.spawn }));
+    return linkServerPromise;
+  }
+
   async function closeCompiler() {
+    const scanner = linkServerPromise ? await linkServerPromise.catch(() => null) : null;
+    linkServerPromise = null;
+    await scanner?.close();
     const s = server ?? (serverPromise ? await serverPromise.catch(() => null) : null);
     server = null;
     serverPromise = null;
@@ -570,7 +581,7 @@ export default function afw({
       });
       const client = await compiler();
       if (routes && links.enabled && command === "build" && !serverBuild && !testing) {
-        await links.record(client, await serverRoot(), slash(file), code);
+        links.record(linkCompiler, await serverRoot(), slash(file), code);
       }
       try {
         const out = await compileModule(client, code, file, {

@@ -21,6 +21,10 @@
 - The Node server stops cleanly on `SIGTERM` and `SIGINT`: requests in progress finish, for up to
   8 seconds (`SHUTDOWN_TIMEOUT` or `startServer({ shutdownTimeout })`).
 
+### Changed
+
+- The broken-link check uses a compiler process of its own, so it no longer holds up the build.
+
 ## [0.11.0] - 2026-12-22
 
 ### Added

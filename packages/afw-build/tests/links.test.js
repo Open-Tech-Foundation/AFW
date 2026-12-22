@@ -60,21 +60,28 @@ describe("createLinkCheck", () => {
     const check = createLinkCheck(memoryHost(app));
     const c = compiler(calls);
     const links = JSON.stringify([{ url: "/nope", line: 12, column: 3 }, { url: "/cart", line: 13, column: 3 }]);
-    await check.record(c, "/site/app", "/site/lib/Nav.jsx", links);
-    await check.record(c, "/site/app", "/site/app/page.jsx", JSON.stringify([{ url: "/gone", line: 1, column: 1 }]));
-    await check.record(c, "/site/app", "/site/lib/Nav.jsx", links);
-    await check.record(c, "/site/app", "/site/node_modules/ui/Nav.jsx", links);
-    expect(calls).toEqual([["/site/lib/Nav.jsx", "links"], ["/site/app/page.jsx", "links"]]);
+    check.record(() => c, "/site/app", "/site/lib/Nav.jsx", links);
+    check.record(() => c, "/site/app", "/site/app/page.jsx", JSON.stringify([{ url: "/gone", line: 1, column: 1 }]));
+    check.record(() => c, "/site/app", "/site/lib/Nav.jsx", links);
+    check.record(() => c, "/site/app", "/site/node_modules/ui/Nav.jsx", links);
     expect(await check.report()).toBe(
       "2 broken links (no page or API route answers):\n  app/page.jsx:1:1  /gone\n  lib/Nav.jsx:12:3  /nope",
     );
+    expect(calls).toEqual([["/site/lib/Nav.jsx", "links"], ["/site/app/page.jsx", "links"]]);
     expect(await check.report()).toBe(null);
+  });
+
+  test("a failed scan fails the report, not the module being compiled", async () => {
+    const check = createLinkCheck(memoryHost(app));
+    check.record(() => ({ compile: async () => { throw new Error("afwc serve exited"); } }), "/site/app", "/site/app/page.jsx", "[]");
+    await Promise.resolve();
+    await expect(check.report()).rejects.toThrow("afwc serve exited");
   });
 
   test("off asks the compiler nothing, and bad options are refused", async () => {
     const calls = [];
     const check = createLinkCheck(memoryHost(app), { brokenLinks: "off" });
-    await check.record(compiler(calls), "/site/app", "/site/app/page.jsx", "[]");
+    check.record(() => compiler(calls), "/site/app", "/site/app/page.jsx", "[]");
     expect([calls.length, check.enabled]).toEqual([0, false]);
     expect(() => createLinkCheck(memoryHost(), { brokenLinks: true })).toThrow('must be "warn", "error" or "off"');
     expect(() => createLinkCheck(memoryHost(), { ignoreLinks: ["legacy"] })).toThrow("ignoreLinks option must be a list of paths");
