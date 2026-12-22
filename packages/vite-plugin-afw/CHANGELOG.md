@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Security
+
+- The Node server refuses to map a disguised path (`/%61dmin/`, `//admin/`, `..%2f`) to a file.
+  In a static site with a server, such a path reached a page its folder's `_middleware` guards.
+- Request bodies are read up to 10 MiB, then answered with `413`. `MAX_BODY_BYTES` or
+  `startServer({ maxBodyBytes })` changes the limit.
+
+### Added
+
+- `ORIGIN` and `TRUST_PROXY=1` (`startServer({ origin, trustProxy })`): the app's public URL
+  behind a proxy that ends TLS.
+
 ## [0.11.0] - 2026-12-22
 
 ### Added

@@ -19,8 +19,8 @@ async function buildApp(dir, { render, ...options } = {}) {
   await (await createBuilder({ logLevel: "silent", configFile: false, root: dir, plugins: [afw(options)] })).buildApp();
 }
 
-function startBuiltServer(dir) {
-  const child = spawn(process.execPath, ["dist/server/index.js"], { cwd: dir, env: { ...process.env, PORT: "0", HOST: "127.0.0.1" } });
+function startBuiltServer(dir, env = {}) {
+  const child = spawn(process.execPath, ["dist/server/index.js"], { cwd: dir, env: { ...process.env, PORT: "0", HOST: "127.0.0.1", ...env } });
   const origin = new Promise((resolve, reject) => {
     let out = "";
     child.stdout.on("data", (c) => { out += c; const m = out.match(/listening on (http:\/\/\S+)/); if (m) resolve(m[1]); });
@@ -137,8 +137,43 @@ describe("render: static", () => {
       assert.match(await (await fetch(`${origin}/todos`, { headers: html })).text(), /<ul id="todos">/);
       assert.equal((await (await fetch(`${origin}/api/hello?name=ssg`)).json()).hello, "ssg");
       assert.equal((await fetch(`${origin}/nope`, { headers: html })).status, 404);
+      // The guard on /admin holds for every way to spell its file.
+      assert.ok(await exists(join(dir, "dist", "client", "admin", "index.html")));
+      const secret = /id="admin"/;
+      const guarded = await fetch(`${origin}/admin`, { headers: html, redirect: "manual" });
+      assert.doesNotMatch(await guarded.text(), secret);
+      for (const path of ["/%61dmin/", "//admin/", "/%61dmin/index.html", "/x/..%2fadmin/", "/admin%2f"]) {
+        const res = await fetch(origin + path, { headers: html, redirect: "manual" });
+        assert.notEqual(res.status, 200, path);
+        assert.doesNotMatch(await res.text(), secret, path);
+      }
     } finally {
       child?.kill();
+      await cleanup();
+    }
+  });
+
+  test("the built server reads ORIGIN, TRUST_PROXY and MAX_BODY_BYTES", async () => {
+    const { dir, cleanup } = await copyFixture("fullstack");
+    const children = [];
+    try {
+      await mkdir(join(dir, "app", "api", "seen"), { recursive: true });
+      await writeFile(join(dir, "app", "api", "seen", "route.js"), "export const POST = async (request) => Response.json({ url: request.url, size: (await request.text()).length });\n");
+      await buildApp(dir, { render: "server" });
+      const post = async (env, body = "hi") => {
+        const started = startBuiltServer(dir, env);
+        children.push(started.child);
+        return fetch(`${await started.origin}/api/seen`, { method: "POST", body, headers: { "x-forwarded-proto": "https", "x-forwarded-host": "app.test" } });
+      };
+      const [plain, origin, trusted, over] = await Promise.all([
+        post({}), post({ ORIGIN: "https://example.com" }), post({ TRUST_PROXY: "1" }), post({ MAX_BODY_BYTES: "10" }, "more than ten bytes"),
+      ]);
+      assert.match((await plain.json()).url, /^http:\/\/127\.0\.0\.1:/);
+      assert.equal((await origin.json()).url, "https://example.com/api/seen");
+      assert.equal((await trusted.json()).url, "https://app.test/api/seen");
+      assert.equal(over.status, 413);
+    } finally {
+      for (const child of children) child.kill();
       await cleanup();
     }
   });

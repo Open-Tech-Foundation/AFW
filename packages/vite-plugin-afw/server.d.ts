@@ -19,6 +19,12 @@ export function startServer(options: {
   baseUrl?: string;
   port?: number;
   host?: string;
+  /** The app's public origin when a proxy ends TLS (default: `ORIGIN`). */
+  origin?: string;
+  /** Read `X-Forwarded-Proto`/`-Host` (default: `TRUST_PROXY=1`). Only behind a proxy that sets them. */
+  trustProxy?: boolean;
+  /** Largest request body, in bytes (default: `MAX_BODY_BYTES`, else 10 MiB). */
+  maxBodyBytes?: number;
 }): Promise<Server>;
 
 /** A `readStatic` for `createPageRenderer`: the prerendered HTML of a static route under `clientDir`, or null. */

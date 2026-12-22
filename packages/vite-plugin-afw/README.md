@@ -84,7 +84,8 @@ export async function POST(request) {
 - **Development:** `vite` runs them inside the dev server. Edits and new files apply
   without a restart.
 - **Production:** when the app has server files, `vite build` writes `dist/client` and
-  `dist/server`. Start it with `node dist/server/index.js` (`PORT`, `HOST`). It serves
+  `dist/server`. Start it with `node dist/server/index.js` (`PORT`, `HOST`; `ORIGIN`
+  or `TRUST_PROXY=1` behind a proxy that ends TLS; `MAX_BODY_BYTES`). It serves
   the client behind your middleware, answers API routes and loader data, and returns
   the app shell for page navigations. For your own server, import `createHandler` from
   `dist/server/app.js`; it is a standard Fetch handler.

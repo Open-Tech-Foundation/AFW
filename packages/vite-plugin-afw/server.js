@@ -6,6 +6,9 @@
 //
 //   node dist/server/index.js            # PORT and HOST from the environment
 //
+// Behind a proxy that ends TLS, set ORIGIN (the public origin) or TRUST_PROXY=1 (read
+// `X-Forwarded-*`). MAX_BODY_BYTES changes the request body limit (10 MiB).
+//
 // For a custom server, import `createHandler` (and, for ssr, `createPageRenderer`)
 // from `dist/server/app.js`; the handler is a plain Fetch handler.
 
@@ -17,7 +20,7 @@ import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 
 import { stampHydrateSentinel } from "@opentf/afw-build/document";
-import { toNodeListener } from "@opentf/afw/server/adapters/node";
+import { isFilePath, toNodeListener } from "@opentf/afw/server/adapters/node";
 
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
@@ -67,6 +70,7 @@ export function staticFiles(clientDir, { html = true } = {}) {
     } catch {
       return new Response("Bad Request", { status: 400 });
     }
+    if (!isFilePath(new URL(request.url).pathname)) return null;
     const file = normalize(join(root, pathname));
     if (file !== root && !file.startsWith(root.endsWith(sep) ? root : root + sep)) return notFound();
     if (!html && extname(file).toLowerCase() === ".html") return null;
@@ -83,6 +87,7 @@ export function staticFiles(clientDir, { html = true } = {}) {
 export function prerenderedPages(clientDir) {
   const root = clientRoot(clientDir);
   return async (pathname) => {
+    if (!isFilePath(pathname)) return null;
     let path;
     try {
       path = decodeURIComponent(pathname);
@@ -133,12 +138,15 @@ function notFoundPage(clientDir) {
  * built client (`dist/client`). `render` is how the app renders overall: `client` (every
  * page is the app shell), `static` (prerendered files, `404.html`) or `server` (pages
  * rendered per request, static routes served prebuilt). Resolves to the listening
- * `http.Server`.
+ * `http.Server`. `origin`, `trustProxy` and `maxBodyBytes` are `toNodeListener`'s.
  */
 export async function startServer({
   app, createHandler = app?.createHandler, clientDir, render = "client", baseUrl = "",
   port = Number(process.env.PORT ?? 3000), host = process.env.HOST ?? "0.0.0.0",
+  origin = process.env.ORIGIN || undefined, trustProxy = /^(1|true)$/i.test(process.env.TRUST_PROXY ?? ""),
+  maxBodyBytes = process.env.MAX_BODY_BYTES ? Number(process.env.MAX_BODY_BYTES) : undefined,
 } = {}) {
+  if (Number.isNaN(maxBodyBytes)) throw new TypeError("startServer: maxBodyBytes (MAX_BODY_BYTES) must be a number of bytes");
   let handler;
   if (render === "server") {
     if (typeof app?.createPageRenderer !== "function") throw new Error('startServer: render "server" needs an app built with pages');
@@ -153,7 +161,7 @@ export async function startServer({
   } else {
     handler = createHandler({ fallback: staticFallback(clientDir) });
   }
-  const server = createServer(toNodeListener(handler));
+  const server = createServer(toNodeListener(handler, { origin, trustProxy, maxBodyBytes }));
   return new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(port, host, () => {
