@@ -70,9 +70,10 @@ These items need compiler or runtime support, so a third-party package cannot ad
   - The root layout has nothing above it, so its errors are reported, not caught.
 - [x] **Route groups and optional segments.**
   - [Route groups](/docs/routing/route-groups) and [`[[param]]` / `[[...rest]]`](/docs/routing/dynamic-routes).
-- [ ] **Typed routes.**
-  - Check `<Link href>` and `navigate()` paths, and type `params`, against the `app/` folder.
-  - Others: TanStack Router, React Router type generation.
+- [x] **Typed routes.**
+  - `<Link href>`, `navigate()`, `href()` and route params are checked against the `app/` folder: [Typed Routes](/docs/routing/typed-routes).
+- [x] **Broken-link check.**
+  - Every build lists links that no page or API route answers, Markdown included: [Broken Links](/docs/routing/broken-links).
 - [ ] **Validated search params.**
   - Parse `query` with a schema into typed values, and update one value without building the URL by hand.
   - Others: TanStack Router `validateSearch`, Nuxt `useRoute().query`.

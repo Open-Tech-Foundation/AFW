@@ -1,0 +1,70 @@
+---
+title: Broken Links
+description: Every build checks that internal links lead to a page or an API route.
+---
+
+# Broken Links
+
+A production build checks the internal links in your components and Markdown pages, and
+lists the ones nothing answers:
+
+```txt
+2 broken links (no page or API route answers):
+  app/docs/page.mdx:14:5     /docs/instalation
+  components/Footer.jsx:9:17  /abuot
+```
+
+It is on by default and needs no setup. The build still succeeds unless you ask it to fail.
+
+## Fail the build
+
+Set `brokenLinks` to `"error"`, so a broken link never ships:
+
+```json esdev.json
+{ "plugins": [{ "module": "@opentf/esdev-plugin-afw", "options": { "brokenLinks": "error" } }] }
+```
+
+```js vite.config.js
+export default defineConfig({ plugins: [afw({ brokenLinks: "error" })] });
+```
+
+| `brokenLinks` | A build with broken links |
+| --- | --- |
+| `"warn"` (default) | Lists them and succeeds |
+| `"error"` | Lists them and fails |
+| `"off"` | Does not check |
+
+## What is checked
+
+- `href` on `<a>`, `<area>` and any component: `<Link href="/about">`, `<Card href="/docs">`.
+- `navigate()`, `prefetch()`, `router.push()` and `router.replace()` from `@opentf/afw`.
+- Markdown links: `[About](/about)`, and references such as `[About][1]`.
+- Both sides of a condition: `href={user ? "/account" : "/login"}`.
+
+A link to a draft or scheduled page is broken: the build leaves that page out.
+
+## What is not checked
+
+- **Links built at run time:** `` `/users/${id}` ``, `href={item.url}`, and links kept in data
+  or config files.
+- **Which values a dynamic route has:** `/blog/anything` matches `app/blog/[slug]`.
+- **`#hash` targets,** relative links and other websites.
+- **Files:** a path whose last part has a dot, such as `/logo.svg` or `/rss.xml`.
+- **Installed packages,** and the dev server.
+
+In TypeScript, [Typed Routes](/docs/routing/typed-routes) reports wrong links in the editor
+too.
+
+## Paths something else answers
+
+List paths your app does not serve itself, such as one a proxy or middleware handles:
+
+```json esdev.json
+{ "options": { "ignoreLinks": ["/shop", "/legacy/*"] } }
+```
+
+- `"/shop"` is that path only.
+- `"/legacy/*"` is `/legacy` and everything below it.
+- With esdev, also list the locale prefixes you link to directly, such as `"/fr/*"`. The Vite
+  plugin knows them from its `i18n` option. `<Link>` adds the locale itself, so its links need
+  nothing.
