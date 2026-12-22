@@ -19,6 +19,12 @@
 
 ### Fixed
 
+- A component can be used as a value in the module that declares it: `export default Star;`
+  and `export { Star }` after the declaration, a lookup table (`{ star: Star }`), and a
+  tag in a module-level statement (`const TABS = [<Star/>]`). Each threw
+  `Star is not defined`, on the client and the server.
+- `export default Page;` in a route file exports the page, like
+  `export default function Page`. A page that is also a named export gets a warning.
 - The tests of a `? :` / `&&` region are emitted apart from its branches, so the region
   rebuilds only when a test's result changes. A nested test runs only when its branch is
   reached. Needs the matching `@opentf/afw`.

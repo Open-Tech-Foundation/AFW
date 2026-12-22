@@ -267,6 +267,9 @@ pub struct Lowered {
     /// via the imported binding), so component tags stay collision-free without
     /// cross-module resolution. See `codegen::tags`.
     pub module_components: Vec<String>,
+    /// The module uses this component's name as a value (`export { Star }`,
+    /// `const ICONS = { star: Star }`), so codegen binds the name to what it compiled to.
+    pub used_as_value: bool,
     /// Non-fatal lowering diagnostics (unsupported constructs that were skipped).
     pub errors: Vec<String>,
 }
@@ -385,8 +388,26 @@ fn lower_module_inner<'a>(
     module_lowerer.exprs.source_map = source_map.map(str::to_string);
     let mut components = Vec::new();
     let mut module_stmts = Vec::new();
+    let page_name = default_component_name(program);
+    let mut page_errors = Vec::new();
     for stmt in &program.body {
+        if is_page_module && page_name.is_some() && default_export_name(stmt) == page_name {
+            continue; // `export default Page;` — the component itself is emitted as the default
+        }
         if let Some((export, func, export_kind)) = component_of(stmt) {
+            let (export, export_kind) = match page_name {
+                Some(page) if is_page_module && page == export => {
+                    if export_kind == ExportKind::Named {
+                        page_errors.push(format!(
+                            "`{page}` is this route's page and also a named export. A page has only \
+                             its default export: write `export default function {page}` and move \
+                             what others import into its own component file"
+                        ));
+                    }
+                    ("default".to_string(), ExportKind::Default)
+                }
+                _ => (export, export_kind),
+            };
             let is_default = export_kind == ExportKind::Default;
             let role = is_page_module && is_default;
             if let Some(lowered) = lower_one(
@@ -408,9 +429,12 @@ fn lower_module_inner<'a>(
     // Every component now knows all its siblings, so a same-module `<Sibling/>`
     // resolves to the sibling's in-scope class binding (collision-free tags).
     let names: Vec<String> = components.iter().map(|c| c.name.clone()).collect();
+    let used = component_values(program, scoping, &names);
     for c in &mut components {
         c.module_components = names.clone();
+        c.used_as_value = !c.is_page && used.contains(&c.name);
     }
+    components[0].errors.append(&mut page_errors);
     Some(LoweredModule { components, module_stmts, module_exprs: module_lowerer.exprs })
 }
 
@@ -451,6 +475,7 @@ pub fn module_shell(module: &str, exprs: ExprTable, body: Vec<BodyItem>) -> Lowe
         needs_host: false,
         uses_id: false,
         module_components: Vec::new(),
+        used_as_value: false,
         errors: Vec::new(),
     }
 }
@@ -622,6 +647,7 @@ fn lower_one<'a>(
         needs_host: classified.needs_host,
         uses_id: id_count > 0,
         module_components,
+        used_as_value: false,
         errors,
     })
 }
@@ -684,6 +710,60 @@ enum ExportKind {
     Named,
     /// The module's `export default` component.
     Default,
+}
+
+/// The name in `export default Name;`.
+fn default_export_name<'a>(stmt: &'a Statement<'a>) -> Option<&'a str> {
+    let Statement::ExportDefaultDeclaration(e) = stmt else { return None };
+    match &e.declaration {
+        ExportDefaultDeclarationKind::Identifier(id) => Some(id.name.as_str()),
+        _ => None,
+    }
+}
+
+/// The component a separate `export default Name;` statement exports, when `Name` is one
+/// this module declares. In a route file it is the page, as if written
+/// `export default function Name`.
+fn default_component_name<'a>(program: &'a Program<'a>) -> Option<&'a str> {
+    let name = program.body.iter().find_map(default_export_name)?;
+    program.body.iter().filter_map(component_of).any(|(n, _, _)| n == name).then_some(name)
+}
+
+/// The module's components used as values rather than as `<Tag/>`s in a component's own
+/// view: exported by a separate statement, stored in an object, passed along. A tag in a
+/// module-level statement (`const TABS = [<Star/>]`) counts too, since that statement
+/// addresses the component by its name.
+fn component_values(program: &Program, scoping: &Scoping, names: &[String]) -> Vec<String> {
+    struct Values<'s> {
+        scoping: &'s Scoping,
+        names: &'s [String],
+        in_component: bool,
+        found: Vec<String>,
+    }
+    impl<'a> Visit<'a> for Values<'_> {
+        fn visit_jsx_element_name(&mut self, it: &JSXElementName<'a>) {
+            if !self.in_component {
+                walk::walk_jsx_element_name(self, it);
+            }
+        }
+        fn visit_identifier_reference(&mut self, it: &IdentifierReference<'a>) {
+            let name = it.name.as_str();
+            if !self.names.iter().any(|n| n == name) || self.found.iter().any(|n| n == name) {
+                return;
+            }
+            // A local that shadows the component is not it.
+            let symbol = it.reference_id.get().and_then(|r| self.scoping.get_reference(r).symbol_id());
+            if symbol.is_some_and(|s| self.scoping.symbol_scope_id(s) == self.scoping.root_scope_id()) {
+                self.found.push(name.to_string());
+            }
+        }
+    }
+    let mut v = Values { scoping, names, in_component: false, found: Vec::new() };
+    for stmt in &program.body {
+        v.in_component = component_of(stmt).is_some();
+        v.visit_statement(stmt);
+    }
+    v.found
 }
 
 /// If `stmt` declares a JSX-returning function component, return its export name,
@@ -880,10 +960,11 @@ pub fn id_macro_diagnostic(program: &Program, is_page_module: bool) -> Option<(u
     // The calls in a valid position, and the ones inside a page's body.
     let mut allowed = Vec::new();
     let mut in_page: Vec<(u32, u32)> = Vec::new();
+    let page_name = default_component_name(program);
     for stmt in &program.body {
-        let Some((_, callable, kind)) = component_of(stmt) else { continue };
+        let Some((name, callable, kind)) = component_of(stmt) else { continue };
         let Some(body) = callable.body() else { continue };
-        if is_page_module && matches!(kind, ExportKind::Default) {
+        if is_page_module && (matches!(kind, ExportKind::Default) || page_name == Some(name.as_str())) {
             in_page.push((body.span.start, body.span.end));
             continue;
         }
@@ -974,14 +1055,16 @@ pub fn local_component_diagnostic(program: &Program, is_page_module: bool) -> Op
             walk::walk_jsx_opening_element(self, el);
         }
     }
+    let page_name = default_component_name(program);
     for stmt in &program.body {
-        let Some((_, callable, kind)) = component_of(stmt) else { continue };
+        let Some((name, callable, kind)) = component_of(stmt) else { continue };
         let Some(body) = callable.body() else { continue };
         let mut tagless = Tagless::default();
         for s in &body.statements {
             tagless.visit_statement(s);
         }
-        let props_are_plain = is_page_module && matches!(kind, ExportKind::Default);
+        let props_are_plain = is_page_module
+            && (matches!(kind, ExportKind::Default) || page_name == Some(name.as_str()));
         if !props_are_plain
             && let Some(first) = callable.params().items.first()
         {

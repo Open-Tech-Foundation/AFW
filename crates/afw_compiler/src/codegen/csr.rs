@@ -1019,12 +1019,24 @@ fn emit_module_inner(
     // Ahead of the module's own statements, every class, and every `define` — see
     // `render_templates` on why the ordering is load-bearing.
     code.push_str(&render_templates(&templates));
+    // A component whose name the module uses as a value (`const ICONS = { star: Star }`,
+    // `export { Star }`): its class and that name come ahead of the statements using it.
+    // The page stays behind them; it can read their values as it is registered.
+    let values = components.iter().any(|c| c.used_as_value);
+    if values {
+        for (c, body) in components.iter().zip(&bodies).filter(|(c, _)| !c.is_page) {
+            code.push_str(body);
+            if c.used_as_value {
+                code.push_str(&format!("const {0} = {0}Element;\n", c.name));
+            }
+        }
+    }
     if !module_code.is_empty() {
         code.push_str(&module_code);
         code.push('\n');
     }
-    for body in bodies {
-        code.push_str(&body);
+    for (_, body) in components.iter().zip(&bodies).filter(|(c, _)| !values || c.is_page) {
+        code.push_str(body);
     }
     // All registrations last: every component class (and any module-level builder) is now
     // declared, so defining a tag — which synchronously upgrades a matching SSR element

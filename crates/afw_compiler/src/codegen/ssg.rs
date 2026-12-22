@@ -86,9 +86,20 @@ pub fn emit_module(
     } else {
         code.push_str(&import_header(&core, &server, &[]));
     }
+    // As in the CSR backend: a component used as a value is declared, tagged and named
+    // ahead of the statements that use it.
+    let values = components.iter().any(|c| c.used_as_value);
+    if values {
+        for (c, body) in components.iter().zip(&bodies).filter(|(c, _)| !c.is_page) {
+            code.push_str(body);
+            if c.used_as_value {
+                code.push_str(&format!("const {0} = {0}_ssg;\n", c.name));
+            }
+        }
+    }
     code.push_str(&module_code);
-    for body in bodies {
-        code.push_str(&body);
+    for (_, body) in components.iter().zip(&bodies).filter(|(c, _)| !values || c.is_page) {
+        code.push_str(body);
     }
     SsgModule { code, errors }
 }
