@@ -114,6 +114,9 @@ yet — same reason as `router.params`).
 
 ### Error semantics
 
+A page whose `_params.{js,ts}` schema refuses the URL behaves the same, before any loader runs
+(`refused` in the registry's match).
+
 `notFound()` (`@opentf/afw/server`) → SSR renders the registered 404 page with
 HTTP 404, its inline data marked `{"__afwNotFound":true}` so first paint adopts it
 as the 404 page (inside the root layout, not the route's layouts); the data

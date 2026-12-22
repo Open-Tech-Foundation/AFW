@@ -47,6 +47,9 @@ type-checked; every build checks those for [broken links](/docs/routing/broken-l
 | `href(route, params)` | A route pattern and its params |
 | `PageProps<Route>`, `Loader<Route>`, `LoaderContext<Route>` | A route pattern |
 
+A [`_params.ts`](/docs/routing/dynamic-routes#checking-params) file types its params as its
+schema returns them, so `id` can be a `number`. Params checked by a `_params.js` file are `any`.
+
 ## Build a path with `href()`
 
 `href()` fills a route's params in and encodes them:

@@ -12,7 +12,7 @@
 //   const response = await handle(request);
 //   // middleware → API routes → loader data → files → page render → fallback
 
-import { discoverPages, loaderPageRoutes, routeKey } from "./routes.js";
+import { discoverPages, discoverParams, loaderPageRoutes, routeKey } from "./routes.js";
 import { serverFunctionTable } from "./server-functions.js";
 
 /** The specifier a server entry imports. */
@@ -158,6 +158,8 @@ export async function serverModule(host, root, { exclude = [], i18n = null, page
     map: list.map((p, i) => `  [${JSON.stringify(p)}]: ${prefix}${i},`).join("\n"),
   });
   const r = group(files.routes, "r"), m = group(files.middleware, "m"), l = group([...files.loaders, ...files.layoutLoaders], "l");
+  const params = await discoverParams(host, root, { exclude });
+  const q = group(params.map(([, file]) => file), "q");
   // Every page route, so a page beneath a layout.loader.* matches without a loader of its own.
   const pageRoutes = [...files.pages.keys()].map((folder) => (folder ? `/${folder}` : "/")).sort();
   const options = { appDir: root };
@@ -188,6 +190,7 @@ export async function serverModule(host, root, { exclude = [], i18n = null, page
     const key = JSON.stringify(routeKey(f, root));
     return clientFiles.has(f) ? `  [${key}]: clientRoute(),` : `  [${key}]: p${serverPageFiles.indexOf(f)},`;
   });
+  params.forEach(([, file], i) => registered.push(`  [${JSON.stringify(routeKey(file, root))}]: q${i},`));
   const renderPart = pages
     ? `import { clientRoute, collectRoutePaths, configureI18n, matchRoute, registerRoutes, registerStaticPaths, renderHead, renderRoute, resolveMetadata } from "@opentf/afw/server";\n` +
       staticPaths.map(([, file], i) => `import sp${i} from ${JSON.stringify(file)};\n`).join("") +
@@ -241,7 +244,7 @@ export async function serverModule(host, root, { exclude = [], i18n = null, page
     : `export const createPageRenderer = undefined;\n`;
   const code =
     `import { createApiHandler, createFetchHandler, createLoaderRegistry, createMiddleware, createServerFunctions, isFilePath } from "@opentf/afw/server";\n` +
-    [r.imports, m.imports, l.imports, fns.imports].filter(Boolean).join("\n") + "\n" +
+    [r.imports, m.imports, l.imports, q.imports, fns.imports].filter(Boolean).join("\n") + "\n" +
     `const options = ${JSON.stringify(options)};\n` +
     `const routeModules = {\n${r.map}\n};\n` +
     `const middlewareModules = {\n${m.map}\n};\n` +
@@ -249,7 +252,7 @@ export async function serverModule(host, root, { exclude = [], i18n = null, page
     `export const apiHandler = createApiHandler(routeModules, middlewareModules, options);\n` +
     `export const apiRoutes = createApiHandler(routeModules, {}, options);\n` +
     `export const middleware = createMiddleware(middlewareModules, options);\n` +
-    `export const loaders = createLoaderRegistry(loaderModules, { ...options, pageRoutes: ${JSON.stringify(pageRoutes)} });\n` +
+    `export const loaders = createLoaderRegistry(loaderModules, { ...options, pageRoutes: ${JSON.stringify(pageRoutes)}${params.length ? `, params: { ${params.map(([route], i) => `[${JSON.stringify(route)}]: q${i}`).join(", ")} }` : ""} });\n` +
     `export const serverFunctions = createServerFunctions({\n${fns.table}\n});\n` +
     `export const loaderRoutes = ${JSON.stringify(loaderPageRoutes({
       pages: pageRoutes,
@@ -281,7 +284,7 @@ export async function serverModule(host, root, { exclude = [], i18n = null, page
     `  };\n` +
     `  return createFetchHandler(terminal, { middleware, fallback, origin, trustProxy });\n` +
     `}\n`;
-  return { code, files: [...files.routes, ...files.middleware, ...files.loaders, ...files.layoutLoaders, ...serverPageFiles, ...fns.files] };
+  return { code, files: [...files.routes, ...files.middleware, ...files.loaders, ...files.layoutLoaders, ...params.map(([, file]) => file), ...serverPageFiles, ...fns.files] };
 }
 
 function loaderRoutePatterns(host, root, loaders) {

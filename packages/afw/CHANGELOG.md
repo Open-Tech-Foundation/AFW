@@ -30,6 +30,11 @@
   set the cookie, redirect". Return it from middleware and API routes, throw it from loaders and
   server functions. `setCookie` on a read-only response (`Response.redirect()`, a fetched one)
   now names the fix instead of failing with "immutable".
+- `_params.{js,ts}`: a Standard Schema (zod, valibot…) for a folder's route params. With
+  `z.object({ id: z.coerce.number() })` in `app/products/[id]/`, `/products/7` gives the page and
+  its loaders `params.id === 7`, and `/products/abc` shows the 404 page on the server, in the
+  browser and for the page's data. Typed routes take the types of a `_params.ts`. Needs the
+  matching `@opentf/afw-build`.
 
 ### Fixed
 

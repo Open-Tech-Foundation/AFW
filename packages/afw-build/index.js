@@ -13,7 +13,7 @@ export { ensureCompiler, findUp, resolveCompiler } from "./resolve-compiler.js";
 export {
   ROUTES_ID, ROUTE_TYPES_FILE,
   discoverLoaders, discoverPages, findGuard, isUnpublishedPage, isUnpublishedSource, loaderPageRoutes,
-  resolveAppRoot, routeKey, routeTypes, routesModule, writeRouteTypes,
+  resolveAppRoot, routeKey, routeTypes, routesModule, writeRouteTypes, discoverParams,
 } from "./routes.js";
 export {
   CONFIG_FILE, RENDERS,

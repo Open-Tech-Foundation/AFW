@@ -12,6 +12,8 @@
 ### Added
 
 - `createHandler({ origin, trustProxy })`: the app's public URL behind a proxy that ends TLS.
+- `_params.{js,ts}` files are discovered (`discoverParams`) and added to the route table, the
+  page loaders and the route types. Needs the matching `@opentf/afw`.
 
 ## [0.9.0] - 2026-12-22
 

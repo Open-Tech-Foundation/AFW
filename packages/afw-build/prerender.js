@@ -89,7 +89,7 @@ export async function prerender(host, {
         rendered.push(url);
       } catch (e) {
         failed.push(url);
-        const why = e?.afwNotFound ? "loader called notFound()" : (e?.message ?? e);
+        const why = e?.afwNotFound && e.message === "Not Found" ? "loader called notFound()" : (e?.message ?? e);
         console.error(`✗ pre-render failed for ${url}: ${why}`);
       }
     }

@@ -11,6 +11,7 @@
 export const ROUTES_ID = "@afw/routes";
 
 const PAGE_FILE = /^(page|layout|404|loading|error)\.(mdx|md|jsx|tsx)$/;
+const PARAMS_FILE = /^_params\.(js|ts)$/;
 const LOADER_FILE = /^loader\.(js|ts)$/;
 const LAYOUT_LOADER_FILE = /^layout\.loader\.(js|ts)$/;
 
@@ -120,6 +121,22 @@ export async function discoverLoaders(host, dir, { exclude = [], layout = false 
   return [...routes].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
+/**
+ * `_params.{js,ts}` files under `dir` (schemas for the params of the pages in their folder
+ * and below) as `[route, absPath]` pairs, sorted by route.
+ */
+export async function discoverParams(host, dir, { exclude = [] } = {}) {
+  const found = new Map();
+  for (const rel of await walk(host, dir, PARAMS_FILE, new Set(exclude))) {
+    const route = `/${rel.replace(/(^|\/)_params\.(js|ts)$/, "")}`;
+    const abs = host.path.join(dir, rel);
+    if (!route.includes("[")) throw new Error(`${abs} has no params to check: its folder's path has no dynamic segment like [id].`);
+    if (found.has(route)) throw new Error(`Two params files for one folder: ${found.get(route)} and ${abs}. Keep one.`);
+    found.set(route, abs);
+  }
+  return [...found].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
 /** Does the layout at `folder` wrap the page at `route`? (Mirrors `@opentf/afw/server`.) */
 const layoutWraps = (folder, route) => folder === "/" || route === folder || route.startsWith(`${folder}/`);
 
@@ -188,6 +205,7 @@ export async function routesModule(host, root, { exclude = [], drafts = true, cl
   const pages = await discoverPages(host, root, { exclude, drafts });
   const loaders = await discoverLoaders(host, root, { exclude });
   const layoutLoaders = await discoverLoaders(host, root, { exclude, layout: true });
+  const params = (await discoverParams(host, root, { exclude })).map(([, file]) => file);
   const guard = await findGuard(host, root);
   // Route groups drop out of the URL: two groups holding the same page path collide.
   const byUrl = new Map();
@@ -209,13 +227,13 @@ export async function routesModule(host, root, { exclude = [], drafts = true, cl
   const entry = (p) => (clientFiles.has(p)
     ? `Object.assign(() => import(${JSON.stringify(p)}), { __afwClient: true })`
     : `() => import(${JSON.stringify(p)})`);
-  const map = pages.map((p) => `  [${JSON.stringify(routeKey(p, root))}]: ${entry(p)},`).join("\n");
+  const map = [...pages, ...params].map((p) => `  [${JSON.stringify(routeKey(p, root))}]: ${entry(p)},`).join("\n");
   const code =
     `export const pages = {\n${map}\n};\n` +
     `export const loaderRoutes = ${JSON.stringify(loaderRoutes)};\n` +
     (guard ? `export { default as guard } from ${JSON.stringify(guard)};\n` : `export const guard = undefined;\n`);
   const loaderFiles = [...loaders, ...layoutLoaders].map(([, file]) => file);
-  return { code, files: [...pages, ...loaderFiles, ...(guard ? [guard] : [])] };
+  return { code, files: [...pages, ...params, ...loaderFiles, ...(guard ? [guard] : [])] };
 }
 
 /** The generated types file, written beside the app folder. */
@@ -243,10 +261,28 @@ function patternTypes(url) {
   return `{ params: { ${params.join("; ")}${params.length ? " " : ""}}; path: ${paths.map((path) => `\`${path || "/"}\``).join(" | ")} }`;
 }
 
-/** The source of `afw-routes.d.ts` for an app's page routes (folder paths). */
-export function routeTypes(routes) {
-  const urls = new Set(routes.map((route) => `/${route.split("/").filter((s) => s && !/^\(.+\)$/.test(s)).join("/")}`));
-  const entries = [...urls].sort().map((url) => `    ${JSON.stringify(url)}: ${patternTypes(url)};\n`).join("");
+/**
+ * A route's entry, with its params typed by the `_params` files above it: a TypeScript one
+ * by what its schema returns, a JavaScript one (which may have no types) as `any`.
+ */
+function checkedTypes(route, url, params) {
+  const folders = [...params].filter(([folder]) => route === folder || route.startsWith(`${folder}/`));
+  let types = patternTypes(url);
+  for (const [folder, file] of folders) {
+    const names = [...folder.matchAll(/\[(?:\.\.\.)?([^[\]]+)\]/g)].map((m) => `${JSON.stringify(m[1])}: any`);
+    const module = file.endsWith(".ts") ? `typeof import(${JSON.stringify(file.replace(/\.ts$/, ".js"))})` : `{ ${names.join("; ")} }`;
+    types = types.replace(/^\{ params: (.*); path: /s, (_, inner) => `{ params: import("@opentf/afw").CheckedParams<${inner}, ${module}>; path: `);
+  }
+  return types;
+}
+
+/**
+ * The source of `afw-routes.d.ts` for an app's page routes (folder paths). `params` maps a
+ * folder route to its `_params` file, relative to the types file.
+ */
+export function routeTypes(routes, params = new Map()) {
+  const urls = new Map(routes.map((route) => [`/${route.split("/").filter((s) => s && !/^\(.+\)$/.test(s)).join("/")}`, route]));
+  const entries = [...urls].sort(([a], [b]) => (a < b ? -1 : 1)).map(([url, route]) => `    ${JSON.stringify(url)}: ${checkedTypes(route, url, params)};\n`).join("");
   return "// Generated by AFW from the pages in the app folder. Commit it; do not edit it.\n" +
     'import "@opentf/afw";\n\n' +
     `declare module "@opentf/afw" {\n  interface AppRoutes {\n${entries}  }\n}\n`;
@@ -260,7 +296,9 @@ export function routeTypes(routes) {
  */
 export async function writeRouteTypes(host, root, { exclude = [] } = {}) {
   const pages = (await discoverPages(host, root, { exclude })).filter((p) => /\/page\.[^/]+$/.test(p));
-  const text = routeTypes(pages.map((p) => pageRoute(p, root)));
+  const appName = root.slice(host.path.dirname(root).length).replace(/^\/+/, "");
+  const params = new Map((await discoverParams(host, root, { exclude })).map(([route, file]) => [route, `./${appName}${file.slice(root.length)}`]));
+  const text = routeTypes(pages.map((p) => pageRoute(p, root)), params);
   const file = host.path.join(host.path.dirname(root), ROUTE_TYPES_FILE);
   const current = await host.readText(file).catch(() => null);
   if (current?.replaceAll("\r\n", "\n") === text) return false;

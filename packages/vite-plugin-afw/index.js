@@ -42,11 +42,11 @@ const VIRTUAL_PREFIX = `\0${ROUTES_ID}:`;
 const SERVER_PREFIX = `\0${SERVER_ID}:`;
 // The built server's entry: starts the Node server around `@afw/server`.
 const NODE_SERVER_ID = "@afw/node-server";
-const ROUTE_FILE = /(?:^|\/)(?:(?:page|layout|404|loading|error)\.(?:mdx|md|jsx|tsx)|loader\.(?:js|ts)|routeGuard\.(?:js|ts)|_config\.(?:js|ts))$/;
+const ROUTE_FILE = /(?:^|\/)(?:(?:page|layout|404|loading|error)\.(?:mdx|md|jsx|tsx)|loader\.(?:js|ts)|routeGuard\.(?:js|ts)|_(?:config|params)\.(?:js|ts))$/;
 // Files only the server runs (a `.server` module's browser stub is HMR'd as usual).
 const SERVER_ONLY_FILE = /(?:^|\/)(?:route\.(?:jsx?|tsx?)|_middleware\.(?:jsx?|tsx?)|(?:layout\.)?loader\.(?:js|ts)|[^/]+\.server\.(?:[cm]?js|[cm]?ts))$/;
 const LOADER_FILE = /(?:^|\/)(?:layout\.)?loader\.(?:js|ts)$/;
-const SERVER_FILE = /(?:^|\/)(?:route\.(?:jsx?|tsx?)|_middleware\.(?:jsx?|tsx?)|loader\.(?:js|ts)|page\.(?:mdx|md|jsx|tsx)|[^/]+\.server\.(?:[cm]?js|[cm]?ts))$/;
+const SERVER_FILE = /(?:^|\/)(?:route\.(?:jsx?|tsx?)|_middleware\.(?:jsx?|tsx?)|_params\.(?:js|ts)|loader\.(?:js|ts)|page\.(?:mdx|md|jsx|tsx)|[^/]+\.server\.(?:[cm]?js|[cm]?ts))$/;
 // The dev server's fallback: nothing on the app's server answered, so Vite serves it.
 const PASS_HEADER = "x-afw-vite-pass";
 const pass = () => new Response(null, { status: 404, headers: { [PASS_HEADER]: "1" } });

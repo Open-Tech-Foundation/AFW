@@ -1,7 +1,7 @@
 import { describe, expect, test } from "runtime:test";
 
 import {
-  discoverLoaders, discoverPages, isUnpublishedSource, loaderPageRoutes, resolveAppRoot, routeKey, routesModule,
+  discoverLoaders, discoverPages, isUnpublishedSource, loaderPageRoutes, resolveAppRoot, routeKey, routesModule, serverModule,
 } from "../index.js";
 import { memoryHost } from "./memory-host.js";
 
@@ -136,5 +136,29 @@ describe("client route entries", () => {
     expect(code).toContain('["/app/page.jsx"]: () => import("/site/app/page.jsx"),');
     const plain = await routesModule(app({ "page.jsx": "" }), "/site/app");
     expect(plain.code).not.toContain("clientRoute");
+  });
+});
+
+describe("_params files", () => {
+  const files = {
+    "/site/app/p/[id]/page.jsx": "", "/site/app/p/[id]/loader.js": "", "/site/app/p/[id]/_params.ts": "", "/site/app/p/[id]/edit/page.jsx": "",
+  };
+
+  test("the browser loads them lazily; the server gives them to the pages and the loaders", async () => {
+    const host = memoryHost(files);
+    const client = await routesModule(host, "/site/app");
+    expect(client.code).toContain('["/app/p/[id]/_params.ts"]: () => import("/site/app/p/[id]/_params.ts"),');
+    expect(client.files).toContain("/site/app/p/[id]/_params.ts");
+    const server = await serverModule(host, "/site/app", { pages: true });
+    expect(server.code).toContain('import * as q0 from "/site/app/p/[id]/_params.ts";');
+    expect(server.code).toContain('["/app/p/[id]/_params.ts"]: q0,');
+    expect(server.code).toContain('params: { ["/p/[id]"]: q0 } }');
+    expect(server.files).toContain("/site/app/p/[id]/_params.ts");
+  });
+
+  test("two in a folder, and one with nothing to check, are errors", async () => {
+    await expect(routesModule(memoryHost({ ...files, "/site/app/p/[id]/_params.js": "" }), "/site/app")).rejects.toThrow("Two params files");
+    await expect(routesModule(memoryHost({ "/site/app/p/page.jsx": "", "/site/app/p/_params.js": "" }), "/site/app")).rejects.toThrow("no params to check");
+    await expect(routesModule(memoryHost({ "/site/app/page.jsx": "", "/site/app/_params.js": "" }), "/site/app")).rejects.toThrow("no params to check");
   });
 });

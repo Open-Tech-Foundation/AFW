@@ -29,6 +29,7 @@ import { setRouteErrorHandler } from "./route-errors.js";
 import { enterEntry, manageScroll, rememberScroll, restoreScroll } from "./scroll.js";
 import { setRouteDataRefresher } from "./invalidate.js";
 import { compareRoutes, compileRoute, decodeParams, isClientRoute, urlCollisions } from "./route-match.js";
+import { checkParams, paramFolders, paramSchema } from "./route-params.js";
 export { clientRoute, isClientRoute } from "./route-match.js";
 
 const isBrowser = typeof window !== "undefined";
@@ -56,7 +57,7 @@ const state = {
   toc: signal([], { watched: PATH }),
 };
 
-export const routes = { pages: {}, layouts: {}, loading: {}, errors: {}, notFound: null, loaderRoutes: new Set() };
+export const routes = { pages: {}, layouts: {}, loading: {}, errors: {}, params: {}, notFound: null, loaderRoutes: new Set() };
 let guard = null;
 let rootEl = null;
 
@@ -469,7 +470,7 @@ export const router = {
  *  folder that merely starts with "app" (`/appointments`) intact. */
 function routeFromPath(filePath) {
   const r = (filePath.startsWith("/app/") ? filePath.slice(4) : filePath.replace(/^.*\/app(?=\/)/, ""))
-    .replace(/\/(page|layout|404|loading|error)\.(jsx|tsx|mdx|md)$/, "");
+    .replace(/\/(?:(?:page|layout|404|loading|error)\.(?:jsx|tsx|mdx|md)|_params\.(?:js|ts))$/, "");
   return r === "" ? "/" : r;
 }
 
@@ -479,7 +480,7 @@ function routeFromPath(filePath) {
  * resolve to a default-export factory at navigation time. `layout.jsx` files
  * register as layouts (wrapping nested pages), `404.jsx` as the fallback, and
  * `loading.jsx` / `error.jsx` as the loading and error views of the pages beneath
- * their folder.
+ * their folder. `_params.js` checks the params of the pages beneath its folder.
  */
 export function registerRoutes(modules) {
   // Validate before changing the table: an unsupported fallback otherwise
@@ -499,6 +500,7 @@ export function registerRoutes(modules) {
     else if (/\/layout\.(jsx|tsx)$/.test(file)) routes.layouts[routeFromPath(file)] = entry;
     else if (/\/loading\.(jsx|tsx)$/.test(file)) routes.loading[routeFromPath(file)] = entry;
     else if (/\/error\.(jsx|tsx)$/.test(file)) routes.errors[routeFromPath(file)] = entry;
+    else if (/\/_params\.(js|ts)$/.test(file)) routes.params[routeFromPath(file)] = entry;
     else routes.pages[routeFromPath(file)] = entry;
   }
   // Route groups drop out of the URL, so two of them can hold the same page path.
@@ -1039,9 +1041,33 @@ export function setRouteState({ pathname = "/", search = "", params = {}, locale
 /**
  * Match `pathname` against the registered routes, resolving `[param]` segments. A
  * leading non-default locale segment is stripped first (the route table is
- * locale-agnostic; see `resolveLocale`).
+ * locale-agnostic; see `resolveLocale`). Params the route's `_params.js` refuses match
+ * nothing, not a less specific route: `/products/abc` is not found.
  */
 export function matchRoute(pathname) {
+  const match = findRoute(pathname);
+  if (!match) return null;
+  const params = checkParams(match.route, match.params, routes.params);
+  return params && { ...match, params };
+}
+
+/**
+ * In the browser `_params.js` files are lazy, like pages. Load the ones the route at
+ * `pathname` needs, so `matchRoute` can check with them. Undefined when there are none.
+ */
+function loadParams(pathname) {
+  const route = findRoute(pathname)?.route;
+  const folders = route ? paramFolders(route, routes.params).filter((f) => typeof routes.params[f] === "function") : [];
+  if (!folders.length) return;
+  return Promise.all(folders.map(async (folder) => {
+    const module = await resolveModule(routes.params[folder]);
+    paramSchema(module, folder);
+    routes.params[folder] = module;
+  }));
+}
+
+/** The page for `pathname` with its params as they are in the URL, unchecked. */
+export function findRoute(pathname) {
   pathname = resolveLocale(pathname).path;
   for (const { route, pattern } of rankedPages()) {
     const m = pathname.match(pattern);
@@ -1111,6 +1137,7 @@ export function prefetch(path) {
     // A failure is the navigation's to report; it may be retried.
     Promise.resolve().then(() => resolveModule(entry)).catch(() => warmedEntries.delete(entry));
   }
+  loadParams(url.pathname)?.catch(() => {}); // the navigation reports a failure
   if (match.route && routes.loaderRoutes.has(match.route)) {
     const key = url.pathname + url.search;
     const hit = prefetched.get(key);
@@ -1266,6 +1293,22 @@ async function runNavigation(path, url, { replace = false, isPop = false, hydrat
   // before anything (a loading view, the new page) replaces it.
   const spa = isBrowser && navMode === "spa";
   if (spa) rememberScroll();
+
+  // The route's param schemas come first: they decide whether this URL has a page at all.
+  let paramsError = null;
+  const paramsLoad = loadParams(url.pathname);
+  if (paramsLoad) {
+    try {
+      await paramsLoad;
+    } catch (e) {
+      paramsError = e;
+    }
+    if (seq !== navSeq) return;
+    if (paramsError && hydrate) {
+      hydrate = false;
+      endHydration();
+    }
+  }
 
   if (guard) {
     let redirected = false;
@@ -1465,6 +1508,7 @@ async function runNavigation(path, url, { replace = false, isPop = false, hydrat
   let metadata = {};
   if (match) {
     try {
+      if (paramsError) throw paramsError;
       built = await buildRouteNode(match, query, {
         error: dataError,
         loadingShown: loading?.shown ?? false,

@@ -38,6 +38,36 @@ between matching routes.
 In TypeScript, `PageProps<"/blog/[slug]">` types a page's `params`, and
 `href("/blog/[slug]", { slug })` builds its URL: see [Typed Routes](/docs/routing/typed-routes).
 
+## Checking params
+
+A `_params.js` (or `.ts`) file says what a folder's params must look like. A URL that does
+not fit gets the 404 page:
+
+```js
+// app/products/[id]/_params.js
+import { z } from "zod";
+
+export default z.object({ id: z.coerce.number().int().positive() });
+```
+
+- **`/products/7`** shows the page, with `router.params.id` as the number `7`.
+- **`/products/abc`** is a 404: on a page load, on a client navigation, and for the page's
+  data. Its loaders do not run.
+- **It covers its folder and every folder below,** like `_middleware.js`: this one also checks
+  `/products/7/reviews`. Each file is given only the params in its own folder's path.
+- **The page, its layouts, its loaders and `generateMetadata`** get the values the schema
+  returns. A param the schema does not mention stays a string.
+- **Any [Standard Schema](https://standardschema.dev) library works:** zod, valibot, arktype.
+  The schema must validate synchronously.
+- **It checks the format, not that the record exists.** For a missing record, call
+  [`notFound()`](/docs/data-fetching/loader-errors) in the loader.
+- **It runs in the browser too,** so do not import server code or secrets in it.
+- **A refused URL matches nothing else:** `/products/abc` does not fall back to
+  `app/products/[...rest]/page.jsx`.
+- **API routes and middleware** still get the text from the URL; check it there.
+- **Prerendering:** a path from `getStaticPaths()` or `paths` that the schema refuses fails the
+  build.
+
 ## Generating static paths
 
 Export `getStaticPaths()` from a dynamic page to list its URLs for prerendering:

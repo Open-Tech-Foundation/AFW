@@ -27,7 +27,17 @@ export type Route = Typed extends true
 export type NavigateTarget = Typed extends true ? Route : any;
 
 /** `router.params`: which page is showing is not known to the type, so any name may be absent. */
-export type CurrentParams = Typed extends true ? Record<string, string | string[] | undefined> : any;
+export type CurrentParams = Typed extends true ? Record<string, string | string[] | undefined | ParamValue> : any;
+
+type ParamValue = { [P in keyof AppRoutes]: AppRoutes[P] extends { params: infer U } ? U[keyof U] : never }[keyof AppRoutes];
+
+/** What a `_params` module's schema returns; a plain object type stands for itself. */
+type SchemaOutput<M> = M extends { default: { "~standard": { types?: infer T } } }
+  ? NonNullable<T> extends { output: infer O } ? O : {}
+  : M;
+
+/** A route's params `T` with those its `_params` file checks as that file's schema returns them. */
+export type CheckedParams<T, M> = Omit<T, keyof SchemaOutput<M>> & SchemaOutput<M>;
 
 /** The props of a page: `PageProps<"/users/[id]">`. */
 export interface PageProps<P extends RoutePattern = RoutePattern> {
@@ -40,7 +50,7 @@ type Input<T> = [keyof T] extends [never]
   ? Record<string, never>
   : string extends keyof T
     ? Record<string, string | number | readonly (string | number)[] | undefined>
-    : { [K in keyof T]: NonNullable<T[K]> extends string[] ? readonly (string | number)[] : string | number };
+    : { [K in keyof T]: NonNullable<T[K]> extends readonly unknown[] ? readonly (string | number)[] : string | number };
 type HrefArgs<T> = {} extends Input<T> ? [params?: Input<T>] : [params: Input<T>];
 
 /**

@@ -24,6 +24,7 @@
 // behave identically across pages, endpoints, and loaders.
 
 import { DATA_FILE } from "../runtime/route-data.js";
+import { checkParams } from "../runtime/route-params.js";
 import { compareRoutes, compileRoute, decodeParams, normalizePath as normalize, stripAppDir } from "../runtime/route-match.js";
 
 /** The page route a `.../app/<...>/loader.{js,ts}` file feeds (folder = URL):
@@ -81,6 +82,9 @@ export function notFound(message = "Not Found") {
   throw e;
 }
 
+/** Why a page whose `_params` file refused the URL was not found (a build prints it). */
+export const refusedParams = (route) => `the _params file of ${route} refuses these params`;
+
 /** Was `e` thrown by {@link notFound}? (Property check — see the note there.) */
 export function isNotFound(e) {
   return e?.afwNotFound === true;
@@ -106,14 +110,15 @@ export function serializeRouteData(value) {
  * @param {{ appDir?: string, i18n?: { locales?: string[], defaultLocale?: string } }} [options]
  *        `appDir` pins exact route derivation; `i18n` lets `match` strip a leading
  *        non-default locale prefix (`/fr/todos` matches the `/todos` loader with
- *        `locale: "fr"` in the context).
+ *        `locale: "fr"` in the context). `params` maps a folder route to its `_params`
+ *        module: a page whose params it refuses is not found, and its loaders do not run.
  * @returns {{ routes: string[],
  *             match: (pathname: string) => object | null,
  *             load: (m: object, ctx?: object) => Promise<unknown>,
  *             loadSerialized: (m: object, ctx?: object) => Promise<{ data: unknown, json: string }>,
  *             handle: (request: Request, extras?: { locals?: object }) => Promise<Response | null> }}
  */
-export function createLoaderRegistry(loaderModules = {}, { appDir, i18n, pageRoutes = [] } = {}) {
+export function createLoaderRegistry(loaderModules = {}, { appDir, i18n, pageRoutes = [], params: schemas = {} } = {}) {
   const pageFns = new Map(); // page route → its loader
   const layouts = []; // { route: layout folder, fn }
   for (const file in loaderModules) {
@@ -154,7 +159,9 @@ export function createLoaderRegistry(loaderModules = {}, { appDir, i18n, pageRou
     for (const e of entries) {
       const m = path.match(e.pattern);
       if (!m) continue;
-      return { route: e.route, params: decodeParams(e.route, m.groups), locale, fn: e.fn, layouts: e.layouts };
+      const raw = decodeParams(e.route, m.groups);
+      const params = checkParams(e.route, raw, schemas);
+      return { route: e.route, params: params ?? raw, locale, fn: e.fn, layouts: e.layouts, ...(params ? {} : { refused: true }) };
     }
     return null;
   }
@@ -163,6 +170,7 @@ export function createLoaderRegistry(loaderModules = {}, { appDir, i18n, pageRou
    *  `undefined` at SSG prerender; `locals` is the per-request bag pipeline
    *  middleware stamped (middleware.js) — empty at prerender, where none runs. */
   async function load(m, { request, query = {}, locals = {} } = {}) {
+    if (m.refused) notFound(refusedParams(m.route));
     // `searchParams` has every value of a repeated name; `query` keeps the last.
     const searchParams = request ? new URL(request.url).searchParams : new URLSearchParams(query);
     const context = { params: m.params, query, searchParams, request, locale: m.locale, locals };

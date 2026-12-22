@@ -365,3 +365,22 @@ describe("layout loaders", () => {
     expect(await res.json()).toEqual({ site: "acme", user: "ada" });
   });
 });
+
+describe("_params files", () => {
+  const id = { default: { "~standard": { validate: ({ id }) => (/^\d+$/.test(id) ? { value: { id: Number(id) } } : { issues: [{ message: "no" }] }) } } };
+
+  test("the loaders get checked params, and do not run for refused ones", async () => {
+    const seen = [];
+    const registry = createLoaderRegistry(
+      { "/proj/app/p/[id]/loader.js": { default: ({ params }) => (seen.push(params), params) } },
+      { appDir: "/proj/app", params: { "/p/[id]": id } },
+    );
+    const ok = await registry.handle(new Request("http://x/p/7/__data.json"));
+    expect(await ok.json()).toEqual({ id: 7 });
+    expect((await registry.handle(new Request("http://x/p/abc/__data.json"))).status).toBe(404);
+    const refused = await registry.load(registry.match("/p/abc")).then(() => null, (e) => e);
+    expect(isNotFound(refused)).toBe(true);
+    expect(refused.message).toContain("/p/[id]");
+    expect(seen).toEqual([{ id: 7 }]);
+  });
+});

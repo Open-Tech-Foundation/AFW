@@ -589,3 +589,30 @@ describe("static paths from _config.js", () => {
     expect(skipped).toEqual(["/admin/[id]"]);
   });
 });
+
+describe("_params files on the server", () => {
+  const module = { default: { "~standard": { validate: ({ id }) => (/^\d+$/.test(id) ? { value: { id: Number(id) } } : { issues: [{ message: "no" }] }) } } };
+  afterEach(() => { routes.params = {}; });
+
+  test("a page gets checked params; a refused URL is the 404 page", async () => {
+    registerRoutes({
+      "/app/404.jsx": page("<h1>missing</h1>"),
+      "/app/p/[id]/page.jsx": page(({ params }) => `<p>${typeof params.id} ${typeof router.params.id}</p>`),
+      "/app/p/[id]/_params.js": module,
+    });
+    expect((await renderRoute("/p/7")).html).toBe("<p>number number</p>");
+    const refused = await renderRoute("/p/abc");
+    expect([refused.status, refused.html]).toEqual([404, "<h1>missing</h1>"]);
+  });
+
+  test("a prerendered page gets them too, and a refused one fails instead of building a 404 page", async () => {
+    registerRoutes({
+      "/app/404.jsx": page("<h1>missing</h1>"),
+      "/app/p/[id]/page.jsx": page(({ params }) => `<p>${typeof params.id}</p>`),
+      "/app/p/[id]/_params.js": module,
+    });
+    expect((await renderRoute("/p/7", { id: "7" })).html).toBe("<p>number</p>");
+    const e = await renderRoute("/p/abc", { id: "abc" }).then(() => null, (e) => e);
+    expect(e.message).toContain("_params file of /p/[id] refuses");
+  });
+});

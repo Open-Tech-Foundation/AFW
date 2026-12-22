@@ -34,6 +34,11 @@ describe("render: server", () => {
   before(async () => {
     ({ dir, cleanup } = await copyFixture("fullstack"));
     await writeFile(join(dir, "app", "404.jsx"), "export default function NotFound() { return <h1 id=\"missing\">Nothing here</h1>; }");
+    const product = join(dir, "app", "products", "[id]");
+    await mkdir(product, { recursive: true });
+    await writeFile(join(product, "page.jsx"), `import { router } from "@opentf/afw";\nexport default function Product() { return <h1 id="product">{typeof router.params.id} {router.data.next}</h1>; }`);
+    await writeFile(join(product, "loader.js"), "export default ({ params }) => ({ next: params.id + 1 });");
+    await writeFile(join(product, "_params.js"), `export default { "~standard": { version: 1, vendor: "x", validate: ({ id }) => (/^\\d+$/.test(id) ? { value: { id: Number(id) } } : { issues: [{ message: "no" }] }) } };`);
     await buildApp(dir, { render: "server", baseUrl: "https://example.test" });
     ({ child: server, origin } = startBuiltServer(dir));
     origin = await origin;
@@ -65,6 +70,16 @@ describe("render: server", () => {
     const page = await res.text();
     assert.match(page, /Nothing here/);
     assert.match(page, /noindex/);
+  });
+
+  test("_params.js checks the params of the page, its loader and its data", async () => {
+    const page = await (await fetch(`${origin}/products/7`, { headers: html })).text();
+    assert.match(page.replace(/<!--.*?-->/g, ""), /<h1 id="product">number 8<\/h1>/);
+    const refused = await fetch(`${origin}/products/abc`, { headers: html });
+    assert.equal(refused.status, 404);
+    assert.match(await refused.text(), /Nothing here/);
+    assert.equal((await fetch(`${origin}/products/abc/__data.json`)).status, 404);
+    assert.deepEqual(await (await fetch(`${origin}/products/7/__data.json`)).json(), { next: 8 });
   });
 
   test("the middleware still guards rendered pages, and API routes still answer", async () => {

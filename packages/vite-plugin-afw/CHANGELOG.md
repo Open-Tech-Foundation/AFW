@@ -13,6 +13,7 @@
 
 - `ORIGIN` and `TRUST_PROXY=1` (`startServer({ origin, trustProxy })`): the app's public URL
   behind a proxy that ends TLS.
+- `_params.{js,ts}` files check route params; adding, editing or deleting one updates the dev server.
 
 ## [0.11.0] - 2026-12-22
 

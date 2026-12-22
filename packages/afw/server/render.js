@@ -17,6 +17,7 @@ import {
   layoutChain,
   layoutFolders,
   layoutWraps,
+  findRoute,
   matchRoute,
   routeErrorSite,
   resolveModule,
@@ -24,7 +25,9 @@ import {
   setRouteState,
   setRouteToc,
 } from "../runtime/router.js";
+import { paramFolders } from "../runtime/route-params.js";
 import { resolveMetadata } from "./head.js";
+import { notFound, refusedParams } from "./loader.js";
 import { beginHydrationCollect, endHydrationCollect } from "./ssg-runtime.js";
 import { withRenderContext } from "./render-context.js";
 
@@ -59,6 +62,15 @@ function publicError(error) {
 
 async function renderInContext(pathname, params, search, data, failure) {
   const real = matchRoute(pathname);
+  if (params) {
+    // A page listed ahead of time gets the params a request for its URL would: checked by
+    // its `_params` file. One that file refuses must not be built as a 404 page.
+    const route = findRoute(pathname)?.route;
+    if (route && paramFolders(route, routes.params).length) {
+      if (!real) notFound(refusedParams(route));
+      params = null;
+    }
+  }
   let match =
     real || (routes.notFound ? { entry: routes.notFound, params: {}, route: null } : null);
   if (!match) return null;

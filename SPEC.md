@@ -925,6 +925,17 @@ export default function (request, context, next) {
 
 - **Client (UX)**: the optional `app/routeGuard.{js,ts}` default export runs in the browser before each SPA navigation (spinners, optimistic redirects). It is not a security boundary — it never sees a first load or a crawler; the server middleware is.
 
+### 8.6.1 Checked Params (`_params.{js,ts}`)
+
+- The default export is a [Standard Schema](https://standardschema.dev) for the dynamic segments of
+  its folder's path. It governs every page in that folder and below; outer files run first, and
+  each receives only its own folder's params, as raw decoded text.
+- What the schemas return replaces those params in `router.params`, page and layout props,
+  loaders and `generateMetadata`. A refusal is "not found" everywhere: the page, `__data.json`
+  and client navigation. It does not fall back to a less specific route.
+- The file is in both bundles (lazy in the browser), so it must not import server code.
+- Validation is synchronous. A file in a folder without a dynamic segment is a build error.
+
 ### 8.7 Route Loaders (`loader.{js,ts}`)
 A page gets server data from a **route loader** — a plain server module sibling to its `page.*` (the data analogue of a `route.*` API endpoint; see docs/DATA.md for the full design):
 

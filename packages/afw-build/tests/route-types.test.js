@@ -52,3 +52,18 @@ describe("writeRouteTypes", () => {
     expect(host.files.has(FILE)).toBe(false);
   });
 });
+
+describe("typed _params files", () => {
+  test("a TypeScript schema types the params of its folder and below; a JavaScript one is any", async () => {
+    const host = memoryHost({
+      "/site/app/p/[id]/page.tsx": "", "/site/app/p/[id]/edit/page.tsx": "", "/site/app/p/[id]/_params.ts": "",
+      "/site/app/q/[slug]/page.jsx": "", "/site/app/q/[slug]/_params.js": "",
+    });
+    await writeRouteTypes(host, "/site/app");
+    const text = host.files.get("/site/afw-routes.d.ts");
+    const checked = 'import("@opentf/afw").CheckedParams<{ "id": string }, typeof import("./app/p/[id]/_params.js")>';
+    expect(text).toContain(`"/p/[id]": { params: ${checked}; path: \`/p/\${string}\` };`);
+    expect(text).toContain(`"/p/[id]/edit": { params: ${checked};`);
+    expect(text).toContain('CheckedParams<{ "slug": string }, { "slug": any }>');
+  });
+});
