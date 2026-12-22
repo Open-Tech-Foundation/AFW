@@ -19,6 +19,8 @@
     `onVisibilityChange` anywhere but as a statement at the top level of a component. For
     `onCleanup` inside `$effect` or `onMount`, return the cleanup.
   - Your own function or prop with a hook's name (an `onResize` prop) is not affected.
+- Source maps are about a quarter of the size: copied code maps once per token, not once per
+  character.
 
 ### Fixed
 

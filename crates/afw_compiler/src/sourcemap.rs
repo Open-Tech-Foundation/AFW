@@ -77,6 +77,37 @@ fn advance(pos: &mut Position, ch: char) {
     pos.cr = ch == '\r';
 }
 
+/// Where a new mapping is worth writing inside copied text: at each token. A source map
+/// consumer reads a column as the last mapping before it, so one per character says nothing
+/// more, and made a page's map several times the size of its code. A quoted string is one
+/// token; an apostrophe in JSX text starts one too, which only coarsens the rest of its line.
+#[derive(Default)]
+struct Tokens {
+    word: bool,
+    quote: Option<char>,
+    escaped: bool,
+}
+
+impl Tokens {
+    /// Whether `ch`, the next copied character, starts a token.
+    fn starts(&mut self, ch: char) -> bool {
+        if let Some(quote) = self.quote {
+            if matches!(ch, '\n' | '\r') || (ch == quote && !self.escaped) {
+                self.quote = None;
+            }
+            self.escaped = ch == '\\' && !self.escaped;
+            return false;
+        }
+        let continues = self.word;
+        self.word = ch.is_ascii_alphanumeric() || ch == '_' || ch == '$';
+        if matches!(ch, '"' | '\'') {
+            self.quote = Some(ch);
+            self.escaped = false;
+        }
+        !ch.is_ascii_whitespace() && !(continues && self.word)
+    }
+}
+
 /// Strip provenance annotations and encode their locations. The generated
 /// positions count UTF-16 code units, not Rust UTF-8 bytes. End annotations
 /// explicitly terminate mappings so generated helpers don't inherit them.
@@ -107,6 +138,7 @@ pub fn finish(annotated: &str, prefix: &str, source: &str) -> MappedCode {
     };
     let mut lines: Vec<Vec<(u32, Option<Position>)>> = vec![Vec::new()];
     let mut cursor = None;
+    let mut tokens = Tokens::default();
     let mut code = String::with_capacity(annotated.len());
     let mut rest = annotated;
     while !rest.is_empty() {
@@ -118,6 +150,7 @@ pub fn finish(annotated: &str, prefix: &str, source: &str) -> MappedCode {
                 Some(tail[..end].parse::<usize>().expect("source offset"))
             };
             add(&mut lines, generated, cursor.map(|at| originals[at]));
+            tokens = Tokens::default();
             rest = &tail[end + 2..];
             continue;
         }
@@ -126,7 +159,9 @@ pub fn finish(annotated: &str, prefix: &str, source: &str) -> MappedCode {
             // A backend can rewrite a copied slice further. Never claim an
             // exact mapping for text that no longer matches its source span.
             if source[at..].starts_with(ch) {
-                add(&mut lines, generated, Some(originals[at]));
+                if tokens.starts(ch) || lines[generated.line as usize].is_empty() {
+                    add(&mut lines, generated, Some(originals[at]));
+                }
                 cursor = Some(at + ch.len_utf8());
             } else {
                 cursor = None;
@@ -220,7 +255,7 @@ mod tests {
         // Unmapped boilerplate; column 7 maps to source line 1, column 2.
         assert!(output.mappings.starts_with("OACE"), "{}", output.mappings);
         assert!(
-            output.mappings.ends_with(",C"),
+            output.mappings.ends_with(",K"),
             "terminates source region: {}",
             output.mappings
         );
@@ -233,7 +268,43 @@ mod tests {
         let copied = copy(Some(&prefix), source, 0, source.len() as u32);
         let output = finish(&format!("  {copied}"), &prefix, source);
         assert_eq!(output.code, format!("  {source}"));
-        assert_eq!(output.mappings, "EAAA,EAAE,CAAC;AACH,C");
+        assert_eq!(output.mappings, "EAAA,EAAE;AACF,C");
+    }
+
+    #[test]
+    fn copied_text_maps_once_per_token_and_a_string_is_one_token() {
+        let source = r#"foo.bar("a \" b c", 'd e');"#;
+        let prefix = prefix(source);
+        let copied = copy(Some(&prefix), source, 0, source.len() as u32);
+        let output = finish(&copied, &prefix, source);
+        assert_eq!(output.code, source);
+        // foo . bar ( "…" , '…' ) ; and the end of the copied region.
+        assert_eq!(
+            output.mappings.split(',').count(),
+            10,
+            "{}",
+            output.mappings
+        );
+        assert!(
+            output.mappings.starts_with("AAAA,GAAG,CAAC,GAAG,CAAC,UAAU"),
+            "{}",
+            output.mappings
+        );
+    }
+
+    #[test]
+    fn an_unclosed_quote_ends_with_its_line() {
+        let source = "don't stop\nnow here";
+        let prefix = prefix(source);
+        let copied = copy(Some(&prefix), source, 0, source.len() as u32);
+        let output = finish(&copied, &prefix, source);
+        let lines: Vec<&str> = output.mappings.split(';').collect();
+        assert_eq!(
+            lines[1].split(',').count(),
+            3,
+            "now, here, end: {}",
+            lines[1]
+        );
     }
 
     #[test]
