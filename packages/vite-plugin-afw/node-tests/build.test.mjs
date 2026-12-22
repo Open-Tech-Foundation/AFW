@@ -43,6 +43,21 @@ test("a compile error fails the build with the file and position", async () => {
   }
 });
 
+test("typedRoutes writes the route types, drafts included; without it nothing is written", async () => {
+  const { dir, cleanup } = await copyFixture("spa");
+  const run = (options) => build({ ...quiet, root: dir, plugins: [afw(options)], build: { outDir: join(dir, "dist") } });
+  try {
+    await writeFile(join(dir, "app", "about", "page.md"), "---\ndraft: true\n---\n# Draft\n");
+    await run();
+    await assert.rejects(readFile(join(dir, "afw-routes.d.ts")), { code: "ENOENT" });
+    await run({ typedRoutes: true });
+    assert.match(await readFile(join(dir, "afw-routes.d.ts"), "utf8"), /"\/about": /);
+    assert.throws(() => afw({ typedRoutes: "yes" }), /typedRoutes option must be a boolean/);
+  } finally {
+    await cleanup();
+  }
+});
+
 test("draft pages are left out of release routes", async () => {
   const { dir, cleanup } = await copyFixture("spa");
   try {

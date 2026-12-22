@@ -29,6 +29,7 @@ import {
   isUnpublishedPage as isUnpublishedWith,
   resolveAppRoot,
   routesModule,
+  writeRouteTypes,
 } from "@opentf/afw-build";
 
 import { esdevHost } from "./host.js";
@@ -42,7 +43,7 @@ export function isUnpublishedPage(path, now = Date.now()) {
   return isUnpublishedWith(esdevHost, path, now);
 }
 
-export function createAfwRoutes({ appDir = "app", exclude = [], shapeOf = null } = {}) {
+export function createAfwRoutes({ appDir = "app", exclude = [], shapeOf = null, typedRoutes = false } = {}) {
   return {
     name: "afw-routes",
     // The importer is only visible to `resolve` (as a positional), never to
@@ -61,6 +62,9 @@ export function createAfwRoutes({ appDir = "app", exclude = [], shapeOf = null }
         const root = id.slice(ROUTES_ID.length + 1);
         // Drafts and scheduled pages are routes in the dev server only.
         // Route policies (`_config.js`) mark the entries that render in the browser.
+        if (typedRoutes && (ctx?.command === "start" || ctx?.command === "build")) {
+          await writeRouteTypes(esdevHost, root, { exclude });
+        }
         const shape = shapeOf ? await shapeOf(root, ctx) : null;
         const { code, files } = await routesModule(esdevHost, root, {
           exclude, drafts: ctx?.command === "start", clientFiles: shape?.clientFiles,

@@ -10,7 +10,8 @@ export const esdevHost = {
   readText: (path) => file(path).text(),
   readDir: (path) => readDir(path),
   async writeText(path, text) {
-    await mkdir(dirname(path), { recursive: true });
+    // The project root is a sandbox root, which esdev refuses to create, existing or not.
+    if ((await esdevHost.kind(dirname(path))) !== "dir") await mkdir(dirname(path), { recursive: true });
     await write(path, text);
   },
   async kind(path) {

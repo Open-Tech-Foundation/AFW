@@ -35,7 +35,7 @@ await write(`${project}/tsconfig.json`, JSON.stringify({ compilerOptions: { path
   "@opentf/afw/hmr": ["./node_modules/@opentf/afw/runtime/hmr.js"],
 } } }));
 await write(`${project}/esdev.json`, JSON.stringify({
-  plugins: [{ module: "@opentf/esdev-plugin-afw" }],
+  plugins: [{ module: "@opentf/esdev-plugin-afw", options: { typedRoutes: true } }],
   resolve: { alias: {
     "@opentf/afw": "./node_modules/@opentf/afw/index.js",
     "@opentf/afw/hmr": "./node_modules/@opentf/afw/runtime/hmr.js",
@@ -107,6 +107,9 @@ try {
   await send("Page.navigate",{url:origin});
   await until(`!!document.getElementById('counter')`);
   const token=await evaluate('window.__hmrDocumentToken');
+  const routeTypes=()=>file(project+'/afw-routes.d.ts').text().catch(()=>'');
+  const typesUntil=async(check,label)=>{for(let i=0;i<100;i++){if(check(await routeTypes()))return assert(true,label);await delay(100);}throw Error(label+': '+await routeTypes());};
+  assert((await routeTypes()).includes('"/other": '),'starting the dev server writes the route types');
   await evaluate("document.getElementById('counter').click();document.getElementById('counter').click();document.getElementById('draft').value='unsaved';document.getElementById('internal').value='local draft';document.getElementById('internal').dispatchEvent(new Event('input'));document.getElementById('internal').focus();document.getElementById('internal').setSelectionRange(2,5);window.scrollTo(0,100);window.__originalHost=document.querySelector('.afw-counter');");
   await write(project+'/style.css','body {min-height:3000px} #counter {color:rgb(44,55,66)}');
   await until('getComputedStyle(document.getElementById("counter")).color==="rgb(44, 55, 66)"');
@@ -268,6 +271,16 @@ try {
   await until('document.getElementById("getting-started")?.textContent.startsWith("Getting started")');
   assert(await evaluate('window.__hmrDocumentToken')===mdxToken,'MDX heading edit refreshes without a reload');
   assert(await evaluate('window.__navigate && location.pathname==="/notes"'),'MDX refresh keeps the URL');
+  // Pages that come and go: the route types follow, and writing them reloads nothing more.
+  await mkdir(project+'/app/items/[id]',{recursive:true});
+  await write(project+'/app/items/[id]/page.jsx','export default function Item({params}){return <h1>Item {params.id}</h1>;}');
+  await typesUntil(text=>text.includes('"/items/[id]": '),'a new page joins the route types');
+  await delay(1500);
+  const typesToken=await until('window.__hmrDocumentToken');
+  await delay(1500);
+  assert(await evaluate('window.__hmrDocumentToken')===typesToken,'writing the route types does not reload the page');
+  await remove(project+'/app/items',{recursive:true});
+  await typesUntil(text=>text.includes('"/other": ')&&!text.includes('items'),'a deleted page leaves the route types');
   const failures=errors.filter(error => error && !error.includes('/favicon.ico'));
   assert(failures.length===0,'no browser errors: '+JSON.stringify(failures));
   passed = true;

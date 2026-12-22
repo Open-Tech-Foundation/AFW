@@ -6,6 +6,9 @@
 
 - `target: "test"`: the hydrating build with its server renderers in the same module, for
   `hydrate()` in `@opentf/afw-test/hydrate`. Needs the matching `@opentf/afw-compiler`.
+- `typedRoutes: true` writes `afw-routes.d.ts` beside the app folder and keeps it in step with
+  the pages, so TypeScript checks links, `navigate()` and `href()`. Needs the matching
+  `@opentf/afw`.
 
 ## [0.12.0] - 2026-11-19
 

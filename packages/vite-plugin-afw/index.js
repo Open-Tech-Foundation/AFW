@@ -29,7 +29,7 @@ import {
   appRender, chooseTarget, clientRouteFiles, compileModule, discoverPages, discoverRouteConfigs, discoverServerFiles, formatRouteTable,
   hasServerFiles, readRouteConfigs, resolveAppRoot, resolveCompiler, resolveRoutePolicies, routeManifest, routeRenders,
   prerender, routesModule, serverModule, stampHydrateSentinel, startCompilerServer, staticPathConfigs, usesServerEntry,
-  validateOptions,
+  validateOptions, writeRouteTypes,
 } from "@opentf/afw-build";
 import { defaultClientConditions, defaultServerConditions } from "vite";
 
@@ -117,13 +117,15 @@ const slash = (p) => p.replaceAll("\\", "/");
  *   `@afw/routes` module. `server` — build `dist/server` (default `"auto"`: when the
  *   app has API routes, middleware or loaders). `target` forces one compiler backend.
  *   `i18n` — locale prefixes the server's middleware, loaders and pages strip.
+ *   `typedRoutes` — write `afw-routes.d.ts` beside `appDir`, so links to pages are type-checked.
  *   `baseUrl` — the site's absolute URL, for canonical links and `sitemap.xml`.
  */
 export default function afw({
   mode, appDir = "app", exclude = [], routes = true, server: serverBuild = "auto", target, i18n = null,
-  baseUrl = "",
+  baseUrl = "", typedRoutes = false,
 } = {}) {
   validateOptions({ mode, target });
+  if (typeof typedRoutes !== "boolean") throw new Error("AFW typedRoutes option must be a boolean");
   if (![true, false, "auto"].includes(serverBuild)) throw new Error(`AFW server option must be true, false or "auto"`);
 
   let command = "serve";
@@ -233,6 +235,10 @@ export default function afw({
   const devShell = async (devServer, url) =>
     devServer.transformIndexHtml(url, await readFile(join(projectRoot, "index.html"), "utf8"));
 
+  const updateRouteTypes = async () => {
+    if (typedRoutes && !testing) await writeRouteTypes(nodeHost, await serverRoot(), { exclude });
+  };
+
   return {
     name: "afw",
     enforce: "pre",
@@ -323,6 +329,9 @@ export default function afw({
       projectRoot = slash(config.root);
     },
 
+    // The dev server starting, or a build.
+    buildStart: updateRouteTypes,
+
     // A server-only edit: once the SSR graph has dropped the old module (Vite calls this
     // after invalidating it), tell the page, which refetches its data in place
     // (runtime/hmr.js), and return no modules, so Vite does not reload the page for code
@@ -362,6 +371,7 @@ export default function afw({
       // route policies: rebuild both route tables. If the app's shape changes (an SPA
       // gains a server route, say), every module's compile target changes: restart.
       const policiesChanged = () => {
+        void updateRouteTypes();
         const previous = shapePromise;
         shapePromise = null;
         void serverRoot().then((root) => invalidate(SERVER_PREFIX, [root]));

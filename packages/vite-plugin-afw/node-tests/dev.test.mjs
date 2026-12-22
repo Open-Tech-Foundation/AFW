@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { rm, writeFile, mkdir } from "node:fs/promises";
+import { readFile, rm, writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 
@@ -41,6 +41,36 @@ test("@afw/routes lists the app's pages, drafts included in dev", async () => {
   assert.match(code, /"\/app\/page\.jsx"/);
   assert.match(code, /"\/app\/about\/page\.md"/);
   assert.match(code, /export const loaderRoutes = \[\];/);
+});
+
+test("typedRoutes keeps afw-routes.d.ts in step with the pages", async () => {
+  const fixture = await copyFixture("spa");
+  const types = () => readFile(join(fixture.dir, "afw-routes.d.ts"), "utf8").catch(() => "");
+  const until = async (check) => {
+    for (let i = 0; i < 100; i++) {
+      if (check(await types())) return;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    assert.fail(await types());
+  };
+  const dev = await createServer({
+    logLevel: "silent", configFile: false, root: fixture.dir, plugins: [afw({ typedRoutes: true })],
+    server: { middlewareMode: true, hmr: false, watch: { usePolling: false } },
+  });
+  try {
+    await until((text) => text.includes('"/about": ') && text.includes('"/": '));
+    const file = join(fixture.dir, "app", "items", "[id]", "page.jsx");
+    await mkdir(join(file, ".."), { recursive: true });
+    await writeFile(file, "export default function Item() { return <p>Item</p>; }");
+    dev.watcher.emit("add", file);
+    await until((text) => text.includes('"/items/[id]": { params: { "id": string }'));
+    await rm(join(fixture.dir, "app", "items"), { recursive: true });
+    dev.watcher.emit("unlink", file);
+    await until((text) => text.includes('"/about": ') && !text.includes("items"));
+  } finally {
+    await dev.close();
+    await fixture.cleanup();
+  }
 });
 
 test("adding a route file invalidates the route table and reloads the page", async () => {

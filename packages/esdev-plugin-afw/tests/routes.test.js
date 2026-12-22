@@ -1,6 +1,7 @@
 import { expect, test } from "runtime:test";
-import { makeTempDir, mkdir, remove, write } from "runtime:fs";
+import { exists, file, makeTempDir, mkdir, remove, write } from "runtime:fs";
 import { join } from "runtime:path";
+import { createAfwAppPlugin } from "../afw.js";
 import { createAfwRoutes } from "../routes.js";
 
 test("loader patterns are isolated, watched and exported without server imports", async () => {
@@ -112,6 +113,29 @@ test("draft and scheduled pages are routes under esdev start only", async () => 
     const start = (await plugin.load.handler(`@afw/routes:${scratch}`, { command: "start" })).code;
     expect(start).toContain('["/app/wip/page.mdx"]');
     expect(start).toContain('["/app/soon/page.md"]');
+  } finally {
+    await remove(scratch, { recursive: true });
+  }
+});
+
+test("typedRoutes writes the route types beside the app in dev and builds, not in tests", async () => {
+  await mkdir(".cache", { recursive: true });
+  const scratch = await makeTempDir({ dir: ".cache", prefix: "typed-routes-" });
+  try {
+    const app = join(scratch, "app");
+    await mkdir(join(app, "users/[id]"), { recursive: true });
+    await write(join(app, "users/[id]/page.jsx"), "export default function Page() { return <p/>; }");
+    const types = join(scratch, "afw-routes.d.ts");
+    const id = `@afw/routes:${app}`;
+    await createAfwRoutes().load.handler(id, { command: "build" });
+    await createAfwRoutes({ typedRoutes: true }).load.handler(id, { command: "test" });
+    expect(await exists(types)).toBe(false);
+    for (const command of ["build", "start"]) {
+      await createAfwRoutes({ typedRoutes: true }).load.handler(id, { command });
+      expect(await file(types).text()).toContain('"/users/[id]": { params: { "id": string }');
+      await remove(types);
+    }
+    expect(() => createAfwAppPlugin({ typedRoutes: "yes" })).toThrow("typedRoutes must be a boolean");
   } finally {
     await remove(scratch, { recursive: true });
   }

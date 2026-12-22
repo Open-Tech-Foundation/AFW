@@ -15,6 +15,11 @@ export interface AfwPluginOptions {
   target?: "csr" | "ssg" | "hydrate" | "test";
   /** Locale prefixes for server routes and rendered pages. */
   i18n?: { locales: string[]; defaultLocale?: string } | null;
+  /**
+   * Write `afw-routes.d.ts` beside `appDir`, so `Link`, `navigate()` and `href()` accept only
+   * the app's pages. Updated as pages come and go. Default `false`.
+   */
+  typedRoutes?: boolean;
   /** The site's absolute URL, for canonical links and `sitemap.xml`. */
   baseUrl?: string;
 }

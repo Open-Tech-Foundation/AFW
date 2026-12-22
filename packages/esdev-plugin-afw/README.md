@@ -94,6 +94,7 @@ HTML without browser Custom Elements, so a server target can point straight at
 | `target` | — | Force one backend: `csr`, `ssg` or `hydrate` |
 | `appDir` | `"app"` | Route folder. A bare name is found next to the importing entry; a path such as `"website/app"` resolves from the working directory |
 | `exclude` | `[]` | Folder names to leave out of the route map |
+| `typedRoutes` | `false` | Write `afw-routes.d.ts` beside `appDir`, so TypeScript checks links against the app's pages |
 | `routes` | `true` | `false` turns off `@afw/routes`, for libraries |
 | `failOnError` | `true` | `false` replaces a broken module with a diagnostic stub instead of failing the build |
 

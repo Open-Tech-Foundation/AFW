@@ -7,8 +7,9 @@ import { resolveAppRoot } from "@opentf/afw-build";
 
 // The default package entry is the plugin a starter lists in esdev.json.
 // Named compiler/routes factories remain available for custom build drivers.
-export function createAfwAppPlugin({ appDir = "app", exclude = [], routes = true, failOnError = true, ...options } = {}) {
+export function createAfwAppPlugin({ appDir = "app", exclude = [], routes = true, failOnError = true, typedRoutes = false, ...options } = {}) {
   if (typeof routes !== "boolean") throw new Error("AFW plugin routes must be a boolean");
+  if (typeof typedRoutes !== "boolean") throw new Error("AFW plugin typedRoutes must be a boolean");
   const getCompiler = lazyCompiler();
   if (!routes) return createAfwPlugin({ ...options, failOnError, getCompiler });
   // Each folder's `_config.js` decides how its pages render. One shape per app root and
@@ -20,7 +21,7 @@ export function createAfwAppPlugin({ appDir = "app", exclude = [], routes = true
     return { app: shape.app, devRenders: devRenders(shape) };
   };
   const compiler = createAfwPlugin({ ...options, failOnError, getCompiler, shapeOf: shapeOfModule });
-  const routing = createAfwRoutes({ appDir, exclude, shapeOf: shapeOfRoot });
+  const routing = createAfwRoutes({ appDir, exclude, shapeOf: shapeOfRoot, typedRoutes });
   const server = createAfwServer({ appDir, exclude, getCompiler, shapeOf: shapeOfRoot });
   return {
     ...compiler,
