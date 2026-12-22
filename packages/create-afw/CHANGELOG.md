@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- TypeScript projects have typed routes on (`typedRoutes: true`): a link to a page that does
+  not exist is a type error once the dev server or a build has written `afw-routes.d.ts`.
+
 ## [0.9.0] - 2026-11-19
 
 ### Changed

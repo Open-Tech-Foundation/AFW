@@ -204,6 +204,16 @@ async function verify(combo) {
     note(name, result.out);
     step(script, result.ok, result.ok ? "" : result.out.slice(-600), result.ms);
   }
+  // The build wrote the route types: the starter's links pass them, a wrong one fails.
+  if (ts && scripts.build) {
+    const written = await exists(`${dir}/afw-routes.d.ts`);
+    const own = await run("pnpm", ["run", "--silent", "typecheck"], { dir, extraEnv });
+    await write(`${dir}/app/typo.tsx`, 'import { Link } from "@opentf/afw";\nexport const typo = <Link href="/no-such-page">x</Link>;\n');
+    const typo = await run("pnpm", ["run", "--silent", "typecheck"], { dir, extraEnv });
+    await run("rm", [`${dir}/app/typo.tsx`]);
+    const ok = written && own.ok && !typo.ok && typo.out.includes("/no-such-page");
+    step("typed routes", ok, ok ? "" : `written: ${written}\n${own.out}\n${typo.out}`.slice(-600));
+  }
   // A build that ships no secret: the non-PUBLIC_ value never reaches the output.
   if (scripts.build) {
     const leaked = await run("grep", ["-rl", "do-not-ship", "dist"], { dir });

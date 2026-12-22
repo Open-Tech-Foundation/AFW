@@ -25,6 +25,7 @@
     "src",
     "app",
     "tests",
+    "afw-routes.d.ts",
     "entry.ts"
   ]
 }

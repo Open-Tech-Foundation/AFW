@@ -128,9 +128,22 @@ for (const language of ["ts", "js"]) {
         });
       }
 
+      // Runs after the build below wrote the route types (or `vite dev` did).
+      const checksLinks = async () => {
+        const tsc = () => promisify(execFile)(process.execPath, [join(repo, "node_modules", "typescript", "bin", "tsc"), "-p", root]);
+        assert.match(await readFile(join(root, "afw-routes.d.ts"), "utf8"), /^    "\/": /m);
+        await tsc().catch((e) => assert.fail(`the starter's own links: ${e.stdout}`));
+        const file = join(root, "app", "typo.tsx");
+        await writeFile(file, 'import { Link } from "@opentf/afw";\nexport const typo = <Link href="/no-such-page">x</Link>;\n');
+        await assert.rejects(tsc(), (e) => /typo\.tsx.*"\/no-such-page"/.test(e.stdout));
+        await rm(file);
+      };
+
       test("it builds and runs", async () => {
         // Exactly what \`npm run build\` runs.
         await promisify(execFile)(process.execPath, [join(pkg, "node_modules", "vite", "bin", "vite.js"), "build", "--logLevel", "error"], { cwd: root });
+        if (language === "ts") await checksLinks();
+        else assert.ok(!(await exists(join(root, "afw-routes.d.ts"))));
         const dist = join(root, "dist");
         const client = server ? join(dist, "client") : dist;
         if (styling === "tailwind") assert.match(await builtCss(client), /\.bg-sky-600/, "Tailwind generated the classes the components use");

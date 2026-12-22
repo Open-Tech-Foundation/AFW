@@ -1,0 +1,30 @@
+{
+  "plugins": [
+    {
+      "module": "@opentf/esdev-plugin-afw",
+      "options": {
+        "appDir": "app",
+        "typedRoutes": true
+      }
+    }
+  ],
+  "build": {
+    "targets": {
+      "web": {
+        "entry": "index.html",
+        "outDir": "dist"
+      },
+      "server": {
+        "entry": "server.js",
+        "out": "dist/server.js"
+      }
+    }
+  },
+  "dev": {
+    "servers": {
+      "server": {
+        "port": 3000
+      }
+    }
+  }
+}

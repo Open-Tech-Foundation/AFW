@@ -120,7 +120,9 @@ const esdevFile = (name) => readFileSync(new URL(`./toolchain/esdev/${name}`, im
  * and what `esdev start` runs (`dev.servers`): esdev serving the web target on 5173, or,
  * for an app with a server, that server on 3000, rendering the pages and answering /api.
  */
-function esdevConfig(ctx, { plugins = [], targets = {}, dev = ESDEV_WEB_DEV, afw = { appDir: "app" } } = {}) {
+function esdevConfig(ctx, { plugins = [], targets = {}, dev = ESDEV_WEB_DEV } = {}) {
+  // TypeScript projects get `afw-routes.d.ts`: links to pages are type-checked.
+  const afw = { appDir: "app", ...(ctx.ts ? { typedRoutes: true } : {}) };
   return json({
     plugins: [{ module: "@opentf/esdev-plugin-afw", options: afw }, ...plugins],
     build: { targets: { web: { entry: "index.html", outDir: "dist" }, ...targets } },
@@ -140,6 +142,12 @@ const ESDEV_SERVER = {
 
 function sortKeys(object) {
   return Object.fromEntries(Object.entries(object).sort(([a], [b]) => a.localeCompare(b)));
+}
+
+/** The `afw()` call. TypeScript projects get `afw-routes.d.ts`: links to pages are type-checked. */
+function vitePlugin(ctx, options = []) {
+  const all = [...(ctx.ts ? ["typedRoutes: true"] : []), ...options];
+  return all.length ? `afw({ ${all.join(", ")} })` : "afw()";
 }
 
 function viteConfig(ctx, { imports = [], plugins }) {
@@ -375,10 +383,10 @@ function appFiles(ctx) {
     if (site) files["ssg.js"] = esdevFile("ssg.js");
     if (!ts) files["jsconfig.json"] = jsconfig();
   } else {
-    const options = render === "static" ? `{ baseUrl: "" /* your site URL, e.g. "https://example.com", enables sitemap.xml */ }` : "";
-    files[`vite.config.${js}`] = viteConfig(ctx, { plugins: [`afw(${options})`] });
+    const baseUrl = `baseUrl: "" /* your site URL, e.g. "https://example.com", enables sitemap.xml */`;
+    files[`vite.config.${js}`] = viteConfig(ctx, { plugins: [vitePlugin(ctx, render === "static" ? [baseUrl] : [])] });
   }
-  if (ts) files["tsconfig.json"] = tsconfig(ctx, ctx.esdev ? ["app", "tests", "entry.ts"] : ["app", "tests", "entry.ts", "vite.config.ts"]);
+  if (ts) files["tsconfig.json"] = tsconfig(ctx, ctx.esdev ? ["app", "tests", "afw-routes.d.ts", "entry.ts"] : ["app", "tests", "afw-routes.d.ts", "entry.ts", "vite.config.ts"]);
   files["index.html"] = indexHtml(ctx, { title: ctx.name });
   files[`entry.${js}`] = entry(ctx);
   files["app/global.css"] = globalCss(ctx);
@@ -586,11 +594,11 @@ function docsFiles(ctx) {
   } else {
     files[`vite.config.${js}`] = viteConfig({ ...ctx, tailwind: false }, {
       imports: [`import afwDocs from "@opentf/afw-docs/vite";`],
-      plugins: ["afw()", "afwDocs()"],
+      plugins: [vitePlugin(ctx), "afwDocs()"],
     });
   }
   files[`app/_config.${js}`] = routeConfig(ctx, "static", "// The site is prerendered: every page is built once, at build time.");
-  if (ts) files["tsconfig.json"] = tsconfig(ctx, ctx.esdev ? ["app", "tests", "entry.ts", "afw.config.js"] : ["app", "tests", "entry.ts", "vite.config.ts", "afw.config.js"], { allowJs: true });
+  if (ts) files["tsconfig.json"] = tsconfig(ctx, ctx.esdev ? ["app", "tests", "afw-routes.d.ts", "entry.ts", "afw.config.js"] : ["app", "tests", "afw-routes.d.ts", "entry.ts", "vite.config.ts", "afw.config.js"], { allowJs: true });
   files["afw.config.js"] = `import { defineDocsConfig } from "@opentf/afw-docs/config";
 
 export default defineDocsConfig({
@@ -782,9 +790,9 @@ function libraryFiles(ctx) {
     files["esdev.json"] = esdevConfig(ctx);
     if (!ts) files["jsconfig.json"] = jsconfig();
   } else {
-    files[`vite.config.${js}`] = viteConfig(ctx, { plugins: ["afw()"] });
+    files[`vite.config.${js}`] = viteConfig(ctx, { plugins: [vitePlugin(ctx)] });
   }
-  if (ts) files["tsconfig.json"] = tsconfig(ctx, ctx.esdev ? ["index.ts", "src", "app", "tests", "entry.ts"] : ["index.ts", "src", "app", "tests", "entry.ts", "vite.config.ts"]);
+  if (ts) files["tsconfig.json"] = tsconfig(ctx, ctx.esdev ? ["index.ts", "src", "app", "tests", "afw-routes.d.ts", "entry.ts"] : ["index.ts", "src", "app", "tests", "afw-routes.d.ts", "entry.ts", "vite.config.ts"]);
   files[`index.${js}`] = `// The package entry: export each component.
 export { default as Counter } from "./src/Counter.${jsx}";
 `;

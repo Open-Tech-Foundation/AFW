@@ -24,6 +24,7 @@
   "include": [
     "app",
     "tests",
+    "afw-routes.d.ts",
     "entry.ts",
     "afw.config.js"
   ]
