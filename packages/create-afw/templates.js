@@ -3,7 +3,7 @@
 // scripts/write-esdev-templates.mjs). Each is generated from one source for both
 // toolchains, both languages and both stylings, so the variants never drift apart: the
 // same questions, the same `app/` and `tests/`; only the toolchain's own files differ
-// (`vite.config.js` or `esdev.json`, `server.js`/`ssg.js`, scripts, dependencies).
+// (`vite.config.js` or `esdev.json`, `server.js`, scripts, dependencies).
 //
 // Choices are independent where the framework allows it:
 //   app      — default rendering (server / static / client / mixed, set in
@@ -132,9 +132,6 @@ function esdevConfig(ctx, { plugins = [], targets = {}, dev = ESDEV_WEB_DEV, web
 
 const ESDEV_WEB_DEV = { servers: { web: { port: 5173 } } };
 
-/** The prerender step of a static esdev site: `ssg.js` run after the build (esdev removes its bundle). */
-const ESDEV_SSG_TARGET = { "site-ssg": { entry: "ssg.js", out: "dist/ssg.js", then: "run" } };
-const ESDEV_SITE_OUTPUT = { module: "@opentf/afw-cli/ssg", export: "siteOutputPlugin", options: { root: ".", target: "web", prerenderTarget: "site-ssg" } };
 /** The browser build goes in its own folder, so the server never serves its own bundle. */
 const ESDEV_SERVER = {
   webDir: "dist/client",
@@ -370,20 +367,13 @@ function appFiles(ctx) {
   files["package.json"] = json({
     name: ctx.name, private: true, type: "module", scripts: scripts(ctx, { server, client: render === "client" }),
     dependencies: { "@opentf/afw": version(ctx, "@opentf/afw") },
-    devDependencies: devDependencies(ctx, ctx.esdev && render === "static" && !server ? { "@opentf/afw-cli": version(ctx, "@opentf/afw-cli") } : {}),
+    devDependencies: devDependencies(ctx),
   });
   if (ctx.esdev) {
-    // A static site without a server prerenders in a step after the build; a server
-    // renders (and serves prebuilt) pages itself.
-    const site = render === "static" && !server;
-    files["esdev.json"] = esdevConfig(ctx, {
-      plugins: site ? [ESDEV_SITE_OUTPUT] : [],
-      targets: { ...(server ? ESDEV_SERVER.targets : {}), ...(site ? ESDEV_SSG_TARGET : {}) },
-      dev: server ? ESDEV_SERVER.dev : ESDEV_WEB_DEV,
-      ...(server ? { webDir: ESDEV_SERVER.webDir } : {}),
-    });
+    // A static site without a server is prerendered by the plugin at the end of the build;
+    // a server renders its pages itself.
+    files["esdev.json"] = esdevConfig(ctx, server ? ESDEV_SERVER : {});
     if (server) files["server.js"] = esdevFile("server.js");
-    if (site) files["ssg.js"] = esdevFile("ssg.js");
     if (!ts) files["jsconfig.json"] = jsconfig();
   } else {
     const baseUrl = `baseUrl: "" /* your site URL, e.g. "https://example.com", enables sitemap.xml */`;
@@ -585,14 +575,12 @@ function docsFiles(ctx) {
   files["package.json"] = json({
     name: ctx.name, private: true, type: "module", scripts: scripts(ctx, { server: false }),
     dependencies: { "@opentf/afw": version(ctx, "@opentf/afw"), "@opentf/afw-docs": version(ctx, "@opentf/afw-docs") },
-    devDependencies: devDependencies({ ...ctx, tailwind: false }, ctx.esdev ? { "@opentf/afw-cli": version(ctx, "@opentf/afw-cli") } : {}),
+    devDependencies: devDependencies({ ...ctx, tailwind: false }),
   });
   if (ctx.esdev) {
     files["esdev.json"] = esdevConfig(ctx, {
-      plugins: [{ module: "@opentf/afw-docs/build", export: "afwDocsPlugin", options: { appDir: "app" } }, ESDEV_SITE_OUTPUT],
-      targets: ESDEV_SSG_TARGET,
+      plugins: [{ module: "@opentf/afw-docs/build", export: "afwDocsPlugin", options: { appDir: "app" } }],
     });
-    files["ssg.js"] = esdevFile("ssg.js");
     if (!ts) files["jsconfig.json"] = jsconfig();
   } else {
     files[`vite.config.${js}`] = viteConfig({ ...ctx, tailwind: false }, {

@@ -12,7 +12,6 @@
     "@opentf/afw": "{{registry:@opentf/afw}}"
   },
   "devDependencies": {
-    "@opentf/afw-cli": "{{registry:@opentf/afw-cli}}",
     "@opentf/afw-test": "{{registry:@opentf/afw-test}}",
     "@opentf/esdev-plugin-afw": "{{registry:@opentf/esdev-plugin-afw}}",
     "@opentf/esrun-types": "{{registry:@opentf/esrun-types}}"

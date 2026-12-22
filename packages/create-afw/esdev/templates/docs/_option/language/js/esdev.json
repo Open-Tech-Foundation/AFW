@@ -12,15 +12,6 @@
       "options": {
         "appDir": "app"
       }
-    },
-    {
-      "module": "@opentf/afw-cli/ssg",
-      "export": "siteOutputPlugin",
-      "options": {
-        "root": ".",
-        "target": "web",
-        "prerenderTarget": "site-ssg"
-      }
     }
   ],
   "build": {
@@ -28,11 +19,6 @@
       "web": {
         "entry": "index.html",
         "outDir": "dist"
-      },
-      "site-ssg": {
-        "entry": "ssg.js",
-        "out": "dist/ssg.js",
-        "then": "run"
       }
     }
   },

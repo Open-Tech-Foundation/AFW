@@ -14,6 +14,11 @@
 - The esdev app's `server.js` reads `ORIGIN` and `TRUST_PROXY`, for a proxy that ends TLS.
 - An unknown URL gets the built-in 404 page in the esdev app's `server.js`, not the text `Not found`.
 
+### Changed
+
+- The esdev docs starter and static app have no `ssg.js`, no `site-ssg` target and no
+  `@opentf/afw-cli`: the plugin prerenders the site. Needs the matching `@opentf/esdev-plugin-afw`.
+
 ## [0.10.0] - 2026-12-22
 
 ### Added
