@@ -70,6 +70,25 @@ function Card({ children }) {
 }
 ```
 
+Children can start hidden, as in an accordion:
+
+```jsx
+function Fold({ title, children }) {
+  let open = $state(false);
+  return (
+    <section>
+      <button aria-expanded={open} onclick={() => (open = !open)}>{title}</button>
+      {open && <div>{children}</div>}
+    </section>
+  );
+}
+```
+
+- **On a server-rendered page**, hidden children are not in the HTML. The component that wrote
+  them is rebuilt on load, or the whole route when a page wrote them.
+- **To keep them in the HTML**, for search engines or to avoid the rebuild, render them always
+  and hide them: `<div hidden={!open}>{children}</div>`, or use `<details>`.
+
 ## Imperative API
 
 When a parent needs to **command** a child — open a dialog, focus a field, scroll a row

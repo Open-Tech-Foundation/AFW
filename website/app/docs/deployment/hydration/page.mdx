@@ -123,6 +123,9 @@ Routes or layouts the compiler cannot yet adopt fall back to a clean CSR build f
 subtree (the app still works; you may see a brief flash). Multi-root fragment route outputs
 are the main remaining gap on the adopt path.
 
+- **Content that starts hidden** (`{open && <div>{children}</div>}`) is not in the HTML, so the
+  component that wrote it is rebuilt on load, or the route when a page or layout wrote it.
+  This is expected and reports no error. To avoid it, render the content and set `hidden`.
 - The compiler prints a warning for each component or route it cannot adopt.
 - In development, the browser console also warns
   (`[afw:hydrate] <path>: the page or one of its layouts cannot adopt…`) when a whole route
