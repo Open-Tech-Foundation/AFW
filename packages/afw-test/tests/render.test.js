@@ -1,5 +1,9 @@
 import { expect, test } from 'runtime:test';
-import { cleanup, render, userEvent } from '../index.js';
+import {
+  cleanup, fireEvent, render, screen, userEvent, waitFor, waitForElementToBeRemoved, within,
+} from '../index.js';
+import Panel from './fixtures/Panel.jsx';
+import Icons, { Moon, Star } from './fixtures/Values.jsx';
 import Counter from './fixtures/Counter.jsx';
 test('renders a compiled component with initial props and drives a click', async () => {
   const { getByRole } = render(Counter, { initial: 2 });
@@ -33,3 +37,42 @@ test('invalid component input leaves no container behind', () => {
   expect(document.body.childElementCount).toBe(before);
 });
 
+
+test('rerender sets new props in one update and keeps component state', async () => {
+  const seen = [];
+  const { rerender, getByRole, unmount } = render(Panel, { first: 'Ada', last: 'Lovelace', log: (v) => seen.push(v) });
+  await userEvent.click(getByRole('button', { name: 'Open' }));
+  rerender({ first: 'Grace', last: 'Hopper' });
+  expect(getByRole('heading').textContent).toBe('Grace Hopper');
+  expect(getByRole('button').textContent).toBe('Close'); // its own state
+  expect(seen).toEqual(['Ada Lovelace', 'Grace Hopper']); // never "Grace Lovelace"
+  rerender({ last: 'Kelly' }); // `first` keeps its value
+  expect(getByRole('heading').textContent).toBe('Grace Kelly');
+  unmount();
+  expect(() => rerender({ last: 'x' })).toThrow('unmounted');
+});
+
+test('rerender refuses a page, which reads its props once', async () => {
+  const { default: Page } = await import('./fixtures/page.jsx');
+  const { rerender } = render(Page, { name: 'Ada', onStart() {}, onDispose() {} });
+  expect(() => rerender({ name: 'Grace' })).toThrow('reads its props once');
+  cleanup();
+});
+
+test('Testing Library helpers are exported', async () => {
+  const { container, rerender } = render(Panel, { first: 'Ada', last: 'L', log() {} });
+  expect(within(container).getByRole('heading')).toBe(screen.getByRole('heading'));
+  fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+  setTimeout(() => rerender({ last: 'Byron' }), 5);
+  await waitFor(() => expect(screen.getByRole('heading').textContent).toBe('Ada Byron'));
+  setTimeout(cleanup, 5);
+  await waitForElementToBeRemoved(() => screen.queryByRole('heading'));
+});
+
+test('a component used as a value in its own module renders and can be exported', () => {
+  const { container } = render(Icons, { kind: 'star' });
+  expect(container.textContent).toBe('starmoon');
+  expect(render(Star).container.textContent).toBe('star');
+  expect(render(Moon).container.textContent).toBe('moon');
+  cleanup();
+});

@@ -38,7 +38,10 @@ test("published declarations type a strict TypeScript component test", async () 
     }));
     await write(join(scratch, "counter.test.tsx"), `
       import "@opentf/afw-test/setup";
-      import { cleanup, render, userEvent, type RenderResult } from "@opentf/afw-test";
+      import { cleanup, fireEvent, render, screen, userEvent, waitFor, within, type RenderResult } from "@opentf/afw-test";
+      import { reactive } from "@opentf/afw/reactive";
+      const store = reactive({ n: 1 });
+      store.n = 2;
       function Counter({ initial = 0 }: { initial?: number }) {
         return <button>Count {initial}</button>;
       }
@@ -48,6 +51,12 @@ test("published declarations type a strict TypeScript component test", async () 
         const missing: HTMLElement | null = view.queryByText("nothing");
         const container: HTMLElement = view.container;
         await userEvent.setup().click(button);
+        const typed = render(Counter, { initial: 1 });
+        typed.rerender({ initial: 4 });
+        // @ts-expect-error rerender props are checked too
+        typed.rerender({ initial: "four" });
+        fireEvent.click(within(container).getByRole("button"));
+        await waitFor(() => screen.getByRole("button"));
         view.unmount();
         render("x-widget");
         cleanup();

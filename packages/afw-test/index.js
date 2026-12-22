@@ -1,7 +1,10 @@
-import { queries, getQueriesForElement } from '@testing-library/dom';
+import {
+  fireEvent, getQueriesForElement, queries, screen, waitFor, waitForElementToBeRemoved, within,
+} from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 
 import { mount, runCleanup } from '@opentf/afw/runtime';
+import { batch } from '@opentf/afw/signals';
 
 const mountedComponents = new Map();
 
@@ -12,6 +15,7 @@ export function render(Component, props = {}) {
   }
   const container = document.createElement('div');
   let dispose = () => {};
+  let host = null;
   try {
     if (typeof Component === 'string' ||
         (typeof Component === 'function' && Component.prototype instanceof HTMLElement)) {
@@ -19,6 +23,7 @@ export function render(Component, props = {}) {
       if (!tag) throw new Error('render(): custom element must expose its registered .tag');
       const element = document.createElement(tag);
       Object.assign(element, props);
+      host = element;
       container.appendChild(element);
       document.body.appendChild(container);
     } else if (typeof Component === 'function') {
@@ -43,11 +48,19 @@ export function render(Component, props = {}) {
     mountedComponents.delete(container);
     try { dispose(); } finally { container.remove(); }
   };
+  const rerender = (next = {}) => {
+    if (!mountedComponents.has(container)) throw new Error('rerender(): the component is unmounted');
+    if (!host) {
+      throw new Error('rerender(): a page or layout reads its props once, when it mounts; unmount() it and render() it with the new props');
+    }
+    // One update, as a parent's would be: nothing sees half of the new props.
+    batch(() => Object.assign(host, next));
+  };
   mountedComponents.set(container, unmount);
-  return { container, unmount, ...getQueriesForElement(container, queries) };
+  return { container, unmount, rerender, ...getQueriesForElement(container, queries) };
 }
 
-export { userEvent };
+export { fireEvent, screen, userEvent, waitFor, waitForElementToBeRemoved, within };
 
 /**
  * Cleans up all mounted components. Automatically called after each test if supported.

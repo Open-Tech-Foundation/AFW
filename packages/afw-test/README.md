@@ -120,9 +120,12 @@ import { render } from "@opentf/afw-test";
 
 | Export | Purpose |
 | --- | --- |
-| `render(Component, props?)` | Mount a compiled component, a page factory or a tag name; props are set before connection. Returns `container`, `unmount()` and bound Testing Library queries |
+| `render(Component, props?)` | Mount a compiled component, a page factory or a tag name; props are set before connection. Returns `container`, `rerender(props)`, `unmount()` and bound Testing Library queries |
 | `cleanup()` | Unmount everything `render()` created; the setup module runs it after each test |
 | `userEvent` | [`@testing-library/user-event`](https://testing-library.com/docs/user-event/intro): clicks, typing, keyboard and selection |
+| `screen`, `within` | Queries over the whole document, or inside one element |
+| `waitFor`, `waitForElementToBeRemoved` | Wait for async updates |
+| `fireEvent` | Dispatch one DOM event; prefer `userEvent` for real interaction |
 | `@opentf/afw-test/setup` | Registers `afterEach(cleanup)` for every test file |
 
 `unmount()` disposes the view's lifecycle hooks and reactive scopes and removes its

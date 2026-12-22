@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- `rerender(props)` on the `render()` result: sets new props on the mounted component in
+  one update, keeping its state. A page or layout reads its props once, so it throws there.
+- `screen`, `within`, `waitFor`, `waitForElementToBeRemoved` and `fireEvent`, re-exported
+  from `@testing-library/dom`.
+
 ## [1.37.0] - 2026-11-19
 
 _Dependency updates._
