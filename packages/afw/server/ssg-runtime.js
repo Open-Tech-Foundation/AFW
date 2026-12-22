@@ -419,7 +419,8 @@ export function ssgComponent(tag, props, children) {
   // tag-hashed components are still styleable by a readable class name, plus the
   // hydration id (`data-h`) keying this island's rich props in the payload (if any).
   const cls = render && render.hostClass;
-  const id = collectHydrationProps(props);
+  const sent = render?.keepsMarkup ? null : props;
+  const id = collectHydrationProps(sent);
   let attrs = cls ? ` class="${cls}"` : "";
   // A renderer may need an attribute on the *host* to be present in the served HTML,
   // before any script runs — see `afw-internal-context-provider`, whose subtree is
@@ -433,7 +434,7 @@ export function ssgComponent(tag, props, children) {
   } else {
     // Rendered outside a route render (module-level JSX-as-value): carry the props on
     // the host itself so the markup hydrates wherever it is spliced in.
-    const inline = inlineHydrationProps(props);
+    const inline = inlineHydrationProps(sent);
     if (inline) attrs += ` data-hp="${inline}"`;
   }
   return `<${tag}${attrs}>${inner}</${tag}>`;

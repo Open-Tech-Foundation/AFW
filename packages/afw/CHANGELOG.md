@@ -61,6 +61,12 @@
   A `Host` with a path in it (`x/admin`) no longer changes the path the app sees.
 - `getCookie(request, "constructor")` is `undefined` when there is no such cookie; it returned a
   built-in function. A cookie with such a name is read too.
+- `<RawHtml>` and code blocks render the first `html` set after hydration, when none was set
+  during it.
+
+### Changed
+
+- Code fences and `<RawHtml>` no longer repeat their markup in the page's hydration data.
 
 ## [0.42.0] - 2026-12-22
 

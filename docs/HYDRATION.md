@@ -437,6 +437,11 @@ so a value can't break out of the `<script>`; the payload is collected only duri
 payload-reading constructor **only for the hydrate target** — a CSR-only app references no
 hydration helper. Loader/query data (Phase 3) will ride the **same** channel.
 
+**Markup that stays put.** `<RawHtml>` and code fences (`CodeFence`) render their `html` prop as
+their whole content, and hydration keeps the server's nodes. So their props are not in the payload,
+and an `html` written as one string is not in the adopt walk either: the module holds it once, for
+client-side navigation. An `html` that can change is applied when adopting, as any dynamic prop.
+
 **A lost payload is reported.** The server gives a `data-h` id only to an island whose props
 it recorded, so a host with an id but no entry means the payload never arrived: a stripped or
 truncated `<script id="__afw_h">`, an HTML rewrite, a broken deploy. The island still renders

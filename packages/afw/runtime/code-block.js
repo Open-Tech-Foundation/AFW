@@ -13,7 +13,7 @@
 // (server/builtins.js); the behavior wires when the element upgrades in the browser.
 
 import { copyWithFeedback } from "./clipboard.js";
-import { isHydrating } from "./hydrate.js";
+import { afterHydration, isHydrating } from "./hydrate.js";
 
 export class CodeBlockElement extends HTMLElement {
   set html(v) {
@@ -21,10 +21,9 @@ export class CodeBlockElement extends HTMLElement {
     if (!this.isConnected) return;
     // First value handed to a host that adopted its server DOM: that markup *is* this
     // string (same compiler, same build), so re-rendering would destroy and re-parse the
-    // block we just adopted — the single biggest source of first-paint churn on a docs
-    // site. The adopt walk always re-applies the prop, because the MDX front-end writes
-    // `html={"…"}` as an expression, so this arm is the common case. Just record it; a
-    // genuinely *different* value later still renders.
+    // block we just adopted. Just record it; a genuinely *different* value later still
+    // renders. (Markup fixed at build time is not handed over at all: the compiler leaves
+    // it out of the adopt walk.)
     if (this._adopted) {
       this._adopted = false;
       this._applied = v;
@@ -42,13 +41,19 @@ export class CodeBlockElement extends HTMLElement {
     // `isHydrating() && this.firstChild` discriminator a compiled component uses).
     if (isHydrating() && this.firstChild) {
       this._adopted = true;
+      afterHydration(() => (this._adopted = false)); // the next value is a real update
       this._rendered = true;
       this._applied = this._html;
       this.wireCopy();
       return;
     }
     // The `html` property is set before append during a CSR build; render once.
-    if (!this._rendered) this.render();
+    if (this._rendered) return;
+    if (this._html === undefined && this.firstChild) {
+      // Server markup that connected outside the hydration pass: keep it.
+      this._rendered = true;
+      this.wireCopy();
+    } else this.render();
   }
 
   render() {

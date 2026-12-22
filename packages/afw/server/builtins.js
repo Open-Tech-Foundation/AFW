@@ -65,6 +65,10 @@ const registered = new Set();
 
 // RawHtml: emit the trusted HTML string inline (MDX highlighted code blocks).
 export const RawHtml = register("afw-internal-raw-html", (props) => (props && props.html != null ? String(props.html) : ""));
+// The browser keeps this markup and never reads the props back, so they stay out of the
+// hydration payload, where they would be a second copy of it on the page.
+RawHtml.keepsMarkup = true;
 // CodeFence: same inline HTML as RawHtml; the copy button wires up on the client
 // when the element upgrades (SSG output is static, the behavior is CSR-only).
 export const CodeFence = register("afw-internal-code-block", (props) => (props && props.html != null ? String(props.html) : ""));
+CodeFence.keepsMarkup = true;

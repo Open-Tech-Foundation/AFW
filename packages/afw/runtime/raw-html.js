@@ -7,7 +7,7 @@
 // `html` property to `innerHTML`. The string is treated as trusted — it comes from
 // the compiler, not user input. SSG renders the string inline (server/builtins.js).
 
-import { isHydrating } from "./hydrate.js";
+import { afterHydration, isHydrating } from "./hydrate.js";
 
 export class RawHtmlElement extends HTMLElement {
   set html(v) {
@@ -34,6 +34,7 @@ export class RawHtmlElement extends HTMLElement {
     // Server-rendered inline (server/builtins.js) and adopted on first paint — keep it.
     if (isHydrating() && this.firstChild) {
       this._adopted = true;
+      afterHydration(() => (this._adopted = false)); // the next value is a real update
       this._applied = true;
       this._value = this._html;
       return;
