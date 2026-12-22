@@ -3,7 +3,7 @@
 //! return HTML strings. Component output is composed via a tag→renderer registry,
 //! mirroring how CSR composes by Custom Element tag.
 
-import { escapeAttr, escapeHtml } from "../core/html.js";
+import { escapeAttr, escapeHtml, isTrustedHtml, lazyTrustedHtml, stringifyProps, trustedHtml } from "../core/html.js";
 export { escapeAttr, escapeHtml } from "../core/html.js";
 
 import { getRenderContext } from "../core/render-context.js";
@@ -116,7 +116,7 @@ function jsonSafeProps(props) {
   if (props == null || typeof props !== "object") return null;
   let safe;
   try {
-    safe = JSON.parse(JSON.stringify(props));
+    safe = JSON.parse(stringifyProps(props)); // wire form: `parseProps` reads it back
   } catch {
     return null; // cyclic / non-serializable → client falls back to attributes/defaults
   }
@@ -256,7 +256,8 @@ export function ssgParagraph(html, names) {
 }
 
 /**
- * A dynamic hole's value → HTML: trusted `{__html}` raw, else escaped text. An
+ * A dynamic hole's value → HTML: markup the compiler rendered (`ssgHtml`) raw, else
+ * escaped text — an object in the data that merely has an `__html` key included. An
  * array (`{[<a/>, <b/>]}` or `{[1, 2, 3]}`) renders each item concatenated with no
  * separator — mirroring CSR's `toNodes`/`bindText`, where an array value inserts one
  * node per item. Without this an array would stringify to `[object Object]` (JSX) or
@@ -265,7 +266,7 @@ export function ssgParagraph(html, names) {
 export function ssgText(v) {
   if (v == null || v === false || v === true) return "";
   if (Array.isArray(v)) return v.map(ssgText).join("");
-  if (typeof v === "object" && v.__html != null) return v.__html;
+  if (isTrustedHtml(v)) return v.__html;
   return escapeHtml(String(v));
 }
 
@@ -292,6 +293,12 @@ export function ssgRawText(v) {
 export function ssgSlot(children) {
   return typeof children === "function" ? children() : (children ?? "");
 }
+
+/** A JSX value on the server: the markup it rendered to (compiler-emitted). */
+export const ssgHtml = trustedHtml;
+
+/** `children` read as a value: the slot's markup, rendered where it is first used. */
+export const ssgChildren = (children) => lazyTrustedHtml(() => ssgSlot(children));
 
 /** Render an array.map list to concatenated HTML. */
 export function ssgList(arr, fn) {

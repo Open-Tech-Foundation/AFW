@@ -17,6 +17,7 @@
 
 import { DEV } from "../core/dev.js";
 import { reportError } from "../core/errors.js";
+import { parseProps } from "../core/html.js";
 import { untracked } from "../core/signals.js";
 
 /** Comment markers bounding a dynamic text hole in server HTML. */
@@ -231,7 +232,7 @@ function hydrationPayload() {
     const el = typeof document !== "undefined" ? document.getElementById("__afw_h") : null;
     _payloadProblem = el ? null : "missing";
     try {
-      _payload = el ? JSON.parse(el.textContent || "[]") : null;
+      _payload = el ? parseProps(el.textContent || "[]") : null;
     } catch {
       _payload = null;
       _payloadProblem = "unreadable";
@@ -294,7 +295,7 @@ export function hydrationProps(el) {
   const inline = el.getAttribute("data-hp");
   if (inline == null) return null;
   try {
-    return JSON.parse(inline);
+    return parseProps(inline);
   } catch {
     return null;
   }

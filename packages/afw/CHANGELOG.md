@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Security
+
+- Data can no longer become markup. `{value}` inserted an object with an `__html` string as
+  HTML, so `{ "__html": "<img onerror=…>" }` in an API answer ran script, on the server and in
+  the browser. Only markup the compiler rendered is inserted now; use `<RawHtml>` for a trusted
+  string. Needs the matching `@opentf/afw-compiler`.
+
 ## [0.42.0] - 2026-12-22
 
 ### Added

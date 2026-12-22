@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Security
+
+- A JSX value on the server compiles to `ssgHtml(…)`, and `children` read as a value to
+  `ssgChildren(…)`, instead of a plain `{ __html }` object that data could imitate. Needs the
+  matching `@opentf/afw`.
+
 ## [0.29.0] - 2026-12-22
 
 ### Added

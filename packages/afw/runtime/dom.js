@@ -3,6 +3,7 @@
 // no diffing — just direct, fine-grained DOM writes wired to signals.
 
 import { DEV, warnOnce } from "../core/dev.js";
+import { isTrustedHtml } from "../core/html.js";
 import { effect, scope, signal, __tracking, untracked } from "../core/signals.js";
 import { claimRegionEnd, claimRegionStart, HydrationMismatch, isHydrating, runBuild } from "./hydrate.js";
 import { transitionHooks as tx } from "./transition-hooks.js";
@@ -315,7 +316,7 @@ export function bindText(node, fn) {
       inserted = server;
       adoptable = true;
       // The server's `{ __html }` stand-in describes exactly these nodes: keep them.
-      if (isHtmlMarker(value)) {
+      if (isTrustedHtml(value)) {
         lastText = undefined;
         lastNodeValue = value;
         return;
@@ -340,15 +341,15 @@ export function bindText(node, fn) {
     }
     adoptable = false;
 
-    // A server `{__html}` marker (see `isHtmlMarker`) renders as the nodes it describes —
+    // A server `{__html}` marker (see `isTrustedHtml`) renders as the nodes it describes —
     // and it is immutable, so re-running with the same marker keeps what is already there
     // instead of re-parsing it (which would tear down and re-upgrade any island inside).
-    if (isHtmlMarker(value) && value === lastNodeValue) return;
+    if (isTrustedHtml(value) && value === lastNodeValue) return;
 
     // Primitive text: the common case. Skip the write when the rendered string
     // is unchanged (a shared dependency can re-run this effect with the same
     // result), so unchanged text nodes don't churn.
-    if (!(value instanceof Node) && !Array.isArray(value) && !isHtmlMarker(value) && !isHydratable(value)) {
+    if (!(value instanceof Node) && !Array.isArray(value) && !isTrustedHtml(value) && !isHydratable(value)) {
       const text = toText(value);
       // Development: an adopted text hole whose server text differs from the client's
       // first value. The client's value wins (it is the live state), but say so — the
@@ -423,16 +424,16 @@ export function bindAttr(el, name, fn) {
   });
 }
 
-/**
- * Is this the server's stand-in for a JSX value — `{ __html }`?
+/*
+ * `isTrustedHtml`: the server's stand-in for a JSX value.
  *
  * A JSX value the server can't hand over as a DOM node (a component prop whose value is
  * an element, `<Tabs tabs={[{ content: <CodeBlock/> }]} />`, or JSX embedded in a list's
  * data) is rendered to its HTML and crosses to the client inside the hydration payload as
  * this marker — `ssgText` splices it raw on the server, and the client has to do the same
- * or it would stringify to `[object Object]` in the middle of the page.
+ * or it would stringify to `[object Object]` in the middle of the page. Data shaped like
+ * one (`{ "__html": … }` from an API) is not marked, and renders as text.
  */
-const isHtmlMarker = (v) => v !== null && typeof v === "object" && typeof v.__html === "string";
 
 /** Parse a trusted server-rendered HTML string into the nodes it describes. */
 const HYDRATABLE = Symbol.for("afw.hydratable");
@@ -497,7 +498,7 @@ export function toNodes(value) {
     return out;
   }
   if (value instanceof Node) return [value];
-  if (isHtmlMarker(value)) return htmlToNodes(value.__html);
+  if (isTrustedHtml(value)) return htmlToNodes(value.__html);
   if (isHydratable(value)) return toNodes(value.build());
   return [document.createTextNode(String(value))];
 }

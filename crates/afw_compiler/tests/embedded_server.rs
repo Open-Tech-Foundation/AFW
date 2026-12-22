@@ -48,7 +48,7 @@ fn only_statements_the_server_renders_differently_are_repeated() {
         false,
     );
     assert!(!code.contains("store = "), "shared state must not be duplicated: {code}");
-    assert!(code.contains("\nconst badge = ({ __html: \"<b>hi</b>\" });"), "{code}");
+    assert!(code.contains("\nconst badge = ssgHtml(\"<b>hi</b>\");"), "{code}");
     assert!(code.contains("const Lazy = lazyComponent("), "{code}");
     assert!(code.contains("signal: s"), "{code}");
     // Renderers come first: a JSX value may render one as soon as it is evaluated.

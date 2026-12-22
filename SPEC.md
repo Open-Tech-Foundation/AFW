@@ -505,7 +505,7 @@ el0.setAttribute("class", "box");
 _renderDynamic(el0, () => _waf_props.children.value);
 ```
 
-**Server (SSG/SSR)**: the call site passes its children as a thunk (`ssgComponent(tag, props, () => html)`), and the component renders them where `{children}` sits (`ssgSlot(__children)`; a `children` value is a caching `{ get __html() }`). So slotted content renders once, inside whatever the component wraps it in — a `<ContextProvider>` around its own slot provides to the slotted components on the server as on the client (`<Tabs>` providing to its `<Tab>`s). Compiled renderers are marked `lazyChildren`; built-in renderers receive plain HTML.
+**Server (SSG/SSR)**: the call site passes its children as a thunk (`ssgComponent(tag, props, () => html)`), and the component renders them where `{children}` sits (`ssgSlot(__children)`; a `children` value is a caching `ssgChildren(__children)`). So slotted content renders once, inside whatever the component wraps it in — a `<ContextProvider>` around its own slot provides to the slotted components on the server as on the client (`<Tabs>` providing to its `<Tab>`s). Compiled renderers are marked `lazyChildren`; built-in renderers receive plain HTML.
 
 **Detached connects**: a generated `connectedCallback` returns at once when `!this.isConnected`. A parent that moves its slot children (into a `<ContextProvider>`, or after `replaceChildren` in a hot build) makes the browser flush each child's queued connected reaction while it is detached; building then would resolve `$context` against no provider and keep the default. The callback runs again once the element is in place.
 
@@ -792,6 +792,7 @@ Handles conditional and dynamic JSX rendering via an effect-based reconciliation
 - **Anchor Node**: Creates a "bookmark" (empty TextNode) in the `parent` to track the insertion point.
 - **Effect-based Tracking**: Runs `fn` inside an `effect`. Whenever any signals accessed in `fn` change, the reconciliation logic is triggered.
 - **Security (XSS Safe)**: By default, string and number primitives are converted to DOM nodes exclusively via `document.createTextNode()`. The framework **never** uses `innerHTML` for dynamic rendering. 
+- **Markup and data**: a hole renders a value as markup only when the compiler produced it (`ssgHtml`, marked with a symbol). An object from data with an `__html` key renders as text, on the server, in the hydration payload and in the browser.
 - **dangerouslySetInnerHTML**: AFW does **not** provide a built-in equivalent to React's `dangerouslySetInnerHTML`. If raw HTML injection is required, developers must manually use `el.innerHTML = ...` inside an `$effect`, while being solely responsible for sanitization.
 - **Reconciliation**:
     - If `fn` returns a DOM node: It is inserted/moved before the anchor.

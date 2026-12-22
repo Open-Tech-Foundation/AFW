@@ -4,8 +4,9 @@
 
 import { afterEach, describe, expect, test } from "runtime:test";
 
+import { trustedHtml } from "../core/html.js";
 import { signal } from "../core/signals.js";
-import { adoptedChildren, bindText, hydratableNode } from "./dom.js";
+import { adoptedChildren, bindChild, bindText, hydratableNode } from "./dom.js";
 import { beginHydration, claimElement, claimText, cursor, endHydration, HydrationMismatch, isHydrating } from "./hydrate.js";
 
 afterEach(() => endHydration());
@@ -43,10 +44,10 @@ describe("claimText", () => {
 });
 
 describe("bindText with server content", () => {
-  test("the server's { __html } stand-in keeps the server nodes", () => {
+  test("the server's markup stand-in keeps the server nodes", () => {
     const { host, anchor } = hole('<p class="x">server</p>');
     const p = host.querySelector("p.x");
-    bindText(anchor, () => ({ __html: '<p class="x">server</p>' }));
+    bindText(anchor, () => trustedHtml('<p class="x">server</p>'));
     expect(host.querySelectorAll("p.x").length).toBe(1);
     expect(host.querySelector("p.x")).toBe(p);
   });
@@ -70,7 +71,7 @@ describe("bindText with server content", () => {
   test("a hydratable value arriving after the stand-in adopts the same nodes", () => {
     const { host, anchor } = hole('<p class="x">server</p>');
     const p = host.querySelector("p.x");
-    const value = signal({ __html: '<p class="x">server</p>' });
+    const value = signal(trustedHtml('<p class="x">server</p>'));
     beginHydration();
     bindText(anchor, () => value.value);
     let adopted = 0;
@@ -183,5 +184,27 @@ describe("hydratableNode and adoptedChildren", () => {
     const host = document.createElement("div");
     host.innerHTML = "<span></span>";
     expect(() => claimElement(cursor(host), "p")).toThrow(HydrationMismatch);
+  });
+});
+
+describe("data shaped like markup", () => {
+  const forged = JSON.parse('{"__html":"<img class=\\"forged\\" src=\\"data:,\\">"}');
+
+  test("never becomes elements in a text hole, an array or a child region", () => {
+    for (const value of [forged, [forged]]) {
+      const host = document.createElement("div");
+      const text = host.appendChild(document.createTextNode(""));
+      bindText(text, () => value);
+      const anchor = host.appendChild(document.createComment(""));
+      bindChild(anchor, () => value);
+      expect(host.querySelector("img")).toBe(null);
+      expect(host.textContent).toContain("[object Object]");
+    }
+  });
+
+  test("replaces served content rather than vouching for it", () => {
+    const { host, anchor } = hole('<img class="forged">');
+    bindText(anchor, () => forged);
+    expect(host.querySelector("img")).toBe(null);
   });
 });

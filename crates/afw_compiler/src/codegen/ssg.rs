@@ -349,12 +349,15 @@ impl<'a> Emitter<'a> {
     /// `name.value` reads resolve (CSR backs them with signals; SSG passes plain
     /// props in and wraps them).
     fn emit_prop_setup(&mut self, lowered: &Lowered, out: &mut String) {
-        // `children` read as a value is the slotted HTML; `{ __html }` keeps it
-        // trusted when it lands in a hole (a `{children}` slot uses `__children`). A
-        // getter, so the call site's thunk renders only where the value is used — not
+        // `children` read as a value is the slotted HTML; `ssgChildren` keeps it
+        // trusted when it lands in a hole (a `{children}` slot uses `__children`). It
+        // is lazy, so the call site's thunk renders only where the value is used — not
         // once more up front, outside any provider the component wraps its slot in. It
-        // caches, since a hole reads `__html` more than once.
-        let children_value = "{ get __html() { return (this.h ??= ssgSlot(__children)); } }";
+        // caches, since a hole may read it more than once.
+        let children_value = "ssgChildren(__children)";
+        if lowered.children_local.is_some() {
+            self.server.insert("ssgChildren");
+        }
         if let Some(local) = &lowered.props_object {
             let children = lowered.children_local.as_ref()
                 .map(|_| format!("children: {children_value}"));
@@ -418,7 +421,7 @@ impl<'a> Emitter<'a> {
             BodyItem::Raw(stmt) => out.push_str(&format!("{stmt}\n")),
             BodyItem::Jsx { template, nodes } => {
                 let calls: Vec<String> =
-                    nodes.iter().map(|n| format!("({{ __html: {} }})", self.html_expr(n))).collect();
+                    nodes.iter().map(|n| self.markup(n)).collect();
                 out.push_str(&format!("{}\n", substitute_branches(template, &calls)));
             }
         }
@@ -493,7 +496,7 @@ impl<'a> Emitter<'a> {
             ViewNode::DynamicNode { expr, branches } => {
                 let calls: Vec<String> = branches
                     .iter()
-                    .map(|b| format!("({{ __html: {} }})", self.html_expr(b)))
+                    .map(|b| self.markup(b))
                     .collect();
                 let template = self.code(*expr);
                 self.server.insert("ssgText");
@@ -747,13 +750,20 @@ impl<'a> Emitter<'a> {
         format!("ssgComponent({tag_expr}, {props_obj}, {children_html})")
     }
 
+    /// JSX used as a value: its HTML string, marked as markup (`ssgHtml`) so a hole inserts
+    /// it raw. Data cannot carry the mark, so `{ "__html": … }` from an API stays text.
+    fn markup(&mut self, node: &ViewNode) -> String {
+        self.server.insert("ssgHtml");
+        format!("ssgHtml({})", self.html_expr(node))
+    }
+
     /// A prop value embedding JSX (`PropValue::DynamicNode`): render each branch to
-    /// its HTML string wrapped as `({ __html })` and substitute the calls into the
+    /// its HTML string marked with `ssgHtml` and substitute the calls into the
     /// templated expression — mirroring how `ViewNode::DynamicNode` is emitted.
     fn node_prop_code(&mut self, expr: ExpressionId, branches: &[ViewNode]) -> String {
         let calls: Vec<String> = branches
             .iter()
-            .map(|b| format!("({{ __html: {} }})", self.html_expr(b)))
+            .map(|b| self.markup(b))
             .collect();
         let template = self.code(expr);
         substitute_branches(&template, &calls)
@@ -779,7 +789,7 @@ impl<'a> Emitter<'a> {
             item_html
         };
         // JSX embedded in the data expression (`[{ icon: <b/> }].map(…)`) renders to an
-        // `{ __html }` marker in the data — `ssgText` splices it raw when an item reads it,
+        // `ssgHtml` marker in the data — `ssgText` splices it raw when an item reads it,
         // mirroring how a JSX-valued prop crosses to the server (see `node_prop_code`).
         let source_code = if source_branches.is_empty() {
             self.code(source)
@@ -1009,19 +1019,19 @@ mod tests {
             true,
         );
         assert!(m.is_complete(), "errors: {:?}", m.errors);
-        assert!(m.code.contains("const row = (item) => ({ __html: \"<li>"), "code:\n{}", m.code);
+        assert!(m.code.contains("const row = (item) => ssgHtml(\"<li>"), "code:\n{}", m.code);
         let m = emit(
             "import { ErrorBoundary } from \"@opentf/afw\";\n\
              export default function P(){ return <ErrorBoundary fallback={(e) => <p>x</p>}><i>ok</i></ErrorBoundary>; }",
             true,
         );
-        assert!(m.code.contains("fallback: ((e) => ({ __html: \"<p>x</p>\" }))"), "code:\n{}", m.code);
+        assert!(m.code.contains("fallback: ((e) => ssgHtml(\"<p>x</p>\"))"), "code:\n{}", m.code);
     }
 
     #[test]
     fn data_position_jsx_in_list_source_renders_as_html_marker() {
         // `[{ icon: <b/> }].map(…)`: JSX in the list's data expression crosses to the
-        // server as an `{ __html }` marker (like a JSX-valued prop), which `ssgText`
+        // server as an `ssgHtml` marker (like a JSX-valued prop), which `ssgText`
         // splices raw when the item reads it — never a raw JSX literal.
         let m = emit(
             "export default function P(){ return <ul>{[{icon: <b>ICON</b>}].map((t) => <li>{t.icon}</li>)}</ul>; }",
@@ -1029,8 +1039,8 @@ mod tests {
         );
         assert!(m.is_complete(), "errors: {:?}", m.errors);
         assert!(
-            m.code.contains("ssgList([{icon: ({ __html:"),
-            "source __html marker:\n{}",
+            m.code.contains("ssgList([{icon: ssgHtml("),
+            "source ssgHtml marker:\n{}",
             m.code
         );
         assert!(m.code.contains("ssgText(t.value.icon)"), "item reads the marker:\n{}", m.code);
@@ -1357,14 +1367,14 @@ mod tests {
     #[test]
     fn props_children_value_is_trusted_slot_html() {
         let m = emit("export function Wrap(props) { return <Inner list={[props.children]} />; }\nfunction Inner(props) { return <p>{props.list}</p>; }", false);
-        assert!(m.code.contains("const props = { children: { get __html() { return (this.h ??= ssgSlot(__children)); } } };"), "code:\n{}", m.code);
+        assert!(m.code.contains("const props = { children: ssgChildren(__children) };"), "code:\n{}", m.code);
     }
 
     #[test]
     fn props_children_value_joins_the_keyed_props() {
         let m = emit("export function Wrap(props) { return <p title={props.title}>{[props.children].length}</p>; }", false);
         assert!(
-            m.code.contains("const props = { title: { value: __props?.[\"title\"]  }, children: { get __html() { return (this.h ??= ssgSlot(__children)); } } };"),
+            m.code.contains("const props = { title: { value: __props?.[\"title\"]  }, children: ssgChildren(__children) };"),
             "code:\n{}",
             m.code
         );
@@ -1373,7 +1383,7 @@ mod tests {
     #[test]
     fn destructured_children_value_is_trusted_slot_html() {
         let m = emit("export function Wrap({ children }) { return <Inner list={[children]} />; }\nfunction Inner(props) { return <p>{props.list}</p>; }", false);
-        assert!(m.code.contains("const children = { get __html() { return (this.h ??= ssgSlot(__children)); } };"), "code:\n{}", m.code);
+        assert!(m.code.contains("const children = ssgChildren(__children);"), "code:\n{}", m.code);
     }
 
     #[test]

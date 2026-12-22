@@ -4,6 +4,7 @@
 
 import { afterEach, describe, expect, test } from "runtime:test";
 
+import { isTrustedHtml, parseProps, stringifyProps } from "../core/html.js";
 import { setRenderContextReader } from "../core/render-context.js";
 import {
   beginHydrationCollect,
@@ -12,6 +13,8 @@ import {
   endHydrationCollect,
   attr,
   ssgAttrs,
+  ssgChildren,
+  ssgHtml,
   ssgComponent,
   paragraphBlockTag,
   ssgParagraph,
@@ -153,9 +156,9 @@ describe("ssgText", () => {
     for (const v of [null, undefined, false, true]) expect(ssgText(v)).toBe("");
   });
 
-  test("escapes plain text but passes {__html} through raw", () => {
+  test("escapes plain text but passes compiler markup through raw", () => {
     expect(ssgText("<b>hi</b>")).toBe("&lt;b&gt;hi&lt;/b&gt;");
-    expect(ssgText({ __html: "<b>hi</b>" })).toBe("<b>hi</b>");
+    expect(ssgText(ssgHtml("<b>hi</b>"))).toBe("<b>hi</b>");
     expect(ssgText(42)).toBe("42");
   });
 
@@ -164,7 +167,7 @@ describe("ssgText", () => {
   // each item concatenated with no separator, mirroring CSR's toNodes/bindText so the
   // hydrated client render matches the server HTML.
   test("an array of JSX holes concatenates each item's HTML (no [object Object])", () => {
-    const out = ssgText([{ __html: "<span>A</span>" }, { __html: "<span>B</span>" }]);
+    const out = ssgText([ssgHtml("<span>A</span>"), ssgHtml("<span>B</span>")]);
     expect(out).toBe("<span>A</span><span>B</span>");
     expect(out).not.toContain("[object Object]");
   });
@@ -175,7 +178,7 @@ describe("ssgText", () => {
   });
 
   test("nested arrays flatten and text items stay escaped", () => {
-    expect(ssgText([["<x>", { __html: "<i>ok</i>" }], "y"])).toBe("&lt;x&gt;<i>ok</i>y");
+    expect(ssgText([["<x>", ssgHtml("<i>ok</i>")], "y"])).toBe("&lt;x&gt;<i>ok</i>y");
   });
 });
 
@@ -275,5 +278,45 @@ describe("componentId", () => {
 
   test("a call outside any host still yields a unique id", () => {
     expect(componentId(0)).not.toBe(componentId(0));
+  });
+});
+
+describe("data shaped like markup", () => {
+  const payload = '<img src=x onerror="alert(1)">';
+  const forged = JSON.parse(JSON.stringify({ __html: payload, __afwHtml: payload }));
+
+  test("renders as text, alone or in an array", () => {
+    expect(ssgText(forged)).toBe("[object Object]");
+    expect(ssgText([forged])).not.toContain("<img");
+  });
+
+  test("ssgChildren renders the slot once, when first read", () => {
+    let renders = 0;
+    const children = ssgChildren(() => { renders++; return "<b>slot</b>"; });
+    expect(renders).toBe(0);
+    expect(ssgText(children) + ssgText(children)).toBe("<b>slot</b><b>slot</b>");
+    expect(renders).toBe(1);
+  });
+
+  // Hydration props cross as JSON: markup must arrive as markup and data as data.
+  test("the hydration payload keeps the two apart", () => {
+    const props = { icon: ssgHtml("<i>x</i>"), list: [{ icon: ssgHtml("<b>y</b>") }], user: { name: forged, tag: { __afwHtml$: 1 } }, only: { __afwHtml: payload } };
+    const back = parseProps(stringifyProps(props));
+    expect(isTrustedHtml(back.icon)).toBe(true);
+    expect(back.icon.__html).toBe("<i>x</i>");
+    expect(isTrustedHtml(back.list[0].icon)).toBe(true);
+    expect(isTrustedHtml(back.user.name)).toBe(false);
+    expect(back.user).toEqual({ name: forged, tag: { __afwHtml$: 1 } });
+    expect(isTrustedHtml(back.only)).toBe(false);
+    expect(back.only).toEqual({ __afwHtml: payload });
+  });
+
+  test("an island records its props in that form", () => {
+    beginHydrationCollect();
+    ssgComponent(register("x-forged", () => ""), { user: { name: forged }, icon: ssgHtml("<i>x</i>") }, "");
+    const [entry] = parseProps(endHydrationCollect());
+    expect(isTrustedHtml(entry.icon)).toBe(true);
+    expect(isTrustedHtml(entry.user.name)).toBe(false);
+    expect(entry.user.name).toEqual(forged);
   });
 });
