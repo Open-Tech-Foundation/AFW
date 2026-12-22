@@ -32,6 +32,29 @@ export default function Layout(props) {
 
 Layouts nest: `app/layout.jsx` wraps `app/blog/layout.jsx` wraps `app/blog/page.jsx`.
 
+### Showing and hiding the page
+
+`children` is a value like any other: use it in a condition, keep it in a variable, or pass
+it to a component.
+
+```jsx app/reader/layout.jsx
+export default function Reader({ children }) {
+  let open = $state(true);
+  return (
+    <>
+      <button onclick={() => (open = !open)}>Toggle</button>
+      {open ? children : <p>Hidden</p>}
+    </>
+  );
+}
+```
+
+- **The page keeps its state** while it is hidden.
+- **A page that starts hidden** is not in the server's HTML. The browser builds that route
+  on load instead of adopting it.
+- **Place it once.** The page is one set of elements, so a second `{children}` moves it.
+- **Don't pass it to a function** (`wrap(children)`): write `wrap(<>{children}</>)`.
+
 ### Layouts stay between pages
 
 Going from one page to another keeps the layouts they share: open menus, typed text, scroll
