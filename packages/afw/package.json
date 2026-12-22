@@ -15,6 +15,10 @@
       "types": "./core/signals.d.ts",
       "default": "./core/signals.js"
     },
+    "./reactive": {
+      "types": "./core/reactive.d.ts",
+      "default": "./core/reactive.js"
+    },
     "./runtime": {
       "types": "./runtime/index.d.ts",
       "default": "./runtime/index.js"

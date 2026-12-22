@@ -13,6 +13,10 @@
   callback prop or a standard handler property, otherwise a listener on the host.
   Compiler-emitted; needs the matching `@opentf/afw-compiler`.
 
+- `@opentf/afw/reactive`: the store on its own (`reactive`, `snapshot`, `toRawValue`,
+  `isReactive`), with no DOM needed. A store module that imports it loads in a unit test
+  without `--dom`, a script or a server. It shares its signals with `@opentf/afw`.
+
 ### Changed
 
 - `reactive()` array methods (`map`, `filter`, `find`, `reduce`, `forEach`, …) give their

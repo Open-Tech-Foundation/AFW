@@ -84,6 +84,7 @@ Written in your components and resolved by the compiler; nothing to import for t
 | --- | --- |
 | `@opentf/afw` | Runtime, reactivity and `Link`: what compiled components import |
 | `@opentf/afw/signals` | The reactivity core on its own |
+| `@opentf/afw/reactive` | The deep reactive store on its own; loads without a DOM |
 | `@opentf/afw/runtime` | DOM helpers, `Context`, `Portal`, `ErrorBoundary` |
 | `@opentf/afw/server` | DOM-free rendering, route registration, API and middleware helpers |
 | `@opentf/afw/server/adapters/node` | `toNodeListener` for `node:http` servers |
