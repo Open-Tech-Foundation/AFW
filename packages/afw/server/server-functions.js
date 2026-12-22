@@ -86,11 +86,44 @@ const json = (status, body, headers = {}) =>
 // A cross-site request carrying the user's cookies must not reach an endpoint. Browsers
 // send `Origin` on POST and `Sec-Fetch-Site` on every request; a client that sends
 // neither is not a browser, so it cannot be forging a user's request.
+let warnedScheme = false;
 function crossSite(request, url) {
   const origin = request.headers.get("origin");
-  if (origin) return origin !== url.origin;
+  if (origin) {
+    if (origin === url.origin) return false;
+    // The app's own page, seen through a proxy that ends TLS: say what to set, once.
+    if (!warnedScheme && origin === `https://${url.host}`) {
+      warnedScheme = true;
+      console.warn(
+        `⚠ A server function call from ${origin} was refused: this server sees the request as ${url.origin}. ` +
+          "Behind a proxy that ends TLS, set `origin` (ORIGIN) to the public origin, or `trustProxy` (TRUST_PROXY=1).",
+      );
+    }
+    return true;
+  }
   const site = request.headers.get("sec-fetch-site");
   return site != null && site !== "same-origin" && site !== "none";
+}
+
+class BodyTooLarge extends Error {}
+
+/** The request body as text, reading no further than `max` bytes. */
+async function readText(request, max) {
+  if (Number(request.headers.get("content-length")) > max) throw new BodyTooLarge();
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  for (let size = 0; ;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    if (size > max) {
+      reader.cancel().catch(() => {});
+      throw new BodyTooLarge();
+    }
+    text += decoder.decode(value, { stream: true });
+  }
 }
 
 /**
@@ -179,14 +212,14 @@ export function createServerFunctions(endpoints = {}, { maxBodyBytes = 1024 * 10
         const type = request.headers.get("content-type") ?? "";
         // Forms and plain-text posts can be sent cross-site without a preflight; JSON cannot.
         if (!type.startsWith(CONTENT_TYPE)) return json(415, { error: { message: `Expected ${CONTENT_TYPE}` } });
-        input = decode(await request.text(), limits);
+        input = decode(await readText(request, maxBodyBytes), limits);
         if (entry.kind === "action" && request.headers.get(LIVE_HEADER) === "1") {
           if (!isEnvelope(input)) return json(400, { error: { message: "Malformed request body" } });
           ({ input, live } = input);
         }
       }
     } catch (error) {
-      if (error instanceof SerializeError && error.code === "INPUT_TOO_LARGE") {
+      if (error instanceof BodyTooLarge || (error instanceof SerializeError && error.code === "INPUT_TOO_LARGE")) {
         return json(413, { error: { message: "Request body too large" } });
       }
       return json(400, { error: { message: "Malformed request body" } });

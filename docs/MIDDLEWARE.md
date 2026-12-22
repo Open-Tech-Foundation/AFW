@@ -54,6 +54,11 @@ export default async function (request, context, next) {
 Multiple middleware compose **outermost-first**: `app/_middleware.js` wraps
 `app/admin/_middleware.js`, which wraps the route.
 
+A scope matches the request's path and the path a file server would resolve it to, so
+`/%61dmin/`, `//admin` and `/x/..%2fadmin` are governed by `app/admin/_middleware.js` too.
+In a root middleware that compares `context.url.pathname` itself, the generated handler
+still never maps such a path to a file (`isFilePath`).
+
 ## 2. Context
 
 Middleware runs **before routing** (like Next.js middleware), so the context has

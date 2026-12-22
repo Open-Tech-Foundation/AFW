@@ -1,7 +1,7 @@
 import { describe, expect, test } from "runtime:test";
 
 import { createFetchHandler } from "../api.js";
-import { sendWebResponse, toNodeListener, toWebRequest } from "./node.js";
+import { BodyTooLargeError, sendWebResponse, toNodeListener, toWebRequest } from "./node.js";
 
 // The adapter is Node-specific (`req.on`, `Buffer`), but its contract is
 // stream-agnostic — so the fakes stay web-standard and a two-function `Buffer`
@@ -128,6 +128,42 @@ describe("toWebRequest", () => {
   test("reads the request body for non-GET methods", async () => {
     const req = await toWebRequest(fakeReq({ method: "POST", url: "/api/x", body: '{"a":1}' }));
     expect(await req.json()).toEqual({ a: 1 });
+  });
+});
+
+describe("the request body limit", () => {
+  test("a body at the limit is read, one over it is refused", async () => {
+    const send = (body, maxBodyBytes) => toWebRequest(fakeReq({ method: "POST", body }), { maxBodyBytes });
+    expect(await (await send("12345", 5)).text()).toBe("12345");
+    await expect(send("123456", 5)).rejects.toThrow(BodyTooLargeError);
+    expect(await (await send("123456", Infinity)).text()).toBe("123456");
+  });
+
+  test("a declared length over the limit is refused without reading", async () => {
+    const req = fakeReq({ method: "POST", headers: { "content-length": "11000000" } });
+    let listened = false;
+    req.on = () => { listened = true; return req; };
+    await expect(toWebRequest(req)).rejects.toThrow(BodyTooLargeError);
+    expect(listened).toBe(false);
+  });
+
+  test("the listener answers 413, closes the connection and never calls the handler", async () => {
+    const res = fakeRes();
+    let called = false;
+    await toNodeListener(async () => { called = true; return new Response("ok"); }, { maxBodyBytes: 3 })(fakeReq({ method: "POST", body: "too long" }), res);
+    expect(res.statusCode).toBe(413);
+    expect(res.headers.connection).toBe("close");
+    expect(called).toBe(false);
+  });
+});
+
+describe("the public URL", () => {
+  test("comes from `origin`, or from the proxy's headers when trusted", async () => {
+    const req = () => fakeReq({ url: "/x?q=1", headers: { host: "app.test", "x-forwarded-proto": "https" } });
+    expect((await toWebRequest(req())).url).toBe("http://app.test/x?q=1");
+    expect((await toWebRequest(req(), { trustProxy: true })).url).toBe("https://app.test/x?q=1");
+    expect((await toWebRequest(req(), { origin: "https://example.com" })).url).toBe("https://example.com/x?q=1");
+    expect(() => toNodeListener(async () => null, { origin: "nope" })).toThrow("invalid origin");
   });
 });
 

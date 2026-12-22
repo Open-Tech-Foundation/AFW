@@ -11,15 +11,17 @@
 // response (it wraps `next()`), or rewrite the request by calling
 // `next(new Request(url, request))` — the terminal routes on the rewritten request.
 //
-// Scope matching is security-aware in two ways the raw pathname isn't:
+// Scope matching is security-aware in three ways the raw pathname isn't:
 //   • a `<path>/__data.json` loader-data request is governed by the *page's* scope
 //     (a guard on `/admin` must also gate `/admin/__data.json`, or SPA navigation
 //     would leak the protected loader payload);
 //   • a non-default locale prefix is stripped (`/fr/admin` is governed by `/admin`
-//     middleware), mirroring the loader registry (loader.js `match`).
+//     middleware), mirroring the loader registry (loader.js `match`);
+//   • the path is also matched as a file server would resolve it, so `/%61dmin/` and
+//     `//admin` are governed by `/admin` middleware too, whatever serves the files.
 
 import { DATA_FILE } from "../runtime/route-data.js";
-import { compareRoutes, normalizePath as normalize, scopeMatcher, stripAppDir } from "../runtime/route-match.js";
+import { compareRoutes, normalizePath as normalize, resolvedPath, scopeMatcher, stripAppDir } from "../runtime/route-match.js";
 
 /** The folder route a `_middleware.{js,ts}` file governs: `app/api/_middleware.js`
  *  → `/api` (applies to `/api` and everything nested under it); `app/_middleware.js`
@@ -100,8 +102,10 @@ export function createMiddleware(middlewareModules = {}, { appDir, i18n, groupSc
   async function run(request, terminal, { env, ctx } = {}) {
     const url = new URL(request.url);
     const context = { url, locals: {}, env, ctx };
-    const path = scopePath(url.pathname);
-    const chain = entries.filter((e) => e.matcher.test(path));
+    const paths = [scopePath(url.pathname)];
+    const resolved = resolvedPath(url.pathname);
+    if (resolved !== null) paths.push(scopePath(resolved));
+    const chain = entries.filter((e) => paths.some((path) => e.matcher.test(path)));
     let next = (req) => terminal(req, context);
     for (let i = chain.length - 1; i >= 0; i--) {
       const { fn } = chain[i];

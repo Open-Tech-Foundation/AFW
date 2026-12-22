@@ -8,8 +8,28 @@
 //   import { toNodeListener } from "@opentf/afw/server/adapters/node";
 //   createServer(toNodeListener(apiHandler)).listen(3000);
 
-/** Build a WHATWG `Request` from a Node `IncomingMessage`. */
-export async function toWebRequest(req, { protocol = "http" } = {}) {
+import { parseOrigin, publicUrl } from "../origin.js";
+
+export { isFilePath } from "../../runtime/route-match.js";
+
+/** The largest request body read by default: 10 MiB. */
+export const MAX_BODY_BYTES = 10 * 1024 * 1024;
+
+/** A request body over the limit; `toNodeListener` answers it with a 413. */
+export class BodyTooLargeError extends Error {
+  constructor(limit) {
+    super(`Request body too large (limit: ${limit} bytes)`);
+    this.name = "BodyTooLargeError";
+    this.status = 413;
+  }
+}
+
+/**
+ * Build a WHATWG `Request` from a Node `IncomingMessage`. `origin` and `trustProxy` give
+ * it the public URL behind a proxy (../origin.js). A body over `maxBodyBytes` rejects
+ * with {@link BodyTooLargeError} without being held in memory (`Infinity`: no limit).
+ */
+export async function toWebRequest(req, { protocol = "http", origin, trustProxy, maxBodyBytes = MAX_BODY_BYTES } = {}) {
   const host = req.headers.host ?? "localhost";
   const url = `${protocol}://${host}${req.url}`;
   const method = req.method ?? "GET";
@@ -20,14 +40,21 @@ export async function toWebRequest(req, { protocol = "http" } = {}) {
   }
   // GET/HEAD must not carry a body; everything else streams the request in.
   const hasBody = method !== "GET" && method !== "HEAD";
-  const body = hasBody ? await readBody(req) : undefined;
-  return new Request(url, { method, headers, body });
+  const body = hasBody ? await readBody(req, maxBodyBytes) : undefined;
+  return new Request(publicUrl(url, headers, { origin, trustProxy }), { method, headers, body });
 }
 
-function readBody(req) {
+function readBody(req, limit) {
   return new Promise((resolve, reject) => {
+    if (Number(req.headers["content-length"]) > limit) return reject(new BodyTooLargeError(limit));
     const chunks = [];
-    req.on("data", (c) => chunks.push(c));
+    let size = 0;
+    req.on("data", (c) => {
+      size += c.length;
+      if (size <= limit) return chunks.push(c);
+      chunks.length = 0; // what still arrives before the connection closes is dropped
+      reject(new BodyTooLargeError(limit));
+    });
     req.on("end", () => resolve(Buffer.concat(chunks)));
     req.on("error", reject);
   });
@@ -75,16 +102,24 @@ export async function sendWebResponse(res, webRes) {
 /**
  * Turn a Fetch handler `(request) => Response | null` into a Node
  * `(req, res)` listener. A `null` result (no API route matched) becomes the
- * optional `fallback(request)` response, or a 404.
+ * optional `fallback(request)` response, or a 404. The other options are
+ * {@link toWebRequest}'s.
  */
-export function toNodeListener(handler, { fallback } = {}) {
+export function toNodeListener(handler, { fallback, origin, trustProxy, maxBodyBytes } = {}) {
+  if (origin) parseOrigin(origin); // a bad setting fails at startup, not per request
   return async (req, res) => {
     try {
-      const request = await toWebRequest(req);
+      const request = await toWebRequest(req, { origin, trustProxy, maxBodyBytes });
       let webRes = await handler(request);
       if (!webRes) webRes = fallback ? await fallback(request) : new Response("Not Found", { status: 404 });
       await sendWebResponse(res, webRes);
     } catch (e) {
+      if (e instanceof BodyTooLargeError) {
+        // The rest of the body is still on its way: close the connection after answering.
+        res.writeHead(413, { "content-type": "application/json", connection: "close" });
+        res.end(JSON.stringify({ error: "Request body too large" }));
+        return;
+      }
       console.error("✗ API (node adapter):", e?.stack ?? e);
       if (res.headersSent) {
         // Mid-stream failure: the status is already out, so appending an error body

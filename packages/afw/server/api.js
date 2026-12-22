@@ -16,6 +16,7 @@
 
 import { compareRoutes, compileRoute, decodeParams, normalizePath as normalize, scopeMatcher, stripAppDir } from "../runtime/route-match.js";
 import { middlewareScopeFromPath, outermostFirst } from "./middleware.js";
+import { parseOrigin, withPublicUrl } from "./origin.js";
 
 // Scope derivation lives in middleware.js now that middleware governs the whole
 // pipeline, not just API routes; re-exported here for backward compatibility.
@@ -174,16 +175,20 @@ export function createApiHandler(routeModules = {}, middlewareModules = {}, { ap
  * With `middleware` (a `createMiddleware` runner), the chain wraps the whole
  * request — pass the *routes-only* `apiRoutes` handler then, not the composed
  * `apiHandler`, or API middleware would run twice.
+ *
+ * Behind a TLS-terminating proxy, `origin` (the public origin) or `trustProxy` (read
+ * `X-Forwarded-Proto`/`-Host`) gives every step the URL the browser is on (origin.js).
  */
-export function createFetchHandler(handler, { fallback, middleware } = {}) {
+export function createFetchHandler(handler, { fallback, middleware, origin, trustProxy = false } = {}) {
+  if (origin) parseOrigin(origin); // a bad setting fails at startup, not per request
   const terminal = async (request, env, ctx, context) => {
     const res = await handler(request, env, ctx, context ? { locals: context.locals } : undefined);
     if (res) return res;
     return fallback ? fallback(request, env, ctx) : new Response("Not Found", { status: 404 });
   };
-  if (middleware && middleware.size > 0) {
-    return (request, env, ctx) =>
-      middleware.run(request, (req, context) => terminal(req, env, ctx, context), { env, ctx });
-  }
-  return (request, env, ctx) => terminal(request, env, ctx);
+  const handle = middleware && middleware.size > 0
+    ? (request, env, ctx) => middleware.run(request, (req, context) => terminal(req, env, ctx, context), { env, ctx })
+    : (request, env, ctx) => terminal(request, env, ctx);
+  if (!origin && !trustProxy) return handle;
+  return (request, env, ctx) => handle(withPublicUrl(request, { origin, trustProxy }), env, ctx);
 }

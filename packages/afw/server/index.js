@@ -31,6 +31,7 @@ export { isHydrating } from "../runtime/hydrate.js";
 export { emit } from "../runtime/events.js";
 export * from "./api.js";
 export { createMiddleware } from "./middleware.js";
+export { isFilePath } from "../runtime/route-match.js";
 export * from "./cookies.js";
 export * from "./loader.js";
 export { ValidationError, action, createServerFunctions, query, serverFunctionKind } from "./server-functions.js";

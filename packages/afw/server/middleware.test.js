@@ -258,3 +258,35 @@ describe("createMiddleware — route groups", () => {
     expect(order).toEqual(["root", "group"]);
   });
 });
+
+describe("createMiddleware — a disguised path", () => {
+  // A file server decodes the path and collapses slashes, so these name `/admin`'s files.
+  const guard = createMiddleware({ "/app/admin/_middleware.js": mw(() => new Response("denied", { status: 401 })) });
+
+  test("is governed by the folder it resolves to", async () => {
+    for (const path of ["/%61dmin/", "//admin/", "/x/..%2fadmin/", "/admin%2f", "/%61dmin/__data.json", "//admin//users"]) {
+      expect((await guard.run(req(path), echo)).status).toBe(401);
+    }
+  });
+
+  test("other paths are untouched, malformed encoding included", async () => {
+    for (const path of ["/about", "/x/%61dmin", "/administrator", "/%E0%A4%A"]) {
+      expect((await guard.run(req(path), echo)).status).toBe(200);
+    }
+  });
+
+  test("the locale prefix is stripped from the resolved path too", async () => {
+    const localized = createMiddleware(
+      { "/app/admin/_middleware.js": mw(() => new Response("denied", { status: 401 })) },
+      { i18n: { locales: ["en", "fr"], defaultLocale: "en" } },
+    );
+    expect((await localized.run(req("//fr/%61dmin/"), echo)).status).toBe(401);
+  });
+
+  test("a middleware runs once when both forms match", async () => {
+    let hits = 0;
+    const runner = createMiddleware({ "/app/_middleware.js": mw((_r, _c, next) => (hits++, next())) });
+    await runner.run(req("//admin"), echo);
+    expect(hits).toBe(1);
+  });
+});

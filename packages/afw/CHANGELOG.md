@@ -8,6 +8,18 @@
   HTML, so `{ "__html": "<img onerror=…>" }` in an API answer ran script, on the server and in
   the browser. Only markup the compiler rendered is inserted now; use `<RawHtml>` for a trusted
   string. Needs the matching `@opentf/afw-compiler`.
+- A folder's `_middleware` also governs the path a file server would resolve a request to.
+  `/%61dmin/` and `//admin/` reached the prerendered page behind an `/admin` guard.
+- The Node adapter reads at most 10 MiB of a request body (`maxBodyBytes`) and answers `413`
+  beyond it; it held any body in memory. Server functions stop reading at their own limit
+  instead of checking it after the whole body arrived.
+
+### Added
+
+- `origin` and `trustProxy` for `createFetchHandler` and `toNodeListener`: the app's public URL
+  behind a proxy that ends TLS. Without it server functions refused the app's own calls with
+  `403`; that refusal now logs what to set.
+- `isFilePath(pathname)`: whether a URL path may be mapped to a file.
 
 ## [0.42.0] - 2026-12-22
 

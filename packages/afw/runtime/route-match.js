@@ -29,6 +29,42 @@ export function stripAppDir(filePath, appDir) {
 /** Drop a trailing slash, except for the root "/". */
 export const normalizePath = (p) => (p || "/").replace(/(.)\/+$/, "$1");
 
+/**
+ * The path a file server would resolve `pathname` to: percent-decoded, with repeated
+ * slashes, backslashes and dot segments resolved. `/%61dmin/`, `//admin` and
+ * `/x/..%2fadmin` are all `/admin`. `null` when the encoding is malformed.
+ */
+export function resolvedPath(pathname) {
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return null;
+  }
+  const out = [];
+  for (const segment of decoded.split(/[\\/]+/)) {
+    if (segment === "" || segment === ".") continue;
+    if (segment === "..") out.pop();
+    else out.push(segment);
+  }
+  return `/${out.join("/")}`;
+}
+
+// Encoded separators and NUL; characters no browser encodes (letters, digits, `-._~`).
+const DISGUISED = /\/\/|\\|%(?:2f|5c|00|2[de]|3\d|4[1-9a-f]|5[\daf]|6[1-9a-f]|7[\dae])/i;
+
+/**
+ * May `pathname` (a request URL's, still encoded) be mapped to a file? Only a plain path
+ * may: one that spells a separator, a dot or a letter in percent-encoding, or repeats a
+ * slash, names a file in a way that guards comparing the URL's path do not see, and
+ * `..%2f` leaves the folder.
+ */
+export function isFilePath(pathname) {
+  if (DISGUISED.test(pathname)) return false;
+  const resolved = resolvedPath(pathname);
+  return resolved !== null && !resolved.includes("\0");
+}
+
 const PARAM_SPLIT = /(\[\.\.\.[^\]]+\]|\[[^\]]+\])/;
 const OPTIONAL = /^\[\[(\.\.\.)?([^\]]+)\]\]$/;
 

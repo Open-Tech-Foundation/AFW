@@ -3,13 +3,33 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 
 import type { RequestHandler } from "../api.js";
 
-export interface NodeAdapterOptions {
+export interface WebRequestOptions {
+  /** The app's public origin, e.g. `"https://example.com"`, when a proxy ends TLS. */
+  origin?: string;
+  /** Read `X-Forwarded-Proto` and `X-Forwarded-Host`. Only behind a proxy that sets them. */
+  trustProxy?: boolean;
+  /** Largest request body, in bytes (default: 10 MiB; `Infinity` for none). Over it: 413. */
+  maxBodyBytes?: number;
+}
+
+/** The default `maxBodyBytes`: 10 MiB. */
+export const MAX_BODY_BYTES: number;
+
+/** A request body over `maxBodyBytes`. */
+export class BodyTooLargeError extends Error {
+  readonly status: 413;
+}
+
+/** May this URL pathname (still encoded) be mapped to a file? See `@opentf/afw/server`. */
+export function isFilePath(pathname: string): boolean;
+
+export interface NodeAdapterOptions extends WebRequestOptions {
   /** Response for requests that match no API route (default: a 404). */
   fallback?: (request: Request) => Response | Promise<Response>;
 }
 
 /** Build a WHATWG `Request` from a Node `IncomingMessage`. */
-export function toWebRequest(req: IncomingMessage, options?: { protocol?: string }): Promise<Request>;
+export function toWebRequest(req: IncomingMessage, options?: WebRequestOptions & { protocol?: string }): Promise<Request>;
 
 /** Write a WHATWG `Response` to a Node `ServerResponse`. */
 export function sendWebResponse(res: ServerResponse, webRes: Response): Promise<void>;

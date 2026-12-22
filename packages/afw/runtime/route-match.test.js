@@ -1,6 +1,6 @@
 import { describe, expect, test } from "runtime:test";
 
-import { compareRoutes, compileRoute, compileScope, decodeParams, hasGroup, scopeMatcher, stripAppDir, urlCollisions, urlOf } from "./route-match.js";
+import { compareRoutes, compileRoute, compileScope, decodeParams, hasGroup, isFilePath, resolvedPath, scopeMatcher, stripAppDir, urlCollisions, urlOf } from "./route-match.js";
 
 describe("compareRoutes", () => {
   const rank = (...routes) => [...routes].sort(compareRoutes);
@@ -165,5 +165,29 @@ describe("optional segments", () => {
   test("an optional scope covers the folder with and without the segment", () => {
     expect(compileScope("/[[lang]]/docs").test("/docs/intro")).toBe(true);
     expect(compileScope("/[[lang]]/docs").test("/fr/docs/intro")).toBe(true);
+  });
+});
+
+describe("paths and files", () => {
+  test("resolvedPath is where a file server would look", () => {
+    for (const path of ["/admin", "/admin/", "//admin/", "/%61dmin/", "/x/..%2fadmin", "/x/%2e%2e%2Fadmin/", "/admin%2f", "/%5cadmin", "/./admin"]) {
+      expect(resolvedPath(path)).toBe("/admin");
+    }
+    expect(resolvedPath("/")).toBe("/");
+    expect(resolvedPath("/..%2f..%2f")).toBe("/");
+    expect(resolvedPath("/caf%C3%A9")).toBe("/café");
+    expect(resolvedPath("/%E0%A4%A")).toBe(null);
+  });
+
+  test("isFilePath accepts the paths browsers send", () => {
+    for (const path of ["/", "/assets/app-1a2b.js", "/about/", "/a%20b.png", "/caf%C3%A9/menu.pdf", "/100%25.txt", "/.well-known/x", "/a..b"]) {
+      expect(isFilePath(path)).toBe(true);
+    }
+  });
+
+  test("isFilePath refuses a disguised separator, dot, letter or slash", () => {
+    for (const path of ["/..%2f.env", "/..%5C.env", "/%2e%2e/.env", "/%61dmin/", "/%41", "/%5F", "/%7e", "/%30", "//admin", "/a//b", "/a%00.js", "/%E0%A4%A"]) {
+      expect(isFilePath(path)).toBe(false);
+    }
   });
 });

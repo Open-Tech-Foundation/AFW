@@ -2,7 +2,7 @@ import { describe, expect, test } from "runtime:test";
 import { parse, stringify } from "@opentf/serialize";
 import { z } from "zod";
 
-import { ValidationError, action, createServerFunctions, notFound, query, serverFunctionKind } from "./index.js";
+import { ValidationError, action, createFetchHandler, createServerFunctions, notFound, query, serverFunctionKind } from "./index.js";
 
 const ORIGIN = "http://app.test";
 const post = (path, body, headers = {}) =>
@@ -244,5 +244,44 @@ describe("refresh() — single-flight updates", () => {
   test("called directly from server code, refresh() does nothing", async () => {
     expect(await addTodo({ title: "direct" })).toEqual({ added: "direct" });
     expect(await addTodo({ title: "direct" }, { locals: {} })).toEqual({ added: "direct" });
+  });
+});
+
+describe("behind a proxy that ends TLS", () => {
+  const fns = createServerFunctions({ "/__fn/save": action(async (x) => x) });
+  // The browser is on https://app.test; the proxy speaks http:// to this server.
+  const call = () => post("/__fn/save", stringify(1), { origin: "https://app.test", "x-forwarded-proto": "https" });
+
+  test("the app's own page is refused until the server knows its public URL", async () => {
+    expect((await fns.handle(call())).status).toBe(403);
+    expect((await createFetchHandler(fns.handle, { origin: "https://app.test" })(call())).status).toBe(200);
+    expect((await createFetchHandler(fns.handle, { trustProxy: true })(call())).status).toBe(200);
+  });
+
+  test("another site is still refused", async () => {
+    const evil = () => post("/__fn/save", stringify(1), { origin: "https://evil.test", "x-forwarded-proto": "https" });
+    expect((await createFetchHandler(fns.handle, { origin: "https://app.test" })(evil())).status).toBe(403);
+    expect((await createFetchHandler(fns.handle, { trustProxy: true })(evil())).status).toBe(403);
+  });
+});
+
+describe("the body limit", () => {
+  const fns = createServerFunctions({ "/__fn/save": action(async (x) => x) }, { maxBodyBytes: 1000 });
+  const chunk = new TextEncoder().encode("a".repeat(400));
+
+  test("stops reading a streamed body at the limit", async () => {
+    let sent = 0;
+    const body = new ReadableStream({ pull(c) { if (++sent > 100) c.close(); else c.enqueue(chunk); } });
+    const request = new Request(`${ORIGIN}/__fn/save`, { method: "POST", headers: { "content-type": "application/json", origin: ORIGIN }, body, duplex: "half" });
+    expect((await fns.handle(request)).status).toBe(413);
+    expect(sent < 10).toBe(true);
+  });
+
+  test("counts bytes, and keeps characters split between chunks", async () => {
+    expect((await fns.handle(post("/__fn/save", JSON.stringify("é".repeat(600))))).status).toBe(413);
+    const bytes = new TextEncoder().encode(stringify("é"));
+    const body = new ReadableStream({ start(c) { for (const b of bytes) c.enqueue(new Uint8Array([b])); c.close(); } });
+    const request = new Request(`${ORIGIN}/__fn/save`, { method: "POST", headers: { "content-type": "application/json", origin: ORIGIN }, body, duplex: "half" });
+    expect(await read(await fns.handle(request))).toBe("é");
   });
 });

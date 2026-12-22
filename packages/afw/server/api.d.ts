@@ -126,6 +126,10 @@ export interface FetchHandlerOptions {
    * API-scoped middleware a second time).
    */
   middleware?: MiddlewareRunner;
+  /** The app's public origin, e.g. `"https://example.com"`, when a proxy ends TLS. */
+  origin?: string;
+  /** Read `X-Forwarded-Proto` and `X-Forwarded-Host`. Only behind a proxy that sets them. */
+  trustProxy?: boolean;
 }
 
 export interface ApiHandlerOptions {
@@ -175,3 +179,10 @@ export function createFetchHandler(
   handler: RequestHandler,
   options?: FetchHandlerOptions,
 ): (request: Request, env?: unknown, ctx?: unknown) => Promise<Response>;
+
+/**
+ * May this URL pathname (still encoded) be mapped to a file? False for a path that spells
+ * a separator, dot or letter in percent-encoding, or repeats a slash: `/..%2f.env`,
+ * `/%61dmin`, `//admin`. The generated `createHandler` checks it before calling `files`.
+ */
+export function isFilePath(pathname: string): boolean;
