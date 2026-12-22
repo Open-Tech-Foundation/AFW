@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-22
+
 ### Added
 
 - TypeScript projects have typed routes on (`typedRoutes: true`): a link to a page that does

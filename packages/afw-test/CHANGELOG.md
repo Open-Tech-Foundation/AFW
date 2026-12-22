@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.38.0] - 2026-12-22
+
 ### Added
 
 - `rerender(props)` on the `render()` result: sets new props on the mounted component in
