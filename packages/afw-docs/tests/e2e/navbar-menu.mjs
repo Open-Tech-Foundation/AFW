@@ -119,7 +119,7 @@ async function connectPage() {
 
 async function evalJS(client, expression) {
   const r = await client.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
-  if (r.exceptionDetails) throw new Error(`eval: ${r.exceptionDetails.text} in ${expression}`);
+  if (r.exceptionDetails) throw new Error(`eval: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text} in ${expression}`);
   return r.result.value;
 }
 
@@ -154,7 +154,11 @@ let failure = null;
 try {
   await client.send("Runtime.enable");
   await client.send("Emulation.setDeviceMetricsOverride", MOBILE);
+  // Probe only once the page is there: until its document is parsed, `documentElement` is null.
+  await client.send("Page.enable");
+  const loaded = client.once("Page.loadEventFired");
   await client.send("Page.navigate", { url: origin });
+  await loaded;
   let s = await waitForProbe(client, (p) => p.toggle !== null, "the navbar to mount");
 
   s = await waitForProbe(client, (p) => p.toggle.visible, "the mobile layout");
