@@ -308,13 +308,10 @@ impl<'a> Emitter<'a> {
         out.push_str("  try {\n");
         out.push_str(&indent(&decls, "  "));
         out.push_str(&format!("    return {view};\n"));
-        if self.embedded {
-            // A test wants the failure, not the empty host production falls back to.
-            self.server.insert("ssgRenderFailed");
-            out.push_str(&format!("  }} catch (e) {{ return ssgRenderFailed({}, e); }}\n", js_string(name)));
-        } else {
-            out.push_str("  } catch (e) { return \"\"; }\n"); // fail soft (client handles it)
-        }
+        // Fail soft: the host is served empty for the browser to render, and the error is
+        // reported (a test build's reader fails the test with it).
+        self.server.insert("ssgRenderFailed");
+        out.push_str(&format!("  }} catch (e) {{ return ssgRenderFailed({}, e); }}\n", js_string(name)));
         out.push_str("}\n");
         self.server.insert("defineSSG");
         // Module-namespaced tag attached to the render fn so a parent that imports
@@ -1286,7 +1283,7 @@ mod tests {
         assert!(m.code.contains("__props?.[\"label\"]"), "prop wrap:\n{}", m.code);
         assert!(m.code.contains("attr(\"class\", [\"btn\", n.value>0"), "class array:\n{}", m.code);
         // Fail-soft like CSR's connectedCallback try/catch.
-        assert!(m.code.contains("catch (e) { return \"\"; }"), "fail soft:\n{}", m.code);
+        assert!(m.code.contains("catch (e) { return ssgRenderFailed("), "fail soft, reported:\n{}", m.code);
     }
 
     #[test]

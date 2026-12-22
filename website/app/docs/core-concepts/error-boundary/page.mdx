@@ -113,6 +113,17 @@ wrapping everything — boundaries are for **containment**, not general control 
 
 Also listed on the [Runtime API](/docs/core) reference.
 
+## Errors on the server
+
+A component that throws while a page renders on the server (often by reading `window`) does
+not fail the page:
+
+- Its element is served empty, and the browser renders it.
+- The server logs the error with the component and the page:
+  `[afw:server-render] <Chart> at /stats`.
+- To send it elsewhere, subscribe with `onError((error, context) => …)`. The phase is
+  `"server-render"`, and `context` has `component` and `route`.
+
 ## Related
 
 - [Components](/docs/core-concepts/components) — where throws originate during connect.

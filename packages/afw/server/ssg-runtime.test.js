@@ -4,8 +4,10 @@
 
 import { afterEach, describe, expect, test } from "runtime:test";
 
+import { onError } from "../core/errors.js";
 import { isTrustedHtml, parseProps, stringifyProps } from "../core/html.js";
 import { setRenderContextReader } from "../core/render-context.js";
+import { withRenderContext } from "./render-context.js";
 import {
   beginHydrationCollect,
   componentId,
@@ -13,7 +15,9 @@ import {
   endHydrationCollect,
   attr,
   ssgAttrs,
+  collectRenderFailures,
   ssgControl,
+  ssgRenderFailed,
   ssgChildren,
   ssgHtml,
   ssgComponent,
@@ -225,6 +229,57 @@ describe("ssgAttrs", () => {
 
   test("tolerates a null or undefined spread", () => {
     expect(ssgAttrs([null, undefined, ["id", "x"]])).toBe(' id="x"');
+  });
+});
+
+describe("a component that throws on the server", () => {
+  const boom = new Error("no window");
+  const logged = (fn) => {
+    // The runtime's `console` is read-only, so the whole object is swapped.
+    const original = globalThis.console;
+    const out = [];
+    globalThis.console = { ...original, error: (...args) => out.push(args) };
+    try {
+      fn();
+    } finally {
+      globalThis.console = original;
+    }
+    return out;
+  };
+
+  test("is served empty and logged with its name and the page", async () => {
+    let html;
+    const out = logged(() => (html = ssgRenderFailed("Chart", boom)));
+    expect(html).toBe("");
+    expect(out).toEqual([["[afw:server-render] <Chart>", boom]]);
+
+    const page = await withRenderContext({ route: { pathname: "/stats" }, hydration: null }, () =>
+      logged(() => ssgRenderFailed("Chart", boom)));
+    expect(page[0][0]).toBe("[afw:server-render] <Chart> at /stats");
+  });
+
+  test("a subscriber gets it instead of the log", () => {
+    const seen = [];
+    const off = onError((error, context) => seen.push([error, context.phase, context.component]));
+    const out = logged(() => ssgRenderFailed("Chart", boom));
+    off();
+    expect(seen).toEqual([[boom, "server-render", "Chart"]]);
+    expect(out).toEqual([]);
+  });
+
+  test("a hand-written renderer is covered, and its siblings still render", () => {
+    defineSSG("afw-throws", () => { throw boom; });
+    let html;
+    const out = logged(() => (html = `${ssgComponent("afw-throws", {}, "")}<p>after</p>`));
+    expect(html).toBe("<afw-throws></afw-throws><p>after</p>");
+    expect(out[0][0]).toBe("[afw:server-render] <afw-throws>");
+  });
+
+  test("a test build collects it without logging", () => {
+    let result;
+    const out = logged(() => (result = collectRenderFailures(() => ssgRenderFailed("Chart", boom))));
+    expect(result).toEqual({ html: "", failures: [{ component: "Chart", error: boom }] });
+    expect(out).toEqual([]);
   });
 });
 

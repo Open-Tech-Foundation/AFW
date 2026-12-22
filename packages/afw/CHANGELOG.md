@@ -39,6 +39,10 @@
   timers and listeners and left the element unable to mount again. The error is reported
   (`onError`, phase `"cleanup"`) with the component's name. Needs the matching
   `@opentf/afw-compiler`.
+- A component that throws while rendering on the server is no longer silent. The browser still
+  gets its empty element to render, and the server logs the error with the component and page:
+  `[afw:server-render] <Chart> at /stats`. An `onError` subscriber gets it instead, with phase
+  `"server-render"`. Needs the matching `@opentf/afw-compiler`.
 
 ## [0.42.0] - 2026-12-22
 

@@ -20,7 +20,7 @@ export function onError(handler) {
 
 /**
  * Report a caught error. `context` carries where it happened
- * (`{ phase: "render" | "effect" | "mount" | "cleanup" | "event" | "route", … }`).
+ * (`{ phase: "render" | "effect" | "mount" | "cleanup" | "event" | "route" | "server-render", … }`).
  * Notifies subscribers, emits the `afw:error` window event, and — if nobody is
  * listening — logs to the console so errors are never silently swallowed.
  */
@@ -37,7 +37,9 @@ export function reportError(error, context = {}) {
     window.dispatchEvent(new CustomEvent("afw:error", { detail: { error, context } }));
   }
   if (handlers.size === 0) {
-    console.error(`[afw${context.phase ? `:${context.phase}` : ""}]`, error);
+    const { phase, component, route } = context;
+    const where = `${component ? ` <${component}>` : ""}${route ? ` at ${route}` : ""}`;
+    console.error(`[afw${phase ? `:${phase}` : ""}]${where}`, error);
   }
 }
 

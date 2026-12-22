@@ -3,6 +3,7 @@
 //! return HTML strings. Component output is composed via a tag→renderer registry,
 //! mirroring how CSR composes by Custom Element tag.
 
+import { reportError } from "../core/errors.js";
 import { isSpreadAttr, escapeAttr, escapeHtml, isTrustedHtml, lazyTrustedHtml, stringifyProps, trustedHtml } from "../core/html.js";
 export { escapeAttr, escapeHtml } from "../core/html.js";
 
@@ -34,17 +35,18 @@ export function hasServerRenderer(tag) {
   return Object.hasOwn(registry, tag);
 }
 
-// A component that throws serves an empty host, which the client then renders. A test
-// build reports the throw here instead of dropping it, for a test to fail on.
+// A component that throws serves an empty host, which the client then renders. The error is
+// reported, or collected for a test to fail on.
 let _renderFailures = null;
 
-/** A test build's component renderer threw: record it, and render nothing as production does. */
+/** A component's renderer threw: report it, and render nothing. */
 export function ssgRenderFailed(component, error) {
-  _renderFailures?.push({ component, error });
+  if (_renderFailures) _renderFailures.push({ component, error });
+  else reportError(error, { phase: "server-render", component, route: getRenderContext()?.route?.pathname });
   return "";
 }
 
-/** Run `render`, returning its HTML and the components that threw meanwhile (test builds). */
+/** Run `render`, returning its HTML and the components that threw meanwhile. */
 export function collectRenderFailures(render) {
   const outer = _renderFailures;
   const failures = (_renderFailures = []);
@@ -408,8 +410,8 @@ export function ssgComponent(tag, props, children) {
   idFrames.push(frame);
   try {
     inner = render ? render(props || {}, children ?? "") : (children ?? "");
-  } catch {
-    inner = ""; // fail soft (client renders/handles it)
+  } catch (error) {
+    inner = ssgRenderFailed(tag, error); // fail soft (client renders/handles it)
   } finally {
     idFrames.pop();
   }

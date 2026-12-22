@@ -16,6 +16,8 @@
   `a + b + …` expression, which overflowed the bundler's stack at a few thousand `{value}`s.
 - A component's teardown runs every cleanup, through `runCleanups`. Needs the matching
   `@opentf/afw`.
+- A component that throws on the server is reported instead of dropped. Needs the matching
+  `@opentf/afw`.
 
 ## [0.29.0] - 2026-12-22
 
