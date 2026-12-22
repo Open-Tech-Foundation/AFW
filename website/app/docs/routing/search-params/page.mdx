@@ -1,0 +1,118 @@
+---
+title: Search Params
+description: Read the query string as typed, checked values, and change one value without building the URL by hand.
+---
+
+import { Callout } from "@opentf/afw-docs";
+
+# Search Params
+
+`defineSearch()` reads `?page=2&sort=name` through a schema: typed values with defaults,
+live in the view.
+
+```ts app/users/search.ts
+import { defineSearch } from "@opentf/afw";
+import { z } from "zod";
+
+export const search = defineSearch(z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  sort: z.enum(["name", "date"]).default("name"),
+  q: z.string().default(""),
+}));
+```
+
+```tsx app/users/page.tsx
+import { Link } from "@opentf/afw";
+import { search } from "./search";
+
+export default function Users() {
+  return (
+    <>
+      <input
+        aria-label="Search users"
+        value={search.value.q}
+        oninput={(e) => search.set({ q: e.currentTarget.value, page: 1 }, { replace: true })}
+      />
+      <p>Page {search.value.page}</p>
+      <button onclick={() => search.set({ page: search.value.page + 1 })}>Next</button>
+      <Link href={search.href("/users", { sort: "date" })}>Newest first</Link>
+    </>
+  );
+}
+```
+
+- **Any [Standard Schema](https://standardschema.dev) library** works: zod, valibot, arktype.
+  Its code ships to the browser, so a small one keeps the page light.
+- **Every param needs a default**, or to be optional, for a URL without it.
+- **The schema must be synchronous.**
+
+## The API
+
+| Member | What it does |
+| --- | --- |
+| `search.value` | The current values. Read them in the view, `$derived` or `$effect`. |
+| `search.set(values, options?)` | Changes these values and keeps the rest of the query. Also takes a function: `set((now) => ({ page: now.page + 1 }))`. |
+| `search.href(path, values?)` | A link to `path` with only these values. To keep the current ones: `{ ...search.value, page: 2 }`. |
+| `search.parse(params)` | The values of any query: a loader's `searchParams`, a `URL` or a string. |
+
+`search.set()` options:
+
+- `replace: true` changes the URL without a new history entry. Use it while typing.
+- `scroll: true` goes to the top of the page. By default the scroll position stays.
+
+## Values in the URL
+
+- **A bad value never breaks the page.** `?page=abc` gives the default, and the other
+  values stay.
+- **Defaults are left out**, so the first page is `/users`, not `/users?page=1&sort=name`.
+- **`undefined` removes a param.**
+- **Repeated names** are lists. Name them in `arrays`:
+
+  ```ts
+  defineSearch(z.object({ tag: z.array(z.string()).default([]) }), { arrays: ["tag"] });
+  // ?tag=a&tag=b → { tag: ["a", "b"] }
+  ```
+
+- **Strings, numbers, booleans and dates** can be written. Anything else throws.
+
+<Callout type="tip" title="Booleans in zod">
+  `z.coerce.boolean()` turns `"false"` into `true`. Use `z.stringbool()`.
+</Callout>
+
+## In a loader
+
+```ts app/users/loader.ts
+import type { Loader } from "@opentf/afw/server";
+import { search } from "./search";
+
+const load: Loader<"/users"> = ({ searchParams }) => {
+  const { page, sort, q } = search.parse(searchParams);
+  return listUsers({ page, sort, q });
+};
+export default load;
+```
+
+- The loader runs again on every query change, and `router.data` updates in place.
+
+## The page stays when only the query changes
+
+A navigation that changes only the query keeps the page: its state, focus and open menus.
+This holds for `search.set()`, links, `router.push()`, and back and forward.
+
+- **Read the query and loader data where they are shown**: in the view, `$derived` or
+  `$effect`.
+- **A page that copies them in its body is rebuilt instead**, so it never shows old values:
+
+  ```jsx
+  const { users } = router.data;           // copied once: rebuilt on a query change
+  const users = $derived(router.data.users); // live: the page stays
+  ```
+
+- The same goes for components and layouts on the page.
+
+## Limits
+
+- **Static pages** are built without a query, so their HTML has the defaults. The browser
+  then applies the URL's values.
+- **`href()` and `<Link>`** check the path only. `search.href()` checks the values too.
+- **An empty list** cannot be written over a default that is not empty.

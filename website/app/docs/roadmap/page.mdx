@@ -74,10 +74,8 @@ These items need compiler or runtime support, so a third-party package cannot ad
   - `<Link href>`, `navigate()`, `href()` and route params are checked against the `app/` folder: [Typed Routes](/docs/routing/typed-routes).
 - [x] **Broken-link check.**
   - Every build lists links that no page or API route answers, Markdown included: [Broken Links](/docs/routing/broken-links).
-- [ ] **Validated search params.**
-  - Parse `query` with a schema into typed values, and update one value without building the URL by hand.
-  - Others: TanStack Router `validateSearch`, Nuxt `useRoute().query`.
-  - Today: pages receive `query` as a plain string map.
+- [x] **Validated search params.**
+  - `defineSearch(schema)` reads the query as typed values and changes one at a time: [Search Params](/docs/routing/search-params).
 - [x] **Scroll restoration for async pages.**
   - Each history entry's position is restored after the page renders, retrying while it grows: [Navigation](/docs/routing/navigation#scroll-position).
 - [x] **View transitions.**

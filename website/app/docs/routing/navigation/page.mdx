@@ -69,6 +69,14 @@ import { router } from "@opentf/afw";
   the UI automatically when the route changes.
 </Callout>
 
+## When only the query changes
+
+- Going from `/users?page=1` to `/users?page=2` keeps the page: its state and focus stay,
+  and what reads the query or `router.data` updates.
+- A page that copied either in its body is rebuilt, so it never shows old values.
+- [Search Params](/docs/routing/search-params) reads the query as typed values and changes
+  one at a time.
+
 ## Scroll position
 
 The router manages scrolling for client navigation:
@@ -101,7 +109,7 @@ mountApp({ pages, target: document.getElementById("app"), viewTransitions: true 
 ```
 
 - **Every client navigation** swaps the page inside `document.startViewTransition()`, including the switch to a [`loading.jsx`](/docs/routing/loading-and-errors).
-- **Skipped** on the first paint, when the user prefers reduced motion, and in browsers without the API; navigation works the same without it.
+- **Skipped** on the first paint, when [only the query changes](#when-only-the-query-changes), when the user prefers reduced motion, and in browsers without the API; navigation works the same without it.
 - **Shared elements:** give an element the same `view-transition-name` on both pages to morph it between them.
 - **Off by default.** For element enter and exit animations within a page, see [Transitions](/docs/core-concepts/transitions).
 

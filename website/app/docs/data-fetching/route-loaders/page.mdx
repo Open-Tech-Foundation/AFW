@@ -17,7 +17,7 @@ app/items/[id]/loader.ts  → dynamic params work like pages
 
 ```js
 // app/todos/loader.js
-export default async function loader({ params, query, request, locale }) {
+export default async function loader({ params, query, searchParams, request, locale }) {
   return { items: await db.todos.list() }; // JSON-serializable data
 }
 ```
@@ -76,7 +76,7 @@ export default function DashboardLayout({ children }) {
 - **One `router.data`.** A page's loaders merge into one object: each layout loader from the root down, then the page's own on top. A page can read `router.data.user` too.
 - **In parallel.** All of a page's loaders run at once, and the browser makes one `__data.json` request for them.
 - **Objects to merge.** When more than one loader feeds a page, each must return an object. A page with a single loader can return any JSON value.
-- **Same context.** A layout loader gets `params` (all of the page's), `query`, `request`, `locals` and `locale`. It can call `notFound()`, throw a `Response`, or call a server function directly.
+- **Same context.** A layout loader gets `params` (all of the page's), `query`, `searchParams`, `request`, `locals` and `locale`. It can call `notFound()`, throw a `Response`, or call a server function directly.
 - **Every navigation.** Layout loaders run again on each navigation to a page beneath them.
 - **Needs its layout.** A `layout.loader.*` without a `layout.*` in its folder is a build error.
 - **A failed layout loader** shows the [`error.jsx` above that layout](/docs/routing/loading-and-errors#layout-errors).
@@ -86,7 +86,8 @@ export default function DashboardLayout({ children }) {
 | Field | What it is |
 | --- | --- |
 | `params` | Route params from `[param]` / `[...rest]` segments, percent-decoded (catch-alls as arrays). |
-| `query` | Parsed query-string object, one value per name (a repeated name keeps its last value; use `new URL(request.url).searchParams.getAll(name)` for all). Empty at SSG time. |
+| `query` | Parsed query-string object, one value per name (a repeated name keeps its last value). Empty at SSG time. |
+| `searchParams` | The whole query as `URLSearchParams`: `getAll(name)` for repeated names, or [`search.parse(searchParams)`](/docs/routing/search-params) for typed values. Empty at SSG time. |
 | `request` | The live `Request` when supplied by a request server; `undefined` at SSG prerender. |
 | `locale` | The active locale (path-prefix i18n), or `null`. |
 | `locals` | Per-request bag from [middleware](/docs/routing/middleware) (`context.locals`); `{}` when no middleware runs (e.g. SSG prerender). |

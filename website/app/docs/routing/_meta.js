@@ -5,6 +5,7 @@ export default {
   rendering: "Rendering",
   "route-groups": "Route Groups",
   navigation: "Navigation",
+  "search-params": "Search Params",
   "typed-routes": "Typed Routes",
   "broken-links": "Broken Links",
   "loading-and-errors": "Loading & Error UI",
