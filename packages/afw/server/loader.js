@@ -225,7 +225,11 @@ export function createLoaderRegistry(loaderModules = {}, { appDir, i18n, pageRou
         // A redirect is answered as data the router follows: fetch() would follow a
         // real 3xx to an HTML page. Any other thrown Response (401, 403…) passes through.
         const location = e.status >= 300 && e.status < 400 ? e.headers.get("location") : null;
-        if (location) return new Response("null", { status: 200, headers: { ...headers, "x-afw-redirect": location } });
+        if (location) {
+          const res = new Response("null", { status: 200, headers: { ...headers, "x-afw-redirect": location } });
+          for (const cookie of e.headers.getSetCookie()) res.headers.append("set-cookie", cookie);
+          return res;
+        }
         return e;
       }
       console.error(`✗ loader ${pagePath}:`, e?.stack ?? e);

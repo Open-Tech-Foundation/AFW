@@ -95,17 +95,14 @@ Read the incoming session, gate protected paths, and stamp a response cookie aft
 
 ```js
 // app/_middleware.js
-import { getCookie, setCookie } from "@opentf/afw/server";
+import { getCookie, redirect, setCookie } from "@opentf/afw/server";
 
 export default async function (request, context, next) {
   const path = new URL(request.url).pathname;
   const session = getCookie(request, "session");
 
   if (path.startsWith("/dashboard") && !session) {
-    return new Response(null, {
-      status: 302,
-      headers: { Location: "/login" },
-    });
+    return redirect("/login");
   }
 
   const res = await next();
@@ -133,6 +130,32 @@ export async function POST(request) {
   return res;
 }
 ```
+
+## Redirects
+
+`redirect(url, init?)` answers with a redirect that accepts cookies:
+
+```js
+// app/api/login/route.js
+import { redirect, setCookie } from "@opentf/afw/server";
+
+export async function POST(request) {
+  const form = await request.formData();
+  const token = await signIn(form.get("email"), form.get("password"));
+
+  const res = redirect("/dashboard", 303);
+  setCookie(res, "session", token, { httpOnly: true, secure: true });
+  return res;
+}
+```
+
+- **`url`** is a path on your site or an absolute URL. Check a URL that comes from the
+  request before you redirect to it, or a link can send your users to another site.
+- **`init`** is a status (`301`, `302`, `303`, `307` or `308`; the default is `302`), or
+  `{ status, headers }`. Use `303` after a form post.
+- **Return it** from middleware and API routes. **Throw it** from loaders and server functions.
+- **`Response.redirect()` cannot carry a cookie:** its headers are read-only, so
+  `setCookie` throws an error that names `redirect()`.
 
 ## Loaders
 

@@ -26,6 +26,10 @@
   behind a proxy that ends TLS. Without it server functions refused the app's own calls with
   `403`; that refusal now logs what to set.
 - `isFilePath(pathname)`: whether a URL path may be mapped to a file.
+- `redirect(url, init?)` from `@opentf/afw/server`: a redirect that accepts cookies, for "log in,
+  set the cookie, redirect". Return it from middleware and API routes, throw it from loaders and
+  server functions. `setCookie` on a read-only response (`Response.redirect()`, a fetched one)
+  now names the fix instead of failing with "immutable".
 
 ### Fixed
 
@@ -43,6 +47,8 @@
   gets its empty element to render, and the server logs the error with the component and page:
   `[afw:server-render] <Chart> at /stats`. An `onError` subscriber gets it instead, with phase
   `"server-render"`. Needs the matching `@opentf/afw-compiler`.
+- Cookies on a redirect thrown by a loader are set on a client navigation too, not only on a full
+  page load.
 
 ## [0.42.0] - 2026-12-22
 

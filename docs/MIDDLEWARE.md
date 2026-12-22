@@ -26,12 +26,12 @@ export (or named `middleware` export) has the signature `(request, context, next
 
 ```js
 // app/_middleware.js
-import { getCookie } from "@opentf/afw/server";
+import { getCookie, redirect } from "@opentf/afw/server";
 
 export default async function (request, context, next) {
   const session = verify(getCookie(request, "session"));
   if (!session && new URL(request.url).pathname.startsWith("/dashboard")) {
-    return new Response(null, { status: 302, headers: { location: "/login" } });
+    return redirect("/login");
   }
   context.locals.user = session?.user;     // read by API handlers and loaders
   const res = await next();                // run the rest of the pipeline
@@ -90,6 +90,7 @@ const all = getCookies(request);                  // { name: value }
 const res = Response.json({ ok: true });
 setCookie(res, "session", token, { httpOnly: true, secure: true, maxAge: 3600 });
 deleteCookie(res, "legacy");                      // Max-Age=0 + epoch Expires
+// A redirect with cookies: `const res = redirect("/home"); setCookie(res, …)`
 ```
 
 Values percent-encode on write and decode on read, so any string round-trips.

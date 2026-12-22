@@ -170,6 +170,8 @@ import type { CookieOptions, CookieSource, CookieTarget } from "@opentf/afw/serv
 <Callout type="info" title="Immutable response headers">
   A response returned from `fetch` or `next()` may have immutable headers. Wrap before
   calling `setCookie`: `const wrapped = new Response(res.body, res)`.
+  For a redirect with cookies, use
+  [`redirect(url, { status, headers })`](/docs/routing/cookies#redirects).
 </Callout>
 
 ## Hand-built bundle (`dist/server/api.js`)

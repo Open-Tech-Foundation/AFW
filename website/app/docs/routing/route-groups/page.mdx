@@ -47,8 +47,10 @@ Everything a folder can hold, applied to the pages inside it:
 
 ```js
 // app/(app)/_middleware.js
+import { redirect } from "@opentf/afw/server";
+
 export default async function requireUser(request, context, next) {
-  if (!context.locals.user) return Response.redirect(new URL("/login", request.url), 302);
+  if (!context.locals.user) return redirect("/login");
   return next();
 }
 ```

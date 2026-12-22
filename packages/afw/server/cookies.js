@@ -15,7 +15,8 @@
 // trips. Reading accepts a `Request` (or anything with `.headers`), a `Headers`,
 // or the raw `Cookie` header string. Writing accepts a `Response` (or anything
 // with `.headers`) or a `Headers`; note a *fetched* Response has immutable
-// headers — wrap it first (`new Response(res.body, res)`), which the middleware
+// headers — wrap it first (`new Response(res.body, res)`), and so does
+// `Response.redirect()` — use `redirect()` (./redirect.js). Wrapping is what the middleware
 // response-decoration pattern (docs/MIDDLEWARE.md) does anyway.
 
 // RFC 6265 cookie-name: an HTTP token (no separators/whitespace/control chars).
@@ -108,7 +109,15 @@ export function serializeCookie(name, value, options = {}) {
  */
 export function setCookie(target, name, value, options) {
   const serialized = serializeCookie(name, value, options);
-  headersOf(target).append("set-cookie", serialized);
+  try {
+    headersOf(target).append("set-cookie", serialized);
+  } catch (cause) {
+    throw new TypeError(
+      `cannot set the cookie "${name}": this response's headers are read-only. For a redirect, use redirect() from ` +
+        `"@opentf/afw/server" instead of Response.redirect(); for a fetched response, copy it: new Response(res.body, res).`,
+      { cause },
+    );
+  }
   return serialized;
 }
 

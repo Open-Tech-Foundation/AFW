@@ -205,12 +205,13 @@ describe("handle — the __data.json endpoint", () => {
 
   test("a loader's thrown redirect is answered as a header the router follows; other Responses pass through", async () => {
     const thrown = createLoaderRegistry({
-      "/proj/app/old/loader.js": { default: () => { throw new Response(null, { status: 302, headers: { location: "/new" } }); } },
+      "/proj/app/old/loader.js": { default: () => { throw new Response(null, { status: 302, headers: [["location", "/new"], ["set-cookie", "a=1"], ["set-cookie", "b=2"]] }); } },
       "/proj/app/secret/loader.js": { default: () => { throw new Response("no", { status: 403 }); } },
     }, { appDir: "/proj/app" });
     const moved = await thrown.handle(new Request("http://x/old/__data.json"));
     expect(moved.status).toBe(200);
     expect(moved.headers.get("x-afw-redirect")).toBe("/new");
+    expect(moved.headers.getSetCookie()).toEqual(["a=1", "b=2"]);
     const refused = await thrown.handle(new Request("http://x/secret/__data.json"));
     expect(refused.status).toBe(403);
   });

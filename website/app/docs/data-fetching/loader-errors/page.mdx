@@ -32,10 +32,12 @@ export default function loader({ params }) {
 A loader can throw a `Response`, as API routes and server functions can:
 
 ```js
+import { redirect } from "@opentf/afw/server";
+
 export default async function loader({ params, locals }) {
   const post = await db.posts.find(params.id);
   if (post && post.slug !== params.slug) {
-    throw new Response(null, { status: 301, headers: { location: `/posts/${post.id}/${post.slug}` } });
+    throw redirect(`/posts/${post.id}/${post.slug}`, 301);
   }
   if (post?.private && post.owner !== locals.user?.id) throw new Response(null, { status: 403 });
   return post;
