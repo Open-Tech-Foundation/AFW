@@ -13,7 +13,8 @@
 use std::collections::HashMap;
 
 use markdown::mdast::{AttributeContent, AttributeValue, Node};
-use markdown::{to_mdast, MdxSignal, ParseOptions};
+use markdown::{to_mdast, MdxExpressionKind, MdxSignal, ParseOptions};
+use oxc::{allocator::Allocator, parser::Parser, span::SourceType};
 
 /// Lower MDX/Markdown `source` (from `file`, used for the component name) to a JSX
 /// module string. The default export is a factory returning a fragment, named after
@@ -69,12 +70,93 @@ fn parse(source: &str) -> Result<Node, String> {
     options.constructs.gfm_task_list_item = true;
     options.constructs.gfm_autolink_literal = true;
     // markdown-rs only recognizes ESM (`import`/`export`) and validates expressions
-    // when parse callbacks are present. We accept everything as-is — the emitted JSX
-    // is validated downstream by oxc, so a JS parser here would be redundant work.
-    options.mdx_esm_parse = Some(Box::new(|_| MdxSignal::Ok));
-    options.mdx_expression_parse = Some(Box::new(|_, _| MdxSignal::Ok));
+    // when parse callbacks are present. A callback only answers whether the code is whole
+    // yet: an expression is offered at each `}`, an ESM block at each blank line. Errors
+    // inside whole code are reported downstream, where the emitted JSX is parsed.
+    options.mdx_esm_parse = Some(Box::new(|code| whole(code, code)));
+    options.mdx_expression_parse = Some(Box::new(|code, kind| match kind {
+        MdxExpressionKind::AttributeExpression => whole(code, &format!("({{{code}}})")),
+        _ => whole(code, &format!("({code})")),
+    }));
 
     to_mdast(source, &options).map_err(|m| m.to_string())
+}
+
+/// `Ok` when `code` is whole, `Eof` when more of it follows. `module` is `code` as a module
+/// oxc can parse.
+///
+/// Counting brackets answers most code without a parser. JSX text and regular expressions
+/// can fool it (`don't` opens no string), so code that may hold either is parsed. Code that
+/// does not parse but has its brackets closed is a mistake (or a lone comment), not a part.
+fn whole(code: &str, module: &str) -> MdxSignal {
+    let closed = brackets_closed(code);
+    if (closed && !code.contains(['<', '/'])) || parses(module) || closed {
+        return MdxSignal::Ok;
+    }
+    MdxSignal::Eof(
+        "Unexpected end of file in expression, expected a closing bracket, quote or comment end".into(),
+        Box::new("afw".into()),
+        Box::new("unexpected-eof".into()),
+    )
+}
+
+fn parses(module: &str) -> bool {
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, module, SourceType::tsx()).parse();
+    !parsed.panicked && parsed.diagnostics.is_empty()
+}
+
+/// Whether every bracket, string, template and comment opened in `code` is closed.
+fn brackets_closed(code: &str) -> bool {
+    // Open brackets, with a backtick for a template: a `}` that uncovers one returns to it.
+    let mut open: Vec<u8> = Vec::new();
+    let bytes = code.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        let (byte, next) = (bytes[i], bytes.get(i + 1).copied());
+        if open.last() == Some(&b'`') {
+            match (byte, next) {
+                (b'\\', _) => i += 1,
+                (b'`', _) => drop(open.pop()),
+                (b'$', Some(b'{')) => {
+                    open.push(b'{');
+                    i += 1;
+                }
+                _ => {}
+            }
+            i += 1;
+            continue;
+        }
+        match (byte, next) {
+            (b'/', Some(b'/')) => match code[i..].find('\n') {
+                Some(end) => i += end,
+                None => return false, // the bracket that ends the code would be in it
+            },
+            (b'/', Some(b'*')) => match code[i + 2..].find("*/") {
+                Some(end) => i += 2 + end + 1,
+                None => return false,
+            },
+            (b'"' | b'\'', _) => {
+                // A string ends at its quote, or at the end of a line.
+                i += 1;
+                loop {
+                    match bytes.get(i) {
+                        None => return false,
+                        Some(b'\\') => i += 1,
+                        Some(b'\n') => break,
+                        Some(b) if *b == byte => break,
+                        Some(_) => {}
+                    }
+                    i += 1;
+                }
+            }
+            (b'`' | b'{' | b'(' | b'[', _) => open.push(byte),
+            (b'}' | b')' | b']', _) => drop(open.pop()),
+            _ => {}
+        }
+        i += 1;
+    }
+    open.is_empty()
 }
 
 /// Link and image definitions (`[id]: /url "title"`), by identifier. They may sit anywhere
@@ -808,6 +890,46 @@ mod tests {
         let out = mdx_to_jsx("text {2 + 2}\n\n<Counter start={3} />", "doc.mdx").unwrap();
         assert!(out.contains("{2 + 2}"), "{out}");
         assert!(out.contains("<Counter start={3} />"), "{out}");
+    }
+
+    #[test]
+    fn an_expression_ends_at_its_own_closing_brace() {
+        for source in [
+            // Objects, on one line and over several.
+            "<Tabs tabs={[{ label: \"npm\" }, { label: \"pnpm\" }]} />",
+            "<Tabs\n  tabs={[\n  { label: \"npm\" },\n  { label: \"pnpm\" },\n]}\n/>",
+            "<Box style={{ color: \"red\" }} {...{ id: \"a\", b: { c: 1 } }} />",
+            // Braces that are not code.
+            "<A b={\"}\"} />",
+            "<A b={'{'} />",
+            "<A b={`${x}}`} />",
+            "<A b={/[}]/} />",
+            "<A b={1 /* } */} />",
+            "<A\n  b={\n    1 // }\n  }\n/>",
+            // JSX in an expression: an apostrophe in its text is not a string.
+            "<A b={<p>don't {x} stop</p>} c={{ d: 1 }} />",
+            "{items.map((i) => { return <b>{i.name}</b>; })}",
+        ] {
+            let out = mdx_to_jsx(source, "doc.mdx").unwrap_or_else(|e| panic!("{source}: {e}"));
+            let flat = |s: &str| s.split_whitespace().collect::<String>();
+            assert!(flat(&out).contains(&flat(source)), "{source}\n{out}");
+        }
+        // Text after an expression is still Markdown.
+        let out = mdx_to_jsx("a {f({ b: 1 })} **c** {/* } */} d", "doc.mdx").unwrap();
+        assert!(out.contains("{f({ b: 1 })} <strong>c</strong>"), "{out}");
+    }
+
+    #[test]
+    fn an_export_may_hold_blank_lines() {
+        let out = mdx_to_jsx("export const tabs = [\n  { a: 1 },\n\n  { a: 2 },\n];\n\n# Title", "doc.mdx").unwrap();
+        assert!(out.contains("{ a: 2 },\n];"), "{out}");
+        assert!(out.contains("<h1"), "{out}");
+    }
+
+    #[test]
+    fn an_unclosed_expression_is_an_error() {
+        assert!(mdx_to_jsx("<A b={[{ c: 1 }] />\n\ntext", "doc.mdx").is_err());
+        assert!(mdx_to_jsx("a {b", "doc.mdx").is_err());
     }
 
     #[test]

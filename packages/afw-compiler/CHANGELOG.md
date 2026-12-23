@@ -26,6 +26,8 @@
 
 ### Fixed
 
+- MDX: an expression ends at its own closing brace, not the first one, so
+  `<Tabs tabs={[{ label: "npm" }, { label: "pnpm" }]} />` compiles. An `export` may hold blank lines.
 - Markdown: a code block is focusable, so the keyboard can scroll it, and a task-list checkbox is
   labelled "Completed task" or "Incomplete task".
 - A hydrating component's `...rest` includes the props the server sent. Needs the matching

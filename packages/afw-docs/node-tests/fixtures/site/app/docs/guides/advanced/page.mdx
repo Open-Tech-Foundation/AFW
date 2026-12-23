@@ -4,11 +4,6 @@ title: Advanced guide
 
 import { Callout, CodeBlock, Steps, Tabs } from "@opentf/afw-docs";
 
-export const installTabs = [
-  { label: "npm", content: <CodeBlock lang="Shell" code="npm install @opentf/afw @opentf/afw-docs @opentf/vite-plugin-afw --save-exact" /> },
-  { label: "pnpm", content: <CodeBlock lang="Shell" code="pnpm add @opentf/afw" /> },
-];
-
 # Advanced guide
 
 Searchable phrase: quixotic zebra. A [link to the start](/docs/getting-started) in the text, and
@@ -49,7 +44,10 @@ export async function GET(request: Request, context: { params: Record<string, st
 > A quote with **bold**, *italic*, ~~struck~~ and [a link](https://example.com).
 ```
 
-<Tabs label="Package manager" tabs={installTabs} />
+<Tabs label="Package manager" tabs={[
+  { label: "npm", content: <CodeBlock lang="Shell" code="npm install @opentf/afw @opentf/afw-docs @opentf/vite-plugin-afw --save-exact" /> },
+  { label: "pnpm", content: <CodeBlock lang="Shell" code="pnpm add @opentf/afw" /> },
+]} />
 
 <Steps>
 
