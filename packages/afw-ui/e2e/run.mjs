@@ -204,6 +204,29 @@ async function load({ scripts = true, path = "/" } = {}) {
 const viewport = (width, height = 900) =>
   cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
 
+// Close `el` and watch every frame until it is gone: its box (without the slide, which is a
+// `translate`) must stay where it was open. A rule that applies only while it is open lets the
+// browser's own dialog or popover position show for the length of the exit.
+const closesInPlace = async (el, close, label) => {
+  const seen = await js(`(async () => {
+    const el = ${el};
+    const inner = [...el.querySelectorAll("*")].find((e) => e.offsetHeight); // the content must not shift either
+    const box = () => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight, inner.getBoundingClientRect().top - el.getBoundingClientRect().top].map(Math.round).join();
+    const open = box(), boxes = new Set();
+    let frames = 0;
+    ${close};
+    const end = performance.now() + 1500;
+    while (performance.now() < end) {
+      await new Promise(requestAnimationFrame);
+      if (getComputedStyle(el).display === "none") break;
+      frames++;
+      boxes.add(box());
+    }
+    return { open, frames, moved: [...boxes].filter((b) => b !== open), gone: getComputedStyle(el).display === "none" };
+  })()`);
+  check(seen.frames > 1 && seen.gone && seen.moved.length === 0, label, seen);
+};
+
 // ── Run ───────────────────────────────────────────────────────────────────────
 try {
   await cdp.send("Page.enable");
@@ -649,6 +672,21 @@ try {
   check(narrowSub.below && narrowSub.fits, "on a 320px screen it opens below its trigger, on screen", narrowSub);
   check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
 
+  console.log("\n▶ closing stays in place");
+  await viewport(1100);
+  for (const [name, path, width, trigger, el, close] of [
+    ["the dialog", "/", 1100, ".afw-ui-dialog-trigger", "dialog.afw-ui-dialog", "close"],
+    ["the menu", "/", 1100, ".afw-ui-menu-trigger", ".afw-ui-menu", "hidePopover"],
+    ["the popover", "/", 1100, ".afw-ui-popover-trigger", ".afw-ui-popover", "hidePopover"],
+    ["the app shell's drawer", "/shell/", 390, ".afw-ui-shell-menu-button", ".afw-ui-shell-sidebar", "hidePopover"],
+  ]) {
+    await viewport(width);
+    await load({ path });
+    await click(trigger);
+    await sleep(300);
+    await closesInPlace(`document.querySelector("${el}")`, `el.${close}()`, `${name} closes where it was`);
+  }
+
   console.log("\n▶ status, variants and table");
   await viewport(1100);
   await load({ path: "/status/" });
@@ -696,6 +734,11 @@ try {
     } else await press("Escape");
     await until(`!${at}.open`);
     await sleep(220);
+    await js(`scrollTo(0, 200)`); // on a scrolled page too
+    await js(`document.querySelector('[data-drawer="${side}"]').click()`);
+    await sleep(260);
+    await closesInPlace(at, `${at}.close()`, `the ${side} drawer slides out from where it was`);
+    await js(`scrollTo(0, 0)`);
   }
   await click("#add-row");
   check((await js(`document.querySelectorAll("tbody tr").length`)) === 3, "a table takes new rows");

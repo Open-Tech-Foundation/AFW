@@ -588,7 +588,16 @@
     line-height: var(--afw-ui-leading);
   }
 
+  /* Its place, size and spacing belong here, not under `[open]` or `:modal`: both end when it
+     starts to close, and the browser's own would show while it fades or slides out. */
   .afw-ui-dialog {
+    position: fixed;
+    /* Centered in the viewport — restated, since a CSS reset's `margin: 0` removes the
+       UA's centering. Scroll inside it or over its backdrop must not scroll the page. */
+    inset: 0;
+    margin: auto;
+    overscroll-behavior: contain;
+    gap: 0.75rem;
     inline-size: min(32rem, calc(100vw - 2rem));
     max-block-size: calc(100dvh - 2rem);
     padding: 1.25rem;
@@ -596,18 +605,12 @@
   }
   .afw-ui-dialog[open] {
     display: grid;
-    gap: 0.75rem;
-  }
-  /* Centered in the viewport — restated, since a CSS reset's `margin: 0` removes the
-     UA's centering. Scroll inside it or over its backdrop must not scroll the page. */
-  .afw-ui-dialog:modal {
-    inset: 0;
-    margin: auto;
-    overscroll-behavior: contain;
   }
   /* A drawer: the dialog against one edge, full length, square where it meets the edge. */
   .afw-ui-drawer {
     --afw-ui-away: 100% 0;
+    margin: 0;
+    inset: 0 0 0 auto;
     inline-size: min(24rem, calc(100vw - 3rem));
     max-inline-size: none;
     block-size: 100dvh;
@@ -616,10 +619,6 @@
     border-block: 0;
     border-inline-end: 0;
     border-radius: var(--afw-ui-radius-overlay) 0 0 var(--afw-ui-radius-overlay);
-  }
-  .afw-ui-drawer:modal {
-    margin: 0;
-    inset: 0 0 0 auto;
   }
   .afw-ui-drawer:is([data-side="start"]:not(:dir(rtl)), [data-side="end"]:dir(rtl)) {
     --afw-ui-away: -100% 0;
@@ -1290,8 +1289,9 @@
   .afw-ui-shell-main:focus {
     outline: none;
   }
-  /* Drawer: the sidebar slides in over the page from the start edge. */
-  .afw-ui-shell[data-layout="drawer"] .afw-ui-shell-sidebar:popover-open {
+  /* Drawer: the sidebar slides in over the page from the start edge. For the popover, open or
+     not: under `:popover-open` it would lose its place while it slides out. */
+  .afw-ui-shell[data-layout="drawer"] .afw-ui-shell-sidebar[popover] {
     position: fixed;
     inset: 0 auto 0 0;
     inline-size: min(var(--afw-ui-sidebar-w), calc(100vw - 3rem));

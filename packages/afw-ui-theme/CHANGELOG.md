@@ -9,6 +9,8 @@
 
 ### Fixed
 
+- A dialog, and the app shell's drawer, keep their place and size while they close. The drawer jumped
+  toward the middle of the page, and a dialog shrank.
 - A hovered primary button is readable in dark mode: its white label was 4.07:1 against the
   lightened fill. The fill now darkens on hover in both modes.
 
