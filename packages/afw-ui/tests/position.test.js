@@ -39,6 +39,11 @@ describe("computePosition", () => {
     expect(computePosition(trigger, menu, { ...vp, placement: "right-start", offset: 4 })).toEqual({ left: 184, top: 100, side: "right" });
   });
 
+  test("a side placement with no room on either side goes below, not over its anchor", () => {
+    const narrow = { vw: 320, vh: 600 };
+    expect(computePosition(rect(20, 100, 180, 30), menu, { ...narrow, placement: "right-start", offset: 4 })).toEqual({ left: 20, top: 134, side: "bottom" });
+  });
+
   test("RTL mirrors start/end and the inline side", () => {
     expect(computePosition(rect(500, 100, 80, 30), menu, { ...vp, placement: "bottom-start", rtl: true }).left).toBe(380);
     expect(computePosition(rect(500, 100, 80, 30), menu, { ...vp, placement: "right-start", rtl: true, offset: 4 }).side).toBe("left");

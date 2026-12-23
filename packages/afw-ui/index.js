@@ -19,6 +19,8 @@ export {
   MenuRadioGroup,
   MenuRadioItem,
   MenuSeparator,
+  MenuSub,
+  MenuSubTrigger,
 } from "./components/Menu.jsx";
 export { Tabs, TabList, Tab, TabPanel } from "./components/Tabs.jsx";
 export { Accordion, AccordionItem } from "./components/Accordion.jsx";

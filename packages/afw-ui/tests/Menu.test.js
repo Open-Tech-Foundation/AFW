@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "runtime:test";
 import { render } from "@opentf/afw-test";
-import { Basic } from "./fixtures/MenuDemo.jsx";
+import { Basic, Nested } from "./fixtures/MenuDemo.jsx";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const key = (el, k) => el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
@@ -156,4 +156,64 @@ describe("Menu", () => {
     await tick();
     expect(document.activeElement).toBe(v.trigger);
   });
+});
+
+describe("Menu typeahead and submenus", () => {
+  async function nested() {
+    const view = render(Nested);
+    const item = (name) => view.getByText(name, { selector: ".afw-ui-menu-item" });
+    const isOpen = (cls) => view.container.querySelector(cls).closest("[popover]").matches(":popover-open");
+    await tick();
+    const trigger = view.getByTestId("trigger");
+    trigger.focus();
+    trigger.click();
+    await tick();
+    return { ...view, item, isOpen, trigger };
+  }
+  const focused = () => document.activeElement;
+
+  test("typing focuses the enabled item of this level that starts with it", async () => {
+    const v = await nested();
+    key(focused(), "r");
+    expect(focused()).toBe(v.item("Reveal")); // past "Rename", over the disabled "Reset"
+    key(focused(), "r");
+    expect(focused()).toBe(v.item("Rename"));
+    key(focused(), "p"); // only in the closed submenu
+    expect(focused()).toBe(v.item("Rename"));
+  });
+
+  test("a submenu trigger's markup: a menu item that names its menu", async () => {
+    const v = await nested();
+    const sub = v.item("Export");
+    expect(sub.getAttribute("role")).toBe("menuitem");
+    expect(sub.getAttribute("aria-haspopup")).toBe("menu");
+    expect(sub.getAttribute("aria-expanded")).toBe("false");
+    const list = v.container.querySelector(".export");
+    expect(list.getAttribute("aria-labelledby")).toBe(sub.id);
+    expect(list.closest("[popover]").id).toBe(sub.getAttribute("commandfor"));
+    expect(list.closest("[popover]").getAttribute("data-placement")).toBe("right-start");
+  });
+
+  test("focus alone, and a disabled trigger, open nothing", async () => {
+    const v = await nested();
+    v.item("Export").focus();
+    await tick();
+    expect(v.isOpen(".export")).toBe(false);
+    key(v.item("Share"), "ArrowRight");
+    v.item("Share").click();
+    await tick();
+    expect(v.isOpen(".share")).toBe(false);
+  });
+
+  test("Tab closes the menu from its trigger, so focus moves on from there", async () => {
+    const v = await nested();
+    expect(focused()).toBe(v.item("Rename"));
+    key(focused(), "Tab");
+    await tick();
+    expect(v.trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(focused()).toBe(v.trigger);
+  });
+
+  // Opening, leaving and choosing in nested levels: e2e/run.mjs. This DOM closes a popover
+  // when one nested in it opens, which no browser does.
 });

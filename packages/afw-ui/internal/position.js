@@ -47,6 +47,11 @@ function offsetOf(floating) {
 export function computePosition(a, f, { placement = "bottom-start", offset = 4, vw, vh, rtl = false } = {}) {
   let [, side, align] = parse(placement);
   if (rtl && align !== "center") align = align === "start" ? "end" : "start";
+  // Beside its anchor with no room on either side: below it, rather than over it.
+  if (side === "left" || side === "right") {
+    const room = Math.max(vw - a.right, a.left) - offset;
+    if (f.width > room) [side, align] = ["bottom", rtl ? "end" : "start"];
+  }
   const vertical = side === "top" || side === "bottom";
 
   // Flip to the opposite side when the preferred one is too small and the other fits better.
@@ -105,7 +110,8 @@ export function tether(floating, anchor, placement = "bottom-start") {
       const vertical = side === "top" || side === "bottom";
       s.setProperty("margin", vertical ? "var(--afw-ui-offset, 4px) 0" : "0 var(--afw-ui-offset, 4px)");
       s.setProperty("position-area", parse(current())[0]);
-      s.setProperty("position-try-fallbacks", "flip-block, flip-inline, flip-block flip-inline");
+      // Beside its anchor with no room on either side: below it, rather than over it.
+      s.setProperty("position-try-fallbacks", `flip-block, flip-inline, flip-block flip-inline${vertical ? "" : ", block-end span-inline-end"}`);
     };
     apply();
     const onToggle = (event) => event.newState === "open" && apply();

@@ -9,6 +9,9 @@
 
 ### Fixed
 
+- An overlay placed beside its trigger (`right`, `left`) opens below it when neither side has room,
+  instead of covering it.
+- `Menu`: Tab closes the menu in browsers without `focusgroup` too, where it moved to the next item.
 - `SideNav` is a valid list: its lists and entries are `role="list"` / `role="listitem"` elements
   instead of a `<ul>` and `<li>` with a component element between them.
 - `Tabs` and `Menu` have their roles in the server HTML. A browser without `focusgroup` had none
@@ -19,6 +22,14 @@
   changes. An end that leads nowhere is `aria-disabled` instead of `disabled`, for buttons as it
   was for links: style `[aria-disabled="true"]`.
 - `Select` renders its chosen option in server HTML, and keeps it when its options change.
+
+### Added
+
+- `Menu`: submenus, with `MenuSub` and `MenuSubTrigger` around a `MenuContent`.
+  - The arrow toward the submenu, Enter or Space opens it on its first item; the arrow back or Esc
+    closes that level. Hovering opens it after a moment, and the pointer may cross other items on
+    its way there. Choosing an item closes every level.
+- `Menu`: typing the start of an item's label focuses it.
 
 ## [0.1.0] - 2026-12-22
 

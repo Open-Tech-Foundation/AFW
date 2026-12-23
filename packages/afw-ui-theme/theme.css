@@ -443,6 +443,18 @@
     color: var(--afw-ui-muted);
     cursor: not-allowed;
   }
+  /* Its submenu is open: the trigger stays marked while focus is in there. */
+  .afw-ui-menu-sub-trigger[aria-expanded="true"] {
+    background: var(--afw-ui-subtle);
+  }
+  .afw-ui-menu-sub-trigger::after {
+    content: "\203A" / "";
+    margin-inline-start: auto;
+    color: var(--afw-ui-muted);
+  }
+  .afw-ui-menu-sub-trigger:dir(rtl)::after {
+    content: "\2039" / "";
+  }
   .afw-ui-menu-separator {
     margin: 0.25rem 0;
     border: 0;

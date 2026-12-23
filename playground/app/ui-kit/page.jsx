@@ -6,7 +6,7 @@ import {
   Accordion, AccordionItem, Button, Checkbox, Combobox,
   Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger,
   Field, Menu, MenuCheckboxItem, MenuContent, MenuItem, MenuRadioGroup, MenuRadioItem,
-  MenuSeparator, MenuTrigger, Popover, PopoverClose, PopoverContent, PopoverTrigger,
+  MenuSeparator, MenuSub, MenuSubTrigger, MenuTrigger, Popover, PopoverClose, PopoverContent, PopoverTrigger,
   Radio, RadioGroup, Select, Switch, Tab, TabList, TabPanel, Tabs, Textarea, TextField,
   Toaster, toast, Tooltip,
   Code, CodeBlock, Heading, Kbd, Text, TextLink,
@@ -70,6 +70,13 @@ export default function UiKit() {
               <MenuItem onSelect={() => toast("Renamed")}>Rename</MenuItem>
               <MenuItem onSelect={() => toast("Duplicated")}>Duplicate</MenuItem>
               <MenuItem disabled>Archive</MenuItem>
+              <MenuSub>
+                <MenuSubTrigger>Export</MenuSubTrigger>
+                <MenuContent>
+                  <MenuItem onSelect={() => toast("Exported a PDF")}>PDF</MenuItem>
+                  <MenuItem onSelect={() => toast("Exported plain text")}>Plain text</MenuItem>
+                </MenuContent>
+              </MenuSub>
               <MenuSeparator />
               <MenuCheckboxItem checked={grid} onCheckedChange={(v) => (grid = v)}>Show grid</MenuCheckboxItem>
               <MenuRadioGroup label="Sort by" value={sort} onValueChange={(v) => (sort = v)}>

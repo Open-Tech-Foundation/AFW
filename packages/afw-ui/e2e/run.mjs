@@ -138,7 +138,7 @@ const KEYS = {
   Home: { code: "Home", keyCode: 36 },
 };
 async function press(key) {
-  const k = KEYS[key];
+  const k = KEYS[key] ?? { code: `Key${key.toUpperCase()}`, keyCode: key.toUpperCase().charCodeAt(0), text: key };
   await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key, code: k.code, windowsVirtualKeyCode: k.keyCode, text: k.text });
   await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key, code: k.code, windowsVirtualKeyCode: k.keyCode });
   await sleep(60);
@@ -189,6 +189,8 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `!!document.querySelector("#share")?.getAttribute("aria-describedby")`
         : path === "/forms/"
         ? `document.querySelector("#some")?.indeterminate === true` // set by an effect
+        : path === "/menu/"
+        ? `window.__afwMenuReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
         : `!!window.__afwShellReady || document.querySelector(".afw-ui-shell-sidebar")?.isConnected && document.readyState === "complete"`,
@@ -559,11 +561,97 @@ try {
   const late = await js(`window.__errors`);
   check(late.length === 0, "nothing logged during the session", late);
 
+  console.log("\n▶ submenus and typeahead");
+  await viewport(1100);
+  await load({ path: "/menu/" });
+  check((await js(`window.__removed.length + window.__errors.length`)) === 0, "the nested menu hydrates in place", await js(`[window.__removed, window.__errors]`));
+  const menuItem = (name) => `[...document.querySelectorAll(".afw-ui-menu-item")].find((i) => i.textContent.trim() === ${JSON.stringify(name)})`;
+  const shown = (name) => `document.querySelector('[data-name="${name}"]').closest("[popover]").matches(":popover-open")`;
+  const rootShown = `document.querySelector(".afw-ui-menu").matches(":popover-open")`;
+  const over = (name) => js(`(() => { const r = ${menuItem(name)}.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`);
+  const move = (x, y) => cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+  const openRoot = async () => {
+    await js(`document.querySelector(".afw-ui-menu-trigger").focus()`);
+    await press("Enter");
+    await until(rootShown);
+  };
+  await openRoot();
+  await press("r");
+  check((await active()) === "Rename", "typing focuses the item that starts with it", await active());
+  await press("e");
+  await press("v");
+  check((await active()) === "Reveal in folder", "more letters narrow it", await active());
+  await js(`${menuItem("Export")}.focus()`);
+  await press("ArrowRight");
+  check(await until(`document.activeElement === ${menuItem("PDF")}`), "ArrowRight opens a submenu on its first item", await active());
+  await press("ArrowDown");
+  check((await active()) === "Plain text", "arrows stay in the submenu", await active());
+  await press("ArrowDown");
+  await press("Enter");
+  check(await until(`document.activeElement === ${menuItem("PNG")}`), "Enter opens a second level", await active());
+  await press("Escape");
+  check((await js(`[${shown("image-menu")}, ${shown("export-menu")}, document.activeElement === ${menuItem("Image")}].join()`)) === "false,true,true", "Esc closes one level, back on its trigger");
+  await press("ArrowLeft");
+  check((await js(`[${shown("export-menu")}, ${rootShown}, document.activeElement === ${menuItem("Export")}].join()`)) === "false,true,true", "ArrowLeft closes the next");
+  await press("ArrowDown");
+  check((await active()) === "Rename" && !(await js(shown("export-menu"))), "arrowing past a trigger opens nothing", await active());
+  await js(`${menuItem("Export")}.focus()`);
+  await press("ArrowRight");
+  await press("Tab");
+  check(await until(`!${rootShown} && !${shown("export-menu")}`), "Tab closes every level");
+  check((await active()) === "after", "and moves on past the menu", await active());
+
+  await openRoot();
+  let at = await over("Export");
+  await move(at.x + 40, at.y + at.h / 2);
+  check((await js(shown("export-menu"))) === false, "hovering a trigger does not open it at once");
+  check(await until(shown("export-menu")), "but does after a moment");
+  await sleep(200); // the opening transition
+  const side = await js(`(() => { const t = ${menuItem("Export")}.getBoundingClientRect(); const m = document.querySelector('[data-name="export-menu"]').closest("[popover]").getBoundingClientRect(); return { dx: Math.round(m.left - t.right), dy: Math.round(m.top - t.top) }; })()`);
+  check(side.dx >= 0 && side.dx <= 12 && Math.abs(side.dy) <= 8, "it sits beside its trigger", side);
+  await click(`[data-name="export"]`);
+  check(await js(shown("export-menu")), "a click on the trigger does not close it");
+  // Diagonally to the submenu's last item, across "Rename" and "Reveal in folder".
+  at = await over("Export");
+  const to = await over("Send");
+  const begin = { x: at.x + at.w * 0.6, y: at.y + at.h / 2 };
+  const goal = { x: to.x + 30, y: to.y + to.h / 2 };
+  await move(begin.x, begin.y);
+  let crossed = false;
+  for (let i = 1; i <= 15; i++) {
+    const p = { x: begin.x + ((goal.x - begin.x) * i) / 15, y: begin.y + ((goal.y - begin.y) * i) / 15 };
+    await move(p.x, p.y);
+    crossed ||= await js(`["Rename", "Reveal in folder"].includes(document.elementFromPoint(${p.x}, ${p.y})?.closest(".afw-ui-menu-item")?.textContent.trim())`);
+    await sleep(15);
+  }
+  check(crossed && (await js(shown("export-menu"))) && (await active()) === "Send", "a diagonal move across other items keeps it open", { crossed, active: await active() });
+  await move(begin.x, begin.y);
+  at = await over("Delete");
+  await move(begin.x, at.y + at.h / 2);
+  check(await until(`!${shown("export-menu")}`), "moving to another item closes it");
+  check((await active()) === "Delete", "and focuses that item", await active());
+  at = await over("Export");
+  await move(at.x + 40, at.y + at.h / 2);
+  await until(shown("export-menu"));
+  await sleep(200);
+  await click(`[data-name="export-menu"] .afw-ui-menu-item`);
+  check(await until(`!${rootShown} && !${shown("export-menu")}`), "choosing an item closes every level");
+  check((await js(`document.querySelector("#chosen").textContent`)) === "pdf", "and runs it");
+  check(await js(`document.activeElement === document.querySelector(".afw-ui-menu-trigger")`), "focus returns to the menu button");
+  await viewport(320);
+  await openRoot();
+  await js(`${menuItem("Export")}.focus()`);
+  await press("ArrowRight");
+  await sleep(250);
+  const narrowSub = await js(`(() => { const t = ${menuItem("Export")}.getBoundingClientRect(); const m = document.querySelector('[data-name="export-menu"]').closest("[popover]").getBoundingClientRect(); return { below: m.top >= t.bottom - 1, fits: m.left >= 0 && m.right <= innerWidth }; })()`);
+  check(narrowSub.below && narrowSub.fits, "on a 320px screen it opens below its trigger, on screen", narrowSub);
+  check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
+
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
   const audit = axeAudit({ evaluate: js, send: cdp.send, source: await file(join(ROOT, "node_modules/axe-core/axe.min.js")).text() });
   const clean = (label, problems) => check(problems.length === 0, label, problems);
-  for (const path of ["/", "/forms/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/menu/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());
@@ -579,6 +667,10 @@ try {
   };
   await auditOpen("/", 1100, ".afw-ui-dialog-trigger", `document.querySelector("dialog.afw-ui-dialog").matches(":modal")`, "the dialog");
   await auditOpen("/", 1100, ".afw-ui-menu-trigger", `document.querySelector(".afw-ui-menu").matches(":popover-open")`, "the menu");
+  await auditOpen("/menu/", 1100, ".afw-ui-menu-trigger", rootShown, "the menu with submenus");
+  await click(`[data-name="export"]`);
+  check(await until(shown("export-menu")), "its submenu opens");
+  clean("the submenu passes", await audit());
   await auditOpen("/", 1100, ".afw-ui-popover-trigger", `document.querySelector(".afw-ui-popover").matches(":popover-open")`, "the popover");
   await auditOpen("/", 1100, "#first", `document.querySelector(".afw-ui-toaster")?.matches(":popover-open")`, "a toast");
   await auditOpen("/shell/", 390, ".afw-ui-shell-menu-button", `document.querySelector(".afw-ui-shell-sidebar").matches(":popover-open")`, "the drawer");

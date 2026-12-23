@@ -12,6 +12,10 @@
 - A hovered primary button is readable in dark mode: its white label was 4.07:1 against the
   lightened fill. The fill now darkens on hover in both modes.
 
+### Added
+
+- Styles for a submenu's trigger (`.afw-ui-menu-sub-trigger`).
+
 ## [0.1.0] - 2026-12-22
 
 ### Added

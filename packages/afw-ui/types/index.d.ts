@@ -74,6 +74,9 @@ export const MenuCheckboxItem: Component<{
 export const MenuRadioGroup: Component<{ label: string; value?: string; onValueChange?: (value: string) => void; children?: Child }>;
 export const MenuRadioItem: Component<{ value: string; disabled?: boolean; children?: Child }>;
 export const MenuSeparator: Component<{}>;
+/** A menu inside a menu: wraps a `MenuSubTrigger` and its `MenuContent`. */
+export const MenuSub: Component<{ children?: Child }>;
+export const MenuSubTrigger: Component<{ disabled?: boolean; children?: Child }>;
 
 export const Tabs: Component<{
   value?: string;

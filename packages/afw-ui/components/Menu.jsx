@@ -11,6 +11,12 @@
 //         <MenuRadioItem value="name">Name</MenuRadioItem>
 //         <MenuRadioItem value="date">Date</MenuRadioItem>
 //       </MenuRadioGroup>
+//       <MenuSub>
+//         <MenuSubTrigger>Export</MenuSubTrigger>
+//         <MenuContent>
+//           <MenuItem onSelect={pdf}>PDF</MenuItem>
+//         </MenuContent>
+//       </MenuSub>
 //     </MenuContent>
 //   </Menu>
 //
@@ -22,13 +28,21 @@
 //   last. Inside: arrows move, Home/End jump, Esc closes and returns focus to the trigger.
 // - Choosing a command closes the menu and returns focus to the trigger (no ring after a
 //   pointer choice). A checkbox item toggles; Enter also closes, Space keeps it open.
+// - Typing the start of an item's label focuses it.
 // - Tab leaves the menu and closes it; focus never stays inside hidden content.
 // Pointer hover focuses the item under it, so hover and focus are one item.
+//
+// Submenus: Enter, Space or the arrow toward the submenu opens it on its first item; the
+// arrow back, or Esc, closes that one level. Hovering its trigger opens it after a moment,
+// and a click opens it at once (never closes it). Arrowing past a trigger does not open it.
+// Choosing an item closes every level.
 
 import { ContextProvider, createContext } from "@opentf/afw";
 import { focusGroup } from "../internal/focus-group.js";
 import { invoker } from "../internal/invoke.js";
 import { tether } from "../internal/position.js";
+import { headingFor } from "../internal/safe-triangle.js";
+import { typeahead } from "../internal/typeahead.js";
 
 const MenuContext = createContext(null);
 const RadioContext = createContext(null);
@@ -36,6 +50,10 @@ const RadioContext = createContext(null);
 const items = (group) =>
   [...group.querySelectorAll("button, a[href]")].filter((i) => i.closest("[focusgroup]") === group);
 const enabled = (i) => !i.disabled && i.getAttribute("aria-disabled") !== "true";
+const isRtl = (el) => getComputedStyle(el).direction === "rtl";
+
+const HOVER_DELAY = 100; // before a hovered trigger opens its submenu: crossing it does not
+const REST = 300; // a pointer that stops on its way to a submenu means the item it is on
 
 export function Menu({ children }) {
   const menuId = $id();
@@ -43,6 +61,7 @@ export function Menu({ children }) {
   let open = $state(false);
 
   const state = { enterOnOpen: null, pointer: false };
+  const find = typeahead();
   const el = () => document.getElementById(menuId);
   const trigger = () => document.getElementById(triggerId);
   const group = () => el()?.querySelector("[focusgroup]");
@@ -62,6 +81,14 @@ export function Menu({ children }) {
         trigger()?.click(); // the invoker is the one open path
       }
     },
+    typeahead: (event) => {
+      if (!group()) return;
+      const item = find(event, items(group()).filter(enabled), document.activeElement);
+      if (!item) return;
+      event.preventDefault();
+      item.focus();
+    },
+    subs: new Map(), // submenus by their trigger's id
     enter: (where) => {
       const list = group() ? items(group()).filter(enabled) : [];
       (where === "last" ? list.at(-1) : list[0])?.focus();
@@ -114,7 +141,7 @@ export function MenuTrigger({ children, ...rest }) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       menu?.openAndEnter(e.key === "ArrowUp" ? "last" : "first");
-    }
+    } else if (menu?.isOpen()) menu.typeahead(e); // opened by a pointer: focus is still here
   };
 
   return (
@@ -135,14 +162,123 @@ export function MenuTrigger({ children, ...rest }) {
   );
 }
 
-export function MenuContent({ placement = "bottom-start", children, ...rest }) {
+// A menu inside a menu. Its `MenuContent` opens beside its `MenuSubTrigger`.
+export function MenuSub({ children }) {
+  const parent = $context(MenuContext);
+  const menuId = $id();
+  const triggerId = $id();
+  let open = $state(false);
+
+  const state = { enterOnOpen: null };
+  const find = typeahead();
+  const el = () => document.getElementById(menuId);
+  const trigger = () => document.getElementById(triggerId);
+  const own = () => {
+    const group = el()?.querySelector("[focusgroup]");
+    return group ? items(group).filter(enabled) : [];
+  };
+  const isOpen = () => el()?.matches(":popover-open") ?? false;
+  let timer = 0;
+
+  const api = {
+    parent,
+    menuId,
+    triggerId,
+    isOpen: () => open,
+    setOpen: (next) => (open = next),
+    show: () => {
+      clearTimeout(timer);
+      if (!isOpen()) el()?.showPopover({ source: trigger() });
+    },
+    openAndEnter: (where = "first") => {
+      clearTimeout(timer);
+      if (isOpen()) return api.enter(where);
+      state.enterOnOpen = where;
+      api.show();
+    },
+    // The pointer is on the trigger: open once it stays.
+    hover: () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => document.activeElement === trigger() && api.show(), HOVER_DELAY);
+    },
+    // Close this level only.
+    back: () => {
+      trigger()?.focus();
+      if (isOpen()) el().hidePopover();
+    },
+    typeahead: (event) => {
+      const item = find(event, own(), document.activeElement);
+      if (!item) return;
+      event.preventDefault();
+      item.focus();
+    },
+    subs: new Map(),
+    enter: (where) => (where === "last" ? own().at(-1) : own()[0])?.focus(),
+    // A choice closes every level, from the top.
+    close: (options) => parent?.close(options),
+    state,
+  };
+
+  onMount(() => {
+    parent?.subs.set(triggerId, api);
+    return () => {
+      clearTimeout(timer);
+      parent?.subs.delete(triggerId);
+    };
+  });
+
+  return (
+    <ContextProvider context={MenuContext} value={api}>
+      {children}
+    </ContextProvider>
+  );
+}
+
+export function MenuSubTrigger({ disabled = false, children, ...rest }) {
   const menu = $context(MenuContext);
+  // `commandfor` opens it before this script runs; from here on a click opens, and never
+  // closes what hovering has just opened.
+  const onClick = (event) => {
+    event.preventDefault();
+    if (disabled) return;
+    if (event.detail === 0) menu?.openAndEnter();
+    else menu?.show();
+  };
+  const onKeyDown = (event) => {
+    if (disabled || event.key !== (isRtl(event.currentTarget) ? "ArrowLeft" : "ArrowRight")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    menu?.openAndEnter();
+  };
+  return (
+    <button
+      {...rest}
+      id={menu?.triggerId}
+      type="button"
+      role="menuitem"
+      class={["afw-ui-menu-item afw-ui-menu-sub-trigger", rest.class]}
+      aria-haspopup="menu"
+      aria-expanded={menu?.isOpen() ? "true" : "false"}
+      aria-disabled={disabled ? "true" : undefined}
+      commandfor={disabled ? undefined : menu?.menuId}
+      command={disabled ? undefined : "toggle-popover"}
+      onclick={onClick}
+      onkeydown={onKeyDown}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function MenuContent({ placement, children, ...rest }) {
+  const menu = $context(MenuContext);
+  const side = () => placement ?? (menu?.parent ? "right-start" : "bottom-start");
   const el = $ref();
   const list = $ref();
 
   onMount(() => {
     const trigger = document.getElementById(menu.triggerId);
-    const stopTether = trigger ? tether(el, trigger, placement) : null;
+    const stopTether = trigger ? tether(el, trigger, side()) : null;
     const fg = focusGroup(list, { kind: "menu", items: () => items(list) });
 
     const onToggle = (e) => {
@@ -163,27 +299,67 @@ export function MenuContent({ placement = "bottom-start", children, ...rest }) {
       const to = e.relatedTarget;
       if (to && !el.contains(to) && to !== trigger && el.matches(":popover-open")) el.hidePopover();
     };
+    // Focus moving from a submenu's trigger to another item closes the submenu.
+    const onTriggerBlur = (e) => {
+      const to = e.relatedTarget;
+      if (menu.parent && to && !el.contains(to) && el.matches(":popover-open")) el.hidePopover();
+    };
     // Hover follows focus.
+    const hover = (item, touch) => {
+      if (document.activeElement !== item) item.focus({ focusVisible: false });
+      if (!touch && !menu.subs.get(item.id)?.isOpen()) menu.subs.get(item.id)?.hover();
+    };
+    let from = null; // where the pointer last was on the open submenu's trigger
+    let last = null;
+    let resting = 0;
     const onPointerMove = (e) => {
+      clearTimeout(resting);
       const item = e.target.closest?.("button, a[href]");
-      if (item && enabled(item) && item.closest("[focusgroup]") === list && document.activeElement !== item) {
-        item.focus({ focusVisible: false });
+      if (!item || !enabled(item) || item.closest("[focusgroup]") !== list) return;
+      const touch = e.pointerType === "touch";
+      const to = { x: e.clientX, y: e.clientY };
+      const before = last ?? to;
+      last = to;
+      const sub = [...menu.subs.values()].find((s) => s.isOpen());
+      if (sub && item.id === sub.triggerId) from = to;
+      else if (!sub) from = null;
+      else if (from && !touch && headingFor(document.getElementById(sub.menuId).getBoundingClientRect(), from, before, to)) {
+        resting = setTimeout(() => sub.isOpen() && hover(item, touch), REST);
+        return;
       }
+      hover(item, touch);
+    };
+    const onKeyDown = (e) => {
+      if (e.target.closest("[focusgroup]") !== list) return; // a submenu's own
+      if (menu.parent && e.key === (isRtl(list) ? "ArrowRight" : "ArrowLeft")) {
+        e.preventDefault();
+        e.stopPropagation(); // one level at a time
+        menu.back();
+      } else if (e.key === "Tab" && !e.defaultPrevented) {
+        // Out of every level: forward from the trigger, or back onto it.
+        if (e.shiftKey) e.preventDefault();
+        menu.close();
+      } else menu.typeahead(e);
     };
     el.addEventListener("toggle", onToggle);
     el.addEventListener("focusout", onFocusOut);
     el.addEventListener("pointermove", onPointerMove);
+    list.addEventListener("keydown", onKeyDown);
+    trigger?.addEventListener("blur", onTriggerBlur);
     return () => {
       stopTether?.();
       fg.cleanup();
       el.removeEventListener("toggle", onToggle);
       el.removeEventListener("focusout", onFocusOut);
       el.removeEventListener("pointermove", onPointerMove);
+      list.removeEventListener("keydown", onKeyDown);
+      trigger?.removeEventListener("blur", onTriggerBlur);
+      clearTimeout(resting);
     };
   });
 
   return (
-    <div ref={el} id={menu?.menuId} popover="auto" class="afw-ui-menu" data-placement={placement}>
+    <div ref={el} id={menu?.menuId} popover="auto" class="afw-ui-menu" data-placement={side()}>
       <div {...rest} ref={list} role="menu" class={["afw-ui-menu-list", rest.class]} focusgroup="menu nomemory" aria-labelledby={menu?.triggerId}>
         {children}
       </div>
