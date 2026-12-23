@@ -9,15 +9,15 @@
     "preview": "esdev preview"
   },
   "dependencies": {
-    "@opentf/afw": "0.41.0",
-    "@opentf/afw-docs": "0.40.0",
-    "@opentf/afw-form": "1.36.0",
-    "@opentf/afw-i18n": "1.36.0",
+    "@opentf/afw": "0.43.0",
+    "@opentf/afw-docs": "0.42.0",
+    "@opentf/afw-form": "1.38.0",
+    "@opentf/afw-i18n": "1.38.0",
     "@opentf/syntax-highlighter": "0.5.0"
   },
   "devDependencies": {
-    "@opentf/afw-cli": "1.40.0",
-    "@opentf/esdev-plugin-afw": "0.12.0",
+    "@opentf/afw-cli": "1.42.0",
+    "@opentf/esdev-plugin-afw": "0.14.0",
     "tailwindcss": "4.3.5"
   }
 }
