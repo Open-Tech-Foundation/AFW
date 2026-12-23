@@ -48,6 +48,15 @@ export default async function routeGuard(to, { next, redirect }) {
   before HTML is sent. See [Middleware](/docs/routing/middleware).
 </Callout>
 
+## When a guard fails
+
+A guard that throws, such as when its session request fails, has not allowed the page:
+
+- **The page does not show.** Its nearest [`error.jsx`](/docs/routing/loading-and-errors) does,
+  and `retry` runs the guard again. Without one, a short message shows.
+- **The error is reported** to `onError` with the phase `"guard"`.
+- **To allow the page anyway,** catch the error in the guard and call `next()`.
+
 ## Guards and loader data
 
 The guard runs **before** the target route's loader data is fetched:

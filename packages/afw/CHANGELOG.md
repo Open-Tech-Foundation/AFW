@@ -4,6 +4,12 @@
 
 ### Security
 
+- An error's message can no longer become markup. A page that failed to build, without an
+  `error.jsx`, showed the message as HTML: one that quotes its input (`No report named ${query}`)
+  let a crafted link run script in a client-rendered app. It is shown as text now.
+- A route guard that throws no longer lets the page through. Its error was dropped and the
+  navigation went on, so a failed session request showed the guarded page. The nearest `error.jsx`
+  shows instead, and `onError` gets the error with the phase `"guard"`.
 - Data can no longer become markup. `{value}` inserted an object with an `__html` string as
   HTML, so `{ "__html": "<img onerror=…>" }` in an API answer ran script, on the server and in
   the browser. Only markup the compiler rendered is inserted now; use `<RawHtml>` for a trusted
@@ -47,6 +53,7 @@
 - An effect that keeps writing a value it reads is stopped after 1,000 runs and reported. It hung
   the page.
 - An effect that throws as it is created is disposed. It stayed subscribed with nothing to stop it.
+- A navigation whose route guard finishes after a newer navigation no longer changes the URL.
 - A component shown by a condition after the page loaded was rebuilt, and lost focus and state, when
   state that its setup had read changed. A component's setup no longer subscribes its parent.
 - `style={{ … }}` on a component is applied in a client render; only a string was.

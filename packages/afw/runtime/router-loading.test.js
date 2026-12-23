@@ -75,11 +75,11 @@ afterEach(() => {
   setRouteData(undefined);
 });
 
-async function mount(pages, loaders = []) {
+async function mount(pages, loaders = [], guard = undefined) {
   const app = document.createElement("div");
   document.body.appendChild(app);
   window.history.replaceState({}, "", "/");
-  mountApp({ pages: { "/p/app/page.jsx": { default: view("home") }, ...pages }, target: app, loaders });
+  mountApp({ pages: { "/p/app/page.jsx": { default: view("home") }, ...pages }, target: app, loaders, guard });
   await tick();
   return app;
 }
@@ -391,5 +391,81 @@ describe("route groups and optional segments in the client router", () => {
     await navigate("/fr/docs");
     expect(seen).toBe("fr");
     expect(app.textContent).toBe("docs");
+  });
+});
+
+describe("a page that cannot be shown, without an error.jsx", () => {
+  test("shows its error as text, never as markup", async () => {
+    const app = await mount({
+      "/p/app/report/page.jsx": { default: () => { throw new Error('No report named <img src=x onerror="hacked()">'); } },
+    });
+    await navigate("/report");
+    expect(app.querySelector("img")).toBe(null);
+    expect(app.querySelector("[role=alert]").textContent).toBe('Failed to load /report\nNo report named <img src=x onerror="hacked()">');
+  });
+});
+
+describe("a route guard that fails", () => {
+  const guard = (fail) => (to, { next }) => {
+    if (to.pathname === "/secret") fail();
+    return next();
+  };
+  const down = () => { throw new Error("session API down"); };
+
+  test("never shows the page, sync or async, and reports the error once", async () => {
+    for (const g of [guard(down), async (to, tools) => guard(down)(to, tools)]) {
+      const reports = [];
+      const stop = onError((error, context) => reports.push([error.message, context.phase]));
+      const app = await mount({ "/p/app/secret/page.jsx": { default: view("secret") } }, [], g);
+      await navigate("/secret");
+      stop();
+      expect(app.textContent).toBe("Failed to load /secret\nsession API down");
+      expect(reports).toEqual([["session API down", "guard"]]);
+      document.body.innerHTML = "";
+    }
+  });
+
+  test("shows error.jsx, asks for no data, and retry runs the guard again", async () => {
+    let failing = true;
+    let requests = 0;
+    globalThis.fetch = async () => { requests++; return json({ ok: true }); };
+    const app = await mount({
+      "/p/app/error.jsx": { default: errorView },
+      "/p/app/secret/page.jsx": { default: view("secret") },
+    }, ["/secret"], guard(() => { if (failing) down(); }));
+    await navigate("/secret");
+    expect(app.querySelector("#error").textContent).toBe("error: session API down");
+    expect(requests).toBe(0);
+    failing = false;
+    app.querySelector("#error").click();
+    await tick();
+    await tick();
+    expect(app.textContent).toBe("secret");
+  });
+
+  test("a throw after next() is reported and does not take the page away", async () => {
+    const app = await mount({ "/p/app/open/page.jsx": { default: view("open") } }, [], (to, { next }) => {
+      next();
+      if (to.pathname === "/open") throw new Error("logging failed");
+    });
+    await navigate("/open");
+    expect(app.textContent).toBe("open");
+  });
+
+  test("a slow guard whose navigation was superseded changes nothing", async () => {
+    let release;
+    const app = await mount({
+      "/p/app/slow/page.jsx": { default: view("slow") },
+      "/p/app/fast/page.jsx": { default: view("fast") },
+    }, [], async (to, { next }) => {
+      if (to.pathname === "/slow") await new Promise((r) => (release = r));
+      return next();
+    });
+    const slow = navigate("/slow");
+    await navigate("/fast");
+    release();
+    await slow;
+    expect(app.textContent).toBe("fast");
+    expect(window.location.pathname).toBe("/fast");
   });
 });

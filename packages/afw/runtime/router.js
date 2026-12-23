@@ -1310,8 +1310,10 @@ async function runNavigation(path, url, { replace = false, isPop = false, hydrat
     }
   }
 
+  let guardError = null;
   if (guard) {
     let redirected = false;
+    let decided = false;
     const to = {
       // `pathname` is the documented, platform-standard field (matches the URL API
       // and `router.pathname`); `path` is kept as a back-compat alias. `fullPath`
@@ -1337,23 +1339,41 @@ async function runNavigation(path, url, { replace = false, isPop = false, hydrat
         if (hydrate) endHydration();
       };
       const tools = {
-        next: () => resolve(),
+        next: () => {
+          decided = true;
+          resolve();
+        },
         redirect: (p) => {
-          redirected = true;
+          decided = redirected = true;
           leaveHydration();
           navigate(p, true);
           resolve();
         },
         replace: (p) => {
-          redirected = true;
+          decided = redirected = true;
           leaveHydration();
           navigate(p, true);
           resolve();
         },
       };
-      Promise.resolve(guard(to, tools)).catch(() => resolve());
+      // A guard that fails has not allowed anything: its page must not show.
+      (async () => guard(to, tools))().catch((error) => {
+        reportError(error, { phase: "guard", path: url.pathname });
+        if (!decided) guardError = error ?? new Error("The route guard failed");
+        resolve();
+      });
     });
     if (redirected) return;
+    if (seq !== navSeq) {
+      // A newer navigation superseded this one, and builds its page fresh.
+      if (hydrate) endHydration();
+      return;
+    }
+    if (guardError && hydrate) {
+      // The server's markup is the page the guard did not allow: build the error view.
+      hydrate = false;
+      endHydration();
+    }
   }
 
   const notFoundMatch = () => (routes.notFound ? { entry: routes.notFound, params: {}, route: null } : null);
@@ -1387,8 +1407,9 @@ async function runNavigation(path, url, { replace = false, isPop = false, hydrat
     : null;
   try {
   let data;
-  let dataError = null;
-  if (match && match.route && routes.loaderRoutes.has(match.route)) {
+  // A failed guard shows the route's `error.jsx`, without asking for its data.
+  let dataError = match?.route ? guardError : null;
+  if (!guardError && match && match.route && routes.loaderRoutes.has(match.route)) {
     if (hydrate) {
       data = readInlineRouteData();
       // The server rendered this page's `error.jsx` (its loader failed).
@@ -1528,10 +1549,14 @@ async function runNavigation(path, url, { replace = false, isPop = false, hydrat
       // try one guarded full reload for fresh HTML + hashes. If we already reloaded once
       // and it still fails, fall through to the error overlay instead of looping.
       if (isChunkLoadError(e) && reloadForFreshAssets()) return;
-      reportError(e, { phase: "route", path: url.pathname });
+      if (e !== guardError) reportError(e, { phase: "route", path: url.pathname }); // else reported above
       for (const node of currentNodes) runCleanup(node);
-      rootEl.replaceChildren();
-      rootEl.innerHTML = `<pre style="color:#f87171;padding:1rem">Failed to load ${url.pathname}\n${e?.message ?? e}</pre>`;
+      // As text: an error's message often quotes its input (the query, an API's answer).
+      const box = document.createElement("pre");
+      box.setAttribute("role", "alert");
+      box.style.cssText = "padding:1rem;background:#fef2f2;color:#991b1b;white-space:pre-wrap";
+      box.textContent = `Failed to load ${url.pathname}\n${e?.message ?? e}`;
+      rootEl.replaceChildren(box);
       currentNodes = [];
       currentRegion = currentPage = null;
       changed = 0;

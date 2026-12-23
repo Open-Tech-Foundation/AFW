@@ -20,7 +20,7 @@ export function onError(handler) {
 
 /**
  * Report a caught error. `context` carries where it happened
- * (`{ phase: "render" | "effect" | "mount" | "cleanup" | "event" | "route" | "server-render", … }`).
+ * (`{ phase: "render" | "effect" | "mount" | "cleanup" | "event" | "route" | "guard" | "server-render", … }`).
  * Notifies subscribers, emits the `afw:error` window event, and — if nobody is
  * listening — logs to the console so errors are never silently swallowed.
  */

@@ -5,6 +5,7 @@
 
 import { afterEach, describe, expect, test } from "runtime:test";
 
+import { onError } from "../core/errors.js";
 import { effect, signal } from "../core/signals.js";
 import { bindText } from "./dom.js";
 import {
@@ -381,6 +382,21 @@ describe("router boot — hydrate vs build", () => {
     expect(calls.hydratingDuringBuild).toBe(false); // …with hydration already left
     expect(isHydrating()).toBe(false); // and the flag doesn't leak into later navigations
     expect(root.textContent).toContain("DOCS");
+  });
+
+  test("a guard that fails on first paint takes the server's page away", async () => {
+    const reports = [];
+    const stop = onError((error, context) => reports.push(context.phase));
+    registerRoutes({ "/proj/app/page.jsx": makeModule({}) });
+    const root = serverRoot(true);
+    beginHydration();
+    await mountApp({ target: root, guard: async () => { throw new Error("session API down"); } });
+    await new Promise((r) => setTimeout(r, 0));
+    stop();
+    expect(root.textContent).toBe("Failed to load /\nsession API down");
+    expect(isHydrating()).toBe(false);
+    expect(reports).toEqual(["guard"]);
+    await mountApp({ guard: undefined });
   });
 });
 
