@@ -739,11 +739,7 @@ impl<'a> Emitter<'a> {
                 self.line(format!("const {} = readContext({});", decl.name, decl.init));
             }
             SignalKind::Derived => {
-                let body = if decl.init_is_fn {
-                    decl.init.clone()
-                } else {
-                    format!("() => {}", decl.init)
-                };
+                let body = super::derived_fn(decl);
                 self.line(format!("const {} = computed({});", decl.name, body));
                 if self.hot {
                     self.line(format!("this._cleanups.push(() => {}.dispose());", decl.name));
@@ -2767,7 +2763,9 @@ mod tests {
         let m = emit(source);
         assert!(m.errors.is_empty(), "errors: {:?}", m.errors);
         assert!(
-            m.code.contains("const TABS = [{ label: \"npm\", content: hydratableNode(__afw_mbuild0_0, __afw_madopt0) }];"),
+            // Both functions are defined where the JSX is written.
+            m.code.contains("const TABS = [{ label: \"npm\", content: (() => {\nfunction __afw_mbuild0_0()")
+                && m.code.contains("return hydratableNode(__afw_mbuild0_0, __afw_madopt0);\n})() }];"),
             "code:\n{}",
             m.code
         );

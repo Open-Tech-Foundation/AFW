@@ -436,11 +436,7 @@ impl<'a> Emitter<'a> {
             }
             SignalKind::Derived => {
                 self.core.insert("computed");
-                let body = if decl.init_is_fn {
-                    decl.init.clone()
-                } else {
-                    format!("() => {}", decl.init)
-                };
+                let body = super::derived_fn(decl);
                 out.push_str(&format!("const {} = computed({});\n", decl.name, body));
             }
             SignalKind::Context => {

@@ -26,6 +26,11 @@
 
 ### Fixed
 
+- A module-level function that returns JSX and sits in an object or array, such as
+  `const COLUMNS = [{ cell: (row) => <b>{row.name}</b> }]`, hydrates. It threw
+  `row is not defined`.
+- `$derived({ a: n })` derives the object. It compiled to a function with an empty result, so the
+  value was `undefined`, and `$derived({ ...a, b })` stopped the build with a syntax error.
 - MDX: an expression ends at its own closing brace, not the first one, so
   `<Tabs tabs={[{ label: "npm" }, { label: "pnpm" }]} />` compiles. An `export` may hold blank lines.
 - Markdown: a code block is focusable, so the keyboard can scroll it, and a task-list checkbox is

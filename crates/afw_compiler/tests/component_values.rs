@@ -78,3 +78,30 @@ fn a_page_that_is_also_a_named_export_is_reported() {
         assert!(errors.iter().any(|e| e.contains("`Page` is this route's page and also a named export")), "{errors:?}");
     }
 }
+
+// `$derived({ a: n })` compiled to `() => { a: n }`, a block: it derived `undefined`, and a
+// spread or a second key was a syntax error.
+#[test]
+fn a_derived_object_is_an_object() {
+    let src = "export function C({ a, b }) { const o = $derived({ ...a, b }); const k = $derived(/* one */ { b }.b); const f = $derived(() => a); return <p title={o.b}>{k}{f}</p>; }";
+    for (code, errors) in compile(src, false) {
+        assert!(errors.is_empty(), "{errors:?}");
+        assert!(code.contains("const o = computed(() => ({ ...a.value, b: b.value }));"), "{code}");
+        assert!(code.contains("const k = computed(() => ({ b: b.value }.b));"), "{code}");
+        assert!(!code.contains("(() => (() =>"), "a function is used as it is:\n{code}");
+    }
+}
+
+// Columns of a table: `cell` returns JSX that reads the function's parameter. The hydrate
+// build moved that JSX above the statement, where `row` does not exist.
+#[test]
+fn module_jsx_inside_a_function_stays_in_it() {
+    let src = "const COLS = [{ cell: (row) => <b title={row.x}>{row.status}</b> }]; export function C() { return <p>{COLS[0].cell({ x: 1 })}</p>; }";
+    for (code, errors) in compile(src, false) {
+        assert!(errors.is_empty(), "{errors:?}");
+        let start = code.find("const COLS = [{ cell: (row) =>").unwrap_or_else(|| panic!("{code}"));
+        assert!(!code[..start].contains("row.status"), "the JSX left its function:\n{code}");
+        let end = start + code[start..].find("}];").expect("end of COLS");
+        assert!(code[start..end].contains("row.status"), "{code}");
+    }
+}

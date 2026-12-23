@@ -1010,13 +1010,13 @@ fn emit_module_inner(
                             let build_fn = format!("__afw_mbuild{}_{i}", jsx_index - 1);
                             let (lines, tmpls) = emit_build_node_fn(&shell, &build_fn, node);
                             me.templates.extend(tmpls);
-                            for l in lines {
-                                me.line(l);
-                            }
-                            for l in adopt_lines {
-                                me.line(l);
-                            }
-                            calls.push(format!("hydratableNode({build_fn}, {adopt_fn})"));
+                            // Defined where the JSX is written: it may sit in a callback
+                            // (`{ cell: (row) => <b>{row.name}</b> }`) and read its parameters.
+                            let body: Vec<String> = lines.into_iter().chain(adopt_lines).collect();
+                            calls.push(format!(
+                                "(() => {{\n{}\nreturn hydratableNode({build_fn}, {adopt_fn});\n}})()",
+                                body.join("\n")
+                            ));
                         }
                         me.line(substitute_branches(&template, &calls));
                     }
@@ -1563,11 +1563,7 @@ impl<'a> Emitter<'a> {
             }
             SignalKind::Derived => {
                 self.uses.computed = true;
-                let body = if decl.init_is_fn {
-                    decl.init.clone()
-                } else {
-                    format!("() => {}", decl.init)
-                };
+                let body = super::derived_fn(decl);
                 self.line(format!("const {} = computed({});", decl.name, body));
                 if self.hot {
                     self.line(format!("this._cleanups.push(() => {}.dispose());", decl.name));
