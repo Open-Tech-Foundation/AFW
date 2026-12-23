@@ -51,6 +51,7 @@ export default function DeleteProject() {
 | --- | --- |
 | `Button`, `VisuallyHidden` | `<button>` |
 | `Dialog` (+ `Trigger`, `Content`, `Title`, `Description`, `Close`) | `<dialog>` + `showModal()` |
+| `Confirmer`, `confirm()` | a `Dialog` with `role="alertdialog"` |
 | `Popover` (+ `Trigger`, `Content`, `Close`) | `popover="auto"` |
 | `Tooltip` | `popover="hint"` + `interestfor` |
 | `Menu` (+ `Trigger`, `Content`, `Item`, `CheckboxItem`, `RadioGroup`, `RadioItem`, `Separator`) | `popover` + `focusgroup="menu"` |

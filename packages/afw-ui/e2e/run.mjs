@@ -198,7 +198,7 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `window.__afwDataReady === true`
         : path === "/status/"
         ? `window.__afwStatusReady === true`
-        : ["/numbers/", "/picker/", "/upload/", "/dates/"].includes(path)
+        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/"].includes(path)
         ? `window.__afwReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
@@ -1182,6 +1182,92 @@ try {
   })()`);
   check(corner.seen.length === 1 && !corner.open, "closing toasts leaves the region in its corner", corner);
 
+  console.log("\n▶ confirm");
+  const askingFor = (title) => `(() => { const d = document.querySelector(".afw-ui-confirm"); return d.matches(":modal") && d.querySelector("h2").textContent === ${JSON.stringify(title)}; })()`;
+  const answered = (list) => until(`document.querySelector("#answers").textContent === "${list}" && !document.querySelector(".afw-ui-confirm").open`);
+  const on = (selector) => js(`document.activeElement === document.querySelector("${selector}")`);
+  await load({ path: "/confirm/" });
+  check((await js(`window.__removed.length + window.__errors.length`)) === 0, "the page is adopted, not rebuilt");
+  const line = await js(`(() => { const r = document.querySelector("#bar > hr, #bar hr").getBoundingClientRect(), b = document.querySelector("#bar").getBoundingClientRect(); return { w: r.width, h: r.height, bar: b.height }; })()`);
+  check(line.w === 1 && Math.abs(line.h - line.bar) < 1, "a vertical divider is as tall as its row", line);
+
+  await js(`document.querySelector("#danger").focus()`);
+  await press("Enter");
+  check(await until(askingFor("Delete this project?")), "Enter on the button asks");
+  check(await on(".afw-ui-confirm-cancel"), "a danger starts on Cancel");
+  await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r", autoRepeat: true });
+  await sleep(80);
+  check(await js(`document.querySelector(".afw-ui-confirm").open`), "Enter still held does not answer");
+  await press("Enter");
+  check(await answered("false"), "Enter then cancels");
+  check(await on("#danger"), "focus returns to the button");
+  await press("Enter");
+  await until(askingFor("Delete this project?"));
+  await press("Tab");
+  check(await on(".afw-ui-confirm-accept"), "Tab reaches the confirm button");
+  await press("Enter");
+  check(await answered("false,true"), "Enter on it confirms");
+
+  await click("#plain");
+  await until(askingFor("Publish now?"));
+  check(await on(".afw-ui-confirm-accept"), "a plain question starts on its confirm button");
+  await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: 5, y: 5, button: "left", clickCount: 1 });
+  await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: 5, y: 5, button: "left", clickCount: 1 });
+  await sleep(100);
+  check(await js(askingFor("Publish now?")), "a press outside does not answer");
+  await press("Escape");
+  check(await answered("false,true,false"), "Esc cancels");
+
+  await load({ path: "/confirm/" });
+  await js(`document.querySelector(".afw-ui-menu-trigger").focus()`);
+  await press("Enter");
+  await press("ArrowDown");
+  await press("Enter");
+  check(await until(askingFor("Archive it?")), "a menu item asks");
+  check(!(await js(`!!document.querySelector(".afw-ui-menu:popover-open")`)), "with its menu closed");
+  await press("Escape");
+  await answered("false");
+  check(await on(".afw-ui-menu-trigger"), "focus returns to the menu's trigger");
+
+  await load({ path: "/confirm/" });
+  await click("#two");
+  await until(askingFor("First?"));
+  await click(".afw-ui-confirm-accept");
+  check(await until(askingFor("Second?")), "a second question follows the first");
+  await sleep(250);
+  await click(".afw-ui-confirm-cancel");
+  check(await answered("true,false"), "each gets its own answer");
+
+  // Everything in the dialog stays where it is while its action works, fails and is retried.
+  await load({ path: "/confirm/" });
+  await click("#slow");
+  await until(askingFor("Delete this project?"));
+  await sleep(300);
+  await js(`(() => {
+    const d = document.querySelector(".afw-ui-confirm");
+    const parts = [d.querySelector("h2"), ...d.querySelectorAll("button")];
+    const box = () => parts.map((el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((n) => Math.round(n * 2) / 2).join(); }).join(" ");
+    window.__boxes = new Set([box()]);
+    const watch = () => { if (!d.open) return; window.__boxes.add(box()); requestAnimationFrame(watch); };
+    watch();
+  })()`);
+  await click(".afw-ui-confirm-accept");
+  check(await until(`document.querySelector(".afw-ui-confirm-accept").getAttribute("aria-busy") === "true"`), "its button is busy while the action runs");
+  await press("Escape");
+  await press("Escape");
+  check(await js(`document.querySelector(".afw-ui-confirm").open`), "Esc cannot close it halfway");
+  check(await until(`document.querySelector(".afw-ui-confirm-error").textContent.startsWith("The server")`), "a failure shows its message");
+  check((await js(`document.querySelector("#answers").textContent`)) === "", "without an answer yet");
+  await sleep(100);
+  check((await js(`window.__boxes.size`)) === 1, "nothing in it moves", await js(`[...window.__boxes]`));
+  await click(".afw-ui-confirm-accept");
+  check(await answered("true"), "trying again succeeds");
+
+  await click("#danger");
+  await until(askingFor("Delete this project?"));
+  await sleep(300);
+  await closesInPlace(`document.querySelector(".afw-ui-confirm")`, `el.querySelector(".afw-ui-confirm-accept").click()`, "it closes where it was, text and all");
+
   console.log("\n▶ data table");
   {
     await viewport(1100);
@@ -1405,7 +1491,7 @@ try {
 
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());
@@ -1420,6 +1506,12 @@ try {
     clean(`${label} passes`, await audit());
   };
   await auditOpen("/", 1100, ".afw-ui-dialog-trigger", `document.querySelector("dialog.afw-ui-dialog").matches(":modal")`, "the dialog");
+  await auditOpen("/confirm/", 1100, "#danger", askingFor("Delete this project?"), "a question");
+  await auditOpen("/confirm/", 320, "#slow", askingFor("Delete this project?"), "a question on a phone");
+  await click(".afw-ui-confirm-accept");
+  check(await until(`!!document.querySelector(".afw-ui-confirm-error").textContent`), "its action fails");
+  clean("its error passes", await audit());
+  clean("and fits the phone", await audit.reflow());
   await auditOpen("/", 1100, ".afw-ui-menu-trigger", `document.querySelector(".afw-ui-menu").matches(":popover-open")`, "the menu");
   await auditOpen("/menu/", 1100, ".afw-ui-menu-trigger", rootShown, "the menu with submenus");
   await click(`[data-name="export"]`);

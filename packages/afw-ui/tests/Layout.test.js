@@ -20,7 +20,9 @@ describe("layout primitives", () => {
     expect([view.getByTestId("inline").dataset.gap, view.getByTestId("inline").dataset.justify]).toEqual(["sm", "end"]);
     expect(view.getByTestId("grid").style.getPropertyValue("--afw-ui-grid-min")).toBe("12rem");
     expect(view.getByTestId("card").tagName).toBe("ARTICLE");
-    expect(view.container.querySelector("hr.afw-ui-divider")).toBeTruthy();
+    expect(view.container.querySelector("hr.afw-ui-divider").hasAttribute("aria-orientation")).toBe(false);
+    expect(view.getByTestId("vertical").getAttribute("aria-orientation")).toBe("vertical");
+    expect(view.getByTestId("vertical").dataset.orientation).toBe("vertical");
   });
 });
 

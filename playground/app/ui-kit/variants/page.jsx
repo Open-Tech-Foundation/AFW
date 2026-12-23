@@ -2,7 +2,7 @@
 import "@opentf/afw-ui-theme";
 import {
   Accordion, AccordionItem, Alert, Avatar, Badge, Button, Card, Checkbox, CheckboxGroup, DataTable, EmptyState,
-  Calendar, DatePicker, DateRangePicker, Dialog, DialogClose, DialogDescription, DialogTitle, DialogTrigger, DrawerContent,
+  Calendar, confirm, Confirmer, DatePicker, DateRangePicker, Dialog, DialogClose, DialogDescription, DialogTitle, DialogTrigger, Divider, DrawerContent,
   Field, FileUpload, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Meter, MultiSelect,
   NumberField, Pagination, PasswordField, Progress, Select, RangeSlider, Skeleton, Slider, Spinner, Stack, Switch, Tab, TabList, TabPanel, Table, Tabs, Text,
   Textarea, TextField, TextLink,
@@ -77,6 +77,31 @@ function UploadDemo() {
 
 const SKILLS = ["Accessibility", "CSS", "Design", "Go", "HTML", "JavaScript", "Python", "Rust", "Testing", "TypeScript"];
 const MANY_BILLS = Array.from({ length: 38 }, (_, i) => ({ ...BILLS[i % 5], id: `INV-${1042 + i}`, amount: BILLS[i % 5].amount + i * 37 }));
+
+function ConfirmDemo() {
+  let said = $state("Nothing asked yet.");
+  let failed = false;
+  const ask = async (options) => {
+    said = (await confirm(options)) ? `Yes to "${options.title}"` : `No to "${options.title}"`;
+  };
+  // Stands in for your server: the first try fails.
+  const remove = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    failed = !failed;
+    if (failed) throw new Error("The server is not answering, so nothing was deleted. Check your connection.");
+  };
+  const project = { title: "Delete this project?", description: "Its pages and history are removed.", confirmLabel: "Delete", tone: "danger" };
+  return (
+    <Inline gap="sm">
+      <Button tone="danger" data-ask="delete" onclick={() => { ask(project); }}>Delete</Button>
+      <Button tone="danger" data-ask="slow" onclick={() => { ask({ ...project, onConfirm: remove }); }}>Slow delete</Button>
+      <Divider orientation="vertical" />
+      <Button data-ask="publish" onclick={() => { ask({ title: "Publish this post now?", confirmLabel: "Publish" }); }}>Publish</Button>
+      <Text tone="muted" size="sm">{said}</Text>
+      <Confirmer />
+    </Inline>
+  );
+}
 
 // The page sorts and pages here, as a server would.
 function DataTableDemo() {
@@ -222,6 +247,10 @@ export default function Variants() {
             </Dialog>
           ))}
         </Inline>
+      </Section>
+
+      <Section title="Confirm" note="Slow delete fails the first time, so you can try again.">
+        <ConfirmDemo />
       </Section>
 
       <Section title="Data table" note="Click a header to sort, and again to reverse it.">

@@ -135,6 +135,16 @@ export function Card({ variant, children, ...rest }) {
   );
 }
 
-export function Divider(props) {
-  return <hr class={["afw-ui-divider", props.class]} />;
+// A line between groups. `orientation="vertical"` stands between things in a row, such as the
+// groups of a toolbar, and is as tall as the row.
+export function Divider({ orientation = "horizontal", ...rest }) {
+  const vertical = orientation === "vertical";
+  return (
+    <hr
+      {...rest}
+      class={["afw-ui-divider", rest.class]}
+      aria-orientation={vertical ? "vertical" : undefined}
+      data-orientation={orientation}
+    />
+  );
 }

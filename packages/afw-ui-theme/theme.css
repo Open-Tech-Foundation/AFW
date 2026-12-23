@@ -871,6 +871,48 @@
     margin: 0;
     color: var(--afw-ui-muted);
   }
+  /* A question from confirm(). It hangs from a fixed top edge and its error comes last, so a
+     failed try grows it downward and the buttons stay under the pointer. */
+  .afw-ui-confirm {
+    --afw-ui-confirm-top: min(18dvh, 9rem);
+    margin-block: var(--afw-ui-confirm-top) auto;
+    inline-size: min(26rem, calc(100vw - 2rem));
+    max-block-size: calc(100dvh - var(--afw-ui-confirm-top) - 1rem);
+    overflow-wrap: anywhere;
+  }
+  .afw-ui-confirm :is(.afw-ui-dialog-description, .afw-ui-confirm-error):empty {
+    display: none;
+  }
+  .afw-ui-confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: end;
+    gap: 0.5rem;
+    margin-block-start: 0.25rem;
+  }
+  .afw-ui-confirm-cancel[aria-disabled="true"] {
+    opacity: 0.55;
+    cursor: default;
+  }
+  /* The spinner stands where the label was, so the button keeps its width. */
+  .afw-ui-confirm-accept {
+    position: relative;
+  }
+  .afw-ui-confirm-accept[aria-busy="true"] .afw-ui-confirm-label {
+    opacity: 0;
+  }
+  .afw-ui-confirm-accept .afw-ui-spinner {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+  }
+  .afw-ui-confirm-error {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--afw-ui-radius-control);
+    background: var(--afw-ui-danger-wash);
+    color: var(--afw-ui-danger);
+  }
 
   .afw-ui-popover {
     min-inline-size: 12rem;
@@ -1806,6 +1848,12 @@
     margin: 0;
     border: 0;
     border-block-start: 1px solid var(--afw-ui-line);
+  }
+  .afw-ui-divider[data-orientation="vertical"] {
+    align-self: stretch;
+    min-block-size: 1em;
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--afw-ui-line);
   }
 
   /* Card: a panel in the page — a line, no shadow. Regions are its direct children. */

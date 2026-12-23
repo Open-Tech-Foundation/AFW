@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Styles for `Confirmer` and the vertical `Divider`.
+
 ## [0.2.0] - 2026-12-23
 
 ### Changed

@@ -10,6 +10,7 @@ export function Primitives() {
         <Card data-testid="card"><h3>Usage</h3><p>4,210 requests</p></Card>
       </Grid>
       <Divider />
+      <Divider orientation="vertical" data-testid="vertical" />
     </Stack>
   );
 }

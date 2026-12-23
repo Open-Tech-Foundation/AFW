@@ -590,7 +590,7 @@ export const Grid: Component<{ min?: string; gap?: Responsive<Space>; columns?: 
 /** A centred column capped at `size`, with notch-safe side padding; a measuring region. */
 export const Container: Component<{ size?: Breakpoint | "full"; children?: Child }>;
 export const Card: Component<{ variant?: "outline" | "raised" | "filled" | "plain" | (string & {}); children?: Child }>;
-export const Divider: Component<{}>;
+export const Divider: Component<{ /** "vertical" stands between things in a row. */ orientation?: "horizontal" | "vertical" }>;
 
 export const AppShell: Component<{
   /** Below this width — a breakpoint name or a CSS length — the sidebar is a drawer. Default "lg". */
@@ -638,6 +638,22 @@ export const Toaster: Component<{ label?: string; closeLabel?: string }>;
 export function toast(message: string, options?: ToastOptions): number;
 export function dismissToast(id: number): void;
 export function clearToasts(): void;
+
+export interface ConfirmOptions {
+  title: string;
+  description?: Child;
+  /** Name the action: "Delete", not "OK". */
+  confirmLabel?: string;
+  cancelLabel?: string;
+  /** "danger" also puts focus on Cancel. */
+  tone?: "neutral" | "accent" | "info" | "success" | "warning" | "danger";
+  /** Runs with the dialog open. If it throws, the error's message shows and it can be tried again. */
+  onConfirm?: () => unknown;
+}
+/** Shows the questions `confirm()` asks. Put one in the root layout. */
+export const Confirmer: Component<{ confirmLabel?: string; cancelLabel?: string; errorLabel?: string }>;
+/** Ask a question: `true` when confirmed, `false` for Cancel or Esc. */
+export function confirm(options: string | ConfirmOptions): Promise<boolean>;
 
 /** Announce text to screen readers without moving focus. */
 export function announce(text: string, options?: { priority?: "normal" | "high" }): void;

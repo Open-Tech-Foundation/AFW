@@ -8,6 +8,7 @@
 
 export { Button, IconButton, VisuallyHidden } from "./components/Button.jsx";
 export { Dialog, DialogTrigger, DialogContent, DrawerContent, DialogTitle, DialogDescription, DialogClose } from "./components/Dialog.jsx";
+export { Confirmer, confirm } from "./components/Confirm.jsx";
 export { Popover, PopoverTrigger, PopoverContent, PopoverClose } from "./components/Popover.jsx";
 export { Tooltip } from "./components/Tooltip.jsx";
 export {
