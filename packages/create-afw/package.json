@@ -59,6 +59,6 @@
   },
   "dependencies": {
     "@clack/prompts": "1.8.1",
-    "@opentf/std": "0.20.0"
+    "@opentf/std": "0.21.0"
   }
 }

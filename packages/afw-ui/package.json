@@ -36,6 +36,9 @@
   "homepage": "https://afw.opentechf.org/packages/afw-ui",
   "bugs": "https://github.com/Open-Tech-Foundation/afw/issues",
   "license": "MIT",
+  "dependencies": {
+    "@opentf/std": "^0.21.0"
+  },
   "peerDependencies": {
     "@opentf/afw": "workspace:^"
   },

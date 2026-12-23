@@ -19,6 +19,7 @@
 
 ### Changed
 
+- Depends on `@opentf/std` 0.21.
 - The esdev docs starter and static app have no `ssg.js`, no `site-ssg` target and no
   `@opentf/afw-cli`: the plugin prerenders the site. Needs the matching `@opentf/esdev-plugin-afw`.
 

@@ -6,6 +6,7 @@
 
 - The `@opentf/afw` peer range is a caret (`^`), so a patch release of `afw` no longer conflicts with
   this package. It was one exact version.
+- Depends on `@opentf/std` 0.21, the version `@opentf/afw-ui` uses, so an app with both loads it once.
 
 ## [1.37.0] - 2026-12-22
 
