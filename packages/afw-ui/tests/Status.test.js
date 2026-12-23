@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "runtime:test";
 import { render } from "@opentf/afw-test";
-import { Data, Groups, Indicators, Links, Messages } from "./fixtures/StatusDemo.jsx";
+import { Affixes, Data, Flags, Groups, Indicators, Links, Messages, People } from "./fixtures/StatusDemo.jsx";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -161,5 +161,84 @@ describe("Table", () => {
     view.getByTestId("add").click();
     await tick();
     expect(table.tBodies[0].rows.length).toBe(3);
+  });
+});
+
+describe("Avatar", () => {
+  test("initials of the first and last word, named or decorative", async () => {
+    const { container } = render(People);
+    await tick();
+    const [ada, team, , empty] = container.querySelectorAll(".afw-ui-avatar");
+    expect(ada.textContent).toBe("AL");
+    expect(ada.getAttribute("role")).toBe("img");
+    expect(ada.getAttribute("aria-label")).toBe("Ada King Lovelace");
+    expect(team.textContent).toBe("O");
+    expect(team.getAttribute("aria-hidden")).toBe("true");
+    expect(team.hasAttribute("role")).toBe(false);
+    expect(empty.textContent).toBe("");
+  });
+
+  test("a picture that fails gives way to the initials; a new one is tried", async () => {
+    const view = render(People);
+    await tick();
+    const alan = view.container.querySelectorAll(".afw-ui-avatar")[2];
+    alan.querySelector("img").dispatchEvent(new Event("error"));
+    await tick();
+    expect(alan.querySelector("img")).toBe(null);
+    expect(alan.textContent).toBe("AT");
+    view.getByTestId("next").click();
+    await tick();
+    expect(alan.querySelector("img").getAttribute("src")).toBe("/b.jpg");
+  });
+});
+
+describe("InputGroup, PasswordField, IconButton, DrawerContent", () => {
+  test("text around a field describes it, with the field's description; a button does not", async () => {
+    const view = render(Affixes);
+    await tick();
+    const input = view.getByLabelText("Amount");
+    const said = input.getAttribute("aria-describedby").split(" ").map((id) => document.getElementById(id).textContent);
+    expect(said).toEqual(["$", "Before tax."]);
+    view.container.querySelector(".afw-ui-input-affix").click();
+    expect(document.activeElement).toBe(input);
+  });
+
+  test("a password is shown on request, and hidden again on submit", async () => {
+    const view = render(Affixes);
+    await tick();
+    const input = view.container.querySelector('input[name="password"]');
+    const toggle = view.container.querySelector(".afw-ui-password-toggle");
+    expect([input.type, toggle.getAttribute("aria-label")]).toEqual(["password", "Show password"]);
+    expect(input.getAttribute("autocomplete")).toBe("current-password");
+    toggle.click();
+    await tick();
+    expect([input.type, input.value, toggle.getAttribute("aria-label")]).toEqual(["text", "secret", "Hide password"]);
+    input.form.dispatchEvent(new Event("submit", { cancelable: true }));
+    await tick();
+    expect(input.type).toBe("password");
+  });
+
+  test("an icon button is a button named by its label; a drawer is a dialog on a side", async () => {
+    const { container } = render(Affixes);
+    await tick();
+    const icon = container.querySelector(".afw-ui-icon-button");
+    expect(icon.tagName).toBe("BUTTON");
+    expect(icon.getAttribute("aria-label")).toBe("Close");
+    expect([icon.dataset.variant, icon.dataset.size, icon.classList.contains("mine")]).toEqual(["ghost", "sm", true]);
+    const drawer = container.querySelector("dialog.afw-ui-dialog.afw-ui-drawer.wide");
+    expect(drawer.dataset.side).toBe("start");
+    expect(drawer.getAttribute("closedby")).toBe("any");
+    expect(document.getElementById(drawer.getAttribute("aria-labelledby")).textContent).toBe("Filters");
+  });
+
+  test("flags reach the button and the input inside", async () => {
+    const { container } = render(Flags);
+    await tick();
+    const [adding, off, on] = container.querySelectorAll(".afw-ui-icon-button");
+    expect(adding.getAttribute("aria-busy")).toBe("true");
+    expect(adding.querySelector(".afw-ui-spinner")).not.toBe(null);
+    expect([adding.disabled, off.disabled, on.disabled]).toEqual([false, true, false]);
+    const input = container.querySelector("input");
+    expect([input.disabled, input.required]).toEqual([true, true]);
   });
 });

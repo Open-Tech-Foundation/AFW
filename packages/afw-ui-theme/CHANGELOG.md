@@ -14,6 +14,7 @@
 
 ### Added
 
+- Styles for `IconButton`, `InputGroup`, `PasswordField`, `DrawerContent` and `Avatar`.
 - The spinner is a weave: two parts that stretch into bars and draw themselves into the next corner.
   With reduced motion they stay put and fade.
 - Styles for the new status components, `Table`, `CheckboxGroup` and every new variant, in six

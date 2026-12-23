@@ -91,7 +91,7 @@
   /* Tones: what a part means, as five colors its variants pick from. --afw-ui-t-fill with
      --afw-ui-t-on on it, --afw-ui-t-text on the page or on --afw-ui-t-wash, and
      --afw-ui-t-line for a boundary. contrast.test.js checks every pair. */
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress) {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar) {
     --afw-ui-t-fill: var(--afw-ui-accent);
     --afw-ui-t-on: var(--afw-ui-accent-ink);
     --afw-ui-t-text: var(--afw-ui-accent-text);
@@ -100,7 +100,7 @@
     --afw-ui-t-shade: black; /* a filled part's hover mixes toward it */
   }
   .afw-ui-button:is([data-variant="outline"], [data-variant="secondary"], [data-variant="ghost"]):not([data-tone]),
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress)[data-tone="neutral"] {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar)[data-tone="neutral"] {
     --afw-ui-t-fill: var(--afw-ui-ink);
     --afw-ui-t-on: var(--afw-ui-surface);
     --afw-ui-t-text: var(--afw-ui-ink);
@@ -108,7 +108,7 @@
     --afw-ui-t-line: var(--afw-ui-control-border);
     --afw-ui-t-shade: var(--afw-ui-surface);
   }
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress)[data-tone="info"] {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar)[data-tone="info"] {
     --afw-ui-t-fill: var(--afw-ui-info);
     --afw-ui-t-on: var(--afw-ui-surface);
     --afw-ui-t-text: var(--afw-ui-info);
@@ -116,7 +116,7 @@
     --afw-ui-t-line: var(--afw-ui-info);
     --afw-ui-t-shade: var(--afw-ui-ink);
   }
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress)[data-tone="success"] {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar)[data-tone="success"] {
     --afw-ui-t-fill: var(--afw-ui-success);
     --afw-ui-t-on: var(--afw-ui-surface);
     --afw-ui-t-text: var(--afw-ui-success);
@@ -124,7 +124,7 @@
     --afw-ui-t-line: var(--afw-ui-success);
     --afw-ui-t-shade: var(--afw-ui-ink);
   }
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress)[data-tone="warning"] {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar)[data-tone="warning"] {
     --afw-ui-t-fill: var(--afw-ui-warning);
     --afw-ui-t-on: var(--afw-ui-surface);
     --afw-ui-t-text: var(--afw-ui-warning);
@@ -133,7 +133,7 @@
     --afw-ui-t-shade: var(--afw-ui-ink);
   }
   .afw-ui-button[data-variant="danger"],
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress)[data-tone="danger"] {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar)[data-tone="danger"] {
     --afw-ui-t-fill: var(--afw-ui-danger);
     --afw-ui-t-on: var(--afw-ui-on-danger);
     --afw-ui-t-text: var(--afw-ui-danger);
@@ -195,6 +195,22 @@
     min-block-size: calc(var(--afw-ui-control-h) + 0.25rem);
     padding-inline: calc(var(--afw-ui-pad-x) * 1.25);
     font-size: var(--afw-ui-text-lg);
+  }
+  .afw-ui-icon-button {
+    inline-size: var(--afw-ui-control-h);
+    padding: 0;
+  }
+  .afw-ui-icon-button[data-size="sm"] {
+    inline-size: max(calc(var(--afw-ui-control-h) - 0.25rem), var(--afw-ui-target));
+    padding: 0;
+  }
+  .afw-ui-icon-button[data-size="lg"] {
+    inline-size: calc(var(--afw-ui-control-h) + 0.25rem);
+    padding: 0;
+  }
+  /* Busy: the spinner takes the icon's place, so the square keeps its size. */
+  .afw-ui-icon-button[aria-busy="true"] > :not(.afw-ui-spinner) {
+    display: none;
   }
   .afw-ui-button:is(:disabled, [aria-disabled="true"]) {
     cursor: not-allowed;
@@ -363,6 +379,73 @@
     border-block-end-color: var(--afw-ui-danger);
   }
 
+  /* Input group: the frame moves to the group, and the control inside gives up its own. */
+  .afw-ui-input-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-inline: var(--afw-ui-pad-x);
+    border: 1px solid var(--afw-ui-control-border);
+    border-radius: var(--afw-ui-radius-control);
+    background: var(--afw-ui-surface);
+    color: var(--afw-ui-ink);
+    font-size: var(--afw-ui-text-md);
+    cursor: text;
+  }
+  .afw-ui-input-group .afw-ui-input {
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: calc(var(--afw-ui-control-h) - 2px);
+    padding-inline: 0;
+    border: 0;
+    background: transparent;
+    outline: none;
+  }
+  .afw-ui-input-group:has(.afw-ui-input:focus-visible) {
+    border-color: var(--afw-ui-accent-edge);
+    outline: var(--afw-ui-focus-width) solid var(--afw-ui-accent-edge);
+  }
+  .afw-ui-input-group:has(.afw-ui-input[aria-invalid="true"]) {
+    border-color: var(--afw-ui-danger);
+    box-shadow: inset 0 0 0 1px var(--afw-ui-danger); /* 2px in all, without moving the text */
+  }
+  .afw-ui-input-group:has(.afw-ui-input:disabled) {
+    background: var(--afw-ui-subtle);
+    cursor: not-allowed;
+  }
+  .afw-ui-input-group:has(.afw-ui-input[data-variant="filled"]) {
+    border-color: transparent;
+    border-block-end-color: var(--afw-ui-control-border);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    background: var(--afw-ui-subtle);
+  }
+  .afw-ui-input-affix {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    color: color-mix(in srgb, var(--afw-ui-muted) 80%, var(--afw-ui-ink)); /* readable on the filled tint too */
+  }
+  .afw-ui-password-toggle {
+    display: inline-grid;
+    place-items: center;
+    inline-size: max(1.5rem, var(--afw-ui-target));
+    block-size: max(1.5rem, var(--afw-ui-target));
+    margin-inline-end: -0.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  .afw-ui-password-toggle:hover {
+    color: var(--afw-ui-ink);
+  }
+  .afw-ui-password-slash:not([data-shown]) {
+    display: none;
+  }
+
   /* The customizable select: the brand look where supported, the OS picker elsewhere. */
   .afw-ui-select,
   .afw-ui-select::picker(select) {
@@ -521,6 +604,48 @@
     inset: 0;
     margin: auto;
     overscroll-behavior: contain;
+  }
+  /* A drawer: the dialog against one edge, full length, square where it meets the edge. */
+  .afw-ui-drawer {
+    --afw-ui-away: 100% 0;
+    inline-size: min(24rem, calc(100vw - 3rem));
+    max-inline-size: none;
+    block-size: 100dvh;
+    max-block-size: none;
+    align-content: start;
+    border-block: 0;
+    border-inline-end: 0;
+    border-radius: var(--afw-ui-radius-overlay) 0 0 var(--afw-ui-radius-overlay);
+  }
+  .afw-ui-drawer:modal {
+    margin: 0;
+    inset: 0 0 0 auto;
+  }
+  .afw-ui-drawer:is([data-side="start"]:not(:dir(rtl)), [data-side="end"]:dir(rtl)) {
+    --afw-ui-away: -100% 0;
+    inset: 0 auto 0 0;
+    border-radius: 0 var(--afw-ui-radius-overlay) var(--afw-ui-radius-overlay) 0;
+  }
+  .afw-ui-drawer[data-side="start"] {
+    border-inline: 0 1px;
+  }
+  .afw-ui-drawer:is([data-side="top"], [data-side="bottom"]) {
+    inline-size: 100vw;
+    block-size: auto;
+    max-block-size: calc(100dvh - 3rem);
+    border-inline: 0;
+  }
+  .afw-ui-drawer[data-side="top"] {
+    --afw-ui-away: 0 -100%;
+    inset: 0 0 auto;
+    border-block: 0 1px;
+    border-radius: 0 0 var(--afw-ui-radius-overlay) var(--afw-ui-radius-overlay);
+  }
+  .afw-ui-drawer[data-side="bottom"] {
+    --afw-ui-away: 0 100%;
+    inset: auto 0 0;
+    border-block: 1px 0;
+    border-radius: var(--afw-ui-radius-overlay) var(--afw-ui-radius-overlay) 0 0;
   }
   .afw-ui-dialog::backdrop {
     background: var(--afw-ui-backdrop);
@@ -697,6 +822,19 @@
       @starting-style {
         opacity: 0;
         translate: 0 -0.25rem;
+      }
+    }
+    /* A drawer slides in from its edge instead. */
+    .afw-ui-drawer {
+      opacity: 1;
+      translate: var(--afw-ui-away);
+      transition-duration: 180ms;
+    }
+    .afw-ui-drawer[open] {
+      translate: 0 0;
+      @starting-style {
+        opacity: 1;
+        translate: var(--afw-ui-away);
       }
     }
     .afw-ui-dialog::backdrop {
@@ -1572,6 +1710,37 @@
     block-size: 0;
     border: 0.1875rem solid currentColor;
     border-radius: 50%;
+  }
+
+  /* Avatar --------------------------------------------------------------------------- */
+  .afw-ui-avatar {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border: 1px solid var(--afw-ui-line);
+    border-radius: 50%;
+    overflow: clip;
+    background: var(--afw-ui-t-wash);
+    color: var(--afw-ui-t-text);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    vertical-align: middle;
+  }
+  .afw-ui-avatar[data-size="xs"] { inline-size: 1.25rem; block-size: 1.25rem; font-size: 0.5rem; }
+  .afw-ui-avatar[data-size="sm"] { inline-size: 1.5rem; block-size: 1.5rem; font-size: 0.625rem; }
+  .afw-ui-avatar[data-size="lg"] { inline-size: 2.75rem; block-size: 2.75rem; font-size: 1rem; }
+  .afw-ui-avatar[data-size="xl"] { inline-size: 4rem; block-size: 4rem; font-size: 1.375rem; }
+  .afw-ui-avatar[data-shape="square"] {
+    border-radius: var(--afw-ui-radius-control);
+  }
+  .afw-ui-avatar-image {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
   }
 
   /* Alert ---------------------------------------------------------------------------- */

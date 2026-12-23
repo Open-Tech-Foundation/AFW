@@ -80,9 +80,17 @@ Both workflows compile the same `app/` through `@opentf/afw-build` (ARCHITECTURE
 * [x] Responsive system: breakpoints, responsive props on Stack/Inline/Grid (container queries), Container, `viewport`, 44px touch targets, fluid large headings.
 * [ ] Layout follow-ups: swipe-to-close drawer (scroll snap), long-trail breadcrumb collapse.
 * [x] Essentials: Spinner, Progress, Meter, Skeleton, Badge, Alert, EmptyState, Table, CheckboxGroup, a link that looks like a button; a `variant` × `tone` system for Button, Badge and Alert, and variants for Card, Tabs, Accordion and the text fields.
-* [ ] Next: DataTable (sort, selection, on top of Table), Avatar, NumberField, input prefix/suffix, Slider.
-* [ ] Phase 2: Listbox, Toolbar.
-* [ ] Phase 3: date and date-range pickers, tree view, command palette, file upload, virtualized grid.
+* Component tiers, by how many of the top kits (MUI, Ant Design, Chakra, Mantine, shadcn/ui) and apps need them. Build in this order:
+  * Tier 1, almost every app:
+    * [x] IconButton, InputGroup (prefix/suffix), PasswordField, Avatar, drawer (`DrawerContent`).
+    * [ ] DataTable (sort, selection, on top of Table).
+  * Tier 2, common in business apps:
+    * [ ] Forms first: NumberField, multi-select with tags, date and date-range pickers, file upload, Slider.
+    * [ ] Then: toggle button group, Chip, Stepper, context menu, command palette, description list, one-time code input, tree view.
+  * Tier 3, specialised, built when asked for:
+    * [ ] Display: Carousel, Timeline, Rating, HoverCard, image viewer, guided tour.
+    * [ ] Input and layout: ColorPicker, TimePicker, transfer list, mentions, Listbox, Toolbar, resizable panels, virtualized grid.
+    * Outside the core kit: charts, rich text editor, full calendar, Kanban board.
 * [x] WCAG 2.2 AA pass over the docs theme and the kit with axe-core (every site page: light, dark, 320px, open search and drawer).
 * [x] Keep it passing: axe-core runs in CI inside the two browser suites (`test-e2e-afw-ui`, `test-e2e-docs-vite`; `scripts/axe.mjs`), over the kit fixture and a docs fixture.
 * [ ] A manual screen reader pass (NVDA, VoiceOver): axe can't judge how a page reads.

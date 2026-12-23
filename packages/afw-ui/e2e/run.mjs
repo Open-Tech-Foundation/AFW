@@ -652,7 +652,9 @@ try {
   console.log("\n▶ status, variants and table");
   await viewport(1100);
   await load({ path: "/status/" });
-  check((await js(`window.__removed.length + window.__errors.length`)) === 0, "every new component hydrates in place", await js(`[window.__removed, window.__errors]`));
+  // The one broken picture is replaced by initials, on purpose.
+  const lost = await js(`[window.__removed.filter((c) => c !== "afw-ui-avatar-image"), window.__errors]`);
+  check(lost.flat().length === 0, "every new component hydrates in place", lost);
   const weave = () => js(`["::before", "::after"].map((p) => getComputedStyle(document.querySelector("#spin .afw-ui-spinner, #spin.afw-ui-spinner"), p).clipPath)`);
   const w1 = await weave();
   await sleep(200);
@@ -673,6 +675,28 @@ try {
   await js(`document.querySelector("#security").scrollIntoView({ block: "center" })`);
   await click("#security");
   check((await js(`[...new FormData(document.querySelector("#prefs")).getAll("topics")].join()`)) === "billing,security", "a checkbox group submits each choice under its name");
+  check(await until(`document.querySelector(".afw-ui-avatar img") === null && [...document.querySelectorAll(".afw-ui-avatar")].at(-1).textContent === "AT"`), "a picture that failed before the script ran shows initials");
+  const square = await js(`(() => { const r = document.querySelector(".afw-ui-icon-button").getBoundingClientRect(); return [r.width, r.height]; })()`);
+  check(square[0] === square[1], "an icon button is square", square);
+  check(await js(`(() => { const b = [...document.querySelectorAll(".afw-ui-icon-button")].find((e) => e.ariaLabel === "Adding"); return b.ariaBusy === "true" && !!b.querySelector(".afw-ui-spinner") && getComputedStyle(b.querySelector("svg")).display === "none"; })()`), "a loading icon button shows the spinner in place of its icon");
+  await click(".afw-ui-password-toggle");
+  check((await js(`document.querySelector('[name="password"]').type`)) === "text", "the toggle shows the password");
+  await click("#sign");
+  check(await until(`document.querySelector('[name="password"]').type === "password"`), "submitting hides it again");
+  for (const [side, where] of [["start", "r.left <= 0 && r.right < innerWidth && r.height === innerHeight"], ["end", "r.right >= innerWidth && r.left > 0 && r.height === innerHeight"], ["top", "r.top <= 0 && r.bottom < innerHeight && r.width >= innerWidth - 20"], ["bottom", "r.bottom >= innerHeight && r.top > 0 && r.width >= innerWidth - 20"]]) {
+    await click(`[data-drawer="${side}"]`);
+    const at = `document.querySelector('.afw-ui-drawer[data-side="${side}"]')`;
+    await until(`${at}.matches(":modal")`);
+    await sleep(260); // it slides in
+    check(await js(`(() => { const r = ${at}.getBoundingClientRect(); return ${where}; })()`), `the ${side} drawer sits on its edge`, await js(`JSON.stringify(${at}.getBoundingClientRect())`));
+    if (side === "start") {
+      await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: 1000, y: 450, button: "left", clickCount: 1 });
+      await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: 1000, y: 450, button: "left", clickCount: 1 });
+      check(await until(`!${at}.open`), "a press outside closes it");
+    } else await press("Escape");
+    await until(`!${at}.open`);
+    await sleep(220);
+  }
   await click("#add-row");
   check((await js(`document.querySelectorAll("tbody tr").length`)) === 3, "a table takes new rows");
   const head = await js(`(() => { const r = document.querySelector(".afw-ui-table-region"); r.scrollTop = 999; return { scrolled: r.scrollTop > 0, stuck: Math.abs(r.querySelector("thead th").getBoundingClientRect().top - r.getBoundingClientRect().top) <= 2 }; })()`);
@@ -710,6 +734,7 @@ try {
   await auditOpen("/", 1100, ".afw-ui-popover-trigger", `document.querySelector(".afw-ui-popover").matches(":popover-open")`, "the popover");
   await auditOpen("/", 1100, "#first", `document.querySelector(".afw-ui-toaster")?.matches(":popover-open")`, "a toast");
   await auditOpen("/shell/", 390, ".afw-ui-shell-menu-button", `document.querySelector(".afw-ui-shell-sidebar").matches(":popover-open")`, "the drawer");
+  await auditOpen("/status/", 390, '[data-drawer="end"]', `document.querySelector('.afw-ui-drawer[data-side="end"]').matches(":modal")`, "a side drawer");
   await auditOpen("/forms/", 1100, "#fail", `!!document.querySelector(".afw-ui-field-error")`, "a field error");
 } catch (error) {
   failures.push(String(error?.stack ?? error));

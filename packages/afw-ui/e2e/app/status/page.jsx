@@ -1,5 +1,5 @@
 import {
-  Accordion, AccordionItem, Alert, Badge, Button, Card, Checkbox, CheckboxGroup, EmptyState, Field, Menu, MenuContent, MenuItem, MenuTrigger, Meter,
+  Accordion, AccordionItem, Alert, Avatar, Badge, Button, Dialog, DialogClose, DialogTitle, DialogTrigger, DrawerContent, IconButton, InputGroup, PasswordField, Card, Checkbox, CheckboxGroup, EmptyState, Field, Menu, MenuContent, MenuItem, MenuTrigger, Meter,
   Progress, Radio, RadioGroup, Select, Skeleton, Spinner, Tab, TabList, TabPanel, Table, Tabs, Text, Textarea, TextField,
 } from "@opentf/afw-ui";
 
@@ -48,6 +48,23 @@ export default function StatusPage() {
         <thead><tr><th scope="col">Invoice</th><th scope="col">Customer</th><th scope="col">Notes</th><th scope="col" data-align="end">Amount</th></tr></thead>
         <tbody>{rows.map((r) => <tr key={r}><th scope="row">{r}</th><td>Northwind</td><td>Sent on the first of the month</td><td data-align="end">$1.00</td></tr>)}</tbody>
       </Table>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <IconButton id="plus" label="Add"><svg viewBox="0 0 16 16" width="16" height="16" stroke="currentColor" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg></IconButton>
+        <IconButton id="busy" label="Adding" loading><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10" /></svg></IconButton>
+        {TONES.map((t) => <Avatar key={t} tone={t} name={`Ada ${t}`} size="lg" />)}
+        <Avatar id="broken" name="Alan Turing" src="/no-such-picture.jpg" />
+        {["start", "end", "top", "bottom"].map((side) => (
+          <Dialog key={side}>
+            <DialogTrigger data-drawer={side}>{side}</DialogTrigger>
+            <DrawerContent side={side}><DialogTitle>Filters, {side}</DialogTitle><DialogClose>Done</DialogClose></DrawerContent>
+          </Dialog>
+        ))}
+      </div>
+      <form id="sign-in" onsubmit={(e) => e.preventDefault()}>
+        <Field label="Amount"><InputGroup start="$" end="USD"><TextField name="amount" value="12" /></InputGroup></Field>
+        <Field label="Password" error="Too short"><PasswordField name="password" autocomplete="current-password" value="secret" /></Field>
+        <button id="sign">Sign in</button>
+      </form>
       <form id="prefs">
         <CheckboxGroup label="Topics" name="topics" value={topics} onValueChange={(v) => (topics = v)} error={topics.length ? undefined : "Choose one"}>
           <Checkbox value="billing" id="billing">Billing</Checkbox>

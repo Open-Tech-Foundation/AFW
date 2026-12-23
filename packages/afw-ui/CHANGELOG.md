@@ -27,6 +27,11 @@
 
 ### Added
 
+- `IconButton`: a square button with only an icon, named by `label`.
+- `InputGroup`: a unit, icon or button inside a text field's frame (`start`, `end`), and
+  `PasswordField`, which can show what was typed.
+- `DrawerContent`: a `Dialog` along an edge of the screen (`side`: start, end, top, bottom).
+- `Avatar`: a picture, or initials when there is none or it fails to load.
 - Status components:
   - `Spinner`: work of unknown length, an indeterminate progress bar to screen readers.
   - `Progress` and `Meter`: native, with a visible label and value.

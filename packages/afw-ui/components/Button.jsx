@@ -1,9 +1,9 @@
-// Button and VisuallyHidden — the two small primitives the rest build on.
+// Button, IconButton and VisuallyHidden — the small primitives the rest build on.
 //
 //   <Button variant="filled" onclick={save}>Save changes</Button>
 //   <Button variant="outline" tone="danger">Delete</Button>
 //   <Button href="/signup" variant="filled">Create account</Button>
-//   <Button variant="ghost" aria-label="Close"><Icon/></Button>
+//   <IconButton label="Close" variant="ghost"><Icon/></IconButton>
 //   <Button loading>Saving…</Button>
 //
 // A native <button>, `type="button"` unless given another. `variant` (filled, soft,
@@ -63,6 +63,17 @@ export function Button({ variant = "secondary", tone, size = "md", type = "butto
         </button>
       )}
     </>
+  );
+}
+
+// A square button that is only an icon. `label` is its name, which the icon can't give; pair
+// it with a Tooltip where the icon alone may not be understood. Takes everything Button does.
+// (`disabled` and `loading` are named: `...rest` holds attributes, where a flag is "".)
+export function IconButton({ label, disabled = false, loading = false, children, ...rest }) {
+  return (
+    <Button {...rest} class={["afw-ui-icon-button", rest.class]} aria-label={label} disabled={disabled} loading={loading}>
+      {children}
+    </Button>
   );
 }
 

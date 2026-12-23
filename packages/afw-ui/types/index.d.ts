@@ -25,6 +25,18 @@ export const Button: Component<{
   loading?: boolean;
   children?: Child;
 }>;
+/** A square button with only an icon; `label` is its name. Takes everything `Button` does. */
+export const IconButton: Component<{
+  label: string;
+  variant?: "filled" | "soft" | "outline" | "ghost" | (string & {});
+  tone?: Tone;
+  size?: "sm" | "md" | "lg";
+  type?: "button" | "submit" | "reset";
+  href?: string;
+  disabled?: boolean;
+  loading?: boolean;
+  children?: Child;
+}>;
 export const VisuallyHidden: Component<{ children?: Child }>;
 
 export const Dialog: Component<{
@@ -37,6 +49,13 @@ export const Dialog: Component<{
 export const DialogTrigger: Component<{ children?: Child }>;
 export const DialogContent: Component<{
   /** How it may be dismissed: "any" adds click outside; "none" only by its buttons. */
+  closedby?: "any" | "closerequest" | "none";
+  children?: Child;
+}>;
+/** In a `Dialog`, in place of `DialogContent`: a modal panel along one edge. */
+export const DrawerContent: Component<{
+  side?: "start" | "end" | "top" | "bottom";
+  /** Default "any": a press outside closes it too. */
   closedby?: "any" | "closerequest" | "none";
   children?: Child;
 }>;
@@ -107,6 +126,16 @@ export const AccordionItem: Component<{ summary: Child; open?: boolean; onOpenCh
 export const Field: Component<{ label: Child; description?: Child; error?: Child; required?: boolean; children?: Child }>;
 type ControlVariant = "outline" | "filled" | (string & {});
 export const TextField: Component<{ value?: string; type?: string; variant?: ControlVariant; onValueChange?: (value: string) => void }>;
+/** A unit, icon or button inside a control's frame. Text is read with the control. */
+export const InputGroup: Component<{ start?: Child; end?: Child; children?: Child }>;
+/** A password with a button that shows it. */
+export const PasswordField: Component<{
+  value?: string;
+  variant?: ControlVariant;
+  onValueChange?: (value: string) => void;
+  showLabel?: string;
+  hideLabel?: string;
+}>;
 export const Textarea: Component<{ value?: string; variant?: ControlVariant; onValueChange?: (value: string) => void }>;
 export const Checkbox: Component<{ checked?: boolean; indeterminate?: boolean; onCheckedChange?: (checked: boolean) => void; children?: Child }>;
 /** Several `Checkbox value="…"` under one label. `value` lists the chosen values. */
@@ -217,6 +246,16 @@ export const EmptyState: Component<{
   /** Heading level, default 3. */
   level?: 1 | 2 | 3 | 4 | 5 | 6;
   children?: Child;
+}>;
+/** A picture, or the initials of `name` without one. */
+export const Avatar: Component<{
+  name: string;
+  src?: string;
+  size?: "xs" | Size | "xl";
+  shape?: "circle" | "square";
+  tone?: Tone;
+  /** Hidden from screen readers, for one beside the name in text. */
+  decorative?: boolean;
 }>;
 /** Native table rows as children; `data-align="end"` on a cell for numbers. */
 export const Table: Component<{

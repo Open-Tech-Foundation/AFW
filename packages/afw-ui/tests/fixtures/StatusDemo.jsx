@@ -1,5 +1,8 @@
 import { Alert, Badge, EmptyState, Meter, Progress, Skeleton, Spinner } from "../../components/Status.jsx";
-import { Button } from "../../components/Button.jsx";
+import { Avatar } from "../../components/Avatar.jsx";
+import { Button, IconButton } from "../../components/Button.jsx";
+import { Dialog, DialogTitle, DialogTrigger, DrawerContent } from "../../components/Dialog.jsx";
+import { Field, InputGroup, PasswordField, TextField } from "../../components/Field.jsx";
 import { Checkbox, CheckboxGroup, Radio, RadioGroup } from "../../components/Choice.jsx";
 import { Table } from "../../components/Table.jsx";
 
@@ -67,6 +70,41 @@ export function Data() {
         <tbody>{rows.map((r) => <tr key={r}><td>{r}</td></tr>)}</tbody>
       </Table>
       <button data-testid="add" onclick={() => (rows = [...rows, 3])}>Add</button>
+    </div>
+  );
+}
+
+export function People() {
+  let src = $state("/a.jpg");
+  return (
+    <div>
+      <Avatar name="Ada King Lovelace" />
+      <Avatar name="opentf" decorative shape="square" />
+      <Avatar name="Alan Turing" src={src} />
+      <Avatar name="" />
+      <button data-testid="next" onclick={() => (src = "/b.jpg")}>Next</button>
+    </div>
+  );
+}
+
+export function Affixes() {
+  return (
+    <form onsubmit={(e) => e.preventDefault()}>
+      <Field label="Amount" description="Before tax."><InputGroup start="$" end={<button type="button">Max</button>}><TextField name="amount" /></InputGroup></Field>
+      <Field label="Password"><PasswordField name="password" autocomplete="current-password" value="secret" /></Field>
+      <IconButton label="Close" variant="ghost" size="sm" class="mine"><svg></svg></IconButton>
+      <Dialog><DialogTrigger>Filters</DialogTrigger><DrawerContent side="start" class="wide"><DialogTitle>Filters</DialogTitle></DrawerContent></Dialog>
+    </form>
+  );
+}
+
+export function Flags() {
+  return (
+    <div>
+      <IconButton label="Adding" loading><svg></svg></IconButton>
+      <IconButton label="Off" disabled><svg></svg></IconButton>
+      <IconButton label="On"><svg></svg></IconButton>
+      <PasswordField aria-label="Locked" disabled required />
     </div>
   );
 }

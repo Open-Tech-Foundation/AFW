@@ -1,9 +1,10 @@
 // Every variant and tone, the spinner, and the status and data components.
 import "@opentf/afw-ui-theme";
 import {
-  Accordion, AccordionItem, Alert, Badge, Button, Card, Checkbox, CheckboxGroup, EmptyState,
-  Field, Grid, Heading, Inline, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Meter,
-  Progress, Select, Skeleton, Spinner, Stack, Switch, Tab, TabList, TabPanel, Table, Tabs, Text,
+  Accordion, AccordionItem, Alert, Avatar, Badge, Button, Card, Checkbox, CheckboxGroup, EmptyState,
+  Dialog, DialogClose, DialogDescription, DialogTitle, DialogTrigger, DrawerContent,
+  Field, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Meter,
+  PasswordField, Progress, Select, Skeleton, Spinner, Stack, Switch, Tab, TabList, TabPanel, Table, Tabs, Text,
   Textarea, TextField, TextLink,
 } from "@opentf/afw-ui";
 
@@ -18,6 +19,16 @@ const INVOICES = [
   { id: "INV-1040", customer: "Fabrikam", due: "18 Dec 2026", amount: "$12,300.00", status: "Overdue", tone: "danger" },
   { id: "INV-1039", customer: "Contoso", due: "10 Dec 2026", amount: "$640.00", status: "Draft", tone: "neutral" },
 ];
+
+function Icon({ d }) {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d={d} /></svg>
+  );
+}
+const CLOSE = "M4 4l8 8M12 4l-8 8";
+const PLUS = "M8 3v10M3 8h10";
+const SEARCH = "M11 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM10 10l3.5 3.5";
+const PHOTO = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#1d5fbf"/><circle cx="20" cy="15" r="7" fill="#fff"/><path d="M6 40a14 14 0 0 1 28 0" fill="#fff"/></svg>');
 
 function Section({ title, note, children }) {
   return (
@@ -85,6 +96,42 @@ export default function Variants() {
           <Button variant="filled" size="lg">Large</Button>
           <Button variant="filled" disabled>Disabled</Button>
           <Button href="/ui-kit" variant="outline">A real link</Button>
+        </Inline>
+      </Section>
+
+      <Section title="Icon buttons">
+        <Inline gap="sm">
+          {["filled", "soft", "outline", "ghost"].map((v) => <IconButton key={v} label={`Add, ${v}`} variant={v}><Icon d={PLUS} /></IconButton>)}
+          <IconButton label="Remove" variant="soft" tone="danger"><Icon d={CLOSE} /></IconButton>
+          <IconButton label="Close, small" size="sm"><Icon d={CLOSE} /></IconButton>
+          <IconButton label="Close, large" size="lg"><Icon d={CLOSE} /></IconButton>
+          <IconButton label="Adding" variant="filled" loading><Icon d={PLUS} /></IconButton>
+        </Inline>
+      </Section>
+
+      <Section title="Avatars" note="The last one's picture fails to load, so it shows initials.">
+        <Inline gap="sm">
+          {["xs", "sm", "md", "lg", "xl"].map((s) => <Avatar key={s} size={s} name="Ada Lovelace" />)}
+          <Avatar size="lg" name="Grace Hopper" src={PHOTO} />
+          <Avatar size="lg" name="Northwind Traders" shape="square" tone="accent" />
+          <Avatar size="lg" name="Alan Turing" tone="success" src="/no-such-picture.jpg" />
+        </Inline>
+      </Section>
+
+      <Section title="Drawer" note="A dialog along an edge. Esc, or a press outside, closes it.">
+        <Inline gap="sm">
+          {["start", "end", "top", "bottom"].map((side) => (
+            <Dialog key={side}>
+              <DialogTrigger>{title(side)}</DialogTrigger>
+              <DrawerContent side={side}>
+                <DialogTitle>Filters</DialogTitle>
+                <DialogDescription>Choose which invoices to show.</DialogDescription>
+                <Checkbox checked>Paid</Checkbox>
+                <Checkbox>Overdue</Checkbox>
+                <DialogClose>Done</DialogClose>
+              </DrawerContent>
+            </Dialog>
+          ))}
         </Inline>
       </Section>
 
@@ -175,6 +222,12 @@ export default function Variants() {
             <Field label="Name"><TextField variant="filled" placeholder="Filled" /></Field>
             <Field label="Notes"><Textarea variant="filled" placeholder="Anything we should know" /></Field>
           </Stack>
+        </Grid>
+        <Grid min="16rem">
+          <Field label="Search"><InputGroup start={<Icon d={SEARCH} />}><TextField type="search" placeholder="Invoice or customer" /></InputGroup></Field>
+          <Field label="Amount"><InputGroup start="$" end="USD"><TextField inputmode="decimal" value="120.00" /></InputGroup></Field>
+          <Field label="Password"><PasswordField autocomplete="new-password" value="correct horse" /></Field>
+          <Field label="Site" error="That address is taken"><InputGroup start="https://"><TextField value="acme" /></InputGroup></Field>
         </Grid>
         <CheckboxGroup
           label="Notify me about"

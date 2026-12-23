@@ -10,6 +10,9 @@
 //     </DialogContent>
 //   </Dialog>
 //
+// A drawer is the same dialog against an edge: `DrawerContent side="end"` in place of
+// `DialogContent`, with the same trigger, title and close button.
+//
 // The browser provides the modal behavior: the page goes inert, focus is contained and
 // returns to the trigger, `Esc` and the back gesture close it, and it renders in the top
 // layer with a `::backdrop`. So there is no role="dialog", no aria-modal and no focus
@@ -142,6 +145,16 @@ export function DialogContent({ closedby = "closerequest", children, ...rest }) 
     >
       {children}
     </dialog>
+  );
+}
+
+// A modal panel along one edge: "start", "end", "top" or "bottom" (start and end follow the
+// writing direction). A press outside closes it, unless `closedby` says otherwise.
+export function DrawerContent({ side = "end", closedby = "any", children, ...rest }) {
+  return (
+    <DialogContent {...rest} closedby={closedby} class={["afw-ui-drawer", rest.class]} data-side={side}>
+      {children}
+    </DialogContent>
   );
 }
 

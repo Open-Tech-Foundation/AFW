@@ -9,12 +9,19 @@
 // description and — while there is one — the error, `aria-invalid` while invalid, and
 // `required`. A control works on its own too, with its own id.
 //
+//   <Field label="Amount"><InputGroup start="$" end="USD"><TextField inputmode="decimal" /></InputGroup></Field>
+//   <Field label="Password"><PasswordField autocomplete="current-password" /></Field>
+//
 // Show errors after the user has interacted with the control, not on page load (pair
 // with @opentf/afw-form's touched state).
 
 import { ContextProvider, createContext } from "@opentf/afw";
 
 export const FieldContext = createContext(null);
+const GroupContext = createContext(null);
+
+// A control's description: the field's (or its own), and the text around it in a group.
+const describe = (field, group, own) => [group?.describedBy(), field?.describedBy() ?? own].filter(Boolean).join(" ") || undefined;
 
 export function Field({ label, description, error, required = false, children, ...rest }) {
   const controlId = $id();
@@ -51,8 +58,62 @@ export function Field({ label, description, error, required = false, children, .
   );
 }
 
+// Something before or after a control, inside its frame: a unit, an icon, a button. Text is
+// read with the control ("Amount, $"); mark an icon `aria-hidden`.
+export function InputGroup({ start, end, children, ...rest }) {
+  const startId = $id();
+  const endId = $id();
+  const box = $ref();
+  const isText = (v) => typeof v === "string" || typeof v === "number";
+  const api = {
+    describedBy: () => [isText(start) ? startId : null, isText(end) ? endId : null].filter(Boolean).join(" "),
+  };
+  // The whole frame looks like the control, so a press on its text or icon goes there.
+  const onClick = (e) => {
+    if (!e.target.closest("button, a, input, select, textarea, label")) box.querySelector("input, select, textarea")?.focus();
+  };
+  return (
+    <ContextProvider context={GroupContext} value={api}>
+      <div {...rest} ref={box} class={["afw-ui-input-group", rest.class]} onclick={onClick}>
+        {start ? <span id={startId} class="afw-ui-input-affix">{start}</span> : null}
+        {children}
+        {end ? <span id={endId} class="afw-ui-input-affix">{end}</span> : null}
+      </div>
+    </ContextProvider>
+  );
+}
+
+// A password with a button that shows it. It is hidden again when its form is submitted, so
+// browsers still offer to save it. Set `autocomplete` ("current-password", "new-password").
+export function PasswordField({ showLabel = "Show password", hideLabel = "Hide password", ...rest }) {
+  let shown = $state(false);
+  const button = $ref();
+  onMount(() => {
+    const form = button.closest("form");
+    const hide = () => (shown = false);
+    form?.addEventListener("submit", hide);
+    return () => form?.removeEventListener("submit", hide);
+  });
+  return (
+    <InputGroup
+      end={
+        <button ref={button} type="button" class="afw-ui-password-toggle" aria-label={shown ? hideLabel : showLabel} onclick={() => (shown = !shown)}>
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" />
+            <circle cx="8" cy="8" r="2" />
+            <path class="afw-ui-password-slash" d="M2.5 13.5l11-11" data-shown={shown ? "" : undefined} />
+          </svg>
+        </button>
+      }
+    >
+      <TextField {...rest} type={shown ? "text" : "password"} spellcheck="false" autocapitalize="none" />
+    </InputGroup>
+  );
+}
+
 export function TextField({ value, type = "text", variant, onValueChange, ...rest }) {
   const field = $context(FieldContext);
+  const group = $context(GroupContext);
   const ownId = $id();
   return (
     <input
@@ -62,7 +123,7 @@ export function TextField({ value, type = "text", variant, onValueChange, ...res
       class={["afw-ui-input", rest.class]}
       data-variant={variant}
       value={value}
-      aria-describedby={field?.describedBy() ?? rest["aria-describedby"]}
+      aria-describedby={describe(field, group, rest["aria-describedby"])}
       aria-invalid={field?.invalid() ? "true" : rest["aria-invalid"]}
       required={field?.required() || "required" in rest || undefined}
       oninput={(e) => onValueChange?.(e.currentTarget.value)}

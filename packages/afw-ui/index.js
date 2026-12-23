@@ -6,8 +6,8 @@
 // @opentf/afw-ui-theme or your own CSS through the `.afw-ui-*` classes and the
 // ARIA/`data-*` state attributes.
 
-export { Button, VisuallyHidden } from "./components/Button.jsx";
-export { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription, DialogClose } from "./components/Dialog.jsx";
+export { Button, IconButton, VisuallyHidden } from "./components/Button.jsx";
+export { Dialog, DialogTrigger, DialogContent, DrawerContent, DialogTitle, DialogDescription, DialogClose } from "./components/Dialog.jsx";
 export { Popover, PopoverTrigger, PopoverContent, PopoverClose } from "./components/Popover.jsx";
 export { Tooltip } from "./components/Tooltip.jsx";
 export {
@@ -24,7 +24,7 @@ export {
 } from "./components/Menu.jsx";
 export { Tabs, TabList, Tab, TabPanel } from "./components/Tabs.jsx";
 export { Accordion, AccordionItem } from "./components/Accordion.jsx";
-export { Field, TextField, Textarea } from "./components/Field.jsx";
+export { Field, TextField, PasswordField, InputGroup, Textarea } from "./components/Field.jsx";
 export { Checkbox, CheckboxGroup, Switch, RadioGroup, Radio, Select } from "./components/Choice.jsx";
 export { Combobox } from "./components/Combobox.jsx";
 export { Heading, Text, TextLink, Code, Kbd, CodeBlock } from "./components/Typography.jsx";
@@ -33,6 +33,7 @@ export { breakpoints, viewport } from "./internal/responsive.js";
 export { AppShell, AppShellHeader, AppShellMenuButton, AppShellSidebar, AppShellMain } from "./components/AppShell.jsx";
 export { SideNav, SideNavItem, SideNavGroup, PageHeader, Breadcrumbs, Pagination, pageRange } from "./components/Navigation.jsx";
 export { Spinner, Progress, Meter, Skeleton, Badge, Alert, EmptyState } from "./components/Status.jsx";
+export { Avatar } from "./components/Avatar.jsx";
 export { Table } from "./components/Table.jsx";
 export { Toaster, toast, dismissToast, clearToasts } from "./components/Toast.jsx";
 export { announce } from "./internal/announce.js";
