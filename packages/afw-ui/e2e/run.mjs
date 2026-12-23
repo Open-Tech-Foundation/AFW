@@ -211,7 +211,7 @@ const closesInPlace = async (el, close, label) => {
   const seen = await js(`(async () => {
     const el = ${el};
     const inner = [...el.querySelectorAll("*")].find((e) => e.offsetHeight); // the content must not shift either
-    const box = () => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight, inner.getBoundingClientRect().top - el.getBoundingClientRect().top].map(Math.round).join();
+    const box = () => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight, (inner ?? el).getBoundingClientRect().top - el.getBoundingClientRect().top].map(Math.round).join();
     const open = box(), boxes = new Set();
     let frames = 0;
     ${close};
@@ -686,6 +686,31 @@ try {
     await sleep(300);
     await closesInPlace(`document.querySelector("${el}")`, `el.${close}()`, `${name} closes where it was`);
   }
+  await viewport(1100);
+  await load();
+  await js(`document.querySelector("#share").focus()`);
+  await press("Tab");
+  await js(`document.querySelector("#share").focus()`);
+  check(await until(`document.querySelector(".afw-ui-tooltip").matches(":popover-open")`, 2000), "the tooltip shows");
+  await sleep(300);
+  await closesInPlace(`document.querySelector(".afw-ui-tooltip")`, `el.hidePopover()`, "the tooltip closes where it was");
+  // A toast goes at once. Its region must stay in its corner, and the others keep their size.
+  await click("#first");
+  await click("#first");
+  await until(`document.querySelectorAll(".afw-ui-toast").length === 2`);
+  await sleep(300);
+  const corner = await js(`(async () => {
+    const region = document.querySelector(".afw-ui-toaster"), seen = new Set();
+    const watch = async () => { for (let i = 0; i < 15; i++) {
+      await new Promise(requestAnimationFrame);
+      const r = region.getBoundingClientRect();
+      if (r.width) seen.add([innerWidth - r.right, innerHeight - r.bottom, r.width, region.querySelector(".afw-ui-toast")?.offsetHeight].map(Math.round).join());
+    } };
+    await watch();
+    for (let i = 0; i < 2; i++) { region.querySelector(".afw-ui-toast-close").click(); await watch(); }
+    return { seen: [...seen], open: region.matches(":popover-open") };
+  })()`);
+  check(corner.seen.length === 1 && !corner.open, "closing toasts leaves the region in its corner", corner);
 
   console.log("\n▶ status, variants and table");
   await viewport(1100);
