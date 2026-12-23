@@ -80,6 +80,31 @@ Request validation (e.g. with `zod`) belongs in middleware or at the top of a ha
 Cookies use the standards-based helpers from `@opentf/afw/server` —
 see the [Cookies](/docs/routing/cookies) guide (API reference: [Server](/docs/server#cookies)).
 
+## Requests from other sites
+
+A form on another site can make a browser post to your API with your user's cookies. Such a
+request is refused with `403`:
+
+- **What is refused:** a `POST` from another site that carries cookies and has a type a plain
+  form can send (`application/x-www-form-urlencoded`, `multipart/form-data`, `text/plain` or none).
+- **What is not:** your own pages and subdomains, requests without cookies, and clients that are
+  not browsers, such as webhooks. Other methods and types, JSON included, need your route's
+  permission (CORS) before a browser sends them.
+- **To accept them,** for a sign-in provider that posts back to you, mark the route and check the
+  request yourself (its `state` or signature):
+
+```js
+// app/api/auth/callback/route.js
+export const crossSite = true;
+
+export async function POST(request) {
+  const form = await request.formData();
+  // …verify form.get("state")
+}
+```
+
+Session cookies should still set `sameSite: "Lax"`: see [Cookies](/docs/routing/cookies).
+
 ## TypeScript
 
 Handlers can be authored in `.ts`. Annotate the exports with the framework types:

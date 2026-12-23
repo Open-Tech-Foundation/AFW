@@ -10,6 +10,10 @@
 - A route guard that throws no longer lets the page through. Its error was dropped and the
   navigation went on, so a failed session request showed the guarded page. The nearest `error.jsx`
   shows instead, and `onError` gets the error with the phase `"guard"`.
+- API routes refuse a `POST` from another site that carries the user's cookies and could come from
+  a plain form, with `403`. **A route that takes such posts**, like a sign-in provider's callback,
+  now needs `export const crossSite = true`. JSON requests, webhooks, requests without cookies and
+  the app's own subdomains are not affected.
 - Data can no longer become markup. `{value}` inserted an object with an `__html` string as
   HTML, so `{ "__html": "<img onerror=…>" }` in an API answer ran script, on the server and in
   the browser. Only markup the compiler rendered is inserted now; use `<RawHtml>` for a trusted

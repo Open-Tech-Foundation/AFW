@@ -26,6 +26,26 @@ export { middlewareScopeFromPath };
 
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
 
+// What a page can post to another site without that site agreeing first (no CORS preflight).
+const SIMPLE_TYPES = new Set(["", "application/x-www-form-urlencoded", "multipart/form-data", "text/plain"]);
+
+/**
+ * Could another site have made the browser send this request with the user's cookies? That
+ * takes a cookie and a POST of a type a plain form can send; other methods and JSON need the
+ * route's permission (CORS) before the browser sends them. Another subdomain of the same site
+ * is trusted, and a client that says nothing about where the call comes from is no browser.
+ */
+function isForged(request, url) {
+  if (request.method.toUpperCase() !== "POST" || !request.headers.has("cookie")) return false;
+  const type = (request.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  if (!SIMPLE_TYPES.has(type)) return false;
+  const site = request.headers.get("sec-fetch-site");
+  if (site) return site === "cross-site";
+  const origin = request.headers.get("origin");
+  // The host alone: behind a proxy that ends TLS, this server sees `http://`.
+  return origin !== null && (!URL.canParse(origin) || new URL(origin).host !== url.host);
+}
+
 /**
  * Derive the API route path from a `.../app/<...>/route.{js,ts}` file path — the
  * folder is the URL, mirroring `routeFromPath` in the page router.
@@ -98,6 +118,15 @@ export function createApiHandler(routeModules = {}, middlewareModules = {}, { ap
       break;
     }
     if (!matched) return null; // no API route — fall through to SSR / 404
+
+    if (matched.module.crossSite !== true && isForged(request, url)) {
+      if (!matched.warned) {
+        matched.warned = true;
+        console.warn(`⚠ POST ${pathname} from ${request.headers.get("origin") ?? "another site"} was refused: a form on another site sent the user's cookies. ` +
+          "If other sites may post here (a sign-in provider's callback), add `export const crossSite = true` to the route file and check the request yourself.");
+      }
+      return Response.json({ error: "Cross-site request refused" }, { status: 403 });
+    }
 
     // Shared per-request context. `locals` is the channel middleware uses to pass
     // data (auth user, validated body) down to the handler. `env`/`ctx` are the

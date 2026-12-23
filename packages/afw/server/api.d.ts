@@ -104,7 +104,14 @@ export interface MiddlewareRunner {
 }
 
 /** A discovered route module: its method-named handler exports, keyed by method. */
-export type RouteModule = Partial<Record<string, ApiHandler>>;
+export interface RouteModule {
+  /**
+   * `true` accepts form posts from other sites that carry the user's cookies, such as a
+   * sign-in provider's callback. They are refused with `403` otherwise.
+   */
+  crossSite?: boolean;
+  [method: string]: ApiHandler | boolean | undefined;
+}
 
 /** A discovered `_middleware` module: the middleware is the default export. */
 export interface MiddlewareModule {

@@ -69,6 +69,9 @@ export async function POST(request, { params }) {
 - A request to a matched path with an unhandled method → `405` with an `Allow` header.
 - A handler may **throw a `Response`** to short-circuit (e.g. a guard).
 - Returning a non-`Response` value is a convenience: it's JSON-encoded.
+- A `POST` from another site that carries cookies and a type a plain form can send is refused
+  with `403`. It is judged by `Sec-Fetch-Site`, else by the `Origin` host. A route that takes such
+  posts (a sign-in provider's callback) exports `crossSite = true`.
 
 ## 4. Middleware
 

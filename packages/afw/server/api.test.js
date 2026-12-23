@@ -368,3 +368,44 @@ describe("createFetchHandler", () => {
     expect(await (await fetch(req("/dashboard", authed))).text()).toBe("shell");
   });
 });
+
+describe("form posts from other sites", () => {
+  const post = (headers) => req("/api/pay", { method: "POST", body: "amount=1", headers: { "content-type": "text/plain", cookie: "session=x", ...headers } });
+  const paid = { POST: () => ({ paid: true }) };
+  const status = async (headers, module = paid) =>
+    (await createApiHandler({ "/app/api/pay/route.js": module })(post(headers))).status;
+
+  test("are refused when they carry the user's cookies", async () => {
+    let calls = 0;
+    const handle = createApiHandler({ "/app/api/pay/route.js": { POST: () => (calls++, { paid: true }) } });
+    for (const type of ["text/plain", "application/x-www-form-urlencoded", "Multipart/Form-Data; boundary=x"]) {
+      const res = await handle(post({ "content-type": type, origin: "https://evil.example" }));
+      expect([type, res.status, await res.json()]).toEqual([type, 403, { error: "Cross-site request refused" }]);
+    }
+    expect(calls).toBe(0);
+    expect(await status({ "sec-fetch-site": "cross-site" })).toBe(403);
+    expect(await status({ origin: "null" })).toBe(403);
+    const bare = new Request("http://localhost/api/pay", { method: "POST", headers: { cookie: "s=1", origin: "https://evil.example" } });
+    expect((await handle(bare)).status).toBe(403); // no body, no type
+  });
+
+  test("the app's own pages, its other subdomains and non-browsers are not affected", async () => {
+    expect(await status({ origin: "http://localhost" })).toBe(200);
+    expect(await status({ origin: "https://localhost" })).toBe(200); // a proxy ended TLS
+    expect(await status({ origin: "https://app.example.com", "sec-fetch-site": "same-site" })).toBe(200);
+    expect(await status({ origin: "https://public.example", "sec-fetch-site": "same-origin" })).toBe(200); // a proxy changed the host
+    expect(await status({})).toBe(200);
+  });
+
+  test("a request without cookies, or one that needed CORS, reaches the route", async () => {
+    const handle = createApiHandler({ "/app/api/pay/route.js": { ...paid, PUT: () => ({ ok: true }) } });
+    const from = { origin: "https://other.example", "sec-fetch-site": "cross-site" };
+    expect((await handle(req("/api/pay", { method: "POST", body: "x", headers: { ...from, "content-type": "text/plain" } }))).status).toBe(200);
+    expect(await status({ ...from, "content-type": "application/json" })).toBe(200);
+    expect((await handle(req("/api/pay", { method: "PUT", body: "x", headers: { ...from, cookie: "s=1" } }))).status).toBe(200);
+  });
+
+  test("a route can accept them", async () => {
+    expect(await status({ origin: "https://idp.example", "sec-fetch-site": "cross-site" }, { ...paid, crossSite: true })).toBe(200);
+  });
+});
