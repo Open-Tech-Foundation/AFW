@@ -9,6 +9,11 @@
 
 ### Fixed
 
+- `Select` hydrates in place and keeps its `name`, so a form submits it. `Checkbox` and `Switch`
+  keep their `id`.
+- `Pagination` hydrates in place, and keeps keyboard focus on the control you used when the page
+  changes. An end that leads nowhere is `aria-disabled` instead of `disabled`, for buttons as it
+  was for links: style `[aria-disabled="true"]`.
 - `Select` renders its chosen option in server HTML, and keeps it when its options change.
 
 ## [0.1.0] - 2026-12-22

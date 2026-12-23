@@ -71,8 +71,8 @@ Both workflows compile the same `app/` through `@opentf/afw-build` (ARCHITECTURE
 ## UI kit — `@opentf/afw-ui` + `@opentf/afw-ui-theme`
 * [x] Framework groundwork: `$id()`; slot children render inside their component on the server (context reaches compound parts); server rest props; rest moves attributes off the host; listeners for events without handler properties; detached connects wait.
 * [x] Phase 1: Button, VisuallyHidden, Dialog, Popover, Tooltip, Menu (no submenus), Tabs, Accordion, Field, TextField, Textarea, Checkbox, Switch, RadioGroup, Select, Toast; own fallbacks for invokers, anchor positioning, focusgroup, interest/hint, closedby, switch, ariaNotify. Theme (macOS-blue accent): tokens, light/dark, densities, forced colors.
-* [x] Real-browser suite (`tsr test-e2e-afw-ui`): a prerendered page adopted by the client, then driven with trusted input — no-script invokers, adoption without replacement, native focusgroup/interest/positioning.
-* [ ] Phase 1 follow-ups: submenus (safe triangle), menu typeahead, Popover/Tooltip arrows, `Select` options adopted on hydration (a slot inside `<select>` is client-rendered today).
+* [x] Real-browser suite (`tsr test-e2e-afw-ui`): a prerendered page adopted by the client, then driven with trusted input — no-script invokers, adoption without replacement, native focusgroup/interest/positioning; form controls, Accordion and Pagination keep values, ids and focus.
+* [ ] Phase 1 follow-ups: submenus (safe triangle), menu typeahead, Popover/Tooltip arrows.
 * [x] Phase 2: Combobox (list autocomplete).
 * [x] Layout: Stack, Inline, Grid, Card, Divider; AppShell (sidebar ↔ drawer), SideNav, PageHeader, Breadcrumbs, Pagination.
 * [x] Typography: Heading, Text (truncate, line clamp), TextLink, Code, Kbd, CodeBlock; a component's `{children}` in a `<p>` hydrates in place.

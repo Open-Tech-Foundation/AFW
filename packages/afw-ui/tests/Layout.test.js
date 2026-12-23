@@ -193,14 +193,32 @@ describe("Pagination", () => {
     const current = nav.querySelector('[aria-current="page"]');
     expect(current.textContent).toBe("1");
     expect(current.getAttribute("aria-label")).toBe("Page 1");
-    expect(nav.querySelector(".afw-ui-pagination-prev button").disabled).toBe(true);
+    const prev = nav.querySelector(".afw-ui-pagination-prev button");
+    expect(prev.getAttribute("aria-disabled")).toBe("true");
+    prev.click();
+    await tick();
+    expect(view.getByTestId("page").textContent).toBe("1");
     nav.querySelector(".afw-ui-pagination-next button").click();
     await tick();
     expect(view.getByTestId("page").textContent).toBe("2");
     view.getByRole("button", { name: "Page 12" }).click();
     await tick();
     expect(view.getByTestId("page").textContent).toBe("12");
-    expect(nav.querySelector(".afw-ui-pagination-next button").disabled).toBe(true);
+    const next = nav.querySelector(".afw-ui-pagination-next button");
+    // Not `disabled`: the control that led here keeps the keyboard focus.
+    expect([next.disabled, next.getAttribute("aria-disabled")]).toEqual([false, "true"]);
+  });
+
+  test("a page change updates the controls in place", async () => {
+    const view = render(Pages, { page: 5 });
+    await tick();
+    const six = view.getByRole("button", { name: "Page 6" });
+    const next = view.getByRole("button", { name: "Next" });
+    six.click();
+    await tick();
+    expect(view.getByRole("button", { name: "Page 6" })).toBe(six);
+    expect(six.getAttribute("aria-current")).toBe("page");
+    expect(view.getByRole("button", { name: "Next" })).toBe(next);
   });
 
   test("links: one URL per page; a disabled end has no href", async () => {

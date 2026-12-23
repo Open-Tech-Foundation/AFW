@@ -122,6 +122,36 @@ export function pageRange(page, count, siblings = 1) {
   return out;
 }
 
+// One control of the pagination, a component of its own so a page change updates it in
+// place: a button that was replaced instead would drop the keyboard focus on it. An end
+// that leads nowhere is `aria-disabled`, not `disabled`, for the same reason: it is where
+// the focus is after paging to the last page.
+function PageControl({ to, text, name, current = false, href, onGo }) {
+  return href ? (
+    <a
+      href={to == null ? undefined : localizePath(href(to))}
+      class="afw-ui-pagination-link"
+      aria-disabled={to == null ? "true" : undefined}
+      aria-current={current ? "page" : undefined}
+      aria-label={name}
+      onclick={(e) => to != null && navigateOnClick(e)}
+    >
+      {text}
+    </a>
+  ) : (
+    <button
+      type="button"
+      class="afw-ui-pagination-link"
+      aria-disabled={to == null ? "true" : undefined}
+      aria-current={current ? "page" : undefined}
+      aria-label={name}
+      onclick={() => to != null && onGo?.(to)}
+    >
+      {text}
+    </button>
+  );
+}
+
 // With `href(page)` the pages are links (a crawlable, shareable URL per page); otherwise
 // buttons that call `onPageChange(page)`.
 export function Pagination({
@@ -136,51 +166,31 @@ export function Pagination({
   pageLabel = (p) => `Page ${p}`,
   ...rest
 }) {
-  const items = $derived(pageRange(page, pageCount, siblings));
-  const go = (p) => (e) => {
-    if (href) navigateOnClick(e);
-    else onPageChange?.(p);
-  };
-  const control = (p, text, extra) =>
-    href ? (
-      <a
-        href={p == null ? undefined : localizePath(href(p))}
-        class="afw-ui-pagination-link"
-        aria-disabled={p == null ? "true" : undefined}
-        aria-current={extra === "current" ? "page" : undefined}
-        aria-label={extra === "current" || extra === "page" ? pageLabel(p) : undefined}
-        onclick={p == null ? undefined : go(p)}
-      >
-        {text}
-      </a>
-    ) : (
-      <button
-        type="button"
-        class="afw-ui-pagination-link"
-        disabled={p == null || undefined}
-        aria-current={extra === "current" ? "page" : undefined}
-        aria-label={extra === "current" || extra === "page" ? pageLabel(p) : undefined}
-        onclick={p == null ? undefined : go(p)}
-      >
-        {text}
-      </button>
-    );
+  // Keyed by page number, so a page that stays in view keeps its control.
+  const items = $derived(
+    pageRange(page, pageCount, siblings).map((p, i) => (p === "…" ? { key: i === 1 ? "gap-start" : "gap-end" } : { key: p, page: p })),
+  );
+  const go = (p) => onPageChange?.(p);
   return (
     <nav {...rest} class={["afw-ui-pagination", rest.class]} aria-label={label}>
       <ul class="afw-ui-pagination-list">
-        <li class="afw-ui-pagination-prev">{control(page > 1 ? page - 1 : null, previousLabel)}</li>
-        {items.map((p, i) => (
-          <li key={`${p}-${i}`}>
-            {p === "…" ? (
+        <li class="afw-ui-pagination-prev">
+          <PageControl to={page > 1 ? page - 1 : null} text={previousLabel} href={href} onGo={go} />
+        </li>
+        {items.map((item) => (
+          <li key={item.key}>
+            {item.page === undefined ? (
               <span class="afw-ui-pagination-gap" aria-hidden="true">
                 …
               </span>
             ) : (
-              control(p, String(p), p === page ? "current" : "page")
+              <PageControl to={item.page} text={String(item.page)} name={pageLabel(item.page)} current={item.page === page} href={href} onGo={go} />
             )}
           </li>
         ))}
-        <li class="afw-ui-pagination-next">{control(page < pageCount ? page + 1 : null, nextLabel)}</li>
+        <li class="afw-ui-pagination-next">
+          <PageControl to={page < pageCount ? page + 1 : null} text={nextLabel} href={href} onGo={go} />
+        </li>
       </ul>
     </nav>
   );

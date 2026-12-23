@@ -145,6 +145,7 @@ async function center(selector) {
   return js(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
 }
 async function click(selector) {
+  await js(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: "nearest", behavior: "instant" })`);
   const { x, y } = await center(selector);
   await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
   await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
@@ -184,6 +185,8 @@ async function load({ scripts = true, path = "/" } = {}) {
     await until(
       path === "/"
         ? `!!document.querySelector("#share")?.getAttribute("aria-describedby")`
+        : path === "/forms/"
+        ? `document.querySelector("#some")?.indeterminate === true` // set by an effect
         : path === "/responsive/"
         ? `document.readyState === "complete"`
         : `!!window.__afwShellReady || document.querySelector(".afw-ui-shell-sidebar")?.isConnected && document.readyState === "complete"`,
@@ -356,6 +359,105 @@ try {
   check(type.extName === "Status page (opens in a new tab)", "an external link says it opens a new tab", type.extName);
   check(type.mono && type.keys.join() === "Ctrl,K" && type.keyBorder === "2px", "code is mono; a combo is one keycap per key", type);
   check(type.scrolls && type.blockTab === 0, "a long code block scrolls sideways and is a tab stop", type);
+
+  // Reads the controls the way a person or a form submission finds them.
+  const FORMS = `(() => {
+    const form = document.querySelector("#form");
+    const country = form.elements.country;
+    return {
+      data: [...new FormData(form)].map(([k, v]) => k + "=" + v).join("&"),
+      picked: country.selectedOptions[0]?.textContent, options: [...country.options].map((o) => o.value).join(),
+      open: [...document.querySelectorAll("#faq details")].map((d) => d.open).join(),
+      page: document.querySelector("#pages [aria-current=page]")?.textContent,
+      state: document.querySelector("#state").textContent,
+    };
+  })()`;
+
+  console.log("\n▶ form controls: server HTML, before any script");
+  await load({ scripts: false, path: "/forms/" });
+  const sentForms = await js(FORMS);
+  check(sentForms.data === "terms=on&plan=team&country=in&size=m&bio=Line one&handle=", "initial values are in the HTML and would submit", sentForms.data);
+  check(sentForms.picked === "India", "the select shows its chosen option", sentForms.picked);
+  check(sentForms.open === "false,true", "the open accordion item is open", sentForms.open);
+  check(sentForms.page === "5", "the current page is marked", sentForms.page);
+
+  console.log("\n▶ form controls: hydration");
+  await load({ path: "/forms/" });
+  const forms = await js(`({ ...${FORMS}, removed: window.__removed, errors: window.__errors,
+    rebuilt: [...document.querySelectorAll("#form input, #form select, #form option, #form textarea, #faq details, #faq summary, #pages a, #pages button")].filter((n) => !n.__server).map((n) => n.outerHTML.slice(0, 80)) })`);
+  check(forms.removed.length === 0 && forms.rebuilt.length === 0, "every control is the server node, options included", forms);
+  check(forms.data === sentForms.data && forms.picked === "India", "and keeps its value", forms.data);
+  check(forms.errors.length === 0, "nothing logged", forms.errors);
+  const ids = await js(`({
+    twice: [...document.querySelectorAll("[id]")].map((n) => n.id).filter((id, i, all) => all.indexOf(id) !== i),
+    terms: document.querySelector("#terms")?.localName, nick: document.querySelector("#nick")?.localName,
+    titled: [...document.querySelectorAll("[title='Field nick']")].map((n) => n.localName),
+    unnamed: [...document.querySelectorAll("input, select, textarea")].filter((n) => !n.labels.length).map((n) => n.outerHTML),
+  })`);
+  check(ids.terms === "input" && ids.nick === "input", "an id given to a control stays on the control", ids);
+  check(ids.twice.length === 0 && ids.titled.join() === "input", "and is not repeated on its host", ids);
+  check(ids.unnamed.length === 0, "every control still has its label", ids.unnamed);
+
+  console.log("\n▶ checkbox (keyboard)");
+  await js(`document.querySelector("#terms").focus()`);
+  await press(" ");
+  check(await until(`document.querySelector("#state").textContent.startsWith("false|")`), "Space clears it and reports the change");
+  await press("Tab");
+  check((await active()) === "some", "Tab reaches the next checkbox", await active());
+  await press(" ");
+  check(await until(`!document.querySelector("#some").indeterminate && document.querySelector("#state").textContent.startsWith("false|false|")`), "Space settles a mixed checkbox");
+
+  console.log("\n▶ radio group (keyboard)");
+  await press("Tab");
+  check((await js(`document.activeElement.value`)) === "team", "Tab lands on the chosen radio");
+  await press("ArrowDown");
+  check((await js(`document.activeElement.value + document.activeElement.checked + document.querySelector("#state").textContent.split("|")[2]`)) === "orgtrueorg", "ArrowDown chooses the next one");
+  const group = await js(`(() => { const g = document.querySelector("#plan"); return { tag: g.tagName, name: g.querySelector("legend").textContent, described: document.getElementById(g.getAttribute("aria-describedby"))?.textContent }; })()`);
+  check(group.tag === "FIELDSET" && group.name === "Plan" && group.described === "Change it any time.", "the group is named and described", group);
+
+  console.log("\n▶ select (keyboard)");
+  await press("Tab");
+  check((await js(`document.activeElement.name`)) === "country", "Tab leaves the radios for the select", await js(`document.activeElement.name`));
+  await press("Enter");
+  check(await until(`document.querySelector("select[name=country]").matches(":open")`), "Enter opens the list");
+  await press("ArrowDown");
+  await press("Enter");
+  check(await until(`document.querySelector("#state").textContent.split("|")[3] === "jp"`), "ArrowDown and Enter choose the next option", await js(FORMS));
+  check((await js(`document.activeElement.name`)) === "country", "focus stays on the select");
+  await click("#more");
+  const grown = await js(FORMS);
+  check(grown.options === "br,fr,in,jp" && grown.picked === "Japan", "new options keep the choice", grown);
+
+  console.log("\n▶ textarea and field errors");
+  await js(`(() => { const t = document.querySelector("textarea"); t.focus(); t.setSelectionRange(t.value.length, t.value.length); })()`);
+  await cdp.send("Input.insertText", { text: "!" });
+  check((await js(`document.querySelector("#state").textContent.split("|")[4]`)) === "Line one!", "typing reports the value");
+  await click("#fail");
+  const invalid = await js(`(() => { const i = document.querySelector("[name=handle]"); return { invalid: i.getAttribute("aria-invalid"), required: i.required, text: i.getAttribute("aria-describedby").split(" ").map((id) => document.getElementById(id)?.textContent).join("|") }; })()`);
+  check(invalid.invalid === "true" && invalid.required && invalid.text === "Letters only.|Enter a handle", "an error marks the control and joins its description", invalid);
+
+  console.log("\n▶ accordion (keyboard)");
+  await js(`document.querySelector("#faq summary").focus()`);
+  await press("Enter");
+  check(await until(`[...document.querySelectorAll("#faq details")].map((d) => d.open).join() === "true,false"`), "Enter opens an item and closes the other (single)");
+  await press(" ");
+  check(await until(`[...document.querySelectorAll("#faq details")].every((d) => !d.open)`), "Space closes it");
+
+  console.log("\n▶ pagination (keyboard)");
+  await js(`document.querySelector("#pages [aria-label='Page 6']").focus()`);
+  await press("Enter");
+  const paged = await js(`({ state: document.querySelector("#state").textContent.split("|")[5], current: [...document.querySelectorAll("#pages [aria-current=page]")].map((n) => n.textContent), focus: document.activeElement.getAttribute("aria-label") })`);
+  check(paged.state === "6" && paged.current.join() === "6", "Enter on a page makes it the only current one", paged);
+  check(paged.focus === "Page 6", "focus stays on that page", paged);
+  await js(`document.querySelector("#pages .afw-ui-pagination-next button").focus()`);
+  for (let i = 0; i < 3; i++) await press("Enter");
+  const last = await js(`({ state: document.querySelector("#state").textContent.split("|")[5], focus: document.activeElement.textContent })`);
+  check(last.state === "9" && last.focus === "Next", "Next keeps focus while paging", last);
+  for (let i = 0; i < 2; i++) await press("Enter");
+  const end = await js(`({ state: document.querySelector("#state").textContent.split("|")[5], focus: document.activeElement.textContent, off: document.activeElement.getAttribute("aria-disabled") })`);
+  check(end.state === "10" && end.focus === "Next" && end.off === "true", "on the last page Next does nothing, and still has focus", end);
+  const logged = await js(`window.__errors`);
+  check(logged.length === 0, "nothing logged", logged);
 
   console.log("\n▶ app shell: server HTML");
   await load({ scripts: false, path: "/shell/" });
