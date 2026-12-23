@@ -65,6 +65,23 @@ import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription, D
 - `onOpenChange(open, returnValue)`: the closing button's `value`, or `""` when dismissed.
 - Controlled: pass `open` and update it in `onOpenChange`.
 
+### Drawer
+
+```jsx
+import { Dialog, DialogTrigger, DrawerContent, DialogTitle, DialogClose } from "@opentf/afw-ui";
+
+<Dialog>
+  <DialogTrigger>Filters</DialogTrigger>
+  <DrawerContent side="end">
+    <DialogTitle>Filters</DialogTitle>
+    <DialogClose>Done</DialogClose>
+  </DrawerContent>
+</Dialog>
+```
+
+- `side`: `start`, `end` (the default), `top` or `bottom`. Start and end follow the writing direction.
+- It is a modal dialog: the page behind is inert, `Esc` or a press outside closes it.
+
 ## Menu
 
 ```jsx
@@ -160,6 +177,20 @@ import { Field, TextField, Select, Checkbox, Switch, RadioGroup, Radio } from "@
   `onLabel` / `offLabel` (`<Switch onLabel="Ein" offLabel="Aus">`). Screen readers
   announce the state from the switch itself, so the word is not read twice.
 
+### Prefix, suffix and passwords
+
+```jsx
+import { Field, InputGroup, PasswordField, TextField } from "@opentf/afw-ui";
+
+<Field label="Amount">
+  <InputGroup start="$" end="USD"><TextField inputmode="decimal" /></InputGroup>
+</Field>
+<Field label="Password"><PasswordField autocomplete="current-password" /></Field>
+```
+
+- `start` and `end` take text, an icon or a button. Text is read with the field; mark an icon `aria-hidden`.
+- `PasswordField` has a button that shows the password, and hides it again when the form is submitted.
+
 ### Checkbox group
 
 ```jsx
@@ -218,6 +249,16 @@ import { Spinner, Progress, Meter, Skeleton, Badge, Alert, EmptyState, Button } 
 - `Meter`: an amount in a known range; `low`, `high` and `optimum` pick the good, fair or poor look.
 - `Skeleton`: `shape` is `text`, `block` or `circle`. It is decorative, so say "loading" once elsewhere.
 - `Alert`: stays in the page, unlike a toast. A danger or warning alert interrupts screen readers.
+
+### Avatar
+
+```jsx
+<Avatar name="Ada Lovelace" src="/people/ada.jpg" />
+```
+
+- Shows initials when there is no picture, or it fails to load.
+- `size`: `xs` to `xl`. `shape`: `circle` or `square`.
+- `decorative` hides it from screen readers, for one beside the name in text.
 
 ## Table
 
@@ -418,6 +459,14 @@ import { Accordion, AccordionItem, Button } from "@opentf/afw-ui";
 - `type="single"`: at most one item open (a shared `<details name>`).
 - `Button`: `variant` (`primary`, `secondary`, `ghost`, `danger`) and `size` are styling
   hooks; `loading` keeps it focusable and ignores clicks.
+
+### Icon button
+
+```jsx
+<IconButton label="Close" variant="ghost"><CloseIcon /></IconButton>
+```
+
+- `label` is required: it is the button's name for screen readers.
 
 ### Variants and tones
 
