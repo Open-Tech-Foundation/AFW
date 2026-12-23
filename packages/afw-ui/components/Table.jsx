@@ -11,14 +11,18 @@
 //   a Tab stop named by the caption, so the keyboard can scroll it.
 // - `maxHeight` scrolls it vertically too, under a header that stays.
 // - `hideCaption` keeps the caption for screen readers only.
+// - `loading` marks it busy. `fixedWidth` (px) fixes the columns to their `<col>` widths, the
+//   table filling its space or wider.
 // - `data-align="end"` on a cell aligns numbers at the end, in even-width digits.
 
-export function Table({ caption, hideCaption = false, variant = "line", maxHeight, children, ...rest }) {
+export function Table({ caption, hideCaption = false, variant = "line", maxHeight, loading = false, fixedWidth, children, ...rest }) {
   const captionId = $id();
   const height = $derived(maxHeight == null ? undefined : `max-block-size:${typeof maxHeight === "number" ? `${maxHeight}px` : maxHeight}`);
+  // Named props, not `...rest`, which is read once: these change while the table is shown.
+  const style = $derived([rest.style, fixedWidth ? `table-layout:fixed;inline-size:max(100%, ${fixedWidth}px)` : ""].filter(Boolean).join(";") || undefined);
   return (
     <div class="afw-ui-table-region" role="region" aria-labelledby={captionId} tabindex="0" style={height} data-sticky={maxHeight == null ? undefined : ""}>
-      <table {...rest} class={["afw-ui-table", rest.class]} data-variant={variant}>
+      <table {...rest} class={["afw-ui-table", rest.class]} data-variant={variant} aria-busy={loading ? "true" : undefined} data-fixed={fixedWidth ? "" : undefined} style={style}>
         <caption id={captionId} class="afw-ui-table-caption" data-hidden={hideCaption ? "" : undefined}>{caption}</caption>
         {children}
       </table>

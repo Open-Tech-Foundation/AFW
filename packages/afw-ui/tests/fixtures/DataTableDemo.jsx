@@ -34,3 +34,9 @@ export function States() {
     </div>
   );
 }
+
+// Every width given (saved ones), one column that keeps its width.
+export function Sized() {
+  const columns = [{ key: "name", label: "Name", width: 120 }, { key: "at", label: "Date", width: 90, resizable: false }, { key: "id", label: "Id", width: 80 }];
+  return <DataTable caption="Files" rows={ROWS} columns={columns} />;
+}

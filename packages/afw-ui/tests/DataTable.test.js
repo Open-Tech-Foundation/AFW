@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "runtime:test";
 import { render } from "@opentf/afw-test";
-import { Controlled, Own, States } from "./fixtures/DataTableDemo.jsx";
+import { Controlled, Own, Sized, States } from "./fixtures/DataTableDemo.jsx";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const ids = (c) => [...c.querySelectorAll("tbody tr")].map((r) => r.lastElementChild.textContent.trim()).join();
@@ -86,6 +86,27 @@ describe("DataTable", () => {
     await tick();
     expect(rows().length).toBe(1);
     expect(rows()[0].textContent.trim()).toBe("Nothing here");
+    expect(view.container.querySelector("table").hasAttribute("aria-busy")).toBe(false);
     expect(rows()[0].firstElementChild.getAttribute("colspan")).toBe("5");
+  });
+
+  test("every column has a named resize line, and the header keeps its own name", async () => {
+    const { container } = render(Own);
+    await tick();
+    const lines = [...container.querySelectorAll('thead [role="separator"]')];
+    expect(lines.map((l) => l.getAttribute("aria-label"))).toEqual(["Resize Name", "Resize Date", "Resize Count", "Resize Double", "Resize Id"]);
+    expect(lines.every((l) => l.tabIndex === 0 && l.hasAttribute("aria-valuenow"))).toBe(true);
+    expect(container.querySelector("thead th").getAttribute("aria-label")).toBe("Name");
+    expect(container.querySelector("table").hasAttribute("data-fixed")).toBe(false); // by content until resized
+  });
+
+  test("given widths apply from the start; the last column takes what is left", async () => {
+    const { container } = render(Sized);
+    await tick();
+    const table = container.querySelector("table");
+    expect(table.hasAttribute("data-fixed")).toBe(true);
+    expect(table.getAttribute("style")).toContain("290px");
+    expect([...container.querySelectorAll("col")].map((c) => c.style.width)).toEqual(["120px", "90px", ""]);
+    expect(container.querySelectorAll('[role="separator"]').length).toBe(2); // not "Date"
   });
 });

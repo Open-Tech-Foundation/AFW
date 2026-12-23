@@ -769,6 +769,68 @@ try {
     check((await sorted("server")) === "Customer ascending" && (await js(`window.__said.join()`)) === "Sorted by Customer, ascending", "and says it once the rows arrive", await js(`window.__said`));
     check(await js(`(() => { const t = document.querySelector("#loading"); return t.ariaBusy === "true" && t.querySelectorAll("tbody tr").length === 2 && t.querySelectorAll(".afw-ui-skeleton").length === 12; })()`), "loading shows placeholder rows");
     check(await js(`document.querySelector("#none tbody td").colSpan === 7 && !!document.querySelector("#none .afw-ui-empty") && document.querySelector("#none thead input").disabled`), "no rows shows the empty state across the table");
+    // Resizing: only the dragged column moves, and the line stays under the pointer.
+    await load({ path: "/data/" });
+    const line = (n) => `#own thead th:nth-of-type(${n}) .afw-ui-table-resize`;
+    const cols = () => js(`[...document.querySelectorAll("#own thead :is(th, td)")].map((c) => Math.round(c.getBoundingClientRect().width))`);
+    const mouse = (type, x, y) => cdp.send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
+    const drag = async (n, by, { release = true } = {}) => {
+      const { x, y } = await center(line(n));
+      await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+      await mouse("mousePressed", x, y);
+      const gaps = [];
+      for (let i = 1; i <= 8; i++) {
+        await mouse("mouseMoved", x + (by * i) / 8, y);
+        await js("new Promise(requestAnimationFrame)");
+        gaps.push(Math.round((await center(line(n))).x - (x + (by * i) / 8)));
+      }
+      if (release) await mouse("mouseReleased", x + by, y);
+      return gaps;
+    };
+    const w0 = await cols();
+    const gaps = await drag(2, 60);
+    const w1 = await cols();
+    check(Math.abs(w1[2] - w0[2] - 60) <= 1 && w1.every((w, i) => i === 2 || Math.abs(w - w0[i]) <= 1), "dragging a line widens that column and no other", [w0, w1]);
+    check(gaps.every((g) => Math.abs(g) <= 1), "the line follows the pointer on every frame", gaps);
+    check((await js("window.__resized")) === `customer ${w1[2]}`, "the page is told the width once it is dropped", await js("window.__resized"));
+    check((await sorted("own")) === "Amount descending", "a drag does not sort", await sorted("own"));
+    await drag(2, 500);
+    const wide = await js(`(() => { const r = document.querySelector("#own").closest(".afw-ui-table-region"); return [document.documentElement.scrollWidth - innerWidth, r.scrollWidth > r.clientWidth]; })()`);
+    check(wide[0] <= 0 && wide[1], "wider than its space, the table scrolls and the page does not", wide);
+    await js(`document.querySelector("#own").closest(".afw-ui-table-region").scrollLeft = 0`);
+    await js(`document.querySelector("${line(2)}").focus()`);
+    await press("Enter");
+    const fitted = await js(`(() => { const t = document.querySelector("#own"); return { w: t.tHead.rows[0].cells[2].offsetWidth, lines: [...t.tBodies[0].rows].map((r) => { const g = document.createRange(); g.selectNodeContents(r.cells[2]); return g.getClientRects().length; }) }; })()`);
+    check(fitted.w < 200 && fitted.lines.every((n) => n === 1), "Enter fits it to its content", fitted);
+    await press("ArrowRight");
+    await press("ArrowRight");
+    await press("ArrowLeft");
+    const said = await js(`(() => { const s = document.querySelector("${line(2)}"); return [s.ariaValueNow, s.ariaLabel, document.activeElement === s]; })()`);
+    check((await cols())[2] === fitted.w + 16 && +said[0] === fitted.w + 16 && said[1] === "Resize Customer" && said[2], "arrow keys resize, and the line says the width", [fitted.w, await cols(), said]);
+    await press("Home");
+    check((await cols())[2] === 64, "never narrower than the minimum", await cols());
+    const kept2 = await cols();
+    await drag(1, 80, { release: false });
+    await press("Escape");
+    check((await cols()).join() === kept2.join(), "Esc puts a drag back", [kept2, await cols()]);
+    await mouse("mouseReleased", 10, 10);
+    await click(line(1));
+    const steps = `#own .afw-ui-table-steps button`;
+    check((await js(`document.querySelectorAll("${steps}").length`)) === 2, "a tap on the line shows two buttons, for who can't drag");
+    const tap0 = (await cols())[1];
+    await click(`${steps}:last-child`);
+    await click(`${steps}:last-child`);
+    check((await cols())[1] === tap0 + 32, "which resize without dragging", [tap0, await cols()]);
+    await js("document.activeElement.blur()");
+    check((await js(`document.querySelectorAll("${steps}").length`)) === 0, "and go when you leave");
+    await js(`document.documentElement.dir = "rtl"`);
+    const r0 = await cols();
+    const rtlGaps = await drag(1, -40);
+    check((await cols())[1] === r0[1] + 40 && rtlGaps.every((g) => Math.abs(g) <= 1), "right to left, dragging left widens", [r0, await cols(), rtlGaps]);
+    await js(`document.documentElement.dir = "ltr"`);
+    check((await js(`document.querySelectorAll("#server .afw-ui-table-resize").length`)) === 0, "resizable={false} has no lines");
+    check((await js(`window.__errors.length`)) === 0, "nothing logged while resizing", await js(`window.__errors`));
+    await load({ path: "/data/" });
     await viewport(320);
     const phone = await js(`(() => { const r = document.querySelector("#own").closest(".afw-ui-table-region"); return { page: document.documentElement.scrollWidth - innerWidth, scrolls: r.scrollWidth > r.clientWidth, dates: [...document.querySelectorAll('#own tbody [data-type="date"]')].map((c) => { const g = document.createRange(); g.selectNodeContents(c); return g.getClientRects().length; }) }; })()`);
     check(phone.page <= 0 && phone.scrolls, "on a phone, in a plain grid, the table scrolls and the page does not", phone);
@@ -867,6 +929,7 @@ try {
   await auditOpen("/", 1100, ".afw-ui-popover-trigger", `document.querySelector(".afw-ui-popover").matches(":popover-open")`, "the popover");
   await auditOpen("/", 1100, "#first", `document.querySelector(".afw-ui-toaster")?.matches(":popover-open")`, "a toast");
   await auditOpen("/shell/", 390, ".afw-ui-shell-menu-button", `document.querySelector(".afw-ui-shell-sidebar").matches(":popover-open")`, "the drawer");
+  await auditOpen("/data/", 1100, "#own thead th .afw-ui-table-resize", `document.querySelectorAll("#own .afw-ui-table-steps button").length === 2`, "a column's step buttons");
   await auditOpen("/status/", 390, '[data-drawer="end"]', `document.querySelector('.afw-ui-drawer[data-side="end"]').matches(":modal")`, "a side drawer");
   await auditOpen("/forms/", 1100, "#fail", `!!document.querySelector(".afw-ui-field-error")`, "a field error");
 } catch (error) {

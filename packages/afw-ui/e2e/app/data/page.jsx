@@ -31,8 +31,8 @@ export default function DataPage() {
     <main style="padding: 24px; display: grid; gap: 24px">
       <h1>Data tables</h1>
       <p id="picked">{selected.join(" ")}</p>
-      <DataTable id="own" caption="Invoices" rows={ROWS} columns={COLUMNS} defaultSort={{ key: "amount", direction: "descending" }} maxHeight={220} selectable selected={selected} onSelectedChange={(keys) => (selected = keys)} />
-      <DataTable id="server" caption="From the server" rows={rows} columns={COLUMNS.slice(0, 2)} sort={sort} onSortChange={reorder} />
+      <DataTable id="own" caption="Invoices" rows={ROWS} columns={COLUMNS} defaultSort={{ key: "amount", direction: "descending" }} maxHeight={220} selectable selected={selected} onSelectedChange={(keys) => (selected = keys)} onColumnResize={(key, width) => (window.__resized = `${key} ${width}`)} />
+      <DataTable id="server" caption="From the server" rows={rows} columns={COLUMNS.slice(0, 2)} resizable={false} sort={sort} onSortChange={reorder} />
       <DataTable id="none" caption="No invoices" columns={COLUMNS} rows={[]} selectable empty={<EmptyState title="No invoices yet" description="They show up here." />} />
       <DataTable id="loading" caption="Loading invoices" columns={COLUMNS} rows={[]} loading loadingRows={2} />
     </main>

@@ -264,6 +264,10 @@ export const Table: Component<{
   variant?: "line" | "striped" | "grid" | (string & {});
   /** Scrolls under a header that stays. */
   maxHeight?: string | number;
+  /** Marks it busy (`aria-busy`). */
+  loading?: boolean;
+  /** Fixes the columns to their `<col>` widths, in a table at least this wide (px). */
+  fixedWidth?: number;
   children?: Child;
 }>;
 
@@ -279,6 +283,12 @@ export type DataTableColumn<Row = any> = {
   value?: (row: Row) => unknown;
   /** What to show in place of the value. It still sorts by the value. */
   cell?: (row: Row) => Child;
+  /** The starting width in px. Default: by its content. */
+  width?: number;
+  /** The narrowest it resizes to, in px. Default 64. */
+  minWidth?: number;
+  /** `false` keeps this column's width. */
+  resizable?: boolean;
 };
 /** Rows of data with sortable columns and row selection. The first column names its row. */
 export const DataTable: Component<{
@@ -301,7 +311,14 @@ export const DataTable: Component<{
   loading?: boolean;
   loadingRows?: number;
   empty?: Child;
+  /** Columns can be resized. Default true. */
+  resizable?: boolean;
+  /** After a resize, with the column's new width in px. */
+  onColumnResize?: (key: string, width: number) => void;
   labels?: {
+    resize?: (column: string) => string;
+    narrower?: string;
+    wider?: string;
     selectAll?: string;
     selectRow?: (name: unknown) => string;
     sorted?: (column: string, direction: "ascending" | "descending") => string;

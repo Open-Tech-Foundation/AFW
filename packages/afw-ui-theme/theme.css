@@ -2062,10 +2062,13 @@
   .afw-ui-table [data-align="center"] {
     text-align: center;
   }
-  .afw-ui-table-region[data-sticky] thead :is(th, td) {
+  /* The whole header sticks, not each cell: a resize line reaches into the next cell. */
+  .afw-ui-table-region[data-sticky] thead {
     position: sticky;
     inset-block-start: 0;
-    z-index: 1;
+    z-index: 2;
+  }
+  .afw-ui-table-region[data-sticky] thead :is(th, td) {
     border-block-end-color: var(--afw-ui-control-border);
   }
   .afw-ui-table[data-variant="striped"] tbody tr:nth-child(even) {
@@ -2114,6 +2117,83 @@
   th[aria-sort="ascending"] [data-part="descending"],
   th[aria-sort="descending"] [data-part="ascending"] {
     visibility: hidden;
+  }
+  .afw-ui-table-label {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  th > .afw-ui-table-label {
+    display: block;
+  }
+  /* Resizing: a line between two headers, in a 24px target that lies on their padding. */
+  .afw-ui-table th:has(> .afw-ui-table-resize) {
+    position: relative;
+  }
+  .afw-ui-table-resize {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: -0.75rem;
+    z-index: 1;
+    inline-size: 1.5rem;
+    cursor: col-resize;
+    touch-action: none; /* a drag here resizes, it does not scroll */
+    user-select: none;
+  }
+  .afw-ui-table-resize::after {
+    content: "";
+    position: absolute;
+    inset-block: 25%;
+    inset-inline-start: calc(50% - 1px);
+    border-inline-start: 1px solid var(--afw-ui-control-border);
+  }
+  .afw-ui-table-resize:is(:hover, :focus-visible, [data-dragging])::after {
+    inset-block: 0;
+    border-inline-start: 3px solid var(--afw-ui-accent-edge);
+  }
+  .afw-ui-table-resize:focus-visible {
+    outline: none; /* the line is the indicator */
+  }
+  /* After the last column there is no next cell: the target stays inside. */
+  .afw-ui-table th:last-child > .afw-ui-table-resize {
+    inset-inline-end: 0;
+  }
+  .afw-ui-table th:last-child > .afw-ui-table-resize::after {
+    inset-inline: auto 0;
+  }
+  .afw-ui-table th:last-child:has(> .afw-ui-table-resize) > .afw-ui-table-sort {
+    padding-inline-end: 1.75rem;
+  }
+  .afw-ui-table-steps {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0.75rem;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    background: var(--afw-ui-surface);
+  }
+  .afw-ui-table th:last-child > .afw-ui-table-steps {
+    inset-inline-end: 1.5rem;
+  }
+  .afw-ui-table-steps button {
+    display: grid;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    padding: 0;
+    border: 1px solid var(--afw-ui-control-border);
+    border-radius: 4px;
+    background: var(--afw-ui-surface);
+    color: var(--afw-ui-ink);
+    cursor: pointer;
+  }
+  .afw-ui-table[data-fixed] :is(th, td) {
+    overflow-wrap: anywhere; /* a narrow column wraps, so nothing is hidden */
+  }
+  .afw-ui-table[data-fixed] tbody :is([data-type="number"], [data-type="date"]) {
+    overflow: clip;
+    text-overflow: ellipsis;
   }
   .afw-ui-table .afw-ui-table-select {
     inline-size: 1px; /* as narrow as the checkbox */

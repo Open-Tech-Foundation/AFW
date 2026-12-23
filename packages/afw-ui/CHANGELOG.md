@@ -31,6 +31,8 @@
   - Columns sort by their value, not by what `cell` shows. With `onSortChange`, your server sorts.
   - `selectable` adds row checkboxes and "select all"; the selection is a list of row keys.
   - `loading` shows placeholder rows, `empty` what to show without any.
+  - Columns resize: drag, arrow keys, or two buttons after a tap; a double-click or Enter fits the
+    content. `width`, `minWidth` and `onColumnResize` start, limit and report the widths.
 - `IconButton`: a square button with only an icon, named by `label`.
 - `InputGroup`: a unit, icon or button inside a text field's frame (`start`, `end`), and
   `PasswordField`, which can show what was typed.
