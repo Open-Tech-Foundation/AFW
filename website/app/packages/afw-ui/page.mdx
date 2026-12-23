@@ -271,6 +271,29 @@ import { Field, MultiSelect } from "@opentf/afw-ui";
 - `allowCustomValue` adds typed text on Enter, or when the field is left.
 - `name` submits one entry per value, like a native `<select multiple>`.
 
+## Dates
+
+```jsx
+import { Calendar, DatePicker, DateRangePicker, Field } from "@opentf/afw-ui";
+
+<Field label="Due">
+  <DatePicker name="due" min="2026-01-01" value={due} onValueChange={(d) => (due = d)} />
+</Field>
+<Field label="Stay">
+  <DateRangePicker startName="from" endName="to" value={stay} onValueChange={(r) => (stay = r)} />
+</Field>
+<Calendar value={day} onValueChange={(d) => (day = d)} />
+```
+
+- Dates are text, `"2026-12-23"`, or `null` when empty. A range is `{ start, end }`; `end` is `null` until its second day is picked.
+- A `Date` can move a day between time zones, and text can't. `Temporal.PlainDate.from(value)` reads it.
+- The date is typed in the browser's own input, in the user's format. The button opens the calendar.
+- `min`, `max` and `isDateDisabled(date)` limit the choice. A typed date outside them is still reported, and the form won't submit it.
+- `Calendar` shows the calendar on the page. `range` picks a range, and `months` shows several months.
+- Names and the first day of the week follow `locale` (the router's by default); `firstDayOfWeek` sets the day, from 1 (Monday) to 7 (Sunday).
+- Keyboard: arrows move by day and week, Home and End to the ends of the week, Page Up and Page Down by month, and with Shift by year.
+- `labels` translates the texts.
+
 ## File upload
 
 ```jsx
