@@ -3,7 +3,7 @@ import "@opentf/afw-ui-theme";
 import {
   Accordion, AccordionItem, Alert, Avatar, Badge, Button, Card, Checkbox, CheckboxGroup, DataTable, EmptyState,
   Dialog, DialogClose, DialogDescription, DialogTitle, DialogTrigger, DrawerContent,
-  Field, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Meter, MultiSelect,
+  Field, FileUpload, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Meter, MultiSelect,
   NumberField, Pagination, PasswordField, Progress, Select, Skeleton, Slider, Spinner, Stack, Switch, Tab, TabList, TabPanel, Table, Tabs, Text,
   Textarea, TextField, TextLink,
 } from "@opentf/afw-ui";
@@ -45,6 +45,35 @@ const INVOICE_COLUMNS = [
   { key: "due", label: "Due", type: "date", sortable: true },
   { key: "status", label: "Status", sortable: true, cell: (row) => <Badge tone={INVOICE_TONES[row.status]}>{row.status}</Badge> },
 ];
+
+// Stands in for your server: a file named "fail…" loses its connection the first time.
+function UploadDemo() {
+  let files = $state([]);
+  let states = $state({});
+  const set = (file, state) => (states = { ...states, [file.name]: state });
+  const send = (file, retry = false) => {
+    let progress = 0;
+    const timer = setInterval(() => {
+      progress += 7;
+      if (!retry && file.name.startsWith("fail") && progress > 50) {
+        clearInterval(timer);
+        set(file, { error: "The connection was lost" });
+      } else if (progress >= 100) {
+        clearInterval(timer);
+        set(file, { done: true });
+      } else set(file, { progress });
+    }, 150);
+  };
+  return (
+    <Field label="Receipts" description="PDF or image. Nothing leaves this page.">
+      <FileUpload multiple accept="image/*,.pdf" maxSize={5_000_000} maxFiles={4} value={files} status={(f) => states[f.name]} onRetry={(f) => send(f, true)}
+        onValueChange={(next) => {
+          for (const f of next) if (!files.includes(f)) send(f);
+          files = next;
+        }} />
+    </Field>
+  );
+}
 
 const SKILLS = ["Accessibility", "CSS", "Design", "Go", "HTML", "JavaScript", "Python", "Rust", "Testing", "TypeScript"];
 const MANY_BILLS = Array.from({ length: 38 }, (_, i) => ({ ...BILLS[i % 5], id: `INV-${1042 + i}`, amount: BILLS[i % 5].amount + i * 37 }));
@@ -310,6 +339,13 @@ export default function Variants() {
           <Field label="Budget"><Slider min={0} max={5000} step={50} value={1200} format={(n) => `$${n.toLocaleString("en")}`} /></Field>
           <Field label="Opacity"><Slider max={1} step={0.05} value={0.8} showValue={false} /></Field>
           <Field label="Locked"><Slider value={70} disabled /></Field>
+        </Grid>
+        <Grid min="16rem">
+          <UploadDemo />
+          <Stack>
+            <Field label="Avatar" error="Choose a picture"><FileUpload accept="image/*" /></Field>
+            <Field label="Locked"><FileUpload disabled /></Field>
+          </Stack>
         </Grid>
         <CheckboxGroup
           label="Notify me about"

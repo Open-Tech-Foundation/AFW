@@ -4,6 +4,9 @@ import { Field, MultiSelect, TextField } from "@opentf/afw-ui";
 const SKILLS = ["Accessibility", "CSS", "Design", "Go", "HTML", "JavaScript", "Python", "Rust", "Testing", "TypeScript"];
 
 export default function Picker() {
+  onMount(() => {
+    window.__afwReady = true;
+  });
   let skills = $state(["CSS", "Rust"]);
   return (
     <main style="padding: 24px; display: grid; gap: 16px; max-width: 360px">

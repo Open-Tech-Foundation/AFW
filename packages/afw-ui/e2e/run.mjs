@@ -196,6 +196,8 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `window.__afwDataReady === true`
         : path === "/status/"
         ? `window.__afwStatusReady === true`
+        : ["/numbers/", "/picker/", "/upload/"].includes(path)
+        ? `window.__afwReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
         : `!!window.__afwShellReady || document.querySelector(".afw-ui-shell-sidebar")?.isConnected && document.readyState === "complete"`,
@@ -235,6 +237,8 @@ try {
   await cdp.send("Page.enable");
   await cdp.send("Runtime.enable");
   await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+  const audit = axeAudit({ evaluate: js, send: cdp.send, source: await file(join(ROOT, "node_modules/axe-core/axe.min.js")).text() });
+  const clean = (label, problems) => check(problems.length === 0, label, problems);
   await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: OBSERVER });
 
   console.log("\n▶ hydration");
@@ -621,6 +625,95 @@ try {
     await viewport(320);
     check((await js("document.documentElement.scrollWidth - innerWidth")) <= 0 && (await js("window.__errors.length")) === 0, "fits a phone; nothing logged", await js("window.__errors"));
     await viewport(1100);
+    await load({ path: "/forms/" });
+  }
+
+  console.log("\n▶ file upload");
+  {
+    const FILES = ["packages/afw-ui/README.md", "packages/afw-ui/package.json", "website/public/logo.png", "website/public/img/react.svg", "AGENTS.md", "tasks.toml"].map((f) => join(ROOT, f));
+    const [readme, pkg, logo, svg, agents, toml] = FILES;
+    const drop = `document.querySelector("#up .afw-ui-upload-drop")`;
+    const names = () => js(`document.querySelector("#state").textContent`);
+    const sent = `new FormData(document.querySelector("#up")).getAll("docs").map((f) => f.name + ":" + (f.size > 0)).join()`;
+    const choose = async (files) => {
+      const { result } = await cdp.send("Runtime.evaluate", { expression: `document.querySelector("#up input[type=file]")` });
+      await cdp.send("DOM.setFileInputFiles", { files, objectId: result.objectId });
+      await sleep(80);
+    };
+    const drag = async (type, at, files) => cdp.send("Input.dispatchDragEvent", { type, ...at, data: { items: [], files, dragOperationsMask: 1 } });
+    await load({ path: "/upload/" });
+    const up = await js(`({ removed: window.__removed, errors: window.__errors, rebuilt: [...document.querySelectorAll("#up input, #up .afw-ui-upload-drop")].filter((n) => !n.__server).length })`);
+    check(!up.removed.length && !up.errors.length && !up.rebuilt, "hydrates in place", up);
+    check(await js(`!document.querySelector("#up").checkValidity() && document.querySelector("#up input").validity.valueMissing`), "required without a file is invalid");
+    const over = await js(`(() => { const r = ${drop}.getBoundingClientRect(); return [[5, 5], [r.width / 2, r.height / 2], [r.width - 5, r.height - 5]].every(([x, y]) => document.elementFromPoint(r.x + x, r.y + y).type === "file"); })()`);
+    check(over, "a press anywhere in the area is one on the native input");
+
+    await choose([readme]);
+    await choose([logo]);
+    check((await names()) === "README.md,logo.png", "choosing again adds", await names());
+    check((await js(sent)) === "README.md:true,logo.png:true" && (await js(`document.querySelector("#up").checkValidity()`)), "the form submits both", await js(sent));
+    check(await until(`document.querySelector(".afw-ui-upload-thumb img")?.naturalWidth > 0`), "an image shows itself");
+
+    const at = await center("#up .afw-ui-upload-drop");
+    const before = await js(`${drop}.offsetHeight`);
+    await drag("dragEnter", at, [pkg, toml]);
+    await drag("dragOver", at, [pkg, toml]);
+    await sleep(50);
+    check(await js(`${drop}.hasAttribute("data-dragging") && ${drop}.offsetHeight === ${before}`), "dragging over marks the area, without moving it");
+    await drag("drop", at, [pkg, toml]);
+    await sleep(100);
+    const dropped = await js(`({ names: document.querySelector("#state").textContent, why: [...document.querySelectorAll(".afw-ui-upload-rejected li")].map((l) => l.textContent).join("|"), marked: ${drop}.hasAttribute("data-dragging") })`);
+    check(dropped.names === "README.md,logo.png,package.json" && dropped.why === "tasks.toml: This kind of file isn't accepted" && !dropped.marked, "a drop adds what is accepted and says why not the rest", dropped);
+    await drag("dragEnter", at, [svg]);
+    await drag("dragOver", at, [svg]);
+    await drag("drop", at, [svg]);
+    await sleep(100);
+    check((await names()).split(",").length === 3 && (await js(`document.querySelector(".afw-ui-upload-rejected").textContent`)) === "react.svg: Only 3 files can be added", "no more than the most", await names());
+
+    await drag("dragEnter", at, [svg]);
+    await drag("dragOver", at, [svg]);
+    await sleep(50);
+    const isMarked = () => js(`${drop}.hasAttribute("data-dragging")`);
+    const marks = [await isMarked()];
+    await drag("dragOver", await center("h1"), [svg]);
+    await sleep(50);
+    marks.push(await isMarked());
+    // Esc, or out of the window: a `dragleave` to nowhere. DevTools' dragCancel sends no event.
+    await drag("dragOver", at, [svg]);
+    await sleep(50);
+    marks.push(await isMarked());
+    await js(`document.querySelector("#up input").dispatchEvent(new DragEvent("dragleave", { bubbles: true, relatedTarget: null }))`);
+    marks.push(await isMarked());
+    await drag("dragCancel", at, [svg]);
+    check(marks.join() === "true,false,true,false", "a drag that moves off or is given up leaves no mark", marks);
+    await js(`document.querySelector("#beside").scrollIntoView({ block: "center", behavior: "instant" })`);
+    const beside = await center("#beside");
+    const url = await js("location.href");
+    await js(`addEventListener("dragover", (e) => (window.__beside = [e.defaultPrevented, e.dataTransfer.dropEffect].join()))`);
+    await drag("dragEnter", beside, [agents]);
+    await drag("dragOver", beside, [agents]);
+    await sleep(50);
+    // "none" is what keeps the browser from dropping, and so from opening the file.
+    const refused = await js("window.__beside");
+    await drag("dragCancel", beside, [agents]);
+    check(refused === "true,none" && (await js("location.href")) === url && (await names()).split(",").length === 3, "a file can't be dropped beside it, which would leave the page", refused);
+
+    const rowHeights = () => js(`[...document.querySelectorAll(".afw-ui-upload-file")].map((r) => r.offsetHeight).join()`);
+    const idle = await rowHeights();
+    await click("#run");
+    check((await rowHeights()) === idle, "a row keeps its height while its upload goes or fails", [idle, await rowHeights()]);
+    const going = await js(`({ bar: document.querySelector(".afw-ui-upload-file progress")?.value, error: document.querySelector(".afw-ui-upload-file[data-error] .afw-ui-field-error")?.textContent, retry: document.querySelector(".afw-ui-upload-retry")?.ariaLabel })`);
+    check(going.bar === 45 && going.error === "No connection" && going.retry === "Try again: package.json", "each file shows how its upload goes", going);
+    clean("files, an upload and an error pass", await audit());
+    await click(".afw-ui-upload-retry");
+    await viewport(320);
+    check((await js("document.documentElement.scrollWidth - innerWidth")) <= 0, "fits a phone with files");
+    await viewport(1100);
+    await click(".afw-ui-upload-remove");
+    check((await names()) === "logo.png,package.json" && (await js(sent)) === "logo.png:true,package.json:true" && (await js(`document.activeElement.ariaLabel`)) === "Remove logo.png", "removing one takes it from the form too, and focus moves on", [await names(), await js(sent)]);
+    await click("#reset");
+    check((await names()) === "" && (await js(`document.querySelector("#up input").files.length`)) === 0, "a form reset empties it");
+    check((await js("window.__errors.length")) === 0, "nothing logged", await js("window.__errors"));
     await load({ path: "/forms/" });
   }
 
@@ -1092,9 +1185,7 @@ try {
 
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-  const audit = axeAudit({ evaluate: js, send: cdp.send, source: await file(join(ROOT, "node_modules/axe-core/axe.min.js")).text() });
-  const clean = (label, problems) => check(problems.length === 0, label, problems);
-  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());

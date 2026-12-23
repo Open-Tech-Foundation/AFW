@@ -27,6 +27,7 @@
 
 ### Added
 
+- `FileUpload`: choose or drop files, with limits, previews, and the progress your app reports.
 - `MultiSelect`: several options from a list that filters as you type, shown as removable tags.
 - `NumberField`: a quantity, typed or stepped with − and + buttons that repeat while held.
 - `Slider`: a value from a range, with its text beside it (`format`) and `onValueCommit` for the end

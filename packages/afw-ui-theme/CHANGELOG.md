@@ -18,6 +18,7 @@
 
 ### Added
 
+- Styles for `FileUpload`.
 - Styles for `MultiSelect` and its tags.
 - Styles for `NumberField` and `Slider`.
 - Styles for the bar above a `DataTable` and for the rows per page of `Pagination`, which now puts

@@ -1035,6 +1035,175 @@
     }
   }
 
+  /* File upload: the native input lies over the whole drop area, unseen. */
+  .afw-ui-upload {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    inline-size: 100%;
+    color: var(--afw-ui-ink);
+    font-size: var(--afw-ui-text-md);
+  }
+  .afw-ui-upload-drop {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    padding: 1.25rem var(--afw-ui-pad-x);
+    border: 1px dashed var(--afw-ui-control-border);
+    border-radius: var(--afw-ui-radius-control);
+    background: var(--afw-ui-surface);
+    text-align: center;
+  }
+  .afw-ui-upload-input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .afw-ui-upload-input::file-selector-button {
+    cursor: pointer;
+  }
+  .afw-ui-upload-icon,
+  .afw-ui-upload-hint {
+    color: var(--afw-ui-muted);
+  }
+  .afw-ui-upload-hint {
+    font-size: var(--afw-ui-text-sm);
+  }
+  .afw-ui-upload-prompt {
+    font-weight: 500;
+  }
+  .afw-ui-upload-drop:hover {
+    border-color: var(--afw-ui-accent-edge);
+  }
+  .afw-ui-upload-drop:has(:focus-visible) {
+    outline: var(--afw-ui-focus-width) solid var(--afw-ui-accent-edge);
+    outline-offset: 2px;
+  }
+  .afw-ui-upload-drop[data-dragging] {
+    border-style: solid;
+    border-color: var(--afw-ui-accent-edge);
+    background: var(--afw-ui-accent-wash);
+  }
+  .afw-ui-upload-drop[data-dragging] :is(.afw-ui-upload-icon, .afw-ui-upload-prompt) {
+    color: var(--afw-ui-accent-text);
+  }
+  .afw-ui-upload-drop:has([aria-invalid="true"]) {
+    border-color: var(--afw-ui-danger);
+  }
+  .afw-ui-upload-drop[data-disabled] {
+    border-color: var(--afw-ui-line);
+    color: var(--afw-ui-muted); /* on the surface: too faint on the tint */
+  }
+  .afw-ui-upload-drop[data-disabled] .afw-ui-upload-input {
+    cursor: not-allowed;
+  }
+  .afw-ui-upload-files,
+  .afw-ui-upload-rejected {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-wrap: anywhere;
+  }
+  .afw-ui-upload-file {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-block-size: 4.375rem; /* with a progress bar or without, so rows don't jump */
+    padding: 0.375rem 0.5rem;
+    border: 1px solid var(--afw-ui-line);
+    border-radius: var(--afw-ui-radius-control);
+    background: var(--afw-ui-surface);
+  }
+  .afw-ui-upload-file[data-error] {
+    border-color: var(--afw-ui-danger);
+  }
+  .afw-ui-upload-thumb {
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    overflow: clip;
+    border-radius: 4px;
+    background: var(--afw-ui-subtle);
+    color: var(--afw-ui-ink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .afw-ui-upload-thumb img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  .afw-ui-upload-info {
+    flex: 1;
+    min-inline-size: 0;
+    display: grid;
+    gap: 0.125rem;
+  }
+  .afw-ui-upload-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .afw-ui-upload-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.5rem;
+    color: var(--afw-ui-muted);
+    font-size: var(--afw-ui-text-sm);
+  }
+  .afw-ui-upload-done {
+    color: var(--afw-ui-success);
+  }
+  .afw-ui-upload-done::before {
+    content: "✓" / "";
+    margin-inline-start: 0.375rem;
+  }
+  .afw-ui-upload-retry,
+  .afw-ui-upload-remove {
+    flex: none;
+    display: grid;
+    place-items: center;
+    min-inline-size: var(--afw-ui-target);
+    min-block-size: var(--afw-ui-target);
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--afw-ui-ink);
+    font: inherit;
+    font-size: var(--afw-ui-text-sm);
+    cursor: pointer;
+  }
+  .afw-ui-upload-retry {
+    padding-inline: 0.375rem;
+    color: var(--afw-ui-accent-text);
+    font-weight: 600;
+  }
+  .afw-ui-upload-remove {
+    inline-size: max(1.75rem, var(--afw-ui-target));
+    block-size: max(1.75rem, var(--afw-ui-target));
+  }
+  .afw-ui-upload-retry:hover,
+  .afw-ui-upload-remove:hover:not(:disabled) {
+    background: var(--afw-ui-subtle);
+  }
+  .afw-ui-upload-remove:disabled {
+    color: var(--afw-ui-muted);
+    cursor: not-allowed;
+  }
+
   .afw-ui-tooltip {
     max-inline-size: 18rem;
     padding: 0.25rem 0.5rem;

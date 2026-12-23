@@ -2,6 +2,9 @@
 import { Field, NumberField, Slider, TextField } from "@opentf/afw-ui";
 
 export default function Numbers() {
+  onMount(() => {
+    window.__afwReady = true;
+  });
   let seats = $state(3);
   let price = $state(1.5);
   let volume = $state(40);

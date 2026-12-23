@@ -219,6 +219,49 @@ export const Combobox: Component<{
   emptyText?: string;
   resultsText?: (count: number) => string;
 }>;
+export interface UploadStatus {
+  /** 0–100, or `true` while it is unknown. */
+  progress?: number | true;
+  error?: string | null;
+  done?: boolean;
+}
+export interface RejectedFile {
+  file: File;
+  reason: "type" | "size" | "count" | "folder";
+}
+/** Choose or drop files. Your app does the uploading and reports it with `status`. */
+export const FileUpload: Component<{
+  value?: File[];
+  onValueChange?: (files: File[]) => void;
+  /** Files that didn't pass `accept`, `maxSize` or `maxFiles`. They are listed with the reason. */
+  onReject?: (rejected: RejectedFile[]) => void;
+  /** As on `<input type="file">`: "image/*,.pdf". */
+  accept?: string;
+  multiple?: boolean;
+  /** In bytes. */
+  maxSize?: number;
+  maxFiles?: number;
+  status?: (file: File) => UploadStatus | null | undefined;
+  /** Adds a "Try again" button to a file with an error. */
+  onRetry?: (file: File) => void;
+  disabled?: boolean;
+  labels?: {
+    prompt?: (multiple: boolean) => string;
+    drop?: string;
+    limits?: (limits: { maxSize: string | null; maxFiles: number | null }) => string;
+    files?: string;
+    added?: (count: number) => string;
+    removed?: (name: string) => string;
+    remove?: (name: string) => string;
+    uploading?: (name: string) => string;
+    uploaded?: string;
+    retry?: string;
+    type?: string;
+    size?: (maxSize: string) => string;
+    count?: (maxFiles: number) => string;
+    folder?: string;
+  };
+}>;
 /** Several options from a list that filters as you type; the chosen ones show as tags. */
 export const MultiSelect: Component<{
   options: ComboboxOption[];
