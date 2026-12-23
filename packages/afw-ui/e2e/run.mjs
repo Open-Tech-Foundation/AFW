@@ -191,6 +191,8 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `document.querySelector("#some")?.indeterminate === true` // set by an effect
         : path === "/menu/"
         ? `window.__afwMenuReady === true`
+        : path === "/data/"
+        ? `window.__afwDataReady === true`
         : path === "/status/"
         ? `window.__afwStatusReady === true`
         : path === "/responsive/"
@@ -712,6 +714,69 @@ try {
   })()`);
   check(corner.seen.length === 1 && !corner.open, "closing toasts leaves the region in its corner", corner);
 
+  console.log("\n▶ data table");
+  {
+    await viewport(1100);
+    const column = (id, n) => js(`[...document.querySelectorAll("#${id} tbody tr")].map((r) => r.querySelectorAll("th, td:not(.afw-ui-table-select)")[${n}].textContent.trim()).join(" ")`);
+    await load({ path: "/data/", scripts: false });
+    check((await column("own", 0)) === "INV-10 INV-1 INV-9 INV-2", "the server sends the rows sorted, empty values last", await column("own", 0));
+    check((await column("own", 4)) === "Paid Draft Overdue Paid" && (await js(`document.querySelectorAll("#own .afw-ui-badge").length`)) === 4, "with the components its cells return");
+    await load({ path: "/data/" });
+    const kept = await js(`[window.__removed, window.__errors]`);
+    check(kept.flat().length === 0, "it hydrates in place, components in cells too", kept);
+    check(await js(`[...document.querySelectorAll("#own .afw-ui-badge, #own button, #own input, #own tr")].every((e) => e.__server)`), "every row, badge, button and checkbox is the server's");
+
+    await js(`(() => { window.__said = []; document.ariaNotify = (text) => window.__said.push(text); window.__rows = [...document.querySelectorAll("#own tbody tr")]; })()`);
+    const header = (id, n) => `#${id} thead th:nth-of-type(${n}) button`;
+    const sorted = (id) => js(`[...document.querySelectorAll("#${id} [aria-sort]")].map((t) => t.textContent.trim() + " " + t.ariaSort).join()`);
+    const widths = () => js(`[...document.querySelectorAll("#own thead :is(th, td)")].map((c) => c.offsetWidth).join()`);
+    const before = await widths();
+    await click(header("own", 1));
+    check((await column("own", 0)) === "INV-1 INV-2 INV-9 INV-10", "a header sorts, numbers inside text by amount", await column("own", 0));
+    check((await sorted("own")) === "Invoice ascending", "one header says the order", await sorted("own"));
+    check((await js(`window.__said.join("|")`)) === "Sorted by Invoice, ascending", "it is announced once", await js(`window.__said`));
+    check(await js(`document.activeElement === document.querySelector("${header("own", 1)}")`), "focus stays on the header");
+    check(await js(`[...document.querySelectorAll("#own tbody tr")].every((r) => window.__rows.includes(r))`), "the rows moved, none was rebuilt");
+    check((await widths()) === before, "no column changes width", [before, await widths()]);
+    await press("Enter");
+    check((await sorted("own")) === "Invoice descending" && (await column("own", 0)) === "INV-10 INV-9 INV-2 INV-1", "Enter reverses it");
+    await click(header("own", 2));
+    check((await column("own", 1)) === "adam Bea Émile Zoë", "text sorts by the alphabet, not by case or accent", await column("own", 1));
+    await click(header("own", 3));
+    await click(header("own", 3));
+    check((await column("own", 2)) === "$1,200 $300 $90 –", "an amount sorts by its value, an empty one last both ways", await column("own", 2));
+
+    const picked = () => js(`document.querySelector("#picked").textContent`);
+    const boxes = () => js(`(() => { const [all, ...rows] = document.querySelectorAll("#own input"); return [all.indeterminate ? "some" : all.checked ? "all" : "none", rows.filter((r) => r.checked).length].join(); })()`);
+    check((await boxes()) === "some,1", "sorting keeps the selection", await boxes());
+    await click("#own thead input");
+    check((await boxes()) === "all,4" && (await picked()).includes("OTHER-PAGE"), "select all adds the rows shown", [await boxes(), await picked()]);
+    await click("#own thead input");
+    check((await boxes()) === "none,0" && (await picked()) === "OTHER-PAGE", "and clears only those", [await boxes(), await picked()]);
+    await js(`document.querySelector("#own tbody input").focus()`);
+    await press(" ");
+    check((await boxes()) === "some,1", "Space selects a row", await boxes());
+    check((await js(`document.querySelector("#own tbody input").ariaLabel`)) === "Select INV-10", "a row's checkbox is named by its first column");
+    const off = await js(`(() => { const mid = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }; return [...document.querySelectorAll("#own tr")].map((r) => Math.abs(mid(r.querySelector("input")) - mid(r))); })()`);
+    check(off.every((d) => d <= 1), "every checkbox is centered in its row", off);
+    const stuck = await js(`(() => { const r = document.querySelector("#own").closest(".afw-ui-table-region"); r.scrollTop = 999; const top = r.getBoundingClientRect().top; return [...r.querySelectorAll("thead :is(th, td)")].map((c) => Math.round(c.getBoundingClientRect().top - top)); })()`);
+    check(new Set(stuck).size === 1 && stuck[0] <= 1, "the whole header stays, its checkbox too", stuck);
+
+    await js(`window.__said.length = 0`);
+    await click(header("server", 2));
+    check(await until(`document.querySelector("#server tbody th").textContent.trim() === "INV-1" || window.__said.length > 0`), "a table the page sorts asks for the order");
+    await until(`window.__said.length > 0`);
+    check((await sorted("server")) === "Customer ascending" && (await js(`window.__said.join()`)) === "Sorted by Customer, ascending", "and says it once the rows arrive", await js(`window.__said`));
+    check(await js(`(() => { const t = document.querySelector("#loading"); return t.ariaBusy === "true" && t.querySelectorAll("tbody tr").length === 2 && t.querySelectorAll(".afw-ui-skeleton").length === 12; })()`), "loading shows placeholder rows");
+    check(await js(`document.querySelector("#none tbody td").colSpan === 7 && !!document.querySelector("#none .afw-ui-empty") && document.querySelector("#none thead input").disabled`), "no rows shows the empty state across the table");
+    await viewport(320);
+    const phone = await js(`(() => { const r = document.querySelector("#own").closest(".afw-ui-table-region"); return { page: document.documentElement.scrollWidth - innerWidth, scrolls: r.scrollWidth > r.clientWidth, dates: [...document.querySelectorAll('#own tbody [data-type="date"]')].map((c) => { const g = document.createRange(); g.selectNodeContents(c); return g.getClientRects().length; }) }; })()`);
+    check(phone.page <= 0 && phone.scrolls, "on a phone, in a plain grid, the table scrolls and the page does not", phone);
+    check(phone.dates.every((n) => n === 1), "a date stays on one line", phone.dates);
+    await viewport(1100);
+    check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
+  }
+
   console.log("\n▶ status, variants and table");
   await viewport(1100);
   await load({ path: "/status/" });
@@ -779,7 +844,7 @@ try {
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
   const audit = axeAudit({ evaluate: js, send: cdp.send, source: await file(join(ROOT, "node_modules/axe-core/axe.min.js")).text() });
   const clean = (label, problems) => check(problems.length === 0, label, problems);
-  for (const path of ["/", "/forms/", "/menu/", "/status/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());

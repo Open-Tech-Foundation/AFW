@@ -1,7 +1,7 @@
 // Every variant and tone, the spinner, and the status and data components.
 import "@opentf/afw-ui-theme";
 import {
-  Accordion, AccordionItem, Alert, Avatar, Badge, Button, Card, Checkbox, CheckboxGroup, EmptyState,
+  Accordion, AccordionItem, Alert, Avatar, Badge, Button, Card, Checkbox, CheckboxGroup, DataTable, EmptyState,
   Dialog, DialogClose, DialogDescription, DialogTitle, DialogTrigger, DrawerContent,
   Field, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Meter,
   PasswordField, Progress, Select, Skeleton, Spinner, Stack, Switch, Tab, TabList, TabPanel, Table, Tabs, Text,
@@ -29,6 +29,48 @@ const CLOSE = "M4 4l8 8M12 4l-8 8";
 const PLUS = "M8 3v10M3 8h10";
 const SEARCH = "M11 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM10 10l3.5 3.5";
 const PHOTO = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#1d5fbf"/><circle cx="20" cy="15" r="7" fill="#fff"/><path d="M6 40a14 14 0 0 1 28 0" fill="#fff"/></svg>');
+
+const BILLS = [
+  { id: "INV-1042", customer: "Northwind Traders", amount: 1250, due: "2026-12-30", status: "Paid" },
+  { id: "INV-1043", customer: "Acme", amount: 90.5, due: "2026-11-15", status: "Overdue" },
+  { id: "INV-1044", customer: "Ølund & Co", amount: 7800, due: "2027-01-12", status: "Draft" },
+  { id: "INV-1045", customer: "contoso", amount: 420, due: "2026-12-24", status: "Paid" },
+  { id: "INV-998", customer: "Zephyr", amount: 2310, due: "2026-10-01", status: "Overdue" },
+];
+const INVOICE_TONES = { Paid: "success", Overdue: "danger", Draft: "neutral" };
+const INVOICE_COLUMNS = [
+  { key: "id", label: "Invoice", sortable: true },
+  { key: "customer", label: "Customer", sortable: true },
+  { key: "amount", label: "Amount", type: "number", sortable: true, cell: (row) => `$${row.amount.toLocaleString("en", { minimumFractionDigits: 2 })}` },
+  { key: "due", label: "Due", type: "date", sortable: true },
+  { key: "status", label: "Status", sortable: true, cell: (row) => <Badge tone={INVOICE_TONES[row.status]}>{row.status}</Badge> },
+];
+
+function DataTableDemo() {
+  let selected = $state(["INV-1043"]);
+  let state = $state("rows");
+  return (
+    <Stack>
+      <Inline gap="sm">
+        <Button size="sm" onclick={() => (state = "rows")}>Rows</Button>
+        <Button size="sm" onclick={() => (state = "loading")}>Loading</Button>
+        <Button size="sm" onclick={() => (state = "empty")}>Empty</Button>
+        <Text size="sm">{selected.length} selected</Text>
+      </Inline>
+      <DataTable
+        caption="Invoices"
+        rows={state === "rows" ? BILLS : []}
+        columns={INVOICE_COLUMNS}
+        defaultSort={{ key: "due", direction: "ascending" }}
+        loading={state === "loading"}
+        empty={<EmptyState title="No invoices yet" description="Invoices you send show up here." />}
+        selectable
+        selected={selected}
+        onSelectedChange={(keys) => (selected = keys)}
+      />
+    </Stack>
+  );
+}
 
 function Section({ title, note, children }) {
   return (
@@ -133,6 +175,10 @@ export default function Variants() {
             </Dialog>
           ))}
         </Inline>
+      </Section>
+
+      <Section title="Data table" note="Click a header to sort, and again to reverse it.">
+        <DataTableDemo />
       </Section>
 
       <Section title="Badges">

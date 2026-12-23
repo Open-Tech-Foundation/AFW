@@ -34,6 +34,7 @@ export { AppShell, AppShellHeader, AppShellMenuButton, AppShellSidebar, AppShell
 export { SideNav, SideNavItem, SideNavGroup, PageHeader, Breadcrumbs, Pagination, pageRange } from "./components/Navigation.jsx";
 export { Spinner, Progress, Meter, Skeleton, Badge, Alert, EmptyState } from "./components/Status.jsx";
 export { Avatar } from "./components/Avatar.jsx";
+export { DataTable } from "./components/DataTable.jsx";
 export { Table } from "./components/Table.jsx";
 export { Toaster, toast, dismissToast, clearToasts } from "./components/Toast.jsx";
 export { announce } from "./internal/announce.js";

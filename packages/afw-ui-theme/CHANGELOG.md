@@ -16,6 +16,7 @@
 
 ### Added
 
+- Styles for `DataTable`: sort buttons, selected rows, and the empty row.
 - Styles for `IconButton`, `InputGroup`, `PasswordField`, `DrawerContent` and `Avatar`.
 - The spinner is a weave: two parts that stretch into bars and draw themselves into the next corner.
   With reduced motion they stay put and fade.

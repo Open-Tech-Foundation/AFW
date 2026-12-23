@@ -2003,6 +2003,10 @@
 
   /* Table ------------------------------------------------------------------------------ */
   .afw-ui-table-region {
+    /* As wide as its place, whatever the table needs: a wide table would otherwise stretch a
+       grid or flex parent, and the page with it, instead of scrolling here. */
+    inline-size: 16rem;
+    min-inline-size: 100%;
     max-inline-size: 100%;
     overflow: auto;
     border: 1px solid var(--afw-ui-line);
@@ -2041,7 +2045,7 @@
   .afw-ui-table > tbody:last-child > tr:last-child > :is(th, td) {
     border-block-end: 0;
   }
-  .afw-ui-table thead th {
+  .afw-ui-table thead :is(th, td) {
     background: var(--afw-ui-surface);
     color: var(--afw-ui-muted);
     font-size: var(--afw-ui-text-sm);
@@ -2058,7 +2062,7 @@
   .afw-ui-table [data-align="center"] {
     text-align: center;
   }
-  .afw-ui-table-region[data-sticky] thead th {
+  .afw-ui-table-region[data-sticky] thead :is(th, td) {
     position: sticky;
     inset-block-start: 0;
     z-index: 1;
@@ -2069,6 +2073,77 @@
   }
   .afw-ui-table[data-variant="grid"] :is(th, td):not(:last-child) {
     border-inline-end: 1px solid var(--afw-ui-line);
+  }
+
+  /* Data table: the sort button fills its header cell, which gives up its padding. */
+  .afw-ui-table th:has(> .afw-ui-table-sort) {
+    padding: 0;
+  }
+  .afw-ui-table-sort {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    inline-size: 100%;
+    min-block-size: max(calc(var(--afw-ui-row-h) + 0.25rem), var(--afw-ui-target));
+    padding: var(--afw-ui-pad-y) var(--afw-ui-pad-x);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  [data-align="end"] > .afw-ui-table-sort {
+    justify-content: end;
+  }
+  [data-align="center"] > .afw-ui-table-sort {
+    justify-content: center;
+  }
+  .afw-ui-table-sort:hover,
+  th[aria-sort] > .afw-ui-table-sort {
+    color: var(--afw-ui-ink);
+  }
+  .afw-ui-table-sort:focus-visible {
+    outline: var(--afw-ui-focus-width) solid var(--afw-ui-accent-edge);
+    outline-offset: calc(-1 * var(--afw-ui-focus-width)); /* the region clips outside it */
+  }
+  .afw-ui-table-sort-icon {
+    flex: none;
+  }
+  /* Sorted: only the arrow for its direction. Hidden, not removed, so nothing shifts. */
+  th[aria-sort="ascending"] [data-part="descending"],
+  th[aria-sort="descending"] [data-part="ascending"] {
+    visibility: hidden;
+  }
+  .afw-ui-table .afw-ui-table-select {
+    inline-size: 1px; /* as narrow as the checkbox */
+    padding-inline-end: 0.5rem; /* 24px of its own beside the sort button */
+  }
+  .afw-ui-table-select .afw-ui-checkbox {
+    display: flex; /* centered in the row, not on a line of text */
+    align-items: center;
+  }
+  .afw-ui-table-select .afw-ui-checkbox input {
+    margin: 0;
+  }
+  .afw-ui-table-select .afw-ui-checkbox-label {
+    display: none;
+  }
+  .afw-ui-table :is([data-type="number"], [data-type="date"]) {
+    white-space: nowrap;
+  }
+  .afw-ui-table tbody tr[data-selected] {
+    background: color-mix(in srgb, var(--afw-ui-accent) 10%, var(--afw-ui-surface));
+  }
+  .afw-ui-table .afw-ui-table-empty {
+    padding-block: 1.5rem;
+    color: var(--afw-ui-muted);
+    text-align: center;
+  }
+  @media (forced-colors: active) {
+    .afw-ui-table tbody tr[data-selected] > :first-child {
+      border-inline-start: 3px solid Highlight;
+    }
   }
 
   /* Toasts --------------------------------------------------------------------------- */

@@ -267,6 +267,51 @@ export const Table: Component<{
   children?: Child;
 }>;
 
+export type DataTableSort = { key: string; direction: "ascending" | "descending" };
+export type DataTableColumn<Row = any> = {
+  key: string;
+  label: string;
+  /** How the value sorts. "number" also aligns the column at the end. */
+  type?: "text" | "number" | "date";
+  align?: "start" | "center" | "end";
+  sortable?: boolean;
+  /** The value to show and sort by. Default: `row[key]`. */
+  value?: (row: Row) => unknown;
+  /** What to show in place of the value. It still sorts by the value. */
+  cell?: (row: Row) => Child;
+};
+/** Rows of data with sortable columns and row selection. The first column names its row. */
+export const DataTable: Component<{
+  caption: Child;
+  hideCaption?: boolean;
+  columns: DataTableColumn[];
+  rows?: any[];
+  /** The field, or a function, that identifies a row. Default "id". */
+  rowKey?: string | ((row: any) => string | number);
+  /** The table sorts its own rows, starting from this. */
+  defaultSort?: DataTableSort;
+  /** The order the rows are already in: with this or `onSortChange`, the table doesn't sort. */
+  sort?: DataTableSort | null;
+  onSortChange?: (sort: DataTableSort) => void;
+  selectable?: boolean;
+  /** The keys of the selected rows, on this page or not. */
+  selected?: Array<string | number>;
+  onSelectedChange?: (keys: Array<string | number>) => void;
+  /** Placeholders while there are no rows; rows already shown stay. */
+  loading?: boolean;
+  loadingRows?: number;
+  empty?: Child;
+  labels?: {
+    selectAll?: string;
+    selectRow?: (name: unknown) => string;
+    sorted?: (column: string, direction: "ascending" | "descending") => string;
+    loading?: string;
+    empty?: string;
+  };
+  variant?: "line" | "striped" | "grid" | (string & {});
+  maxHeight?: string | number;
+}>;
+
 type TextSize = "xs" | "sm" | "md" | "lg";
 /** `level` is the element (h1–h6); `size` only the look (default: by level, h1 → 2xl … h6 → xs). */
 export const Heading: Component<{
