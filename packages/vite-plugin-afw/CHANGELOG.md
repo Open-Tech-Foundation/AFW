@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-23
+
 ### Security
 
 - The Node server refuses to map a disguised path (`/%61dmin/`, `//admin/`, `..%2f`) to a file.

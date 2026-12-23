@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
 ### Changed
 
 - A loading `Button` holds an `.afw-ui-spinner` element. A theme that drew its own indicator on

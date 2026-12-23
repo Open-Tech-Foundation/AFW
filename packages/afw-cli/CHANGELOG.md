@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.42.0] - 2026-12-23
+
 ### Changed
 
 - `@opentf/afw-cli/ssg` is now the code of `@opentf/esdev-plugin-afw`, which prerenders static

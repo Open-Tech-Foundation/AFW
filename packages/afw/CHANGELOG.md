@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-23
+
 ### Security
 
 - An error's message can no longer become markup. A page that failed to build, without an
