@@ -1111,14 +1111,6 @@
     color: var(--afw-text-muted);
     margin: 1.3rem 0 0.5rem;
   }
-  .afwd-prose h1,
-  .afwd-prose h2,
-  .afwd-prose h3,
-  .afwd-prose h4,
-  .afwd-prose h5,
-  .afwd-prose h6 {
-    scroll-margin-top: calc(var(--afw-navbar-height) + 1rem);
-  }
 
   /* Self-linking heading anchor (the hover `#`). Hidden until the heading is
      hovered or the anchor itself is focused, so it doesn't clutter the page. */

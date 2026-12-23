@@ -12,6 +12,8 @@
 
 ### Fixed
 
+- "On this page" marks the section a link jumped to in a short window. Headings were offset for
+  the navbar twice, so they stopped below the area the outline watches.
 - Accessibility, toward WCAG 2.2 AA (checked with axe-core over every page of the AFW site, in
   light, dark and at 320px):
   - The search button has a name on small screens, where only its icon shows.
