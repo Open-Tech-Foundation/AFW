@@ -15,12 +15,12 @@ import { ContextProvider, createContext } from "@opentf/afw";
 
 const AccordionContext = createContext(null);
 
-export function Accordion({ type = "multiple", children, ...rest }) {
+export function Accordion({ type = "multiple", variant, children, ...rest }) {
   const name = $id();
   const api = { name: type === "single" ? name : undefined };
   return (
     <ContextProvider context={AccordionContext} value={api}>
-      <div {...rest} class={["afw-ui-accordion", rest.class]}>
+      <div {...rest} class={["afw-ui-accordion", rest.class]} data-variant={variant}>
         {children}
       </div>
     </ContextProvider>

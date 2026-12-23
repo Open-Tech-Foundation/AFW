@@ -125,10 +125,11 @@ export function Container({ size = "lg", children, ...rest }) {
 // A card groups one piece of content. Its regions are its direct children, in source
 // order — media (`img`/`picture`/`video`/`svg`), a heading (or `hgroup`/`header`),
 // content (`p`/`ul`/`dl`, or one `div` around several), and a `footer` of actions — so a
-// theme places and styles them by selector, with no wrapper parts.
-export function Card({ children, ...rest }) {
+// theme places and styles them by selector, with no wrapper parts. `variant`: "outline" (the
+// default), "raised", "filled" or "plain".
+export function Card({ variant, children, ...rest }) {
   return (
-    <article {...rest} class={["afw-ui-card", rest.class]}>
+    <article {...rest} class={["afw-ui-card", rest.class]} data-variant={variant}>
       {children}
     </article>
   );

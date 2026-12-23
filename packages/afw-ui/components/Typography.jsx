@@ -15,7 +15,7 @@
 //   copy and find-in-page see. Give touch users another way to read it in full.
 
 import { localizePath } from "@opentf/afw";
-import { navigateOnClick } from "../internal/navigate.js";
+import { isAppPath, navigateOnClick } from "../internal/navigate.js";
 
 // The look each level gets when no `size` is given.
 const HEADING_SIZE = { 1: "2xl", 2: "xl", 3: "lg", 4: "md", 5: "sm", 6: "xs" };
@@ -68,9 +68,6 @@ export function Text({ as = "p", size, tone, weight, truncate = false, lines, ch
     </>
   );
 }
-
-// A path in this app ("/…", not "//host") follows the locale and navigates on the client.
-const isAppPath = (href) => typeof href === "string" && href.startsWith("/") && !href.startsWith("//");
 
 // A plain `<a>`, always underlined so it is never told apart by colour alone. (Not
 // `Link`: the compiler reserves that name for the framework's own component.)

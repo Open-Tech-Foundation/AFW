@@ -27,7 +27,7 @@ const TabsContext = createContext(null);
 // A value as an id fragment (values are author strings: "billing info" → "billing-info").
 const slug = (value) => String(value).replace(/[^\w-]+/g, "-");
 
-export function Tabs({ value, defaultValue, onValueChange, activation = "automatic", children }) {
+export function Tabs({ value, defaultValue, onValueChange, activation = "automatic", variant, children }) {
   const base = $id();
   let internal = $state(defaultValue);
   const api = {
@@ -42,7 +42,7 @@ export function Tabs({ value, defaultValue, onValueChange, activation = "automat
   };
   return (
     <ContextProvider context={TabsContext} value={api}>
-      <div class="afw-ui-tabs">{children}</div>
+      <div class="afw-ui-tabs" data-variant={variant}>{children}</div>
     </ContextProvider>
   );
 }

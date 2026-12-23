@@ -14,6 +14,10 @@
 
 ### Added
 
+- The spinner is a weave: two parts that stretch into bars and draw themselves into the next corner.
+  With reduced motion they stay put and fade.
+- Styles for the new status components, `Table`, `CheckboxGroup` and every new variant, in six
+  tones (neutral, accent, info, success, warning, danger), each checked for contrast.
 - Styles for a submenu's trigger (`.afw-ui-menu-sub-trigger`).
 
 ## [0.1.0] - 2026-12-22

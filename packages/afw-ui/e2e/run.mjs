@@ -191,6 +191,8 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `document.querySelector("#some")?.indeterminate === true` // set by an effect
         : path === "/menu/"
         ? `window.__afwMenuReady === true`
+        : path === "/status/"
+        ? `window.__afwStatusReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
         : `!!window.__afwShellReady || document.querySelector(".afw-ui-shell-sidebar")?.isConnected && document.readyState === "complete"`,
@@ -647,11 +649,45 @@ try {
   check(narrowSub.below && narrowSub.fits, "on a 320px screen it opens below its trigger, on screen", narrowSub);
   check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
 
+  console.log("\n▶ status, variants and table");
+  await viewport(1100);
+  await load({ path: "/status/" });
+  check((await js(`window.__removed.length + window.__errors.length`)) === 0, "every new component hydrates in place", await js(`[window.__removed, window.__errors]`));
+  const weave = () => js(`["::before", "::after"].map((p) => getComputedStyle(document.querySelector("#spin .afw-ui-spinner, #spin.afw-ui-spinner"), p).clipPath)`);
+  const w1 = await weave();
+  await sleep(200);
+  const w2 = await weave();
+  check(w1[0] !== w2[0] && w1[0] !== w1[1], "the spinner's two parts move, apart from each other", [w1, w2]);
+  await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  const still = [await weave(), await sleep(200), await weave()];
+  check(still[0].join() === still[2].join(), "with less motion they stay put", still);
+  await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "forced-colors", value: "active" }] });
+  check((await js(`(() => { const s = getComputedStyle(document.querySelector(".afw-ui-spinner"), "::before"); return s.backgroundColor !== "rgba(0, 0, 0, 0)" && s.backgroundColor !== getComputedStyle(document.body).backgroundColor; })()`)), "forced colors keep the spinner visible");
+  await cdp.send("Emulation.setEmulatedMedia", { features: [] });
+  await click("#more");
+  check(await js(`document.querySelector("progress").value === 90 && document.querySelector(".afw-ui-progress-value").textContent === "90%"`), "progress follows its value");
+  await click("#busy button, button#busy");
+  check(await until(`document.querySelector("button#save, #save button").getAttribute("aria-busy") === "true" && !!document.querySelector("button#save .afw-ui-spinner, #save button .afw-ui-spinner")`), "a loading button shows the spinner");
+  await click("button#save, #save button");
+  check(await js(`document.querySelector("progress").value === 90`), "and ignores clicks");
+  await js(`document.querySelector("#security").scrollIntoView({ block: "center" })`);
+  await click("#security");
+  check((await js(`[...new FormData(document.querySelector("#prefs")).getAll("topics")].join()`)) === "billing,security", "a checkbox group submits each choice under its name");
+  await click("#add-row");
+  check((await js(`document.querySelectorAll("tbody tr").length`)) === 3, "a table takes new rows");
+  const head = await js(`(() => { const r = document.querySelector(".afw-ui-table-region"); r.scrollTop = 999; return { scrolled: r.scrollTop > 0, stuck: Math.abs(r.querySelector("thead th").getBoundingClientRect().top - r.getBoundingClientRect().top) <= 2 }; })()`);
+  check(head.scrolled && head.stuck, "its header stays while it scrolls", head);
+  await click(".afw-ui-alert-close");
+  check(await until(`!!document.querySelector("#dismissed")`), "an alert is dismissed");
+  await js(`window.__kept = true`);
+  await click("a#go, #go a");
+  check(await until(`location.pathname.startsWith("/menu") && !!document.querySelector(".afw-ui-menu-trigger")`) && (await js(`window.__kept === true`)), "a link button navigates on the client");
+
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
   const audit = axeAudit({ evaluate: js, send: cdp.send, source: await file(join(ROOT, "node_modules/axe-core/axe.min.js")).text() });
   const clean = (label, problems) => check(problems.length === 0, label, problems);
-  for (const path of ["/", "/forms/", "/menu/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/menu/", "/status/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());

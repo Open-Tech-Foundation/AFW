@@ -79,7 +79,9 @@ Both workflows compile the same `app/` through `@opentf/afw-build` (ARCHITECTURE
 * [x] Typography: Heading, Text (truncate, line clamp), TextLink, Code, Kbd, CodeBlock; a component's `{children}` in a `<p>` hydrates in place.
 * [x] Responsive system: breakpoints, responsive props on Stack/Inline/Grid (container queries), Container, `viewport`, 44px touch targets, fluid large headings.
 * [ ] Layout follow-ups: swipe-to-close drawer (scroll snap), long-trail breadcrumb collapse.
-* [ ] Phase 2: Listbox, Toolbar, DataTable (sort, selection, sticky header), Slider, Progress/Meter, Skeleton.
+* [x] Essentials: Spinner, Progress, Meter, Skeleton, Badge, Alert, EmptyState, Table, CheckboxGroup, a link that looks like a button; a `variant` × `tone` system for Button, Badge and Alert, and variants for Card, Tabs, Accordion and the text fields.
+* [ ] Next: DataTable (sort, selection, on top of Table), Avatar, NumberField, input prefix/suffix, Slider.
+* [ ] Phase 2: Listbox, Toolbar.
 * [ ] Phase 3: date and date-range pickers, tree view, command palette, file upload, virtualized grid.
 * [x] WCAG 2.2 AA pass over the docs theme and the kit with axe-core (every site page: light, dark, 320px, open search and drawer).
 * [x] Keep it passing: axe-core runs in CI inside the two browser suites (`test-e2e-afw-ui`, `test-e2e-docs-vite`; `scripts/axe.mjs`), over the kit fixture and a docs fixture.

@@ -41,7 +41,10 @@ export default function UiKit() {
       style="background: var(--afw-ui-canvas); color: var(--afw-ui-ink); font-family: var(--afw-ui-font); padding: 24px; border-radius: 12px; display: grid; gap: 28px; max-width: 760px"
     >
       <header style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: space-between">
-        <h1 style="margin: 0; font-size: 22px">UI Kit</h1>
+        <div>
+          <h1 style="margin: 0; font-size: 22px">UI Kit</h1>
+          <Text size="sm"><TextLink href="/ui-kit/variants">Variants, spinner and status components</TextLink></Text>
+        </div>
         <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap">
           <Switch checked={theme === "dark"} onCheckedChange={(on) => (theme = on ? "dark" : "light")}>Dark mode</Switch>
           <Field label="Density">

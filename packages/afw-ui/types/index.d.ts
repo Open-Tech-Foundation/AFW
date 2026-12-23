@@ -9,8 +9,16 @@ type Placement =
   | "top-start" | "top" | "top-end"
   | "right-start" | "right" | "left-start" | "left";
 
+/** What something means. A colour in the default theme, so say it in words too. */
+export type Tone = "neutral" | "accent" | "info" | "success" | "warning" | "danger";
+
 export const Button: Component<{
-  variant?: "primary" | "secondary" | "ghost" | "danger" | (string & {});
+  /** How loud it is. "primary", "secondary" and "danger" are a filled accent, an outline and a filled danger. */
+  variant?: "filled" | "soft" | "outline" | "ghost" | "link" | "primary" | "secondary" | "danger" | (string & {});
+  tone?: Tone;
+  /** Renders a link with the button's look. */
+  href?: string;
+  disabled?: boolean;
   size?: "sm" | "md" | "lg";
   type?: "button" | "submit" | "reset";
   /** Busy: `aria-busy`, still focusable, clicks ignored. */
@@ -61,6 +69,8 @@ export const MenuItem: Component<{
   /** A destination: renders a link that still opens in a new tab and works without script. */
   href?: string;
   disabled?: boolean;
+  /** "danger" for a destructive command. */
+  tone?: "danger";
   /** Runs on activation; call `event.preventDefault()` to keep the menu open. */
   onSelect?: (event: Event) => void;
   children?: Child;
@@ -84,19 +94,31 @@ export const Tabs: Component<{
   onValueChange?: (value: string) => void;
   /** "automatic": selection follows focus. "manual": Enter/Space select. */
   activation?: "automatic" | "manual";
+  variant?: "line" | "segmented" | (string & {});
   children?: Child;
 }>;
 export const TabList: Component<{ children?: Child }>;
 export const Tab: Component<{ value: string; disabled?: boolean; children?: Child }>;
 export const TabPanel: Component<{ value: string; children?: Child }>;
 
-export const Accordion: Component<{ type?: "single" | "multiple"; children?: Child }>;
+export const Accordion: Component<{ type?: "single" | "multiple"; variant?: "line" | "boxed" | (string & {}); children?: Child }>;
 export const AccordionItem: Component<{ summary: Child; open?: boolean; onOpenChange?: (open: boolean) => void; children?: Child }>;
 
 export const Field: Component<{ label: Child; description?: Child; error?: Child; required?: boolean; children?: Child }>;
-export const TextField: Component<{ value?: string; type?: string; onValueChange?: (value: string) => void }>;
-export const Textarea: Component<{ value?: string; onValueChange?: (value: string) => void }>;
+type ControlVariant = "outline" | "filled" | (string & {});
+export const TextField: Component<{ value?: string; type?: string; variant?: ControlVariant; onValueChange?: (value: string) => void }>;
+export const Textarea: Component<{ value?: string; variant?: ControlVariant; onValueChange?: (value: string) => void }>;
 export const Checkbox: Component<{ checked?: boolean; indeterminate?: boolean; onCheckedChange?: (checked: boolean) => void; children?: Child }>;
+/** Several `Checkbox value="…"` under one label. `value` lists the chosen values. */
+export const CheckboxGroup: Component<{
+  label: Child;
+  name?: string;
+  value?: string[];
+  description?: Child;
+  error?: Child;
+  onValueChange?: (value: string[]) => void;
+  children?: Child;
+}>;
 export const Switch: Component<{
   checked?: boolean;
   /** Visible state words inside the track (default "On" / "Off"); translate them here. */
@@ -110,11 +132,12 @@ export const RadioGroup: Component<{
   name?: string;
   value?: string;
   description?: Child;
+  error?: Child;
   onValueChange?: (value: string) => void;
   children?: Child;
 }>;
 export const Radio: Component<{ value: string; children?: Child }>;
-export const Select: Component<{ value?: string; onValueChange?: (value: string) => void; children?: Child }>;
+export const Select: Component<{ value?: string; variant?: ControlVariant; onValueChange?: (value: string) => void; children?: Child }>;
 
 export type ComboboxOption = string | { value: string; label?: string; disabled?: boolean };
 export const Combobox: Component<{
@@ -134,6 +157,75 @@ export const Combobox: Component<{
   placeholder?: string;
   emptyText?: string;
   resultsText?: (count: number) => string;
+}>;
+
+type Size = "sm" | "md" | "lg";
+/** Work of unknown length. `label=""` hides it from screen readers, beside text that says it. */
+export const Spinner: Component<{ label?: string; size?: Size; tone?: Tone }>;
+/** Without a `value` it is indeterminate. `valueText` replaces the percentage. */
+export const Progress: Component<{
+  label: string;
+  value?: number;
+  max?: number;
+  valueText?: string;
+  hideLabel?: boolean;
+  size?: Size;
+  tone?: Tone;
+}>;
+/** An amount in a known range; `low`, `high` and `optimum` pick the good, fair or poor look. */
+export const Meter: Component<{
+  label: string;
+  value?: number;
+  min?: number;
+  max?: number;
+  low?: number;
+  high?: number;
+  optimum?: number;
+  valueText?: string;
+  hideLabel?: boolean;
+  size?: Size;
+}>;
+export const Skeleton: Component<{
+  shape?: "text" | "block" | "circle";
+  /** Rows of text; the last is shorter. */
+  lines?: number;
+  width?: string | number;
+  height?: string | number;
+}>;
+export const Badge: Component<{
+  tone?: Tone;
+  variant?: "soft" | "filled" | "outline" | (string & {});
+  size?: "sm" | "md";
+  dot?: boolean;
+  children?: Child;
+}>;
+export const Alert: Component<{
+  tone?: Tone;
+  variant?: "soft" | "filled" | "outline" | (string & {});
+  title?: Child;
+  /** Buttons under the message. */
+  actions?: Child;
+  /** Adds a close button. */
+  onDismiss?: (event: Event) => void;
+  dismissLabel?: string;
+  children?: Child;
+}>;
+export const EmptyState: Component<{
+  title: Child;
+  description?: Child;
+  icon?: Child;
+  /** Heading level, default 3. */
+  level?: 1 | 2 | 3 | 4 | 5 | 6;
+  children?: Child;
+}>;
+/** Native table rows as children; `data-align="end"` on a cell for numbers. */
+export const Table: Component<{
+  caption: Child;
+  hideCaption?: boolean;
+  variant?: "line" | "striped" | "grid" | (string & {});
+  /** Scrolls under a header that stays. */
+  maxHeight?: string | number;
+  children?: Child;
 }>;
 
 type TextSize = "xs" | "sm" | "md" | "lg";
@@ -193,7 +285,7 @@ export const Inline: Component<{
 export const Grid: Component<{ min?: string; gap?: Responsive<Space>; columns?: Responsive<number>; children?: Child }>;
 /** A centred column capped at `size`, with notch-safe side padding; a measuring region. */
 export const Container: Component<{ size?: Breakpoint | "full"; children?: Child }>;
-export const Card: Component<{ children?: Child }>;
+export const Card: Component<{ variant?: "outline" | "raised" | "filled" | "plain" | (string & {}); children?: Child }>;
 export const Divider: Component<{}>;
 
 export const AppShell: Component<{

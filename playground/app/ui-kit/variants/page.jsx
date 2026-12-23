@@ -1,0 +1,217 @@
+// Every variant and tone, the spinner, and the status and data components.
+import "@opentf/afw-ui-theme";
+import {
+  Accordion, AccordionItem, Alert, Badge, Button, Card, Checkbox, CheckboxGroup, EmptyState,
+  Field, Grid, Heading, Inline, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Meter,
+  Progress, Select, Skeleton, Spinner, Stack, Switch, Tab, TabList, TabPanel, Table, Tabs, Text,
+  Textarea, TextField, TextLink,
+} from "@opentf/afw-ui";
+
+export const metadata = { title: "UI Kit variants" };
+
+const TONES = ["neutral", "accent", "info", "success", "warning", "danger"];
+const VARIANTS = ["filled", "soft", "outline", "ghost", "link"];
+const title = (s) => s[0].toUpperCase() + s.slice(1);
+const INVOICES = [
+  { id: "INV-1042", customer: "Northwind Traders", due: "12 Jan 2027", amount: "$4,200.00", status: "Paid", tone: "success" },
+  { id: "INV-1041", customer: "Blue Yonder", due: "4 Jan 2027", amount: "$980.50", status: "Due soon", tone: "warning" },
+  { id: "INV-1040", customer: "Fabrikam", due: "18 Dec 2026", amount: "$12,300.00", status: "Overdue", tone: "danger" },
+  { id: "INV-1039", customer: "Contoso", due: "10 Dec 2026", amount: "$640.00", status: "Draft", tone: "neutral" },
+];
+
+function Section({ title, note, children }) {
+  return (
+    <section style="display: grid; gap: 14px; justify-items: stretch">
+      <Heading level={2} size="lg">{title}</Heading>
+      {note ? <Text tone="muted" size="sm">{note}</Text> : null}
+      {children}
+    </section>
+  );
+}
+
+export default function Variants() {
+  let theme = $state("light");
+  let saving = $state(false);
+  let sent = $state(35);
+  let topics = $state(["billing"]);
+  let failed = $state(true);
+
+  const save = () => {
+    saving = true;
+    setTimeout(() => (saving = false), 4000);
+  };
+
+  return (
+    <div
+      data-theme={theme}
+      style="background: var(--afw-ui-canvas); color: var(--afw-ui-ink); font-family: var(--afw-ui-font); padding: 24px; border-radius: 12px; display: grid; gap: 40px; max-width: 860px"
+    >
+      <Inline justify="between">
+        <div>
+          <Heading level={1}>Variants and status</Heading>
+          <Text tone="muted" size="sm">See also the <TextLink href="/ui-kit">component demo</TextLink>.</Text>
+        </div>
+        <Switch checked={theme === "dark"} onCheckedChange={(on) => (theme = on ? "dark" : "light")}>Dark mode</Switch>
+      </Inline>
+
+      <Section title="Spinner" note="A weave: two parts stretch into bars and draw themselves into the next corner.">
+        <Inline gap="lg">
+          <Spinner size="sm" />
+          <Spinner />
+          <Spinner size="lg" />
+          <Spinner label="Loading the report" style="font-size: 72px" />
+        </Inline>
+        <Inline gap="lg">
+          {TONES.map((t) => <Spinner key={t} tone={t} size="lg" label={`Loading, ${t}`} />)}
+        </Inline>
+        <Inline>
+          <Button variant="filled" loading={saving} onclick={save}>{saving ? "Saving…" : "Save changes"}</Button>
+          <Button variant="soft" loading>Loading</Button>
+          <Button variant="outline" loading>Loading</Button>
+          <Button variant="filled" tone="danger" loading>Deleting…</Button>
+        </Inline>
+      </Section>
+
+      <Section title="Buttons" note="Variant says how loud, tone says what it means.">
+        {VARIANTS.map((v) => (
+          <Inline key={v} gap="sm">
+            <span style="inline-size: 64px; font-size: 13px">{v}</span>
+            {TONES.map((t) => <Button key={t} variant={v} tone={t}>{title(t)}</Button>)}
+          </Inline>
+        ))}
+        <Inline gap="sm">
+          <Button variant="filled" size="sm">Small</Button>
+          <Button variant="filled">Medium</Button>
+          <Button variant="filled" size="lg">Large</Button>
+          <Button variant="filled" disabled>Disabled</Button>
+          <Button href="/ui-kit" variant="outline">A real link</Button>
+        </Inline>
+      </Section>
+
+      <Section title="Badges">
+        {["soft", "filled", "outline"].map((v) => (
+          <Inline key={v} gap="sm">{TONES.map((t) => <Badge key={t} variant={v} tone={t}>{title(t)}</Badge>)}</Inline>
+        ))}
+        <Inline gap="sm">
+          <Badge tone="success" dot>Active</Badge>
+          <Badge tone="warning" dot>Paused</Badge>
+          <Badge tone="danger" variant="filled" size="sm">12</Badge>
+        </Inline>
+      </Section>
+
+      <Section title="Alerts">
+        {failed ? (
+          <Alert tone="danger" title="Payment failed" onDismiss={() => (failed = false)} actions={<Button size="sm" variant="outline" tone="danger">Update card</Button>}>
+            The card ending in 4242 was declined. Update it to keep your plan.
+          </Alert>
+        ) : (
+          <div><Button size="sm" onclick={() => (failed = true)}>Show the alert again</Button></div>
+        )}
+        <Alert tone="success" title="Domain verified">Your site is live at example.com.</Alert>
+        <Alert tone="warning" variant="outline" title="Storage is almost full">You have used 9.2 GB of 10 GB.</Alert>
+        <Alert tone="info" variant="filled">Maintenance is planned for Sunday, 02:00 to 03:00 UTC.</Alert>
+      </Section>
+
+      <Section title="Progress and meters">
+        <Progress label="Uploading report.pdf" value={sent} />
+        <Inline gap="sm">
+          <Button size="sm" onclick={() => (sent = Math.max(0, sent - 15))}>Less</Button>
+          <Button size="sm" onclick={() => (sent = Math.min(100, sent + 15))}>More</Button>
+        </Inline>
+        <Progress label="Files checked" value={3} max={8} valueText="3 of 8 files" tone="success" size="lg" />
+        <Progress label="Preparing the export" size="sm" />
+        <Meter label="Storage, plenty left" value={30} low={60} high={85} optimum={0} />
+        <Meter label="Storage, filling up" value={72} low={60} high={85} optimum={0} />
+        <Meter label="Storage, almost full" value={94} low={60} high={85} optimum={0} />
+      </Section>
+
+      <Section title="Skeleton and empty state">
+        <Grid min="16rem">
+          <Card>
+            <Inline nowrap>
+              <Skeleton shape="circle" />
+              <div style="flex: 1"><Skeleton lines={2} /></div>
+            </Inline>
+            <Skeleton shape="block" />
+          </Card>
+          <EmptyState title="No invoices yet" description="Invoices you send to customers show up here.">
+            <Button variant="filled">Create invoice</Button>
+          </EmptyState>
+        </Grid>
+      </Section>
+
+      <Section title="Tables">
+        {["line", "striped", "grid"].map((v) => (
+          <Table key={v} caption={`Invoices, ${v}`} variant={v}>
+            <thead>
+              <tr><th scope="col">Invoice</th><th scope="col">Customer</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col" data-align="end">Amount</th></tr>
+            </thead>
+            <tbody>
+              {INVOICES.map((r) => (
+                <tr key={r.id}>
+                  <th scope="row">{r.id}</th><td>{r.customer}</td><td>{r.due}</td><td><Badge tone={r.tone}>{r.status}</Badge></td><td data-align="end">{r.amount}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        ))}
+      </Section>
+
+      <Section title="Cards">
+        <Grid min="11rem">
+          {["outline", "raised", "filled", "plain"].map((v) => (
+            <Card key={v} variant={v}><h3>{title(v)}</h3><p>4,210 requests today.</p></Card>
+          ))}
+        </Grid>
+      </Section>
+
+      <Section title="Fields">
+        <Grid min="16rem">
+          <Stack>
+            <Field label="Name"><TextField placeholder="Outline, the default" /></Field>
+            <Field label="Plan"><Select><option>Team</option><option>Enterprise</option></Select></Field>
+          </Stack>
+          <Stack>
+            <Field label="Name"><TextField variant="filled" placeholder="Filled" /></Field>
+            <Field label="Notes"><Textarea variant="filled" placeholder="Anything we should know" /></Field>
+          </Stack>
+        </Grid>
+        <CheckboxGroup
+          label="Notify me about"
+          name="topics"
+          value={topics}
+          onValueChange={(v) => (topics = v)}
+          description="Sent to your account email."
+          error={topics.length ? undefined : "Choose at least one topic"}
+        >
+          <Checkbox value="billing">Billing</Checkbox>
+          <Checkbox value="security">Security</Checkbox>
+          <Checkbox value="news">Product news</Checkbox>
+        </CheckboxGroup>
+      </Section>
+
+      <Section title="Tabs, accordion and menu">
+        <Tabs defaultValue="day" variant="segmented">
+          <TabList aria-label="Range"><Tab value="day">Day</Tab><Tab value="week">Week</Tab><Tab value="month">Month</Tab></TabList>
+          <TabPanel value="day"><p>182 requests.</p></TabPanel>
+          <TabPanel value="week"><p>1,204 requests.</p></TabPanel>
+          <TabPanel value="month"><p>5,310 requests.</p></TabPanel>
+        </Tabs>
+        <Accordion variant="boxed" type="single">
+          <AccordionItem summary="Shipping" open>Ships in two working days.</AccordionItem>
+          <AccordionItem summary="Returns">30 days, no questions asked.</AccordionItem>
+        </Accordion>
+        <div>
+          <Menu>
+            <MenuTrigger>Project</MenuTrigger>
+            <MenuContent>
+              <MenuItem>Rename</MenuItem>
+              <MenuSeparator />
+              <MenuItem tone="danger">Delete project</MenuItem>
+            </MenuContent>
+          </Menu>
+        </div>
+      </Section>
+    </div>
+  );
+}

@@ -51,7 +51,7 @@ export function Field({ label, description, error, required = false, children, .
   );
 }
 
-export function TextField({ value, type = "text", onValueChange, ...rest }) {
+export function TextField({ value, type = "text", variant, onValueChange, ...rest }) {
   const field = $context(FieldContext);
   const ownId = $id();
   return (
@@ -60,6 +60,7 @@ export function TextField({ value, type = "text", onValueChange, ...rest }) {
       type={type}
       id={field?.controlId ?? rest.id ?? ownId}
       class={["afw-ui-input", rest.class]}
+      data-variant={variant}
       value={value}
       aria-describedby={field?.describedBy() ?? rest["aria-describedby"]}
       aria-invalid={field?.invalid() ? "true" : rest["aria-invalid"]}
@@ -69,7 +70,7 @@ export function TextField({ value, type = "text", onValueChange, ...rest }) {
   );
 }
 
-export function Textarea({ value, onValueChange, ...rest }) {
+export function Textarea({ value, variant, onValueChange, ...rest }) {
   const field = $context(FieldContext);
   const ownId = $id();
   return (
@@ -77,6 +78,7 @@ export function Textarea({ value, onValueChange, ...rest }) {
       {...rest}
       id={field?.controlId ?? rest.id ?? ownId}
       class={["afw-ui-textarea", rest.class]}
+      data-variant={variant}
       value={value}
       aria-describedby={field?.describedBy() ?? rest["aria-describedby"]}
       aria-invalid={field?.invalid() ? "true" : rest["aria-invalid"]}

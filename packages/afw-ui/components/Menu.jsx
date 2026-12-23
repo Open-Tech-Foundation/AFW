@@ -373,7 +373,7 @@ function activate(menu, event, run, { close = true } = {}) {
   if (close && !event.defaultPrevented) menu?.close({ fromPointer: event.detail > 0 });
 }
 
-export function MenuItem({ href, disabled = false, onSelect, children, ...rest }) {
+export function MenuItem({ href, disabled = false, tone, onSelect, children, ...rest }) {
   const menu = $context(MenuContext);
   const onClick = (event) => {
     if (disabled) {
@@ -389,6 +389,7 @@ export function MenuItem({ href, disabled = false, onSelect, children, ...rest }
       href={disabled ? undefined : href}
       role="menuitem"
       class={["afw-ui-menu-item", rest.class]}
+      data-tone={tone}
       aria-disabled={disabled ? "true" : undefined}
       onclick={onClick}
     >
@@ -400,6 +401,7 @@ export function MenuItem({ href, disabled = false, onSelect, children, ...rest }
       type="button"
       role="menuitem"
       class={["afw-ui-menu-item", rest.class]}
+      data-tone={tone}
       aria-disabled={disabled ? "true" : undefined}
       onclick={onClick}
     >

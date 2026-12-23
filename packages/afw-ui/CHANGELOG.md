@@ -4,6 +4,8 @@
 
 ### Changed
 
+- A loading `Button` holds an `.afw-ui-spinner` element. A theme that drew its own indicator on
+  `.afw-ui-button[aria-busy="true"]` now shows two.
 - The `@opentf/afw` peer range is a caret (`^`), so a patch release of `afw` no longer conflicts with
   this package. It was one exact version.
 
@@ -25,6 +27,19 @@
 
 ### Added
 
+- Status components:
+  - `Spinner`: work of unknown length, an indeterminate progress bar to screen readers.
+  - `Progress` and `Meter`: native, with a visible label and value.
+  - `Skeleton`: text lines, a block or a circle.
+  - `Badge`, `Alert` (with actions and an optional close button) and `EmptyState`.
+- `Table`: a native table with a caption, in its own scroll region; `maxHeight` keeps the header
+  in view.
+- `CheckboxGroup`: several choices under one label, description and error. `RadioGroup` takes an
+  `error` too.
+- `Button`: `href` renders a link with the button's look; `variant` gains `filled`, `soft`,
+  `outline` and `link`, and `tone` sets the meaning. `primary`, `secondary` and `danger` stay.
+- Variants: `Card` (`raised`, `filled`, `plain`), `Tabs` (`segmented`), `Accordion` (`boxed`),
+  `TextField`, `Textarea` and `Select` (`filled`). `MenuItem` takes `tone="danger"`.
 - `Menu`: submenus, with `MenuSub` and `MenuSubTrigger` around a `MenuContent`.
   - The arrow toward the submenu, Enter or Space opens it on its first item; the arrow back or Esc
     closes that level. Hovering opens it after a moment, and the pointer may cross other items on

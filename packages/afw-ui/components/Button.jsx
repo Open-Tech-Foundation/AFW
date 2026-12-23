@@ -1,35 +1,68 @@
 // Button and VisuallyHidden — the two small primitives the rest build on.
 //
-//   <Button variant="primary" onclick={save}>Save changes</Button>
+//   <Button variant="filled" onclick={save}>Save changes</Button>
+//   <Button variant="outline" tone="danger">Delete</Button>
+//   <Button href="/signup" variant="filled">Create account</Button>
 //   <Button variant="ghost" aria-label="Close"><Icon/></Button>
 //   <Button loading>Saving…</Button>
 //
-// A native <button>, `type="button"` unless given another. `variant` and `size` are
-// styling hooks (`data-variant`, `data-size`) for a theme; this component draws nothing.
+// A native <button>, `type="button"` unless given another. `variant` (filled, soft,
+// outline, ghost, link) says how loud it is and `tone` what it means; with `size` they are
+// styling hooks (`data-*`) for a theme; this component draws nothing. "primary",
+// "secondary" and "danger" are ready-made pairs: a filled accent, an outline, a filled danger.
+// `href` renders a real link with the same look: it opens in a new tab, copies as a URL and
+// works without script. Use it for going somewhere, a button for doing something.
 // `loading` keeps the button focusable and named, marks it `aria-busy`, and ignores
 // clicks — a disabled button would drop focus and vanish from the Tab order mid-action.
 
-export function Button({ variant = "secondary", size = "md", type = "button", loading = false, children, ...rest }) {
+import { localizePath } from "@opentf/afw";
+import { isAppPath, navigateOnClick } from "../internal/navigate.js";
+
+export function Button({ variant = "secondary", tone, size = "md", type = "button", href, disabled = false, loading = false, children, ...rest }) {
   // A consumer's `onclick` sits on the host (an ancestor), so stopping the click here
   // keeps it from running while loading.
   const onClick = (e) => {
-    if (loading) {
+    if (loading || (href && disabled)) {
       e.preventDefault();
       e.stopPropagation();
-    }
+    } else if (href && isAppPath(href)) navigateOnClick(e);
   };
+  const cls = $derived(["afw-ui-button", rest.class]);
   return (
-    <button
-      {...rest}
-      type={type}
-      class={["afw-ui-button", rest.class]}
-      data-variant={variant}
-      data-size={size}
-      aria-busy={loading ? "true" : undefined}
-      onclick={onClick}
-    >
-      {children}
-    </button>
+    <>
+      {href ? (
+        <a
+          {...rest}
+          href={disabled ? undefined : isAppPath(href) ? localizePath(href) : href}
+          role={disabled ? "link" : undefined}
+          aria-disabled={disabled ? "true" : undefined}
+          class={cls}
+          data-variant={variant}
+          data-tone={tone}
+          data-size={size}
+          aria-busy={loading ? "true" : undefined}
+          onclick={onClick}
+        >
+          {loading ? <span class="afw-ui-spinner" aria-hidden="true"></span> : null}
+          {children}
+        </a>
+      ) : (
+        <button
+          {...rest}
+          type={type}
+          disabled={disabled ? true : undefined}
+          class={cls}
+          data-variant={variant}
+          data-tone={tone}
+          data-size={size}
+          aria-busy={loading ? "true" : undefined}
+          onclick={onClick}
+        >
+          {loading ? <span class="afw-ui-spinner" aria-hidden="true"></span> : null}
+          {children}
+        </button>
+      )}
+    </>
   );
 }
 

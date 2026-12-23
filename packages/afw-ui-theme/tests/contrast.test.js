@@ -73,19 +73,30 @@ describe("theme contrast", () => {
     });
   }
 
-  test("a filled button's label stays readable while hovered", async () => {
+  // Buttons, badges and alerts pick their colors from a tone: read the tones the theme
+  // declares, so a new one is checked too.
+  test("every tone is readable in every variant, hovered too", async () => {
     const css = await file(TOKENS).text();
     const theme = await file(join(dirname(TOKENS), "theme.css")).text();
+    const tones = [...theme.matchAll(/--afw-ui-t-fill: ([^;]+);\s*--afw-ui-t-on: ([^;]+);\s*--afw-ui-t-text: ([^;]+);\s*--afw-ui-t-wash: ([^;]+);\s*--afw-ui-t-line: ([^;]+);\s*--afw-ui-t-shade: ([^;]+);/g)].map((m) => m.slice(1));
+    expect(tones.length).toBe(6);
+    const share = Number(/var\(--afw-ui-t-fill\) (\d+)%, var\(--afw-ui-t-shade\)/.exec(theme)[1]) / 100;
     const light = tokens(css, ":root");
     const failures = [];
     for (const [mode, t] of [["light", light], ["dark", { ...light, ...tokens(css, '[data-theme="dark"]') }]]) {
-      for (const [variant, label] of [["primary", "--afw-ui-accent-ink"], ["danger", "--afw-ui-on-danger"]]) {
-        const rule = new RegExp(`data-variant="${variant}"\\]:hover \\{\\s*background: color-mix\\(in srgb, var\\((--[\\w-]+)\\) (\\d+)%, (?:var\\((--[\\w-]+)\\)|black)\\)`).exec(theme);
-        const [from, to] = [t[rule[1]], rule[3] ? t[rule[3]] : "#000000"];
-        const share = Number(rule[2]) / 100;
-        const mixed = "#" + [1, 3, 5].map((i) => Math.round(parseInt(from.slice(i, i + 2), 16) * share + parseInt(to.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, "0")).join("");
-        const ratio = contrast(t[label], mixed);
-        if (ratio < 4.5) failures.push(`${mode} ${variant}: ${ratio.toFixed(2)}`);
+      const hex = (v) => (v === "black" ? "#000000" : t[/var\((.+)\)/.exec(v)[1]]);
+      for (const tone of tones) {
+        const [fill, on, text, wash, line, shade] = tone.map(hex);
+        const hover = "#" + [1, 3, 5].map((i) => Math.round(parseInt(fill.slice(i, i + 2), 16) * share + parseInt(shade.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, "0")).join("");
+        const surface = t["--afw-ui-surface"];
+        const canvas = t["--afw-ui-canvas"];
+        for (const [what, a, b, min] of [
+          ["filled", on, fill, 4.5], ["filled hover", on, hover, 4.5], ["soft", text, wash, 4.5],
+          ["on surface", text, surface, 4.5], ["on canvas", text, canvas, 4.5], ["edge", line, surface, 3],
+        ]) {
+          const ratio = contrast(a, b);
+          if (ratio < min) failures.push(`${mode} ${tone[0]} ${what}: ${ratio.toFixed(2)}`);
+        }
       }
     }
     expect(failures).toEqual([]);

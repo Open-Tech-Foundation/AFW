@@ -4,6 +4,9 @@
 
 import { router, shouldInterceptNav } from "@opentf/afw";
 
+/** A path in this app ("/…", not "//host"): it follows the locale and navigates on the client. */
+export const isAppPath = (href) => typeof href === "string" && href.startsWith("/") && !href.startsWith("//");
+
 /** A click handler for an in-app `<a href>`. */
 export function navigateOnClick(event) {
   const a = event.currentTarget;

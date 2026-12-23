@@ -1,0 +1,27 @@
+// Table — a native <table> of plain data, named by its caption.
+//
+//   <Table caption="Invoices" variant="striped">
+//     <thead><tr><th>Invoice</th><th data-align="end">Amount</th></tr></thead>
+//     <tbody>{rows.map((r) => <tr key={r.id}><th scope="row">{r.id}</th><td data-align="end">{r.amount}</td></tr>)}</tbody>
+//   </Table>
+//
+// The rows are ordinary table markup, so headers, `scope` and `colspan` work as in HTML.
+// (Not components: the HTML parser allows only table elements inside a <table>.)
+// - A table wider than its space scrolls inside its own region, not the page. The region is
+//   a Tab stop named by the caption, so the keyboard can scroll it.
+// - `maxHeight` scrolls it vertically too, under a header that stays.
+// - `hideCaption` keeps the caption for screen readers only.
+// - `data-align="end"` on a cell aligns numbers at the end, in even-width digits.
+
+export function Table({ caption, hideCaption = false, variant = "line", maxHeight, children, ...rest }) {
+  const captionId = $id();
+  const height = $derived(maxHeight == null ? undefined : `max-block-size:${typeof maxHeight === "number" ? `${maxHeight}px` : maxHeight}`);
+  return (
+    <div class="afw-ui-table-region" role="region" aria-labelledby={captionId} tabindex="0" style={height} data-sticky={maxHeight == null ? undefined : ""}>
+      <table {...rest} class={["afw-ui-table", rest.class]} data-variant={variant}>
+        <caption id={captionId} class="afw-ui-table-caption" data-hidden={hideCaption ? "" : undefined}>{caption}</caption>
+        {children}
+      </table>
+    </div>
+  );
+}

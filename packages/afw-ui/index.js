@@ -25,12 +25,14 @@ export {
 export { Tabs, TabList, Tab, TabPanel } from "./components/Tabs.jsx";
 export { Accordion, AccordionItem } from "./components/Accordion.jsx";
 export { Field, TextField, Textarea } from "./components/Field.jsx";
-export { Checkbox, Switch, RadioGroup, Radio, Select } from "./components/Choice.jsx";
+export { Checkbox, CheckboxGroup, Switch, RadioGroup, Radio, Select } from "./components/Choice.jsx";
 export { Combobox } from "./components/Combobox.jsx";
 export { Heading, Text, TextLink, Code, Kbd, CodeBlock } from "./components/Typography.jsx";
 export { Stack, Inline, Grid, Container, Card, Divider } from "./components/Layout.jsx";
 export { breakpoints, viewport } from "./internal/responsive.js";
 export { AppShell, AppShellHeader, AppShellMenuButton, AppShellSidebar, AppShellMain } from "./components/AppShell.jsx";
 export { SideNav, SideNavItem, SideNavGroup, PageHeader, Breadcrumbs, Pagination, pageRange } from "./components/Navigation.jsx";
+export { Spinner, Progress, Meter, Skeleton, Badge, Alert, EmptyState } from "./components/Status.jsx";
+export { Table } from "./components/Table.jsx";
 export { Toaster, toast, dismissToast, clearToasts } from "./components/Toast.jsx";
 export { announce } from "./internal/announce.js";
