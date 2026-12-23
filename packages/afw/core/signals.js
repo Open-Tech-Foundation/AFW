@@ -40,6 +40,12 @@ let inBody = false;
 /** Whose body: a component's host element, or what the router passed for a view. */
 let owner = null;
 let bodyReadListener = null;
+/**
+ * Is a component's setup running, outside any effect or derived value of its own? A browser
+ * runs it while the parent inserts the element, inside the parent's effect. What it reads is
+ * the component's business: subscribed, that effect would run again and rebuild it.
+ */
+let inSetup = false;
 
 /** Call `listener(mask, owner)` when a body reads a value that comes from a watched signal. */
 export function __onBodyRead(listener) {
@@ -47,15 +53,17 @@ export function __onBodyRead(listener) {
 }
 
 /** Mark the start of `next`'s body; returns the previous state for {@link __leaveBody}. */
-export function __enterBody(next = null) {
-  const prev = { inBody, owner };
+export function __enterBody(next = null, setup = inSetup) {
+  const prev = { inBody, owner, inSetup };
   inBody = true;
+  inSetup = setup;
   owner = next;
   return prev;
 }
 export function __leaveBody(prev) {
   inBody = prev.inBody;
   owner = prev.owner;
+  inSetup = prev.inSetup;
 }
 
 /** The masks of the watched signals `node` comes from. `read` notes a body's read, see `watch`. */
@@ -93,7 +101,7 @@ function track(producer) {
     const mask = watchedMask(producer, true);
     if (mask) bodyReadListener(mask, owner);
   }
-  if (activeConsumer) {
+  if (activeConsumer && !inSetup) {
     activeConsumer.sources.add(producer);
     producer.subscribers.add(activeConsumer);
   }
@@ -218,7 +226,9 @@ export function computed(fn) {
         const prev = activeConsumer;
         const prevBody = inBody;
         clearSources(node);
+        const prevSetup = inSetup;
         activeConsumer = node;
+        inSetup = false;
         inBody = false;
         try {
           node.value = node.fn();
@@ -226,6 +236,7 @@ export function computed(fn) {
         } finally {
           activeConsumer = prev;
           inBody = prevBody;
+          inSetup = prevSetup;
         }
       }
       track(node);
@@ -308,7 +319,9 @@ export function effect(fn) {
       // unrelated scope that was open when the write occurred.
       const prevBody = inBody;
       const prevOwner = owner;
+      const prevSetup = inSetup;
       activeConsumer = node;
+      inSetup = false;
       activeScope = null;
       inBody = false;
       owner = node.owner; // a region built in a later run still belongs to the same view
@@ -319,6 +332,7 @@ export function effect(fn) {
         activeConsumer = prev;
         activeScope = prevScope;
         inBody = prevBody;
+        inSetup = prevSetup;
         owner = prevOwner;
       }
     },

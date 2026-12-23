@@ -41,6 +41,8 @@
 
 ### Fixed
 
+- A component shown by a condition after the page loaded was rebuilt, and lost focus and state, when
+  state that its setup had read changed. A component's setup no longer subscribes its parent.
 - `style={{ … }}` on a component is applied in a client render; only a string was.
 - A component that passes its `...rest` on to another component (`<Button {...rest} />`) passes all
   of it. In a client render `class`, `name`, `autocomplete` and other undeclared props were lost,
