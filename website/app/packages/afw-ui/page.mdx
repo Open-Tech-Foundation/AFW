@@ -307,6 +307,41 @@ const columns = [
 - `loading` shows placeholder rows until there are any. `empty` takes an `EmptyState`.
 - `variant` and `maxHeight` work as in `Table`. `labels` translates its texts.
 
+### Errors, bulk actions and the column menu
+
+```jsx
+<DataTable
+  caption="Invoices"
+  rows={invoices}
+  columns={columns}
+  error={failed ? "Couldn't load invoices." : null}
+  onRetry={reload}
+  selectable
+  actions={(keys) => <Button size="sm" onclick={() => remove(keys)}>Delete</Button>}
+  columnMenu
+/>
+```
+
+- `error` shows a message in place of the rows. `onRetry` adds a "Try again" button.
+- `actions` gets the selected keys and returns the buttons for them, shown above the table.
+- `columnMenu` adds a "Columns" button. The first column can't be hidden, nor one with `hideable: false`.
+- `hiddenColumns` and `onHiddenColumnsChange` let you save the choice.
+
+### Paging
+
+```jsx
+<Pagination
+  page={page}
+  pageCount={Math.ceil(total / size)}
+  onPageChange={(p) => (page = p)}
+  pageSize={size}
+  onPageSizeChange={(nextSize, nextPage) => { size = nextSize; page = nextPage; }}
+/>
+```
+
+- `pageSize` shows a "Rows per page" choice, from `pageSizes` (10, 25, 50 and 100).
+- `onPageSizeChange` also gets the page that keeps the first row in view.
+
 ### Column widths
 
 - Columns start as wide as their content needs, and people can resize them:
