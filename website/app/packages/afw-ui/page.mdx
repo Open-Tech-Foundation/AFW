@@ -277,6 +277,51 @@ import { Table } from "@opentf/afw-ui";
 - A wide table scrolls inside its own region, by keyboard too, never the page.
 - `maxHeight` scrolls the rows under a header that stays.
 
+## Data table
+
+```jsx
+import { Badge, DataTable } from "@opentf/afw-ui";
+
+const columns = [
+  { key: "id", label: "Invoice", sortable: true },
+  { key: "amount", label: "Amount", type: "number", sortable: true, cell: (row) => formatMoney(row.amount) },
+  { key: "status", label: "Status", cell: (row) => <Badge>{row.status}</Badge> },
+];
+
+<DataTable
+  caption="Invoices"
+  rows={invoices}
+  columns={columns}
+  defaultSort={{ key: "amount", direction: "descending" }}
+  selectable
+  selected={selected}
+  onSelectedChange={(keys) => (selected = keys)}
+/>
+```
+
+- `rowKey`: the field that identifies a row, `id` by default, or a function.
+- `cell(row)` sets what a column shows. It still sorts by the value: `row[key]`, or `value(row)`.
+- `type`: `text`, `number` (aligned at the end) or `date`. Rows without a value sort last.
+- The first column names its row for screen readers.
+- `selected` lists row keys. "Select all" covers the rows shown and keeps keys from other pages.
+- `loading` shows placeholder rows until there are any. `empty` takes an `EmptyState`.
+- `variant` and `maxHeight` work as in `Table`. `labels` translates its texts.
+
+### Sorting on the server
+
+```jsx
+<DataTable
+  caption="Invoices"
+  rows={router.data.invoices}
+  columns={columns}
+  sort={{ key: router.query.sort, direction: router.query.dir }}
+  onSortChange={({ key, direction }) => router.push(`/invoices?sort=${key}&dir=${direction}`)}
+/>
+```
+
+- With `sort` or `onSortChange` the table shows the rows as given; your loader sorts them.
+- Use this with `Pagination`. To page in the browser instead, sort all the rows before you slice them.
+
 ## Toasts
 
 ```jsx
