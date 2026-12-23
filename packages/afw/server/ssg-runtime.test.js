@@ -202,6 +202,12 @@ describe("ssgAttrs", () => {
     expect(out).toBe(" open");
   });
 
+  test("numbers in a style object have the units the browser gives them", () => {
+    expect(attr("style", { gridColumn: 2, aspectRatio: 1.5, columns: 2, scale: 1.1, WebkitLineClamp: 3, strokeWidth: 2 }))
+      .toBe(' style="grid-column:2;aspect-ratio:1.5;columns:2;scale:1.1;-webkit-line-clamp:3;stroke-width:2;"');
+    expect(attr("style", { width: 10, marginTop: -4, "--gap": 4, color: null })).toBe(' style="width:10px;margin-top:-4px;--gap:4;"');
+  });
+
   test("an absent class or style is not served as an empty attribute (as on the client)", () => {
     expect(attr("class", undefined)).toBe("");
     expect(attr("style", undefined)).toBe("");

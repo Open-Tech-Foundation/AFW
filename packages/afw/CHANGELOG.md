@@ -53,6 +53,10 @@
 - An effect that keeps writing a value it reads is stopped after 1,000 runs and reported. It hung
   the page.
 - An effect that throws as it is created is disposed. It stayed subscribed with nothing to stop it.
+- Unitless numbers in a `style` object are the same in server HTML as in the browser:
+  `gridColumn: 2` was served as `2px`, as were `aspectRatio`, `columns`, `strokeWidth` and others,
+  so the layout was wrong until the page hydrated. `scale` and `WebkitLineClamp` take plain
+  numbers too, and a number in a custom property (`"--gap": 4`) no longer gets `px` on the server.
 - A navigation whose route guard finishes after a newer navigation no longer changes the URL.
 - A component shown by a condition after the page loaded was rebuilt, and lost focus and state, when
   state that its setup had read changed. A component's setup no longer subscribes its parent.

@@ -2,6 +2,7 @@
 // also back runtime-driven updates (reactive text/attributes). No virtual DOM,
 // no diffing — just direct, fine-grained DOM writes wired to signals.
 
+import { cssValue } from "../core/css.js";
 import { DEV, warnOnce } from "../core/dev.js";
 import { isSpreadAttr, isTrustedHtml } from "../core/html.js";
 import { effect, scope, signal, __tracking, untracked } from "../core/signals.js";
@@ -75,20 +76,6 @@ const ENUMERATED = new Set(["draggable", "spellcheck", "contenteditable"]);
 // `typeof el[name]`: reading a component's prop inside an effect would subscribe to it.
 const BOOLEAN_PROPS = new Set(["autofocus", "draggable", "hidden", "inert", "spellcheck", "translate"]);
 
-// CSS properties whose numeric values are unitless; every other numeric value
-// gets "px" appended (matching React/JSX conventions, so `style={{ width: 8 }}`
-// means 8px). Mirrors React's CSSProperty unitless list.
-const UNITLESS = new Set([
-  "animationIterationCount", "aspectRatio", "borderImageOutset", "borderImageSlice",
-  "borderImageWidth", "boxFlex", "boxFlexGroup", "boxOrdinalGroup", "columnCount",
-  "columns", "flex", "flexGrow", "flexShrink", "flexOrder", "gridArea", "gridRow",
-  "gridRowEnd", "gridRowStart", "gridColumn", "gridColumnEnd", "gridColumnStart",
-  "fontWeight", "lineClamp", "lineHeight", "opacity", "order", "orphans", "tabSize",
-  "widows", "zIndex", "zoom", "fillOpacity", "floodOpacity", "stopOpacity",
-  "strokeDasharray", "strokeDashoffset", "strokeMiterlimit", "strokeOpacity",
-  "strokeWidth",
-]);
-
 /**
  * Apply a `style` object to an element. Numbers get "px" appended unless the
  * property is unitless; CSS custom properties (`--foo`) go through setProperty;
@@ -106,7 +93,7 @@ export function applyStyle(el, value) {
     } else if (v == null) {
       el.style[key] = "";
     } else {
-      el.style[key] = typeof v === "number" && !UNITLESS.has(key) ? `${v}px` : v;
+      el.style[key] = cssValue(key, v);
     }
   }
 }

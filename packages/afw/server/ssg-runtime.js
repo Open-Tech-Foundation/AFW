@@ -3,6 +3,7 @@
 //! return HTML strings. Component output is composed via a tag→renderer registry,
 //! mirroring how CSR composes by Custom Element tag.
 
+import { cssValue } from "../core/css.js";
 import { reportError } from "../core/errors.js";
 import { isSpreadAttr, escapeAttr, escapeHtml, isTrustedHtml, lazyTrustedHtml, stringifyProps, trustedHtml } from "../core/html.js";
 export { escapeAttr, escapeHtml } from "../core/html.js";
@@ -12,11 +13,6 @@ import { getRenderContext } from "../core/render-context.js";
 const VOID = new Set([
   "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
   "param", "source", "track", "wbr",
-]);
-
-const UNITLESS = new Set([
-  "opacity", "zIndex", "fontWeight", "lineHeight", "flex", "flexGrow", "flexShrink",
-  "order", "zoom", "tabSize", "columnCount", "fillOpacity", "strokeOpacity",
 ]);
 
 const registry = {};
@@ -178,8 +174,7 @@ export function styleString(value) {
     const v = value[k];
     if (v == null) continue;
     const prop = k.startsWith("--") ? k : k.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
-    const val = typeof v === "number" && !UNITLESS.has(k) ? `${v}px` : v;
-    s += `${prop}:${val};`;
+    s += `${prop}:${k.startsWith("--") ? v : cssValue(k, v)};`;
   }
   return s;
 }
