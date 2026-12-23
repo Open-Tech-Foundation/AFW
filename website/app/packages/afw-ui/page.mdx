@@ -249,6 +249,28 @@ import { Field, Combobox } from "@opentf/afw-ui";
   uncontrolled (`defaultValue`).
 - The number of results is announced once typing pauses.
 
+## Multi-select
+
+Choose several options; the chosen ones show as tags in the field.
+
+```jsx
+import { Field, MultiSelect } from "@opentf/afw-ui";
+
+<Field label="Skills" description="Up to 5.">
+  <MultiSelect name="skills" max={5} options={skills} value={chosen} onValueChange={(v) => (chosen = v)} />
+</Field>
+
+// free labels
+<MultiSelect allowCustomValue options={["bug", "docs"]} defaultValue={["docs"]} />
+```
+
+- `value` is a list of option values. `options` and server-side search work as in `Combobox`.
+- Enter or a click switches an option on or off, and the list stays open.
+- Backspace in the empty field removes the last tag. Each tag also has a remove button.
+- `max` limits how many can be chosen.
+- `allowCustomValue` adds typed text on Enter, or when the field is left.
+- `name` submits one entry per value, like a native `<select multiple>`.
+
 ## Status and loading
 
 ```jsx
