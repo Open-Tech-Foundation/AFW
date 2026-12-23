@@ -41,6 +41,8 @@
 
 ### Fixed
 
+- The built-in error box of an `<ErrorBoundary>` is readable on a light page. Its text was 1.6:1
+  against the background.
 - `...rest` props survive hydration. The component found `rest.id` and the others `undefined`, so
   an `id` was dropped from its element, and an element it rebuilt lost its `name`. Needs the
   matching `@opentf/afw-compiler`.

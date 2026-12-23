@@ -43,9 +43,10 @@ function defaultFallback(message, reset) {
   const box = document.createElement("div");
   box.setAttribute("role", "alert");
   box.setAttribute("data-afw-fallback", "");
+  // An opaque background: the text has to be readable on a light or a dark page.
   box.style.cssText =
     "display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem;border:1px solid #ef4444;" +
-    "border-radius:.5rem;background:rgba(239,68,68,.1);color:#fca5a5;font:14px system-ui,sans-serif";
+    "border-radius:.5rem;background:#fef2f2;color:#991b1b;font:14px system-ui,sans-serif";
   const text = document.createElement("span");
   text.textContent = message;
   box.appendChild(text);
@@ -53,7 +54,7 @@ function defaultFallback(message, reset) {
   retry.textContent = "Retry";
   retry.style.cssText =
     "margin-left:auto;padding:.25rem .75rem;border-radius:.375rem;border:none;cursor:pointer;" +
-    "background:#ef4444;color:#fff;font:inherit";
+    "background:#b91c1c;color:#fff;font:inherit";
   retry.addEventListener("click", reset);
   box.appendChild(retry);
   return box;
