@@ -21,11 +21,13 @@ const block = (id, height) => () => {
   return el;
 };
 // A page whose content arrives later, as with loader data or a resource.
+// Short until the test calls `grow`: on a timer, a busy machine could grow it too early.
+let grow;
 const growing = () => {
   const el = document.createElement('section');
   el.id = 'grow';
   el.style.height = '100px';
-  setTimeout(() => (el.style.height = '6000px'), 400);
+  grow = () => (el.style.height = '6000px');
   return el;
 };
 
@@ -74,24 +76,28 @@ test('forward restores too, and each entry keeps its own position', async () => 
 
 test('a page that grows after rendering is scrolled once it is tall enough', async () => {
   await navigate('/grow');
-  await until(() => document.getElementById('grow')?.offsetHeight === 6000);
+  await until(() => document.getElementById('grow'));
+  grow();
   window.scrollTo(0, 3000);
   await navigate('/other');
   await back();
   await tick(20);
   expect(window.scrollY).toBeLessThan(3000); // the page is short again at first
+  grow();
   expect(await until(() => Math.abs(window.scrollY - 3000) < 2)).toBe(true);
 });
 
 test('user input stops a pending restore', async () => {
   await navigate('/grow');
-  await until(() => document.getElementById('grow')?.offsetHeight === 6000);
+  await until(() => document.getElementById('grow'));
+  grow();
   window.scrollTo(0, 3000);
   await navigate('/other');
   await back();
   await tick(20);
   window.dispatchEvent(new WheelEvent('wheel', { deltaY: 10 }));
-  await tick(600); // the page has grown by now
+  grow();
+  await tick(200);
   expect(window.scrollY).toBeLessThan(3000);
 });
 
