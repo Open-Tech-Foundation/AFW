@@ -82,6 +82,36 @@ import { Dialog, DialogTrigger, DrawerContent, DialogTitle, DialogClose } from "
 - `side`: `start`, `end` (the default), `top` or `bottom`. Start and end follow the writing direction.
 - It is a modal dialog: the page behind is inert, `Esc` or a press outside closes it.
 
+### Asking to confirm
+
+_In the next release._
+
+```jsx
+import { Confirmer, confirm } from "@opentf/afw-ui";
+
+// once, in the root layout
+<Confirmer />;
+
+// anywhere
+const ok = await confirm({
+  title: "Delete this project?",
+  description: "Its pages and history are removed.",
+  confirmLabel: "Delete",
+  tone: "danger",
+});
+if (ok) remove();
+```
+
+- `true` for the confirm button; `false` for Cancel, `Esc` or the back gesture. A press outside
+  does nothing.
+- `tone: "danger"` puts focus on Cancel, so a stray Enter deletes nothing.
+- `onConfirm`: does the work with the dialog still open. The button shows a spinner, and if it
+  throws, the error's `message` shows below the buttons and the person can try again.
+- `confirm("Discard changes?")` is enough for a plain question.
+- Questions asked while one is open wait their turn.
+- `Confirmer` takes `confirmLabel`, `cancelLabel` and `errorLabel` for other languages.
+- Import it: without the import, `confirm` is the browser's own `window.confirm`.
+
 ## Menu
 
 ```jsx
@@ -510,6 +540,8 @@ import { Stack, Inline, Grid, Card, Divider } from "@opentf/afw-ui";
   the density.
 - `Grid` fits as many `min`-wide columns as the space allows, down to one — no
   breakpoints.
+- `Divider` is an `<hr>`. `orientation="vertical"` (next release) stands between things in a row
+  and is as tall as the row.
 - `Card` is an `<article>`. Its regions are its direct children, in order: media, a
   heading, content, and a `<footer>` of actions.
 
