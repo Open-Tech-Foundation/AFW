@@ -68,7 +68,7 @@ import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription, D
 ## Menu
 
 ```jsx
-import { Menu, MenuTrigger, MenuContent, MenuItem, MenuSeparator, MenuCheckboxItem } from "@opentf/afw-ui";
+import { Menu, MenuTrigger, MenuContent, MenuItem, MenuSeparator, MenuCheckboxItem, MenuSub, MenuSubTrigger } from "@opentf/afw-ui";
 
 <Menu>
   <MenuTrigger>Actions</MenuTrigger>
@@ -77,6 +77,12 @@ import { Menu, MenuTrigger, MenuContent, MenuItem, MenuSeparator, MenuCheckboxIt
     <MenuItem href="/settings">Settings</MenuItem>
     <MenuSeparator />
     <MenuCheckboxItem checked={grid} onCheckedChange={(v) => (grid = v)}>Show grid</MenuCheckboxItem>
+    <MenuSub>
+      <MenuSubTrigger>Export</MenuSubTrigger>
+      <MenuContent>
+        <MenuItem onSelect={exportPdf}>PDF</MenuItem>
+      </MenuContent>
+    </MenuSub>
   </MenuContent>
 </Menu>
 ```
@@ -86,6 +92,12 @@ import { Menu, MenuTrigger, MenuContent, MenuItem, MenuSeparator, MenuCheckboxIt
 - Arrows, `Home` and `End` move; `Esc` closes and returns focus to the trigger.
 - Choosing an item closes the menu; `event.preventDefault()` in `onSelect` keeps it open.
 - A checkbox item: `Space` toggles and stays open, `Enter` toggles and closes.
+- Typing the start of an item's label focuses it.
+- Submenus: wrap a `MenuSubTrigger` and a `MenuContent` in `MenuSub`, at any depth.
+  - `Enter`, `Space` or `ArrowRight` opens one on its first item (`ArrowLeft` in RTL).
+  - `ArrowLeft` or `Esc` closes that level only.
+  - Hovering the trigger opens it after a moment; a click opens it at once.
+  - Choosing an item closes every level.
 
 ## Popover and Tooltip
 
