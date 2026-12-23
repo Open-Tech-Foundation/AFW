@@ -191,6 +191,27 @@ import { Field, InputGroup, PasswordField, TextField } from "@opentf/afw-ui";
 - `start` and `end` take text, an icon or a button. Text is read with the field; mark an icon `aria-hidden`.
 - `PasswordField` has a button that shows the password, and hides it again when the form is submitted.
 
+### Numbers and sliders
+
+```jsx
+import { Field, NumberField, Slider } from "@opentf/afw-ui";
+
+<Field label="Seats">
+  <NumberField name="seats" min={1} max={50} value={seats} onValueChange={(n) => (seats = n)} />
+</Field>
+<Field label="Price"><NumberField step={0.01} start="$" end="USD" /></Field>
+<Field label="Volume">
+  <Slider value={volume} format={(n) => `${n}%`} onValueChange={(n) => (volume = n)} onValueCommit={save} />
+</Field>
+```
+
+- `NumberField` is for quantities. For a ZIP code, a card or a one-time code use `TextField` with `inputmode="numeric"`.
+- `onValueChange` gets a number, or `null` while the field has none.
+- The − and + buttons repeat while held, and stop at `min` and `max`. The arrow keys do the same.
+- A typed number outside the limits is not changed; the browser stops the form from submitting it.
+- `Slider` suits a value where the exact number matters less. It calls `onValueChange` during a drag and `onValueCommit` once at the end.
+- `format` sets the text beside the slider, which screen readers also say. `showValue={false}` hides it.
+
 ### Checkbox group
 
 ```jsx
