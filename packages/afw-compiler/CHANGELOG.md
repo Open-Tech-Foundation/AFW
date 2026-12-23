@@ -26,6 +26,8 @@
 
 ### Fixed
 
+- Markdown: a code block is focusable, so the keyboard can scroll it, and a task-list checkbox is
+  labelled "Completed task" or "Incomplete task".
 - A hydrating component's `...rest` includes the props the server sent. Needs the matching
   `@opentf/afw`.
 - A component that renders `<select>{children}</select>` hydrates the served `<select>` instead of

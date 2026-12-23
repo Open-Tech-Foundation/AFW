@@ -48,21 +48,21 @@
     --afw-code-block-head-bg: #eaeef2;
     --afw-code-block-head-border: rgba(31, 35, 40, 0.1);
     --afw-code-block-text: #24292f;
-    --afw-code-block-muted: rgba(31, 35, 40, 0.55);
+    --afw-code-block-muted: #59636e;
     --afw-code-block-name: rgba(31, 35, 40, 0.85);
     --afw-copy-border: rgba(31, 35, 40, 0.18);
     --afw-copy-bg: rgba(255, 255, 255, 0.7);
     --afw-copy-bg-hover: #ffffff;
     --afw-copy-text: rgba(31, 35, 40, 0.75);
     --afw-copy-text-hover: #1f2328;
-    --sh-comment: #6e7781;
+    --sh-comment: #59636e;
     --sh-keyword: #cf222e;
     --sh-control: #af00db;
     --sh-string: #0a3069;
     --sh-number: #0550ae;
     --sh-regex: #116329;
     --sh-function: #8250df;
-    --sh-method: #9165e2;
+    --sh-method: #7c4dd6;
     --sh-class: #953800;
     --sh-variable: #24292f;
     --sh-identifier: #24292f;
@@ -82,11 +82,11 @@
     --sh-text-bold: #cf222e;
     --sh-text-italic: #cf222e;
     --sh-text-underline: #cf222e;
-    --sh-text-strikethrough: #6e7781;
+    --sh-text-strikethrough: #59636e;
     --sh-code-inline: #0a3069;
     --sh-code-block: #0a3069;
     --sh-markup-heading: #8250df;
-    --sh-markup-quote: #6e7781;
+    --sh-markup-quote: #59636e;
     --sh-markup-list: #24292f;
     --sh-markup-link: #0550ae;
     --sh-markup-image: #0550ae;
@@ -123,7 +123,7 @@
     --afw-code-block-head-bg: #161b22;
     --afw-code-block-head-border: rgba(255, 255, 255, 0.07);
     --afw-code-block-text: #c9d1d9;
-    --afw-code-block-muted: rgba(255, 255, 255, 0.45);
+    --afw-code-block-muted: #9198a1;
     --afw-code-block-name: rgba(255, 255, 255, 0.82);
     --afw-copy-border: rgba(255, 255, 255, 0.16);
     --afw-copy-bg: rgba(255, 255, 255, 0.06);
@@ -596,12 +596,18 @@
       display: inline-flex;
     }
   }
-  .afwd-search-label {
-    display: none;
-  }
-  @media (min-width: 768px) {
+  /* Only the icon shows on a small screen; the word stays as the button's name. */
+  @media (max-width: 767.98px) {
+    .afwd-search-trigger {
+      position: relative;
+    }
     .afwd-search-label {
-      display: inline;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   }
 
@@ -750,6 +756,14 @@
     color: var(--afw-accent-text);
     border-radius: 0.2rem;
     padding: 0 0.1rem;
+  }
+  /* The highlighted row's tint takes the muted and accent colors below 4.5:1. */
+  .afwd-search-result.is-active :is(.afwd-search-result-crumb, .afwd-search-result-section, .afwd-search-result-excerpt) {
+    color: var(--afw-text);
+  }
+  .afwd-search-result.is-active mark {
+    background: none;
+    font-weight: 600;
   }
   .afwd-search-empty {
     padding: 1.5rem 1rem;
@@ -1128,6 +1142,11 @@
   .afw-heading-anchor:hover {
     color: var(--afw-accent-text);
   }
+  /* A long name or path wraps on a narrow screen instead of widening the page (WCAG
+   * 1.4.10 reflow). `break-word` leaves table columns their natural width. */
+  .afwd-prose {
+    overflow-wrap: break-word;
+  }
   .afwd-prose p,
   .afwd-prose ul,
   .afwd-prose ol {
@@ -1183,8 +1202,8 @@
     cursor: default;
   }
   .afwd-prose li > input[type="checkbox"]:checked {
-    background: var(--afw-accent);
-    border-color: var(--afw-accent);
+    background: var(--afw-accent-text);
+    border-color: var(--afw-accent-text);
   }
   .afwd-prose li > input[type="checkbox"]:checked::after {
     content: "";
@@ -1193,7 +1212,7 @@
     top: 0.13rem;
     width: 0.26rem;
     height: 0.52rem;
-    border: solid #fff;
+    border: solid var(--afw-bg);
     border-width: 0 2px 2px 0;
     transform: rotate(45deg);
   }
@@ -1281,6 +1300,10 @@
     font-family: var(--afw-mono);
     font-size: 0.78rem;
     color: var(--afw-code-block-name);
+  }
+  .afw-code pre:focus-visible {
+    outline: 2px solid var(--afw-accent-text);
+    outline-offset: -2px; /* inside: the block clips its corners */
   }
   .afw-code pre {
     margin: 0;
@@ -1599,6 +1622,9 @@
     --c: #10b981;
   }
   .afwd-callout-info {
+    --c: #2563eb;
+  }
+  [data-theme="dark"] .afwd-callout-info {
     --c: #3b82f6;
   }
   .afwd-callout-warning {
@@ -1774,7 +1800,8 @@
   /* A post gets content + a sticky "On this page" TOC on wide screens. */
   .afwd-blog-post {
     display: grid;
-    grid-template-columns: 1fr;
+    /* `minmax(0, …)`: a wide code block scrolls instead of widening the page. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 2.5rem;
   }
   @media (min-width: 1280px) {
@@ -1827,6 +1854,8 @@
   }
   .afwd-feed-inline a {
     color: var(--afw-accent-text);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 
   .afwd-blog-back {
@@ -1972,7 +2001,6 @@
   }
   .afwd-post-author-role {
     color: var(--afw-text-muted);
-    opacity: 0.8;
   }
   /* Cards with a cover use a media + body two-row layout. */
   .afwd-post-card-cover {

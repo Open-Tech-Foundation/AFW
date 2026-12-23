@@ -33,12 +33,16 @@ const PAIRS = [
   ["--afw-accent-text", "--afw-bg-surface"],
   ["--afw-code-text", "--afw-code-bg"],
   ["--afw-code-block-text", "--afw-code-block-bg"],
+  ["--afw-code-block-muted", "--afw-code-block-head-bg"],
 ];
 
 for (const [mode, selector] of [["light", ":root"], ["dark", '[data-theme="dark"]']]) {
   test(`${mode} theme text colors meet 4.5:1`, async () => {
     const t = tokens(await file(THEME).text(), selector);
-    const failing = PAIRS
+    // Every syntax color, on the code block.
+    const syntax = Object.keys(t).filter((name) => name.startsWith("--sh-")).map((name) => [name, "--afw-code-block-bg"]);
+    expect(syntax.length).toBeGreaterThan(20);
+    const failing = [...PAIRS, ...syntax]
       .map(([fg, bg]) => [fg, bg, contrast(t[fg], t[bg])])
       .filter(([, , ratio]) => !(ratio >= 4.5))
       .map(([fg, bg, ratio]) => `${fg} on ${bg}: ${ratio.toFixed(2)}`);

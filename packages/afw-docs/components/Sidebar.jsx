@@ -281,7 +281,9 @@ export default function Sidebar(props) {
         <nav class="afwd-sidebar-nav" aria-label="Documentation" onclick={onNavClick} onpointerover={onNavIntent} onfocusin={onNavIntent}>
           <ul class="afwd-sidebar-list">
             {nav.map((item, i) => (
-              <SidebarNode key={`${sectionKey(nav)}-${i}`} item={given ? item : undefined} nodeId={String(i)} open={openTopLevel} />
+              <li key={`${sectionKey(nav)}-${i}`}>
+                <SidebarNode item={given ? item : undefined} nodeId={String(i)} open={openTopLevel} />
+              </li>
             ))}
           </ul>
         </nav>

@@ -32,7 +32,7 @@ async function compile(source, target) {
 
 /** The fence bodies in a compiled module, decoded back to their HTML. */
 const fences = (code) =>
-  [...code.matchAll(/<pre class=\\"afw-code-pre\\">([\s\S]*?)<\/pre>/g)].map((m) => decodeJsString(m[1]));
+  [...code.matchAll(/<pre class=\\"afw-code-pre\\" tabindex=\\"0\\">([\s\S]*?)<\/pre>/g)].map((m) => decodeJsString(m[1]));
 
 const PAGE = [
   "# Code",
@@ -67,8 +67,8 @@ describe("highlightCodeFences on afwc output", () => {
       expect(text).toBe('<code class="language-text">plain &lt;words&gt;</code>');
       expect(none).toBe("<code>no language</code>");
       // Nothing else in the module changes.
-      expect(out.replace(/<pre class=\\"afw-code-pre\\">[\s\S]*?<\/pre>/g, "")).toBe(
-        compiled.replace(/<pre class=\\"afw-code-pre\\">[\s\S]*?<\/pre>/g, ""),
+      expect(out.replace(/<pre class=\\"afw-code-pre\\" tabindex=\\"0\\">[\s\S]*?<\/pre>/g, "")).toBe(
+        compiled.replace(/<pre class=\\"afw-code-pre\\" tabindex=\\"0\\">[\s\S]*?<\/pre>/g, ""),
       );
       expect(out.split("\n").length).toBe(compiled.split("\n").length);
     });
@@ -82,7 +82,7 @@ describe("highlightCodeFences on afwc output", () => {
 });
 
 describe("highlightCodeFences", () => {
-  const block = (lang, text) => `"<pre class=\\"afw-code-pre\\"><code class=\\"language-${lang}\\">${text}</code></pre>"`;
+  const block = (lang, text) => `"<pre class=\\"afw-code-pre\\" tabindex=\\"0\\"><code class=\\"language-${lang}\\">${text}</code></pre>"`;
 
   test("returns a module without fences unchanged", async () => {
     const code = 'export default () => "<p>hi</p>";';
@@ -93,7 +93,7 @@ describe("highlightCodeFences", () => {
     const out = await highlightCodeFences(`a(${block("css", "a { color: red; }")}); b(${block("bash", "echo hi")});`);
     expect(out.includes("sh-property")).toBe(true);
     expect(out.includes('language-bash\\"><span class=\\"sh-')).toBe(true);
-    expect(out.startsWith('a("<pre class=\\"afw-code-pre\\"><code class=\\"language-css\\"><span')).toBe(true);
+    expect(out.startsWith('a("<pre class=\\"afw-code-pre\\" tabindex=\\"0\\"><code class=\\"language-css\\"><span')).toBe(true);
   });
 
   test("leaves an unknown language as it was", async () => {
@@ -138,7 +138,7 @@ function original(map, genLine, genCol) {
 }
 
 describe("highlightModule source map", () => {
-  const fence = (lang, text) => `"<pre class=\\"afw-code-pre\\"><code class=\\"language-${lang}\\">${text}</code></pre>"`;
+  const fence = (lang, text) => `"<pre class=\\"afw-code-pre\\" tabindex=\\"0\\"><code class=\\"language-${lang}\\">${text}</code></pre>"`;
 
   test("maps every token back to its original position", async () => {
     const code = [
@@ -201,7 +201,7 @@ describe("codeHighlightPlugin", () => {
   });
 
   test("returns the highlighted module as js", async () => {
-    const code = '"<pre class=\\"afw-code-pre\\"><code class=\\"language-js\\">let a</code></pre>"';
+    const code = '"<pre class=\\"afw-code-pre\\" tabindex=\\"0\\"><code class=\\"language-js\\">let a</code></pre>"';
     const result = await plugin.transform.handler(code, "/a/page.mdx", { type: "js" });
     expect(result.type).toBe("js");
     expect(result.code.includes("sh-keyword")).toBe(true);

@@ -31,7 +31,7 @@ export default function CodeBlock(props) {
           <span class="afw-copy-label">Copy</span>
         </button>
       </div>
-      <pre>
+      <pre tabindex="0">
         <code>{props.code}</code>
       </pre>
     </div>

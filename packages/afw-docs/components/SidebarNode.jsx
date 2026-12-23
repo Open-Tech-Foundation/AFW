@@ -78,7 +78,9 @@ export default function SidebarNode(props) {
     expanded ? "afwd-sidebar-chevron is-open" : "afwd-sidebar-chevron";
 
   return (
-    <li class={hasChildren ? "afwd-sidebar-node afwd-sidebar-group" : "afwd-sidebar-node"}>
+    // The `<li>` is the parent's: one in here would sit inside this component's host
+    // element, and a list may hold only list items.
+    <div class={hasChildren ? "afwd-sidebar-node afwd-sidebar-group" : "afwd-sidebar-node"}>
       {hasChildren ? (
         item.path ? (
           // Group that is also a page: leading chevron toggles, the link navigates.
@@ -149,10 +151,12 @@ export default function SidebarNode(props) {
       {hasChildren && expanded ? (
         <ul id={panelId} class="afwd-sidebar-sublist">
           {item.items.map((child, i) => (
-            <SidebarNode item={given ? child : undefined} nodeId={`${nodeId}-${i}`} />
+            <li>
+              <SidebarNode item={given ? child : undefined} nodeId={`${nodeId}-${i}`} />
+            </li>
           ))}
         </ul>
       ) : null}
-    </li>
+    </div>
   );
 }

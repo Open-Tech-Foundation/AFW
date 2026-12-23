@@ -20,7 +20,7 @@ export const FENCE_SOURCE = /\.mdx?$/;
 // One fence's block as it sits inside a double-quoted JS string literal: the quotes
 // around attribute values are escaped (`\"`). Its text holds no `<` (HTML-escaped),
 // so the lazy match cannot run past its own `</code>`.
-const FENCE = /<pre class=\\"afw-code-pre\\"><code class=\\"language-([^"\\<>]+)\\">([^<]*)<\/code><\/pre>/g;
+const FENCE = /<pre class=\\"afw-code-pre\\"(?: tabindex=\\"0\\")?><code class=\\"language-([^"\\<>]+)\\">([^<]*)<\/code><\/pre>/g;
 
 const HTML_ENTITIES = { "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&amp;": "&" };
 
@@ -167,7 +167,7 @@ async function highlightBlock(block, lang, body) {
     const source = htmlUnescape(decodeJsString(body));
     const { html, language } = await highlightCode(source, { language: htmlUnescape(lang) });
     if (!language) return block;
-    return `<pre class=\\"afw-code-pre\\"><code class=\\"language-${lang}\\">${encodeJsString(html)}</code></pre>`;
+    return `<pre class=\\"afw-code-pre\\" tabindex=\\"0\\"><code class=\\"language-${lang}\\">${encodeJsString(html)}</code></pre>`;
   } catch {
     return block;
   }

@@ -10,6 +10,20 @@
   does not read them again on each save. It keeps the "Edit this page" links. Release builds are
   unchanged.
 
+### Fixed
+
+- Accessibility, toward WCAG 2.2 AA (checked with axe-core over every page of the AFW site, in
+  light, dark and at 320px):
+  - The search button has a name on small screens, where only its icon shows.
+  - The sidebar is a valid list: a component element sat between each `<ul>` and its `<li>`. The
+    `.afwd-sidebar-node` class is now on a `<div>` inside the `<li>`.
+  - Code blocks can be focused, so the keyboard can scroll them, and show a focus ring.
+  - Colors that were below 4.5:1: a code block's language label, method names and comments in light
+    code, the highlighted search result, an author's role, the info callout's icon.
+  - Checked task-list boxes have a readable tick, and a post's feed links are underlined.
+  - A long name or path wraps, and a wide code block in a post scrolls, instead of widening the
+    page on a small screen.
+
 ## [0.41.0] - 2026-12-22
 
 ### Changed

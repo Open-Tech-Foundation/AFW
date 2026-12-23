@@ -258,7 +258,8 @@ impl Emit {
             Node::ListItem(n) => {
                 let checkbox = match n.checked {
                     Some(c) => format!(
-                        "<input type=\"checkbox\" disabled{} /> ",
+                        "<input type=\"checkbox\" aria-label=\"{}\" disabled{} /> ",
+                        if c { "Completed task" } else { "Incomplete task" },
                         if c { " checked" } else { "" }
                     ),
                     None => String::new(),
@@ -439,7 +440,8 @@ fn emit_code(code: &str, lang: &str, meta: Option<&str>) -> String {
     } else {
         format!(" class=\"language-{}\"", html_attr_escape(&token))
     };
-    let pre = format!("<pre class=\"afw-code-pre\"><code{class}>{}</code></pre>", html_escape(code));
+    // `tabindex`: a long line scrolls sideways, and the keyboard has to reach it to do so.
+    let pre = format!("<pre class=\"afw-code-pre\" tabindex=\"0\"><code{class}>{}</code></pre>", html_escape(code));
 
     // The fence info string after the language is treated as a filename/title, e.g.
     // ```json package.json. A line-range meta (`{1,3}`) is not a filename.
@@ -685,6 +687,13 @@ mod tests {
     }
 
     #[test]
+    fn task_list_checkboxes_are_labelled() {
+        let out = mdx_to_jsx("- [x] Ship it\n- [ ] Celebrate", "doc.mdx").unwrap();
+        assert!(out.contains("<input type=\"checkbox\" aria-label=\"Completed task\" disabled checked />"), "{out}");
+        assert!(out.contains("<input type=\"checkbox\" aria-label=\"Incomplete task\" disabled />"), "{out}");
+    }
+
+    #[test]
     fn table_sits_in_a_scroll_wrapper() {
         let src = "| A | B |\n| --- | --- |\n| 1 | 2 |";
         let out = mdx_to_jsx(src, "doc.mdx").unwrap();
@@ -775,7 +784,7 @@ mod tests {
         // Unhighlighted: the code is escaped text in a `language-*` code element,
         // the language lowercased, for the highlighter downstream.
         assert!(
-            out.contains("<pre class=\\\"afw-code-pre\\\"><code class=\\\"language-jsx\\\">const a = \\\"&lt;b&gt;\\\" &amp;&amp; x;</code></pre>"),
+            out.contains("<pre class=\\\"afw-code-pre\\\" tabindex=\\\"0\\\"><code class=\\\"language-jsx\\\">const a = \\\"&lt;b&gt;\\\" &amp;&amp; x;</code></pre>"),
             "{out}"
         );
         assert!(!out.contains("style=\\\"color"), "no inline colors: {out}");
@@ -784,7 +793,7 @@ mod tests {
     #[test]
     fn fence_without_a_language_has_no_language_class() {
         let out = mdx_to_jsx("```\nplain\n```", "doc.mdx").unwrap();
-        assert!(out.contains("<pre class=\\\"afw-code-pre\\\"><code>plain"), "{out}");
+        assert!(out.contains("<pre class=\\\"afw-code-pre\\\" tabindex=\\\"0\\\"><code>plain"), "{out}");
         assert!(!out.contains("language-"), "{out}");
     }
 

@@ -189,3 +189,12 @@ describe("sidebar collapse-all button", () => {
     expect(button().getAttribute("aria-label")).toBe("Expand all sections");
   });
 });
+
+test("the tree is made of lists that hold only list items", async () => {
+  mount();
+  await tick();
+  const lists = [...document.querySelectorAll(".afwd-sidebar-nav ul")];
+  expect(lists.length).toBeGreaterThan(1);
+  for (const list of lists) expect([...list.children].map((n) => n.localName).filter((n) => n !== "li")).toEqual([]);
+  expect(document.querySelectorAll(".afwd-sidebar-nav li").length).toBe(document.querySelectorAll(".afwd-sidebar-node").length);
+});
