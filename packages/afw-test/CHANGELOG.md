@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.39.0] - 2026-12-23
+
 ### Changed
 
 - The `@opentf/afw` peer range is a caret (`^`), so a patch release of `afw` no longer conflicts with

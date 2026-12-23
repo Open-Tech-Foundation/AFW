@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
 ### Changed
 
 - The `@opentf/afw-ui` peer range is a caret (`^`), so a patch release of `afw-ui` no longer conflicts with

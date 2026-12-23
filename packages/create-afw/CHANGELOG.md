@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-23
+
 ### Security
 
 - The esdev app with a server builds the browser files into `dist/client`, so `dist/server.js`

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-23
+
 ### Added
 
 - `esdev build` prerenders a static site itself: pages, loader data, `sitemap.xml`, `robots.txt`,

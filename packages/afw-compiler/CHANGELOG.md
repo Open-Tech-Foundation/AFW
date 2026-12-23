@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-23
+
 ### Security
 
 - A JSX value on the server compiles to `ssgHtml(…)`, and `children` read as a value to
