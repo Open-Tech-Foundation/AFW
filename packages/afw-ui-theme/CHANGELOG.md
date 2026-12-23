@@ -7,6 +7,11 @@
 - The `@opentf/afw-ui` peer range is a caret (`^`), so a patch release of `afw-ui` no longer conflicts with
   this package. It was one exact version.
 
+### Fixed
+
+- A hovered primary button is readable in dark mode: its white label was 4.07:1 against the
+  lightened fill. The fill now darkens on hover in both modes.
+
 ## [0.1.0] - 2026-12-22
 
 ### Added

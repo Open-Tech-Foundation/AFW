@@ -94,8 +94,9 @@
     color: var(--afw-ui-accent-ink);
     font-weight: 600;
   }
+  /* Darker in both modes: the label is white in both. */
   .afw-ui-button[data-variant="primary"]:hover {
-    background: color-mix(in srgb, var(--afw-ui-accent) 88%, var(--afw-ui-ink));
+    background: color-mix(in srgb, var(--afw-ui-accent) 88%, black);
   }
   .afw-ui-button[data-variant="ghost"] {
     border-color: transparent;

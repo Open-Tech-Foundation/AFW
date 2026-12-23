@@ -73,6 +73,24 @@ describe("theme contrast", () => {
     });
   }
 
+  test("a filled button's label stays readable while hovered", async () => {
+    const css = await file(TOKENS).text();
+    const theme = await file(join(dirname(TOKENS), "theme.css")).text();
+    const light = tokens(css, ":root");
+    const failures = [];
+    for (const [mode, t] of [["light", light], ["dark", { ...light, ...tokens(css, '[data-theme="dark"]') }]]) {
+      for (const [variant, label] of [["primary", "--afw-ui-accent-ink"], ["danger", "--afw-ui-on-danger"]]) {
+        const rule = new RegExp(`data-variant="${variant}"\\]:hover \\{\\s*background: color-mix\\(in srgb, var\\((--[\\w-]+)\\) (\\d+)%, (?:var\\((--[\\w-]+)\\)|black)\\)`).exec(theme);
+        const [from, to] = [t[rule[1]], rule[3] ? t[rule[3]] : "#000000"];
+        const share = Number(rule[2]) / 100;
+        const mixed = "#" + [1, 3, 5].map((i) => Math.round(parseInt(from.slice(i, i + 2), 16) * share + parseInt(to.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, "0")).join("");
+        const ratio = contrast(t[label], mixed);
+        if (ratio < 4.5) failures.push(`${mode} ${variant}: ${ratio.toFixed(2)}`);
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
   test("the system-preference dark block matches the data-theme one", async () => {
     const css = await file(TOKENS).text();
     expect(tokens(css, ':root:not([data-theme="light"])')).toEqual(tokens(css, '[data-theme="dark"]'));
