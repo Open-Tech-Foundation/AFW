@@ -3,7 +3,7 @@ import "@opentf/afw-ui-theme";
 import {
   Accordion, AccordionItem, Alert, Avatar, Badge, Button, Card, Checkbox, CheckboxGroup, DataTable, EmptyState,
   Dialog, DialogClose, DialogDescription, DialogTitle, DialogTrigger, DrawerContent,
-  Field, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Meter,
+  Field, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Meter, MultiSelect,
   NumberField, Pagination, PasswordField, Progress, Select, Skeleton, Slider, Spinner, Stack, Switch, Tab, TabList, TabPanel, Table, Tabs, Text,
   Textarea, TextField, TextLink,
 } from "@opentf/afw-ui";
@@ -46,6 +46,7 @@ const INVOICE_COLUMNS = [
   { key: "status", label: "Status", sortable: true, cell: (row) => <Badge tone={INVOICE_TONES[row.status]}>{row.status}</Badge> },
 ];
 
+const SKILLS = ["Accessibility", "CSS", "Design", "Go", "HTML", "JavaScript", "Python", "Rust", "Testing", "TypeScript"];
 const MANY_BILLS = Array.from({ length: 38 }, (_, i) => ({ ...BILLS[i % 5], id: `INV-${1042 + i}`, amount: BILLS[i % 5].amount + i * 37 }));
 
 // The page sorts and pages here, as a server would.
@@ -291,6 +292,12 @@ export default function Variants() {
           <Field label="Amount"><InputGroup start="$" end="USD"><TextField inputmode="decimal" value="120.00" /></InputGroup></Field>
           <Field label="Password"><PasswordField autocomplete="new-password" value="correct horse" /></Field>
           <Field label="Site" error="That address is taken"><InputGroup start="https://"><TextField value="acme" /></InputGroup></Field>
+        </Grid>
+        <Grid min="16rem">
+          <Field label="Skills" description="Type to filter. Backspace removes the last one."><MultiSelect options={SKILLS} defaultValue={["CSS", "Rust"]} /></Field>
+          <Field label="Labels" description="Type anything and press Enter."><MultiSelect allowCustomValue options={["bug", "feature", "docs"]} defaultValue={["docs"]} variant="filled" /></Field>
+          <Field label="Reviewers" error="Pick up to 2"><MultiSelect max={2} placeholder="Choose people" options={["Ada", "Grace", "Linus", "Margaret"]} /></Field>
+          <Field label="Locked"><MultiSelect disabled options={SKILLS} defaultValue={["Go", "HTML"]} /></Field>
         </Grid>
         <Grid min="16rem">
           <Field label="Seats" description="From 1 to 50. Hold a button to go faster."><NumberField min={1} max={50} value={5} /></Field>

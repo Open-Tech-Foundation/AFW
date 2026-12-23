@@ -4,7 +4,7 @@
 
 import { afterEach, describe, expect, test } from "runtime:test";
 import { render } from "@opentf/afw-test";
-import { Basic, Uncontrolled } from "./fixtures/ComboboxDemo.jsx";
+import { Basic, Many, Uncontrolled } from "./fixtures/ComboboxDemo.jsx";
 
 const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 const key = (el, k, extra = {}) => el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...extra }));
@@ -157,5 +157,114 @@ describe("Combobox", () => {
     await tick();
     expect(input.value).toBe("Apple");
     expect(new FormData(view.getByTestId("form")).get("fruit")).toBe("Apple");
+  });
+});
+
+describe("MultiSelect", () => {
+  function many(props = {}) {
+    const log = [];
+    const v = render(Many, { log: (x) => log.push(x), ...props });
+    const input = () => v.getByRole("combobox");
+    const options = () => [...v.container.querySelectorAll('[role="option"]')];
+    const press = async (k, extra) => {
+      const e = new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...extra });
+      input().dispatchEvent(e);
+      await tick();
+      return e;
+    };
+    const type = async (text) => {
+      input().focus();
+      input().value = text;
+      input().dispatchEvent(new Event("input", { bubbles: true }));
+      await tick();
+    };
+    const tags = () => [...v.container.querySelectorAll(".afw-ui-tag-label")].map((t) => t.textContent);
+    const sent = () => new FormData(v.getByTestId("form")).getAll("fruit");
+    return { ...v, log, input, options, press, type, tags, sent };
+  }
+
+  test("chosen options are tags, form entries, and read with the field", async () => {
+    const v = many({ initial: ["Banana", "cherry"] });
+    await tick();
+    expect(v.tags()).toEqual(["Banana", "Cherry"]);
+    expect(v.sent()).toEqual(["Banana", "cherry"]);
+    const said = v.input().getAttribute("aria-describedby").split(" ").map((id) => document.getElementById(id).textContent);
+    expect(said).toEqual(["2 selected: Banana, Cherry", "Pick some."]);
+    expect(v.container.querySelector('[role="listbox"]').getAttribute("aria-multiselectable")).toBe("true");
+    expect([v.input().required, v.input().getAttribute("aria-required")]).toEqual([false, "true"]); // satisfied
+  });
+
+  test("Enter switches an option; the list stays open, the text clears, the highlight stays", async () => {
+    const v = many();
+    await tick();
+    await v.type("ma");
+    await v.press("ArrowDown");
+    await v.press("Enter");
+    expect(v.log).toEqual([["Banana", "Mango"]]);
+    expect([v.input().value, v.input().getAttribute("aria-expanded"), v.options().length]).toEqual(["", "true", 6]);
+    expect(document.getElementById(v.input().getAttribute("aria-activedescendant")).textContent).toBe("Mango");
+    await v.press("Enter");
+    expect(v.tags()).toEqual(["Banana"]);
+    await v.type("man");
+    expect((await v.press("Enter")).defaultPrevented).toBe(true); // half-typed: no form submit
+  });
+
+  test("Backspace removes the last tag, but not while held or with text", async () => {
+    const v = many({ initial: ["Apple", "Banana"] });
+    await tick();
+    await v.type("x");
+    await v.press("Backspace");
+    await v.type("");
+    await v.press("Backspace", { repeat: true });
+    expect(v.tags()).toEqual(["Apple", "Banana"]);
+    await v.press("Backspace");
+    expect(v.tags()).toEqual(["Apple"]);
+    await v.press("Backspace");
+    expect([v.tags(), v.sent(), v.input().required]).toEqual([[], [], true]);
+  });
+
+  test("a tag's button removes it, and focus goes to the input", async () => {
+    const v = many({ initial: ["Apple", "Banana"] });
+    await tick();
+    const button = v.getByRole("button", { name: "Remove Apple" });
+    expect(button.tabIndex).toBe(-1);
+    button.focus();
+    button.click();
+    await tick();
+    expect(v.tags()).toEqual(["Banana"]);
+    expect(document.activeElement).toBe(v.input());
+  });
+
+  test("at `max` the others are off, the chosen can still go", async () => {
+    const v = many({ max: 2, initial: ["Apple", "Banana"] });
+    await tick();
+    v.input().click();
+    await tick();
+    expect(v.options().filter((o) => !o.hasAttribute("aria-disabled")).map((o) => o.textContent)).toEqual(["Apple", "Banana"]);
+    v.options().at(-1).click();
+    v.options()[0].click();
+    await tick();
+    expect(v.log).toEqual([["Banana"]]);
+  });
+
+  test("custom values: added by Enter and on leaving, once, or as the option of that name", async () => {
+    const v = many({ custom: true, initial: [] });
+    await tick();
+    await v.type(" Durian ");
+    await v.press("Enter");
+    await v.type("mango");
+    v.input().dispatchEvent(new FocusEvent("blur"));
+    await v.type("Durian");
+    await v.press("Enter");
+    expect(v.tags()).toEqual(["Durian", "Mango"]);
+  });
+
+  test("a tag keeps its label when its option leaves the results", async () => {
+    const v = many({ remote: true, initial: ["cherry"] });
+    await tick();
+    v.getByTestId("search").click();
+    await tick();
+    expect(v.options().map((o) => o.textContent)).toEqual(["Kiwi"]);
+    expect(v.tags()).toEqual(["Cherry"]);
   });
 });

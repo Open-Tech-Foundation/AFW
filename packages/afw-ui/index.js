@@ -28,6 +28,7 @@ export { Field, TextField, PasswordField, InputGroup, Textarea } from "./compone
 export { NumberField, Slider } from "./components/Number.jsx";
 export { Checkbox, CheckboxGroup, Switch, RadioGroup, Radio, Select } from "./components/Choice.jsx";
 export { Combobox } from "./components/Combobox.jsx";
+export { MultiSelect } from "./components/MultiSelect.jsx";
 export { Heading, Text, TextLink, Code, Kbd, CodeBlock } from "./components/Typography.jsx";
 export { Stack, Inline, Grid, Container, Card, Divider } from "./components/Layout.jsx";
 export { breakpoints, viewport } from "./internal/responsive.js";

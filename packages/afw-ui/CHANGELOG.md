@@ -27,6 +27,7 @@
 
 ### Added
 
+- `MultiSelect`: several options from a list that filters as you type, shown as removable tags.
 - `NumberField`: a quantity, typed or stepped with − and + buttons that repeat while held.
 - `Slider`: a value from a range, with its text beside it (`format`) and `onValueCommit` for the end
   of a drag.

@@ -25,8 +25,8 @@ import { FieldContext } from "./Field.jsx";
 import { announce } from "../internal/announce.js";
 import { tether } from "../internal/position.js";
 
-const slug = (value) => String(value).replace(/[^\w-]+/g, "-");
-const normalize = (o) => (typeof o === "object" && o !== null ? { label: String(o.label ?? o.value), ...o } : { value: o, label: String(o) });
+export const slug = (value) => String(value).replace(/[^\w-]+/g, "-");
+export const normalize = (o) => (typeof o === "object" && o !== null ? { label: String(o.label ?? o.value), ...o } : { value: o, label: String(o) });
 
 export function Combobox({
   options = [],

@@ -907,9 +907,8 @@
   /* Combobox: the popup matches the menu; the highlighted option (aria-activedescendant,
      data-active) gets the accent edge, the chosen one a check. */
   .afw-ui-combobox-popup {
-    max-block-size: min(18rem, 50vh);
-    padding: 0.25rem;
-    overflow: auto;
+    padding: 0;
+    overflow: clip;
     border: 1px solid var(--afw-ui-line);
     border-radius: var(--afw-ui-radius-overlay);
     background: var(--afw-ui-raised);
@@ -917,10 +916,17 @@
     box-shadow: var(--afw-ui-shadow);
     font-size: var(--afw-ui-text-md);
   }
+  /* The listbox itself scrolls: it is the one the input's keys reach. */
   .afw-ui-combobox-list {
+    max-block-size: min(18rem, 50vh);
     margin: 0;
-    padding: 0;
+    padding: 0.25rem;
+    overflow: auto;
+    scroll-padding-block: 0.25rem;
     list-style: none;
+  }
+  .afw-ui-combobox-list:empty {
+    padding: 0;
   }
   .afw-ui-combobox-option {
     display: flex;
@@ -956,6 +962,77 @@
     margin: 0;
     padding: 0.5rem var(--afw-ui-pad-x);
     color: var(--afw-ui-muted);
+  }
+
+  /* Multi-select: tags and the input share the frame, and wrap together. */
+  .afw-ui-multiselect {
+    contain: inline-size; /* a long tag is cut off, it doesn't widen the page */
+    inline-size: 100%;
+    min-inline-size: 8rem;
+  }
+  .afw-ui-multiselect-box {
+    flex-wrap: wrap;
+    gap: 0 0.25rem; /* the tags' own margins space the lines */
+  }
+  .afw-ui-multiselect-box .afw-ui-multiselect-input {
+    flex: 1 1 5rem;
+  }
+  .afw-ui-multiselect-box:has(.afw-ui-tag) {
+    padding-inline-start: 3px;
+  }
+  .afw-ui-multiselect-box:has(.afw-ui-tag) .afw-ui-multiselect-input {
+    padding-inline-start: 0.25rem;
+  }
+  .afw-ui-tags {
+    display: contents;
+    list-style: none;
+  }
+  .afw-ui-tag {
+    display: inline-flex;
+    align-items: center;
+    max-inline-size: 100%;
+    min-block-size: max(var(--afw-ui-control-h) - 8px, 1.5rem);
+    margin-block: 3px;
+    padding-inline-start: 0.5rem;
+    border-radius: calc(var(--afw-ui-radius-control) - 2px);
+    background: var(--afw-ui-accent-wash);
+    color: var(--afw-ui-accent-text);
+    font-size: var(--afw-ui-text-sm);
+    cursor: default;
+  }
+  .afw-ui-tag-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .afw-ui-tag-remove {
+    flex: none;
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    inline-size: var(--afw-ui-target);
+    min-block-size: 1.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  .afw-ui-tag-remove:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--afw-ui-accent-edge) 20%, transparent);
+  }
+  .afw-ui-multiselect-box:has(.afw-ui-input:disabled) .afw-ui-tag {
+    background: var(--afw-ui-line);
+    color: var(--afw-ui-ink);
+  }
+  .afw-ui-multiselect-box:has(.afw-ui-input:disabled) .afw-ui-tag-remove {
+    cursor: not-allowed;
+  }
+  @media (forced-colors: active) {
+    .afw-ui-tag {
+      border: 1px solid;
+    }
   }
 
   .afw-ui-tooltip {

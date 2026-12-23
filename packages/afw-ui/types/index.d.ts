@@ -219,6 +219,33 @@ export const Combobox: Component<{
   emptyText?: string;
   resultsText?: (count: number) => string;
 }>;
+/** Several options from a list that filters as you type; the chosen ones show as tags. */
+export const MultiSelect: Component<{
+  options: ComboboxOption[];
+  value?: string[];
+  /** The initial values when uncontrolled. */
+  defaultValue?: string[];
+  onValueChange?: (value: string[]) => void;
+  /** Each change to the text (for server-side search with `filter={false}`). */
+  onInputChange?: (text: string) => void;
+  filter?: boolean;
+  /** Add typed text that matches no option, on Enter or on leaving. */
+  allowCustomValue?: boolean;
+  /** The most that can be chosen. */
+  max?: number;
+  /** Submit one entry per value under this name. */
+  name?: string;
+  placeholder?: string;
+  variant?: ControlVariant;
+  disabled?: boolean;
+  emptyText?: string;
+  resultsText?: (count: number) => string;
+  /** Read with the field: what is chosen. */
+  selectedText?: (labels: string[]) => string;
+  addedText?: (label: string) => string;
+  removedText?: (label: string) => string;
+  removeLabel?: (label: string) => string;
+}>;
 
 type Size = "sm" | "md" | "lg";
 /** Work of unknown length. `label=""` hides it from screen readers, beside text that says it. */

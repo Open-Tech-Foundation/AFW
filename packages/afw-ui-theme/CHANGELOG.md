@@ -9,6 +9,8 @@
 
 ### Fixed
 
+- The listbox of a `Combobox` scrolls, not the popup around it, so accessibility checkers no longer
+  report a long list as unreachable by keyboard.
 - A dialog, and the app shell's drawer, keep their place and size while they close. The drawer jumped
   toward the middle of the page, and a dialog shrank.
 - A hovered primary button is readable in dark mode: its white label was 4.07:1 against the
@@ -16,6 +18,7 @@
 
 ### Added
 
+- Styles for `MultiSelect` and its tags.
 - Styles for `NumberField` and `Slider`.
 - Styles for the bar above a `DataTable` and for the rows per page of `Pagination`, which now puts
   the two at opposite ends.

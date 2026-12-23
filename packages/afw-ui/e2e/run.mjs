@@ -136,6 +136,7 @@ const KEYS = {
   ArrowLeft: { code: "ArrowLeft", keyCode: 37 },
   End: { code: "End", keyCode: 35 },
   Home: { code: "Home", keyCode: 36 },
+  Backspace: { code: "Backspace", keyCode: 8 },
 };
 async function press(key) {
   const k = KEYS[key] ?? { code: `Key${key.toUpperCase()}`, keyCode: key.toUpperCase().charCodeAt(0), text: key };
@@ -565,6 +566,60 @@ try {
     await viewport(320);
     check((await js("document.documentElement.scrollWidth - innerWidth")) <= 0, "fits a phone");
     check((await js("window.__errors.length")) === 0, "nothing logged", await js("window.__errors"));
+    await viewport(1100);
+    await load({ path: "/forms/" });
+  }
+
+  console.log("\n▶ multi-select");
+  {
+    const chosen = () => js(`document.querySelector("#state").textContent`);
+    const box = `document.querySelector("#picker .afw-ui-multiselect-box")`;
+    const pop = `document.querySelector("#picker .afw-ui-combobox-popup")`;
+    const sent = `new FormData(document.querySelector("#picker")).getAll("skills").join()`;
+    await load({ scripts: false, path: "/picker/" });
+    check((await js(sent)) === "CSS,Rust" && (await js(`document.querySelectorAll("#picker .afw-ui-tag").length`)) === 4, "tags and values are in the HTML", await js(sent));
+    await load({ path: "/picker/" });
+    const up = await js(`({ removed: window.__removed, errors: window.__errors, rebuilt: [...document.querySelectorAll("#picker input, #picker li, #picker button")].filter((n) => !n.__server).map((n) => n.outerHTML.slice(0, 90)) })`);
+    check(!up.removed.length && !up.errors.length && !up.rebuilt.length, "hydrates in place", up);
+    const heights = await js(`(() => { const h = (s) => Math.round(document.querySelector(s).getBoundingClientRect().height); const all = [...document.querySelectorAll(".afw-ui-multiselect-box")]; return [h("[data-plain]"), ...all.map((b) => Math.round(b.getBoundingClientRect().height))]; })()`);
+    check(new Set(heights.slice(0, 4)).size === 1, "one line of tags is as high as a text field", heights);
+    const long = await js(`(() => { const b = [...document.querySelectorAll(".afw-ui-multiselect-box")].at(-1).getBoundingClientRect(), t = [...document.querySelectorAll(".afw-ui-tag")].at(-1).getBoundingClientRect(), x = [...document.querySelectorAll(".afw-ui-tag-remove")].at(-1).getBoundingClientRect(); return t.right <= b.right && x.right <= t.right && x.width >= 24 && x.height >= 24; })()`);
+    check(long, "a long tag is cut off inside the field, its button still there");
+
+    await click("#picker .afw-ui-multiselect-input");
+    check(await until(`${pop}.matches(":popover-open")`), "a click opens the list");
+    await sleep(250);
+    const place = await js(`(() => { const b = ${box}.getBoundingClientRect(), p = ${pop}.getBoundingClientRect(); return [Math.abs(b.left - p.left), Math.abs(b.width - p.width), p.top - b.bottom].map(Math.round); })()`);
+    check(place[0] <= 1 && place[1] <= 1 && place[2] >= 0 && place[2] < 12, "under the whole field, as wide", place);
+    await cdp.send("Input.insertText", { text: "py" });
+    await press("ArrowDown");
+    await press("Enter");
+    check((await chosen()) === "CSS,Rust,Python" && (await js(`${pop}.matches(":popover-open") && document.activeElement.value === ""`)), "typing and Enter add one, and the list stays open", await chosen());
+    await sleep(100);
+    const again = await js(`(() => { const o = document.getElementById(document.activeElement.getAttribute("aria-activedescendant")), r = o?.getBoundingClientRect(), p = ${pop}.getBoundingClientRect(); return [o?.textContent, o?.ariaSelected, r?.top >= p.top && r?.bottom <= p.bottom]; })()`);
+    check(again.join() === "Python,true,true", "the highlight stays on it, in view", again);
+    const optionAt = (n) => `#picker .afw-ui-combobox-option:nth-child(${n})`;
+    await click(optionAt(1));
+    await click(optionAt(1));
+    await click(optionAt(3));
+    check((await chosen()) === "CSS,Rust,Python,Design" && (await js(`document.activeElement.getAttribute("role") + ${pop}.matches(":popover-open")`)) === "comboboxtrue", "clicks switch options, focus stays in the input", await chosen());
+    await sleep(100);
+    const under = await js(`(() => { const b = ${box}.getBoundingClientRect(), p = ${pop}.getBoundingClientRect(); return [Math.round(b.height), Math.round(p.top - b.bottom)]; })()`);
+    check(under[0] > heights[1] && under[1] >= 0 && under[1] < 12, "when the tags wrap, the list stays below the field", under);
+    await press("Escape");
+    check(await until(`!${pop}.matches(":popover-open")`), "Esc closes it");
+    await press("Backspace");
+    check((await chosen()) === "CSS,Rust,Python", "Backspace removes the last tag", await chosen());
+    await click("#picker .afw-ui-tag-remove");
+    check((await chosen()) === "Rust,Python" && (await js(`document.activeElement.getAttribute("role") + ${pop}.matches(":popover-open")`)) === "comboboxfalse", "a tag's button removes it without opening the list", await chosen());
+    check((await js(sent)) === "Rust,Python" && !(await js("window.__submitted")), "the form follows, and was never submitted", await js(sent));
+    await click("#picker .afw-ui-multiselect-input");
+    await until(`${pop}.matches(":popover-open")`);
+    await sleep(250);
+    const leaving = await js(`(async () => { document.activeElement.blur(); await new Promise(requestAnimationFrame); return getComputedStyle(${pop}).display; })()`);
+    check(leaving === "none", "leaving the field closes the list at once", leaving);
+    await viewport(320);
+    check((await js("document.documentElement.scrollWidth - innerWidth")) <= 0 && (await js("window.__errors.length")) === 0, "fits a phone; nothing logged", await js("window.__errors"));
     await viewport(1100);
     await load({ path: "/forms/" });
   }
@@ -1039,7 +1094,7 @@ try {
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
   const audit = axeAudit({ evaluate: js, send: cdp.send, source: await file(join(ROOT, "node_modules/axe-core/axe.min.js")).text() });
   const clean = (label, problems) => check(problems.length === 0, label, problems);
-  for (const path of ["/", "/forms/", "/numbers/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());
@@ -1065,6 +1120,7 @@ try {
   await auditOpen("/data/", 1100, ".afw-ui-table-columns", `!!document.querySelector(".afw-ui-popover:popover-open")`, "the column menu");
   await auditOpen("/data/", 1100, "#own thead th .afw-ui-table-resize", `document.querySelectorAll("#own .afw-ui-table-steps button").length === 2`, "a column's step buttons");
   await auditOpen("/status/", 390, '[data-drawer="end"]', `document.querySelector('.afw-ui-drawer[data-side="end"]').matches(":modal")`, "a side drawer");
+  await auditOpen("/picker/", 1100, "#picker .afw-ui-multiselect-input", `!!document.querySelector(".afw-ui-combobox-popup:popover-open")`, "the multi-select list");
   await auditOpen("/forms/", 1100, "#fail", `!!document.querySelector(".afw-ui-field-error")`, "a field error");
 } catch (error) {
   failures.push(String(error?.stack ?? error));
