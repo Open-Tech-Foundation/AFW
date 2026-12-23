@@ -19,12 +19,31 @@
 //   work. `onValueChange` runs all along a drag, `onValueCommit` once at its end.
 // - `format` is what is shown beside it and what screen readers say. `showValue={false}` hides
 //   the text.
+//
+// RangeSlider — a low and a high value on one track, such as a price filter.
+//
+//   <Field label="Price"><RangeSlider max={500} value={price} onValueChange={(p) => (price = p)} /></Field>
+//
+// - The value is `[low, high]`; without one it is the whole range. `startName` and `endName`
+//   submit the two.
+// - Two native range inputs, so each thumb is a Tab stop with the same keys. Each is clipped
+//   halfway between the thumbs: a press on the track moves the nearer one.
+// - A thumb stops at the other. Thumbs on the same value come apart whichever way you drag.
 
 import { describe, FieldContext, GroupContext, InputGroup } from "./Field.jsx";
 
 const numberOf = (text) => (text === "" ? null : Number(text));
 const HOLD = 400; // ms before a held button repeats
 const REPEAT = 60;
+const RANGE_LABELS = { start: "Minimum", end: "Maximum" };
+
+// A form reset changes its inputs without an event; `run` is called once it has.
+function onFormReset(input, run) {
+  const { form } = input;
+  const later = () => setTimeout(run);
+  form?.addEventListener("reset", later);
+  return () => form?.removeEventListener("reset", later);
+}
 
 export function NumberField({
   value,
@@ -188,6 +207,14 @@ export function Slider({ value, min = 0, max = 100, step = 1, disabled = false, 
     const next = [min, max, step, now].map(String)[3];
     if (input && input.value !== next) input.value = next;
   });
+  const first = now;
+  onMount(() =>
+    onFormReset(input, () => {
+      own = first;
+      input.value = String(first);
+      onValueChange?.(first);
+    }),
+  );
 
   return (
     <span class="afw-ui-slider" data-disabled={disabled ? "" : undefined}>
@@ -215,6 +242,169 @@ export function Slider({ value, min = 0, max = 100, step = 1, disabled = false, 
       {showValue ? (
         // The texts of both ends hold its width, so the track keeps its length during a drag.
         <span class="afw-ui-slider-value" aria-hidden="true" data-min={say(min)} data-max={say(max)}>{text}</span>
+      ) : null}
+    </span>
+  );
+}
+
+export function RangeSlider({
+  value,
+  min = 0,
+  max = 100,
+  step = 1,
+  disabled = false,
+  startName,
+  endName,
+  format,
+  showValue = true,
+  labels,
+  onValueChange,
+  onValueCommit,
+  ...rest
+}) {
+  const field = $context(FieldContext);
+  const ownId = $id();
+  const lowInput = $ref();
+  const highInput = $ref();
+  const names = $derived({ ...RANGE_LABELS, ...labels });
+  // Its own state, which follows `value`. `null` is the whole range, also when the limits change.
+  let own = $state(value ?? null);
+  const pair = $derived(
+    (own ?? [min, max]).map((n) => Math.min(Math.max(n, min), Math.max(min, max))).sort((a, b) => a - b),
+  );
+  const low = $derived(pair[0]);
+  const high = $derived(pair[1]);
+  const say = (n) => String(format ? format(n) : n);
+  const both = (a, b) => `${say(a)} – ${say(b)}`;
+  const part = (n) => (max > min ? (n - min) / (max - min) : 0);
+  const invalid = $derived(field?.invalid() || rest["aria-invalid"] === "true");
+  const first = value ?? null;
+
+  let held = $state(null); // the thumb a drag is moving: 0 or 1
+  let together = null; // where both thumbs were when a press began
+  let before = null; // the value until the change that isn't committed yet
+
+  $effect(() => {
+    if (value !== undefined && value !== null) own = value;
+  });
+  const write = (a, b) => {
+    if (lowInput.value !== String(a)) lowInput.value = String(a);
+    if (highInput.value !== String(b)) highInput.value = String(b);
+  };
+  // After `min` and `max`: the browser clamps a value to the limits it has at that moment.
+  $effect(() => {
+    const [, , , a, b] = [min, max, step, low, high];
+    if (lowInput) write(a, b);
+  });
+
+  const commit = () => {
+    if (before === null) return;
+    const was = before;
+    before = null;
+    if (was !== pair.join()) onValueCommit?.([low, high]);
+  };
+  const change = (e, side) => {
+    const to = Number(e.currentTarget.value);
+    let next = side === 0 ? [Math.min(to, high), high] : [low, Math.max(to, low)];
+    let moved = side;
+    if (together !== null) {
+      next = to < together ? [to, together] : [together, to];
+      if (to !== together) moved = to < together ? 0 : 1;
+    }
+    if (held !== null) held = moved;
+    else if (moved !== side) (moved ? highInput : lowInput).focus({ preventScroll: true });
+    const changed = next[0] !== low || next[1] !== high;
+    if (changed) {
+      before ??= pair.join();
+      own = next;
+    }
+    write(next[0], next[1]); // a thumb dragged past the other goes back to it
+    if (changed) onValueChange?.(next);
+  };
+  const press = (side) => {
+    if (disabled) return;
+    together = low === high ? low : null;
+    held = side;
+    const release = () => {
+      removeEventListener("pointerup", release);
+      removeEventListener("pointercancel", release);
+      const last = held;
+      held = null;
+      if (last !== side && last !== null) (last ? highInput : lowInput).focus({ preventScroll: true });
+      commit(); // the browser reports no change for a thumb we have put back
+    };
+    addEventListener("pointerup", release);
+    addEventListener("pointercancel", release);
+  };
+  const byKey = () => {
+    together = null;
+  };
+
+  onMount(() =>
+    onFormReset(lowInput, () => {
+      own = first;
+      write(low, high);
+      onValueChange?.([low, high]);
+    }),
+  );
+
+  return (
+    <span
+      {...rest}
+      class={["afw-ui-slider", rest.class]}
+      role="group"
+      aria-labelledby={field?.labelId ?? rest["aria-labelledby"]}
+      aria-describedby={describe(field, null, rest["aria-describedby"])}
+      data-disabled={disabled ? "" : undefined}
+    >
+      <span class="afw-ui-slider-pair" style={`--afw-ui-low:${part(low)};--afw-ui-high:${part(high)}`}>
+        <span class="afw-ui-slider-rail" />
+        <input
+          ref={lowInput}
+          type="range"
+          id={field?.controlId ?? ownId}
+          class="afw-ui-slider-input"
+          data-thumb="start"
+          data-held={held === 0 ? "" : undefined}
+          name={startName}
+          aria-label={names.start}
+          min={min}
+          max={max}
+          step={step}
+          value={low}
+          disabled={disabled}
+          aria-valuetext={format ? say(low) : undefined}
+          aria-invalid={invalid ? "true" : undefined}
+          onpointerdown={() => press(0)}
+          onkeydown={byKey}
+          onkeyup={commit}
+          oninput={(e) => change(e, 0)}
+          onchange={commit}
+        />
+        <input
+          ref={highInput}
+          type="range"
+          class="afw-ui-slider-input"
+          data-thumb="end"
+          data-held={held === 1 ? "" : undefined}
+          name={endName}
+          aria-label={names.end}
+          min={min}
+          max={max}
+          step={step}
+          value={high}
+          disabled={disabled}
+          aria-valuetext={format ? say(high) : undefined}
+          aria-invalid={invalid ? "true" : undefined}
+          onpointerdown={() => press(1)}
+          onkeydown={byKey}
+          onkeyup={commit}
+          oninput={(e) => change(e, 1)}
+          onchange={commit}
+        />
+      </span>
+      {showValue ? (
+        <span class="afw-ui-slider-value" aria-hidden="true" data-min={both(min, min)} data-max={both(max, max)}>{both(low, high)}</span>
       ) : null}
     </span>
   );

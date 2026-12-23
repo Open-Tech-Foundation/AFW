@@ -4,7 +4,7 @@ import {
   Accordion, AccordionItem, Alert, Avatar, Badge, Button, Card, Checkbox, CheckboxGroup, DataTable, EmptyState,
   Calendar, DatePicker, DateRangePicker, Dialog, DialogClose, DialogDescription, DialogTitle, DialogTrigger, DrawerContent,
   Field, FileUpload, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Meter, MultiSelect,
-  NumberField, Pagination, PasswordField, Progress, Select, Skeleton, Slider, Spinner, Stack, Switch, Tab, TabList, TabPanel, Table, Tabs, Text,
+  NumberField, Pagination, PasswordField, Progress, Select, RangeSlider, Skeleton, Slider, Spinner, Stack, Switch, Tab, TabList, TabPanel, Table, Tabs, Text,
   Textarea, TextField, TextLink,
 } from "@opentf/afw-ui";
 
@@ -121,7 +121,7 @@ function DataTableDemo() {
 
 function Section({ title, note, children }) {
   return (
-    <section style="display: grid; gap: 14px; justify-items: stretch">
+    <section style="display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; justify-items: stretch">
       <Heading level={2} size="lg">{title}</Heading>
       {note ? <Text tone="muted" size="sm">{note}</Text> : null}
       {children}
@@ -144,7 +144,7 @@ export default function Variants() {
   return (
     <div
       data-theme={theme}
-      style="background: var(--afw-ui-canvas); color: var(--afw-ui-ink); font-family: var(--afw-ui-font); padding: 24px; border-radius: 12px; display: grid; gap: 40px; max-width: 860px"
+      style="background: var(--afw-ui-canvas); color: var(--afw-ui-ink); font-family: var(--afw-ui-font); padding: 24px; border-radius: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; max-width: 860px"
     >
       <Inline justify="between">
         <div>
@@ -339,6 +339,10 @@ export default function Variants() {
           <Field label="Budget"><Slider min={0} max={5000} step={50} value={1200} format={(n) => `$${n.toLocaleString("en")}`} /></Field>
           <Field label="Opacity"><Slider max={1} step={0.05} value={0.8} showValue={false} /></Field>
           <Field label="Locked"><Slider value={70} disabled /></Field>
+          <Field label="Price per night" description="Drag either thumb, or press the track."><RangeSlider max={500} step={10} value={[120, 340]} format={(n) => `$${n}`} /></Field>
+          <Field label="Hours"><RangeSlider max={24} value={[9, 17]} format={(n) => `${n}:00`} /></Field>
+          <Field label="Age" error="Choose a smaller range"><RangeSlider value={[18, 90]} /></Field>
+          <Field label="Fixed"><RangeSlider value={[30, 60]} disabled /></Field>
         </Grid>
         <Grid min="16rem">
           <Field label="Due" description="Weekends can't be picked."><DatePicker defaultValue="2026-12-23" isDateDisabled={(d) => [0, 6].includes(new Date(d).getUTCDay())} /></Field>

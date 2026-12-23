@@ -576,6 +576,130 @@ try {
     await load({ path: "/forms/" });
   }
 
+  console.log("\n▶ range slider");
+  {
+    const said = () => js(`document.querySelector("#range").textContent`);
+    const sent = `[...new FormData(document.querySelector("#ranges"))].map((e) => e.join("=")).join("&")`;
+    const frames = () => js("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
+    const mouse = async (type, x, y) => {
+      await cdp.send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
+      await frames();
+    };
+    const track = () => js(`(() => { const r = document.querySelector("#ranges [name=from]").getBoundingClientRect(); return { x: r.x, w: r.width, y: r.y + r.height / 2 }; })()`);
+    let t;
+    let rtl = false;
+    const xAt = (v) => t.x + 9 + ((rtl ? 100 - v : v) / 100) * (t.w - 18);
+    const drag = async (...stops) => {
+      const seen = [];
+      await mouse("mousePressed", xAt(stops[0]), t.y);
+      for (const v of stops.slice(1)) {
+        await mouse("mouseMoved", xAt(v), t.y);
+        seen.push((await said()).split("|")[0]);
+      }
+      const held = await js(`[...document.querySelectorAll("[data-held]")].map((i) => i.name).join()`);
+      const early = (await said()).split("|")[1];
+      await mouse("mouseReleased", xAt(stops.at(-1)), t.y);
+      await sleep(40);
+      return { seen, held, early, focus: await js("document.activeElement.name"), saved: (await said()).split("|")[1], left: await js(`document.querySelectorAll("[data-held]").length`) };
+    };
+    const start = async () => {
+      await load({ path: "/numbers/" });
+      if (rtl) await js(`document.documentElement.dir = "rtl"`);
+      await js(`document.querySelector("#ranges").scrollIntoView({ block: "center", behavior: "instant" })`);
+      await frames();
+      t = await track();
+    };
+
+    await load({ scripts: false, path: "/numbers/" });
+    check((await js(sent)) === "from=20&to=80&loud=25", "both values are in the HTML and would submit", await js(sent));
+    await js(`document.querySelector("#ranges").scrollIntoView({ block: "center", behavior: "instant" })`);
+    t = await track();
+    check((await js(`[[5, 45], [55, 95]].map((vs) => vs.map((v) => document.elementFromPoint(${t.x} + 9 + v / 100 * (${t.w} - 18), ${t.y}).name).join()).join()`)) === "from,from,to,to", "a press reaches the nearer thumb, before any script");
+
+    await start();
+    const up = await js(`({ removed: window.__removed, errors: window.__errors, rebuilt: [...document.querySelectorAll("#ranges input")].filter((n) => !n.__server).length })`);
+    check(!up.removed.length && !up.errors.length && !up.rebuilt, "hydrates in place", up);
+
+    // Drags. The length of the track must not follow the text.
+    const width = t.w;
+    let d = await drag(20, 35, 9, 0, 40);
+    check(d.seen.join() === "35-80,9-80,0-80,40-80" && d.held === "from", "the low thumb stays under the pointer", d);
+    check(d.early === "" && d.saved === "40-80" && d.left === 0, "the end of the drag is reported once", d);
+    d = await drag(95, 100);
+    check(d.seen.join() === "40-100" && d.focus === "to", "a press beside a thumb brings the nearer one", d);
+    check((await track()).w === width, "the track keeps its length");
+    d = await drag(40, 70, 100, 100, 60);
+    check(d.seen.join() === "70-100,100-100,100-100,60-100" && d.saved.endsWith("60-100"), "it reaches the other thumb and comes back", d);
+    d = await drag(100, 50, 20);
+    check(d.seen.join() === "60-60,60-60" && d.saved.endsWith("60-60") && (await js(`document.querySelector("#ranges [name=to]").value`)) === "60", "a thumb stops at the other, and that is reported", d);
+
+    // Both on 60: either half of the circle can go either way.
+    const near = (v, by) => v + (by * 100) / (t.w - 18);
+    d = await drag(near(60, -4), 85);
+    check(d.seen.join() === "60-85" && d.held === "to" && d.focus === "to", "joined thumbs part to the right from the left half", d);
+    await drag(85, 60);
+    d = await drag(near(60, 4), 30);
+    check(d.seen.join() === "30-60" && d.held === "from" && d.focus === "from", "and to the left from the right half", d);
+    await drag(60, 100);
+    await drag(30, 100);
+    d = await drag(100, 90);
+    check(d.seen.join() === "90-100", "both at the end aren't stuck", d);
+
+    // Keys, on both joined and separate thumbs.
+    await js(`document.querySelector("#ranges [name=from]").focus()`);
+    await press("End");
+    check((await said()).startsWith("100-100") && (await said()).endsWith("100-100"), "End stops at the other thumb and is reported", await said());
+    await press("ArrowRight");
+    check((await said()).startsWith("100-100") && (await js("document.activeElement.name")) === "from", "a key never moves the other thumb", await said());
+    await press("Home");
+    await press("Tab");
+    check((await js("document.activeElement.name")) === "to", "Tab goes to the high thumb");
+    await press("ArrowLeft");
+    const spoken = await js(`document.activeElement.getAttribute("aria-valuetext") + document.querySelector("#ranges .afw-ui-slider-value").textContent`);
+    check(spoken === "$99$0 – $99" && (await said()).endsWith("0-99"), "arrows move it, and its text is what is read", [spoken, await said()]);
+
+    // A reset brings back the first values, and the app hears of it.
+    await js(`(() => { const i = document.querySelector("[name=loud]"); i.value = 70; i.dispatchEvent(new Event("input", { bubbles: true })); document.querySelector("#clear").click(); })()`);
+    await sleep(60);
+    const reset = await js(`[${sent}, document.querySelector("#range").textContent.split("|")[0], document.querySelector("[name=loud]").style.getPropertyValue("--afw-ui-filled").trim(), document.querySelector("[name=loud]").closest(".afw-ui-slider").textContent].join("|")`);
+    check(reset === "from=20&to=80&loud=25|20-80|0.25|25", "a form reset is followed, by the plain slider too", reset);
+
+    // A finger: a tap on the track, then a drag.
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true }); // first: touch targets are larger
+    await start();
+    const touch = async (type, v) => {
+      await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: xAt(v), y: t.y }] });
+      await frames();
+    };
+    await touch("touchStart", 70);
+    await touch("touchEnd");
+    await sleep(60);
+    check((await said()) === "20-70|20-70", "a tap moves the nearer thumb", await said());
+    await touch("touchStart", 20);
+    for (const v of [30, 50, 70, 95]) await touch("touchMove", v);
+    await touch("touchEnd");
+    await sleep(60);
+    check((await said()).startsWith("70-70|") && (await said()).endsWith("70-70"), "a finger's drag stops at the other thumb", await said());
+    await touch("touchStart", near(70, -4));
+    for (const v of [75, 80, 90]) await touch("touchMove", v);
+    await touch("touchEnd");
+    await sleep(60);
+    check((await said()).startsWith("70-90|") && (await said()).endsWith("70-90"), "and parts joined thumbs", await said());
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+
+    rtl = true;
+    await start();
+    d = await drag(20, 10);
+    const right = await drag(95, 90);
+    check(d.seen.join() === "10-80" && right.seen.join() === "10-90" && right.focus === "to", "right-to-left, the low thumb is on the right", [d, right]);
+    rtl = false;
+    await viewport(320);
+    check((await js("document.documentElement.scrollWidth - innerWidth")) <= 0, "fits a phone");
+    check((await js("window.__errors.length")) === 0, "nothing logged", await js("window.__errors"));
+    await viewport(1100);
+    await load({ path: "/forms/" });
+  }
+
   console.log("\n▶ multi-select");
   {
     const chosen = () => js(`document.querySelector("#state").textContent`);

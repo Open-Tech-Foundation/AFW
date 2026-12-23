@@ -25,7 +25,7 @@ export {
 export { Tabs, TabList, Tab, TabPanel } from "./components/Tabs.jsx";
 export { Accordion, AccordionItem } from "./components/Accordion.jsx";
 export { Field, TextField, PasswordField, InputGroup, Textarea } from "./components/Field.jsx";
-export { NumberField, Slider } from "./components/Number.jsx";
+export { NumberField, RangeSlider, Slider } from "./components/Number.jsx";
 export { Checkbox, CheckboxGroup, Switch, RadioGroup, Radio, Select } from "./components/Choice.jsx";
 export { Combobox } from "./components/Combobox.jsx";
 export { Calendar } from "./components/Calendar.jsx";

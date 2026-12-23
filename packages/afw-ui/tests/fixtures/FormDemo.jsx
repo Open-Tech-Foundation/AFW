@@ -1,5 +1,5 @@
 import { Field, TextField, Textarea } from "../../components/Field.jsx";
-import { NumberField, Slider } from "../../components/Number.jsx";
+import { NumberField, RangeSlider, Slider } from "../../components/Number.jsx";
 import { Checkbox, Radio, RadioGroup, Select, Switch } from "../../components/Choice.jsx";
 import { Accordion, AccordionItem } from "../../components/Accordion.jsx";
 import { Button, VisuallyHidden } from "../../components/Button.jsx";
@@ -96,5 +96,20 @@ export function Numbers(props) {
       <button data-testid="set" onclick={() => { seats = null; most = 200; volume = 150; }}>Set</button>
       <button data-testid="off" onclick={() => (off = true)}>Off</button>
     </div>
+  );
+}
+
+export function Prices(props) {
+  let price = $state([20, 80]);
+  let most = $state(100);
+  return (
+    <form>
+      <Field label="Price" description="Per night." error={price[0] === 30 ? "Too high" : ""}>
+        <RangeSlider startName="from" endName="to" max={most} value={price} format={(n) => `$${n}`} onValueChange={(p) => { price = p; props.log?.(p.join()); }} onValueCommit={(p) => props.log?.(`commit ${p.join()}`)} />
+      </Field>
+      <RangeSlider aria-label="All" labels={{ start: "Lowest", end: "Highest" }} max={most} />
+      <RangeSlider aria-label="Odd" value={[90, -5]} max={50} disabled />
+      <button type="button" data-testid="more" onclick={() => { most = 200; price = [50, 150]; }}>More</button>
+    </form>
   );
 }

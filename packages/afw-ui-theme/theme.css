@@ -525,12 +525,15 @@
   .afw-ui-slider-value::after {
     content: attr(data-max) / "";
   }
-  .afw-ui-slider-input {
+  .afw-ui-slider-input,
+  .afw-ui-slider-pair {
     --afw-ui-track: 0.25rem;
     --afw-ui-knob: 1.125rem;
     --afw-ui-fill-color: var(--afw-ui-accent-edge);
     --afw-ui-track-color: var(--afw-ui-control-border);
     --afw-ui-to: right;
+  }
+  .afw-ui-slider-input {
     --afw-ui-track-fill: linear-gradient(
       to var(--afw-ui-to),
       var(--afw-ui-fill-color) calc(var(--afw-ui-knob) / 2 + var(--afw-ui-filled, 0.5) * (100% - var(--afw-ui-knob))),
@@ -545,7 +548,8 @@
     cursor: pointer;
     outline: none; /* on the thumb instead */
   }
-  .afw-ui-slider-input:dir(rtl) {
+  .afw-ui-slider-input:dir(rtl),
+  .afw-ui-slider-pair:dir(rtl) {
     --afw-ui-to: left;
   }
   .afw-ui-slider-input::-webkit-slider-runnable-track {
@@ -576,10 +580,10 @@
     border-radius: 50%;
     background: var(--afw-ui-surface);
   }
-  .afw-ui-slider-input:active::-webkit-slider-thumb {
+  :is(.afw-ui-slider-input:not([data-thumb]):active, .afw-ui-slider-input[data-held])::-webkit-slider-thumb {
     background: var(--afw-ui-fill-color);
   }
-  .afw-ui-slider-input:active::-moz-range-thumb {
+  :is(.afw-ui-slider-input:not([data-thumb]):active, .afw-ui-slider-input[data-held])::-moz-range-thumb {
     background: var(--afw-ui-fill-color);
   }
   .afw-ui-slider-input:focus-visible::-webkit-slider-thumb {
@@ -601,8 +605,53 @@
   .afw-ui-slider[data-disabled] {
     color: var(--afw-ui-muted);
   }
+
+  /* Two thumbs: both inputs lie over one rail, each clipped halfway between the thumbs, so a
+     press reaches the nearer one. The clip leaves room at the ends for the focus ring. */
+  .afw-ui-slider-pair {
+    --afw-ui-reach: (100% - var(--afw-ui-knob));
+    --afw-ui-split: calc(var(--afw-ui-knob) / 2 + (var(--afw-ui-low) + var(--afw-ui-high)) / 2 * var(--afw-ui-reach));
+    flex: 1;
+    display: grid;
+    align-items: center;
+    min-inline-size: 0;
+  }
+  .afw-ui-slider-pair > * {
+    grid-area: 1 / 1;
+  }
+  .afw-ui-slider-rail {
+    block-size: var(--afw-ui-track);
+    border-radius: var(--afw-ui-radius-pill);
+    background: linear-gradient(
+      to var(--afw-ui-to),
+      var(--afw-ui-track-color) calc(var(--afw-ui-knob) / 2 + var(--afw-ui-low) * var(--afw-ui-reach)),
+      var(--afw-ui-fill-color) 0 calc(var(--afw-ui-knob) / 2 + var(--afw-ui-high) * var(--afw-ui-reach)),
+      var(--afw-ui-track-color) 0
+    );
+  }
+  .afw-ui-slider-pair .afw-ui-slider-input {
+    --afw-ui-track-fill: transparent;
+    inline-size: 100%;
+  }
+  .afw-ui-slider-input:is([data-thumb="start"]:not(:dir(rtl)), [data-thumb="end"]:dir(rtl)) {
+    clip-path: inset(0 calc(100% - var(--afw-ui-split) - 0.5px) 0 -0.5rem); /* half a pixel over: no seam */
+  }
+  .afw-ui-slider-input:is([data-thumb="end"]:not(:dir(rtl)), [data-thumb="start"]:dir(rtl)) {
+    clip-path: inset(0 -0.5rem 0 calc(var(--afw-ui-split) - 0.5px));
+  }
+  .afw-ui-slider-pair:dir(rtl) {
+    --afw-ui-split: calc(100% - var(--afw-ui-knob) / 2 - (var(--afw-ui-low) + var(--afw-ui-high)) / 2 * var(--afw-ui-reach));
+  }
+  .afw-ui-slider-pair:has([aria-invalid="true"]) {
+    --afw-ui-fill-color: var(--afw-ui-danger);
+  }
+  .afw-ui-slider-pair:has(:disabled) {
+    --afw-ui-fill-color: var(--afw-ui-muted);
+    --afw-ui-track-color: var(--afw-ui-line);
+  }
   @media (forced-colors: active) {
-    .afw-ui-slider-input {
+    .afw-ui-slider-input,
+    .afw-ui-slider-rail {
       forced-color-adjust: none; /* the tokens are system colors here */
     }
   }

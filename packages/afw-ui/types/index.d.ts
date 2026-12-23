@@ -168,6 +168,27 @@ export const Slider: Component<{
   /** Once, when a drag or key press ends. */
   onValueCommit?: (value: number) => void;
 }>;
+/** A low and a high value on one track. */
+export const RangeSlider: Component<{
+  /** `[low, high]`. The whole range without one. */
+  value?: [number, number] | null;
+  min?: number;
+  max?: number;
+  step?: number;
+  disabled?: boolean;
+  /** Form names of the two values. */
+  startName?: string;
+  endName?: string;
+  /** For the text beside it, also read by screen readers. */
+  format?: (value: number) => string;
+  showValue?: boolean;
+  /** What the thumbs are called: "Minimum" and "Maximum". */
+  labels?: { start?: string; end?: string };
+  /** All along a drag. */
+  onValueChange?: (value: [number, number]) => void;
+  /** Once, when a drag or key press ends. */
+  onValueCommit?: (value: [number, number]) => void;
+}>;
 export const Textarea: Component<{ value?: string; variant?: ControlVariant; onValueChange?: (value: string) => void }>;
 export const Checkbox: Component<{ checked?: boolean; indeterminate?: boolean; onCheckedChange?: (checked: boolean) => void; children?: Child }>;
 /** Several `Checkbox value="…"` under one label. `value` lists the chosen values. */

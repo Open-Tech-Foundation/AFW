@@ -27,6 +27,7 @@
 
 ### Added
 
+- `RangeSlider`: a low and a high value on one track, such as a price filter.
 - `DatePicker` and `DateRangePicker`: a date typed in the browser's own input or picked from a calendar,
   and `Calendar` on its own. Values are text, `"2026-12-23"`. Adds a dependency on `@opentf/std`.
 - `FileUpload`: choose or drop files, with limits, previews, and the progress your app reports.

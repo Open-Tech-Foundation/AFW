@@ -21,7 +21,7 @@
 - Styles for `Calendar`, `DatePicker` and `DateRangePicker`.
 - Styles for `FileUpload`.
 - Styles for `MultiSelect` and its tags.
-- Styles for `NumberField` and `Slider`.
+- Styles for `NumberField`, `Slider` and `RangeSlider`.
 - Styles for the bar above a `DataTable` and for the rows per page of `Pagination`, which now puts
   the two at opposite ends.
 - Styles for `DataTable`: sort buttons, resize lines, selected rows, and the empty row.

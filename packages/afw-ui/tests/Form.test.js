@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "runtime:test";
 import { render } from "@opentf/afw-test";
-import { Buttons, Choices, Fields, Numbers, Sections } from "./fixtures/FormDemo.jsx";
+import { Buttons, Choices, Fields, Numbers, Sections, Prices } from "./fixtures/FormDemo.jsx";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const type = (input, value) => {
@@ -226,5 +226,52 @@ describe("NumberField and Slider", () => {
     expect([volume.max, volume.value, volume.getAttribute("aria-valuetext")]).toEqual(["200", "150", "150%"]);
     const middle = view.getByLabelText("Middle");
     expect([middle.value, middle.closest(".afw-ui-slider").textContent]).toEqual(["15", ""]);
+  });
+});
+
+describe("RangeSlider", () => {
+  test("two named inputs in a labelled, described group, with their formatted values", async () => {
+    const view = render(Prices);
+    await tick();
+    const [low, high] = [view.container.querySelector('[name="from"]'), view.container.querySelector('[name="to"]')];
+    const group = low.closest('[role="group"]');
+    const text = (attr) => group.getAttribute(attr).split(" ").map((id) => document.getElementById(id).textContent.trim()).join();
+    expect([text("aria-labelledby"), text("aria-describedby")]).toEqual(["Price", "Per night."]);
+    expect([low, high].map((i) => [i.type, i.value, i.getAttribute("aria-label"), i.getAttribute("aria-valuetext")])).toEqual([["range", "20", "Minimum", "$20"], ["range", "80", "Maximum", "$80"]]);
+    expect(group.querySelector(".afw-ui-slider-value").textContent).toBe("$20 – $80");
+  });
+
+  test("a thumb stops at the other, and each change is committed once", async () => {
+    const seen = [];
+    const view = render(Prices, { log: (x) => seen.push(x) });
+    await tick();
+    const low = view.container.querySelector('[name="from"]');
+    const high = view.container.querySelector('[name="to"]');
+    const done = (i) => i.dispatchEvent(new Event("change", { bubbles: true }));
+    type(low, "30");
+    done(low);
+    done(low);
+    await tick();
+    expect(low.getAttribute("aria-invalid")).toBe("true"); // the field's error
+    type(low, "95");
+    done(low);
+    await tick();
+    expect([low.value, high.value]).toEqual(["80", "80"]);
+    type(high, "10");
+    done(high);
+    await tick();
+    expect([low.value, high.value]).toEqual(["80", "80"]);
+    expect(seen).toEqual(["30,80", "commit 30,80", "80,80", "commit 80,80"]);
+  });
+
+  test("without a value it is the whole range, also with new limits; a bad one is put right", async () => {
+    const view = render(Prices);
+    await tick();
+    const values = (name) => [...view.container.querySelectorAll(`[aria-label="${name}"] input`)].map((i) => i.value).join();
+    expect([values("All"), values("Odd")]).toEqual(["0,100", "0,50"]);
+    expect([...view.container.querySelectorAll('[aria-label="All"] input')].map((i) => i.getAttribute("aria-label"))).toEqual(["Lowest", "Highest"]);
+    view.getByTestId("more").click();
+    await tick();
+    expect([values("All"), view.container.querySelector('[name="from"]').value, view.container.querySelector('[name="to"]').value]).toEqual(["0,200", "50", "150"]);
   });
 });
