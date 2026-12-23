@@ -37,7 +37,7 @@ export interface NodeAdapterOptions extends WebRequestOptions {
 }
 
 /** Build a WHATWG `Request` from a Node `IncomingMessage`. */
-export function toWebRequest(req: IncomingMessage, options?: WebRequestOptions & { protocol?: string }): Promise<Request>;
+export function toWebRequest(req: IncomingMessage, options?: WebRequestOptions & { protocol?: string; signal?: AbortSignal }): Promise<Request>;
 
 /** Write a WHATWG `Response` to a Node `ServerResponse`. */
 export function sendWebResponse(res: ServerResponse, webRes: Response): Promise<void>;
@@ -49,6 +49,8 @@ export function sendWebResponse(res: ServerResponse, webRes: Response): Promise<
  *   import { apiHandler } from "./dist/server/api.js";
  *   import { toNodeListener } from "@opentf/afw/server/adapters/node";
  *   createServer(toNodeListener(apiHandler)).listen(3000);
+ *
+ * The request's `signal` aborts when the client goes away before its answer is sent.
  */
 export function toNodeListener(
   handler: RequestHandler,

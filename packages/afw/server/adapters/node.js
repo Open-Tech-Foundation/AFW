@@ -46,9 +46,9 @@ function requestUrl(protocol, host, path) {
  * Build a WHATWG `Request` from a Node `IncomingMessage`. `origin` and `trustProxy` give
  * it the public URL behind a proxy (../origin.js). A body over `maxBodyBytes` rejects
  * with {@link BodyTooLargeError} without being held in memory (`Infinity`: no limit). A
- * malformed `Host` rejects with {@link BadRequestError}.
+ * malformed `Host` rejects with {@link BadRequestError}. `signal` becomes the request's.
  */
-export async function toWebRequest(req, { protocol = "http", origin, trustProxy, maxBodyBytes = MAX_BODY_BYTES } = {}) {
+export async function toWebRequest(req, { protocol = "http", origin, trustProxy, maxBodyBytes = MAX_BODY_BYTES, signal } = {}) {
   const host = req.headers.host ?? "localhost";
   const url = requestUrl(protocol, host, req.url);
   const method = req.method ?? "GET";
@@ -60,7 +60,7 @@ export async function toWebRequest(req, { protocol = "http", origin, trustProxy,
   // GET/HEAD must not carry a body; everything else streams the request in.
   const hasBody = method !== "GET" && method !== "HEAD";
   const body = hasBody ? await readBody(req, maxBodyBytes) : undefined;
-  return new Request(publicUrl(url, headers, { origin, trustProxy }), { method, headers, body });
+  return new Request(publicUrl(url, headers, { origin, trustProxy }), { method, headers, body, signal });
 }
 
 function readBody(req, limit) {
@@ -101,8 +101,10 @@ export async function sendWebResponse(res, webRes) {
   // reading when the client goes away.
   const reader = webRes.body.getReader();
   let closed = false;
+  let drained = null; // resumes a write that waits for "drain", which a closed response never sends
   const onClose = () => {
     closed = true;
+    drained?.();
     reader.cancel().catch(() => {});
   };
   res.on?.("close", onClose);
@@ -110,7 +112,7 @@ export async function sendWebResponse(res, webRes) {
     while (!closed) {
       const { done, value } = await reader.read();
       if (done) break;
-      if (!res.write(value)) await new Promise((resolve) => res.once("drain", resolve));
+      if (!res.write(value)) await new Promise((resolve) => res.once("drain", (drained = resolve)));
     }
   } finally {
     res.off?.("close", onClose);
@@ -122,13 +124,18 @@ export async function sendWebResponse(res, webRes) {
  * Turn a Fetch handler `(request) => Response | null` into a Node
  * `(req, res)` listener. A `null` result (no API route matched) becomes the
  * optional `fallback(request)` response, or a 404. The other options are
- * {@link toWebRequest}'s.
+ * {@link toWebRequest}'s. The request's `signal` aborts when the client goes away before
+ * its answer is sent, so a handler can stop work nobody waits for.
  */
 export function toNodeListener(handler, { fallback, origin, trustProxy, maxBodyBytes } = {}) {
   if (origin) parseOrigin(origin); // a bad setting fails at startup, not per request
   return async (req, res) => {
+    const gone = new AbortController();
+    res.on?.("close", () => {
+      if (!res.writableFinished) gone.abort();
+    });
     try {
-      const request = await toWebRequest(req, { origin, trustProxy, maxBodyBytes });
+      const request = await toWebRequest(req, { origin, trustProxy, maxBodyBytes, signal: gone.signal });
       let webRes = await handler(request);
       if (!webRes) webRes = fallback ? await fallback(request) : notFoundResponse(request);
       await sendWebResponse(res, webRes);

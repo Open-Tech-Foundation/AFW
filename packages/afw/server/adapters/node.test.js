@@ -306,3 +306,40 @@ describe("a malformed Host header", () => {
     }
   });
 });
+
+describe("a client that goes away", () => {
+  test("aborts the request's signal, through the app's own copies of the request", async () => {
+    const res = fakeRes();
+    let signal;
+    const handler = createFetchHandler((request) => {
+      signal = request.signal;
+      return new Promise((resolve) => signal.addEventListener("abort", () => resolve(new Response("late"))));
+    }, { origin: "https://example.com" });
+    const done = toNodeListener(handler)(fakeReq(), res);
+    await flush();
+    expect(signal.aborted).toBe(false);
+    res.emit("close");
+    await done;
+    expect(signal.aborted).toBe(true);
+  });
+
+  test("does not abort when the answer was sent", async () => {
+    const res = fakeRes();
+    let signal;
+    await toNodeListener(async (request) => (signal = request.signal, new Response("ok")))(fakeReq(), res);
+    res.writableFinished = true;
+    res.emit("close");
+    expect(signal.aborted).toBe(false);
+  });
+
+  test("ends a write that was waiting for the client to read", async () => {
+    const res = fakeRes({ writable: false });
+    const body = manualStream();
+    const sent = sendWebResponse(res, new Response(body.stream));
+    body.push("a");
+    await flush();
+    res.emit("close");
+    await sent; // it waited for a "drain" that never comes
+    expect(res.chunks).toEqual(["a"]);
+  });
+});

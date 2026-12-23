@@ -105,6 +105,19 @@ export async function POST(request) {
 
 Session cookies should still set `sameSite: "Lax"`: see [Cookies](/docs/routing/cookies).
 
+## Stop when the client leaves
+
+`request.signal` aborts when the client goes away before the answer is sent. Pass it on, so
+the work stops too. The Vite workflow's Node server and `toNodeListener` support it; on other
+hosts it depends on the platform.
+
+```js
+export async function GET(request) {
+  const res = await fetch("https://slow.example/report", { signal: request.signal });
+  return new Response(res.body);
+}
+```
+
 ## TypeScript
 
 Handlers can be authored in `.ts`. Annotate the exports with the framework types:

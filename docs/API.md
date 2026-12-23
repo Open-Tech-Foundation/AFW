@@ -72,6 +72,7 @@ export async function POST(request, { params }) {
 - A `POST` from another site that carries cookies and a type a plain form can send is refused
   with `403`. It is judged by `Sec-Fetch-Site`, else by the `Origin` host. A route that takes such
   posts (a sign-in provider's callback) exports `crossSite = true`.
+- On Node, `request.signal` aborts when the client disconnects before its answer is sent.
 
 ## 4. Middleware
 

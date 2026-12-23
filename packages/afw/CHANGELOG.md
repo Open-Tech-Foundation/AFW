@@ -32,6 +32,8 @@
 
 ### Added
 
+- `request.signal` aborts on Node when the client goes away before its answer is sent
+  (`toNodeListener`), so a handler can stop work nobody waits for.
 - `origin` and `trustProxy` for `createFetchHandler` and `toNodeListener`: the app's public URL
   behind a proxy that ends TLS. Without it server functions refused the app's own calls with
   `403`; that refusal now logs what to set.
@@ -62,6 +64,7 @@
   so the layout was wrong until the page hydrated. `scale` and `WebkitLineClamp` take plain
   numbers too, and a number in a custom property (`"--gap": 4`) no longer gets `px` on the server.
 - A navigation whose route guard finishes after a newer navigation no longer changes the URL.
+- A response to a client that left while it was full no longer waits forever on Node.
 - A component shown by a condition after the page loaded was rebuilt, and lost focus and state, when
   state that its setup had read changed. A component's setup no longer subscribes its parent.
 - `style={{ … }}` on a component is applied in a client render; only a string was.
