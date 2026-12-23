@@ -307,6 +307,18 @@ const columns = [
 - `loading` shows placeholder rows until there are any. `empty` takes an `EmptyState`.
 - `variant` and `maxHeight` work as in `Table`. `labels` translates its texts.
 
+### Column widths
+
+- Columns start as wide as their content needs, and people can resize them:
+  - Drag the line after a header.
+  - On the keyboard, Tab to the line and use the arrow keys (with Shift for bigger steps).
+  - Tap the line for two buttons, for people who can't drag.
+  - Double-click it, or press Enter on it, to fit the content.
+- The last column takes up the space that is left. A table wider than its place scrolls sideways.
+- `width` on a column sets its starting width in pixels, and `minWidth` how narrow it can get.
+- `onColumnResize(key, width)` reports a new width. Save it and pass it back as `width` to keep it.
+- `resizable={false}` turns it off, on the table or on one column.
+
 ### Sorting on the server
 
 ```jsx
