@@ -81,7 +81,8 @@ Both workflows compile the same `app/` through `@opentf/afw-build` (ARCHITECTURE
 * [ ] Phase 2: Listbox, Toolbar, DataTable (sort, selection, sticky header), Slider, Progress/Meter, Skeleton.
 * [ ] Phase 3: date and date-range pickers, tree view, command palette, file upload, virtualized grid.
 * [x] WCAG 2.2 AA pass over the docs theme and the kit with axe-core (every site page: light, dark, 320px, open search and drawer).
-* [ ] Keep it passing: an axe-core suite in CI over the kit fixture and a docs fixture, plus a manual screen reader pass (NVDA, VoiceOver).
+* [x] Keep it passing: axe-core runs in CI inside the two browser suites (`test-e2e-afw-ui`, `test-e2e-docs-vite`; `scripts/axe.mjs`), over the kit fixture and a docs fixture.
+* [ ] A manual screen reader pass (NVDA, VoiceOver): axe can't judge how a page reads.
 * [ ] Move afw-docs' own Tabs/Tooltip/Search dialog/ThemeToggle onto afw-ui.
 
 ## Everyday gaps — tracked on the site at /docs/roadmap

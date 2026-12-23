@@ -17,6 +17,7 @@
     "@opentf/esdev-plugin-afw": "workspace:*",
     "@opentf/esrun-types": "^0.23.0",
     "@opentf/std": "^0.19.0",
+    "axe-core": "4.14.1",
     "modern-web-guidance": "1.0.1",
     "tailwindcss": "^4.2.2",
     "typescript": "^6.0.3",

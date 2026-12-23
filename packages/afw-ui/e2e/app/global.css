@@ -1,1 +1,6 @@
 @import "@opentf/afw-ui-theme";
+
+/* The page is the app's to paint; the kit's colors are made for its canvas. */
+body {
+  background: var(--afw-ui-canvas);
+}

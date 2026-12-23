@@ -12,6 +12,7 @@
 //   2. Hydration adopts the server DOM: no kit node is replaced, ids are unchanged,
 //      nothing is logged.
 //   3. Keyboard and pointer behavior on the native platform features.
+//   4. WCAG 2.2 AA as far as axe-core can tell (scripts/axe.mjs), closed and open.
 //
 //   esdev packages/afw-ui/e2e/run.mjs
 //
@@ -19,6 +20,7 @@
 // serves packages/afw-ui/e2e/dist, and needs Chromium (CHROME_BIN overrides) and the
 // workspace afwc build (AFWC_BIN overrides). Exits 1 on any failed assertion.
 
+import { axeAudit } from "../../../scripts/axe.mjs";
 import { launchChrome } from "../../afw-docs/tests/e2e/chrome.js";
 import { exists, file } from "runtime:fs";
 import { serve } from "runtime:http";
@@ -556,6 +558,31 @@ try {
 
   const late = await js(`window.__errors`);
   check(late.length === 0, "nothing logged during the session", late);
+
+  console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
+  await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+  const audit = axeAudit({ evaluate: js, send: cdp.send, source: await file(join(ROOT, "node_modules/axe-core/axe.min.js")).text() });
+  const clean = (label, problems) => check(problems.length === 0, label, problems);
+  for (const path of ["/", "/forms/", "/shell/", "/responsive/"]) {
+    await viewport(1100);
+    await load({ path });
+    clean(`${path} passes`, await audit());
+    clean(`${path} fits a 320px screen`, await audit.reflow());
+    clean(`${path} passes at 320px`, await audit());
+  }
+  const auditOpen = async (path, width, trigger, open, label) => {
+    await viewport(width);
+    await load({ path });
+    await click(trigger);
+    check(await until(open), `${label} opens`);
+    clean(`${label} passes`, await audit());
+  };
+  await auditOpen("/", 1100, ".afw-ui-dialog-trigger", `document.querySelector("dialog.afw-ui-dialog").matches(":modal")`, "the dialog");
+  await auditOpen("/", 1100, ".afw-ui-menu-trigger", `document.querySelector(".afw-ui-menu").matches(":popover-open")`, "the menu");
+  await auditOpen("/", 1100, ".afw-ui-popover-trigger", `document.querySelector(".afw-ui-popover").matches(":popover-open")`, "the popover");
+  await auditOpen("/", 1100, "#first", `document.querySelector(".afw-ui-toaster")?.matches(":popover-open")`, "a toast");
+  await auditOpen("/shell/", 390, ".afw-ui-shell-menu-button", `document.querySelector(".afw-ui-shell-sidebar").matches(":popover-open")`, "the drawer");
+  await auditOpen("/forms/", 1100, "#fail", `!!document.querySelector(".afw-ui-field-error")`, "a field error");
 } catch (error) {
   failures.push(String(error?.stack ?? error));
   console.log(`    ✗ ${error?.stack ?? error}`);

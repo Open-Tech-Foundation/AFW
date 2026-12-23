@@ -2,6 +2,58 @@
 title: Advanced guide
 ---
 
+import { Callout, CodeBlock, Steps, Tabs } from "@opentf/afw-docs";
+
+export const installTabs = [
+  { label: "npm", content: <CodeBlock lang="Shell" code="npm install @opentf/afw @opentf/afw-docs @opentf/vite-plugin-afw --save-exact" /> },
+  { label: "pnpm", content: <CodeBlock lang="Shell" code="pnpm add @opentf/afw" /> },
+];
+
 # Advanced guide
 
-Searchable phrase: quixotic zebra.
+Searchable phrase: quixotic zebra. A [link to the start](/docs/getting-started) in the text, and
+`app/docs/(guides)/advanced/[[...filters]]/a-long-file-name/page.mdx`, which is wider than a phone.
+
+## Everything the theme styles
+
+- [x] Checked by axe
+- [ ] Checked by a person
+
+<Callout type="note" title="Note">A note.</Callout>
+<Callout type="tip" title="Tip">A tip.</Callout>
+<Callout type="info" title="Info">Some `info`.</Callout>
+<Callout type="warning" title="Warning">A warning.</Callout>
+<Callout type="danger" title="Danger">Danger.</Callout>
+
+| Option | Type | Description |
+| --- | --- | --- |
+| `sitemap.changefreq` | `string` | How often a page is likely to change, for each page of the site |
+
+### createApiHandler(routeModules?, middlewareModules?, options?)
+
+```ts app/api/items.ts
+// A comment, then one line too long for the block.
+export async function GET(request: Request, context: { params: Record<string, string> }): Promise<Response> {
+  const items = await list({ limit: 10, tag: /^a+$/, all: true, cursor: null });
+  return Response.json(items.filter((item) => item.id !== context.params.id));
+}
+```
+
+```css
+@media (min-width: 40rem) { .card:hover { color: #fff; margin: 0 auto !important; } }
+```
+
+```md
+# Heading
+
+> A quote with **bold**, *italic*, ~~struck~~ and [a link](https://example.com).
+```
+
+<Tabs label="Package manager" tabs={installTabs} />
+
+<Steps>
+
+1. Install it.
+2. Run it.
+
+</Steps>

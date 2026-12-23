@@ -1,12 +1,14 @@
 // Real-browser check of a docs site built with the Vite workflow
 // (`tsr test-e2e-docs-vite`): build the fixture site, serve it with `vite preview`, and
 // in headless Chrome confirm prerendered pages hydrate in place, the sidebar navigates
-// on the client, and search finds a page through the index the build wrote.
+// on the client, search finds a page through the index the build wrote, and the theme meets
+// WCAG 2.2 AA as far as axe-core can tell (scripts/axe.mjs).
 //
 // Run with Node: `node packages/afw-docs/node-tests/e2e-vite.mjs`.
 
 import { execFile, spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -14,6 +16,7 @@ import { promisify } from "node:util";
 
 import { preview } from "vite";
 
+import { axeAudit } from "../../../scripts/axe.mjs";
 import { copySite, pkg } from "./helpers.mjs";
 
 const chrome = process.env.CHROME_BIN || process.env.CHROMIUM_BIN || "/usr/bin/chromium";
@@ -120,6 +123,33 @@ try {
   check(await until("document.querySelector('.afwd-search-input-field').value === ''"), "Escape first clears the search field");
   await escape();
   check(await until("document.querySelector('.afwd-search-modal')?.open === false && !document.querySelector('.afwd-search-result')"), "the next Escape closes the search and clears its results");
+
+  // Accessibility: each kind of page in both themes, wide and at 320px, then what opens.
+  const source = await readFile(createRequire(join(pkg, "../../package.json")).resolve("axe-core/axe.min.js"), "utf8");
+  const audit = axeAudit({ evaluate, send, source });
+  const clean = async (label, problems) => check(problems.length === 0, `${label}${problems.length ? `:\n  ${problems.join("\n  ")}` : ""}`);
+  const open = async (path, width) => {
+    await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+    await send("Page.navigate", { url: origin + path });
+    await until(`document.readyState === 'complete' && location.pathname.replace(/\\/$/, '') === '${path}' && !!document.querySelector('.afwd-search-trigger')`);
+    await delay(300);
+  };
+  for (const path of ["/docs/guides/advanced", "/blog", "/blog/hello"]) {
+    await open(path, 1280);
+    await clean(`${path} meets WCAG AA`, await audit());
+    await clean(`${path} fits a 320px screen`, await audit.reflow());
+    await clean(`${path} meets WCAG AA at 320px`, await audit());
+  }
+  await open("/docs/guides/advanced", 1280);
+  await evaluate("document.querySelector('.afwd-search-trigger').click()");
+  await until("document.activeElement?.classList.contains('afwd-search-input-field')");
+  await send("Input.insertText", { text: "quixotic" });
+  check(await until("!!document.querySelector('.afwd-search-result.is-active')"), "the first search result is highlighted");
+  await clean("the search dialog meets WCAG AA", await audit());
+  await open("/docs/guides/advanced", 390);
+  await evaluate("document.querySelector('[aria-controls=\"afw-sidebar\"]').click()");
+  check(await until("document.querySelector('#afw-sidebar').getAttribute('aria-modal') === 'true' && document.querySelector('#afw-sidebar').contains(document.activeElement)"), "the mobile drawer opens");
+  await clean("the mobile drawer meets WCAG AA", await audit());
 
   check(errors.length === 0, `no browser errors: ${JSON.stringify(errors)}`);
 } catch (error) {

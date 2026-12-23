@@ -10,7 +10,7 @@ import {
 export default function Kit() {
   return (
     <div data-theme="light" style="padding: 24px; display: grid; gap: 16px; max-width: 640px">
-      <div style="display: flex; gap: 8px; align-items: center">
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
         <Button id="first" variant="primary" onclick={() => toast("Saved", { tone: "success" })}>Save</Button>
         <Dialog>
           <DialogTrigger id="dialog-trigger">Delete</DialogTrigger>
