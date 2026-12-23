@@ -6,6 +6,11 @@
 
 - Styles for `Confirmer` and the vertical `Divider`.
 
+### Fixed
+
+- In an app that uses Tailwind, the theme lost its tokens, so components had no colors or spacing. With an
+  older version, also import `@opentf/afw-ui-theme/tokens`.
+
 ## [0.2.0] - 2026-12-23
 
 ### Changed

@@ -15,7 +15,8 @@
  * ARIA/data state — never by internal structure.
  */
 
-@import url("./tokens.css");
+/* A plain string: Tailwind leaves `@import url()` alone, and the tokens would be lost. */
+@import "./tokens.css";
 
 @layer afw-ui.tokens, afw-ui.base, afw-ui.components;
 
