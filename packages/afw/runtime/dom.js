@@ -71,6 +71,10 @@ const AS_PROPERTY = new Set([
 // behave the same (aria-*="true"/"false").
 const ENUMERATED = new Set(["draggable", "spellcheck", "contenteditable"]);
 
+// Boolean properties every element has, whose attribute is a string. A list, not a look at
+// `typeof el[name]`: reading a component's prop inside an effect would subscribe to it.
+const BOOLEAN_PROPS = new Set(["autofocus", "draggable", "hidden", "inert", "spellcheck", "translate"]);
+
 // CSS properties whose numeric values are unitless; every other numeric value
 // gets "px" appended (matching React/JSX conventions, so `style={{ width: 8 }}`
 // means 8px). Mirrors React's CSSProperty unitless list.
@@ -299,7 +303,11 @@ export function setProp(el, name, value) {
   ) {
     customElements.upgrade(el);
   }
-  if (name in el) el[name] = value;
+  // A string for one of those, unless the component declares it: `spellcheck="false"` would assign a
+  // truthy string, and `hidden=""` (an attribute snapshot in `...rest`) a falsy one.
+  if (typeof value === "string" && BOOLEAN_PROPS.has(name) && !Object.hasOwn(el._props ?? {}, name)) {
+    el.setAttribute(name, value);
+  } else if (name in el) el[name] = value;
   else if (AS_PROPERTY.has(name) && el.tagName?.includes("-") && (value === null || typeof value !== "object")) {
     // A component that does not declare `value`/`checked`/`disabled`/… forwards it with
     // `...rest`, which snapshots the host's *attributes*: as an expando property it would
@@ -370,10 +378,24 @@ export function spread(el, obj, asProps) {
       }
       continue;
     }
-    if (asProps && el.__afwLazy) el.__afwLazy.set(k, obj[k]);
-    else if (asProps) el[k] = obj[k];
-    else setAttr(el, k, obj[k]);
+    if (asProps) spreadProp(el, k, obj[k]);
+    // A flag forwarded in `...rest` is the attribute's "", which is on, as in server HTML;
+    // assigned to the property it would be off.
+    else setAttr(el, k, obj[k] === "" && AS_PROPERTY.has(k) && typeof el[k] === "boolean" ? true : obj[k]);
   }
+}
+
+/**
+ * One spread key on a component, as if it were written out (`setProp`). A key the component
+ * does not declare must land as an attribute: its `...rest` is a snapshot of those, so as a
+ * stray property a `class` or `name` never reached the element it renders, and hid the
+ * `class` written after the spread. Rich data stays a property, never "[object Object]", and
+ * so does a key that is not a safe attribute.
+ */
+function spreadProp(el, name, value) {
+  const rich = typeof value === "function" || (value !== null && typeof value === "object" && name !== "class" && name !== "style");
+  if (el.__afwLazy || name in el || (!rich && isSpreadAttr(name, value))) setProp(el, name, value);
+  else el[name] = value;
 }
 
 /**

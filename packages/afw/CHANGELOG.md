@@ -41,6 +41,13 @@
 
 ### Fixed
 
+- A component that passes its `...rest` on to another component (`<Button {...rest} />`) passes all
+  of it. In a client render `class`, `name`, `autocomplete` and other undeclared props were lost,
+  and a `class` written after the spread too.
+- `spellcheck="false"` on a component is no longer `true`, and a forwarded `hidden` or `autofocus`
+  is no longer dropped.
+- `disabled` and `checked` passed on with `{...rest}` turn the element's flag on in a client render, as
+  in server HTML: a `<TextField disabled>` could be edited.
 - The built-in error box of an `<ErrorBoundary>` is readable on a light page. Its text was 1.6:1
   against the background.
 - `...rest` props survive hydration. The component found `rest.id` and the others `undefined`, so

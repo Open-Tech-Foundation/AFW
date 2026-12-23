@@ -349,7 +349,57 @@ describe("spread", () => {
     captureWarnings(() => spread(el, JSON.parse('{"innerHTML":"<img src=x>","__proto__":{"a":1},"label":"ok"}'), true));
     expect(el.childNodes.length).toBe(0);
     expect(Object.getPrototypeOf(el)).toBe(proto);
-    expect(el.label).toBe("ok");
+    expect(el.getAttribute("label")).toBe("ok");
+  });
+
+  test("keys a component does not declare land as attributes, for its ...rest", () => {
+    const el = document.createElement("afw-spread-rest");
+    spread(el, { class: ["a", { b: true }], name: "n", "aria-label": "x", autocomplete: "off", count: 2, gone: null }, true);
+    expect(Object.fromEntries([...el.attributes].map((a) => [a.name, a.value]))).toEqual({ class: "a b", name: "n", "aria-label": "x", autocomplete: "off", count: "2" });
+    setProp(el, "class", "after"); // written after the spread, it wins
+    expect(el.getAttribute("class")).toBe("after");
+  });
+
+  test("rich or unsafe values a component does not declare stay off its attributes", () => {
+    const el = document.createElement("afw-spread-rich");
+    const row = { id: 1 };
+    const pick = () => {};
+    spread(el, { row, pick, "a b": "v", onfocusout: "alert(1)" }, true);
+    expect(el.attributes.length).toBe(0);
+    expect(el.row).toBe(row);
+    expect(el.pick).toBe(pick);
+  });
+
+  test("a forwarded flag is on, and an empty value stays empty", () => {
+    const el = document.createElement("input");
+    spread(el, { disabled: "", checked: "", value: "" }, false);
+    expect([el.disabled, el.checked, el.value]).toEqual([true, true, ""]);
+    spread(el, { disabled: false }, false);
+    expect(el.disabled).toBe(false);
+  });
+
+  test("setting a component's prop in an effect does not subscribe to it", () => {
+    const prop = signal("a");
+    const el = document.createElement("afw-spread-reactive");
+    Object.defineProperty(el, "html", { get: () => prop.value, set: (v) => (prop.value = v) });
+    let runs = 0;
+    const stop = effect(() => {
+      runs++;
+      if (runs > 5) return; // a loop, not a hang, when this breaks
+      setProp(el, "html", `<b>${runs}</b>`);
+      spread(el, { html: `<i>${runs}</i>` }, true);
+    });
+    expect(runs).toBe(1);
+    stop();
+  });
+
+  test("a string for a boolean property keeps its attribute meaning", () => {
+    const el = document.createElement("afw-spread-boolean");
+    spread(el, { hidden: "", spellcheck: "false" }, true);
+    expect(el.hasAttribute("hidden")).toBe(true);
+    expect(el.getAttribute("spellcheck")).toBe("false");
+    setProp(el, "hidden", false);
+    expect(el.hasAttribute("hidden")).toBe(false);
   });
 
   test("a component may declare a prop with such a name", () => {
