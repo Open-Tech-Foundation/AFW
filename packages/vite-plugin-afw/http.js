@@ -37,11 +37,14 @@ async function fileHash(path, info) {
   return value;
 }
 
-/** The body and `etag` header of a built file. The hash is of its content: a deploy may keep a file's size and date. */
-export async function fileBody(path, info) {
+/**
+ * The body and `etag` header of a built file, or of a part of it (`range`, inclusive). The hash
+ * is of its content: a deploy may keep a file's size and date.
+ */
+export async function fileBody(path, info, range = null) {
   const hash = await fileHash(path, info);
-  const body = Readable.toWeb(createReadStream(path));
-  built.set(body, { hash, size: info.size });
+  const body = Readable.toWeb(createReadStream(path, range ?? {}));
+  if (!range) built.set(body, { hash, size: info.size });
   return { body, etag: tagOf(hash) };
 }
 
@@ -128,7 +131,15 @@ export function withHttpCaching(handler, { compress = true } = {}) {
     const headers = new Headers(res.headers);
     let body = res.body;
     let file = built.get(body);
+    const notModified = async () => {
+      if (!res.bodyUsed) await res.body.cancel();
+      for (const name of ["content-length", "content-range", "content-type", "content-encoding"]) headers.delete(name);
+      if (compress) addVary(headers, "accept-encoding");
+      return new Response(null, { status: 304, headers });
+    };
 
+    // A part of a file the browser already has.
+    if (method === "GET" && res.status === 206 && matches(request.headers.get("if-none-match"), headers.get("etag"))) return notModified();
     if (method === "GET" && res.status === 200) {
       if (!file && headers.get("etag")?.startsWith(TAG)) {
         // A middleware rewrote the file: its ETag no longer names this body.
@@ -140,12 +151,7 @@ export function withHttpCaching(handler, { compress = true } = {}) {
         body = data;
         headers.set("etag", tagOf(file.hash));
       }
-      if (matches(request.headers.get("if-none-match"), headers.get("etag"))) {
-        if (!res.bodyUsed) await res.body.cancel();
-        for (const name of ["content-length", "content-type", "content-encoding"]) headers.delete(name);
-        if (compress) addVary(headers, "accept-encoding");
-        return new Response(null, { status: 304, headers });
-      }
+      if (matches(request.headers.get("if-none-match"), headers.get("etag"))) return notModified();
     }
 
     const size = file?.size ?? (headers.has("content-length") ? Number(headers.get("content-length")) : Infinity);
@@ -156,6 +162,7 @@ export function withHttpCaching(handler, { compress = true } = {}) {
       const encoding = chooseEncoding(request.headers.get("accept-encoding"));
       if (encoding) {
         headers.set("content-encoding", encoding);
+        headers.delete("accept-ranges"); // a range is of the plain file, not of this body
         if (file && file.size <= MAX_FILE_BYTES) {
           const source = body;
           let read = false;

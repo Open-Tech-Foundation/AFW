@@ -32,10 +32,30 @@ const TYPES = {
   ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
   ".webp": "image/webp", ".avif": "image/avif", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8", ".woff": "font/woff", ".woff2": "font/woff2", ".wasm": "application/wasm",
-  ".webmanifest": "application/manifest+json",
+  ".webmanifest": "application/manifest+json", ".pdf": "application/pdf", ".csv": "text/csv; charset=utf-8",
+  ".mp4": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".ogv": "video/ogg",
+  ".vtt": "text/vtt; charset=utf-8", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac",
+  ".ogg": "audio/ogg", ".oga": "audio/ogg", ".opus": "audio/ogg", ".wav": "audio/wav", ".flac": "audio/flac",
+  ".ttf": "font/ttf", ".otf": "font/otf", ".zip": "application/zip",
 };
 
-async function fileResponse(path, method, headers = {}) {
+/**
+ * The part of a `size`-byte file that a `Range` header asks for: `{ start, end }` (inclusive),
+ * `"none"` when it lies outside the file, or null to send the whole file (no range, several,
+ * or one that cannot be read, which the standard says to ignore).
+ */
+function requestedRange(header, size) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header?.trim() ?? "");
+  if (!m || (!m[1] && !m[2])) return null;
+  if (!m[1]) return Number(m[2]) > 0 && size > 0 ? { start: Math.max(0, size - Number(m[2])), end: size - 1 } : "none";
+  const start = Number(m[1]);
+  if (m[2] && Number(m[2]) < start) return null;
+  if (start >= size) return "none";
+  return { start, end: m[2] ? Math.min(Number(m[2]), size - 1) : size - 1 };
+}
+
+/** A built file. With `request`, a `Range` in it (a video player seeking, a resumed download) is honoured. */
+async function fileResponse(path, method, headers = {}, request = null) {
   let info;
   try {
     info = await stat(path);
@@ -44,10 +64,14 @@ async function fileResponse(path, method, headers = {}) {
   }
   if (!info.isFile()) return null;
   const type = TYPES[extname(path).toLowerCase()] ?? "application/octet-stream";
-  const { body, etag } = await fileBody(path, info);
+  // `If-Range` asks for the part only if the file is still the same one, by a strong ETag.
+  // Ours are weak, so the answer to it is the whole file.
+  const range = method === "GET" && !request?.headers.has("if-range") ? requestedRange(request?.headers.get("range"), info.size) : null;
+  const { body, etag } = await fileBody(path, info, range === "none" ? null : range);
   const head = {
     "content-type": type,
     "content-length": String(info.size),
+    "accept-ranges": "bytes",
     etag,
     // A page may change with the next deploy: ask each time (a `304` when it has not).
     ...(type.startsWith("text/html") ? { "cache-control": "no-cache" } : {}),
@@ -56,6 +80,15 @@ async function fileResponse(path, method, headers = {}) {
   if (method === "HEAD") {
     await body.cancel();
     return new Response(null, { status: 200, headers: head });
+  }
+  if (range === "none") {
+    await body.cancel();
+    return new Response(null, { status: 416, headers: { "content-range": `bytes */${info.size}` } });
+  }
+  if (range) {
+    head["content-range"] = `bytes ${range.start}-${range.end}/${info.size}`;
+    head["content-length"] = String(range.end - range.start + 1);
+    return new Response(body, { status: 206, headers: head });
   }
   return new Response(body, { status: 200, headers: head });
 }
@@ -85,7 +118,7 @@ export function staticFiles(clientDir, { html = true } = {}) {
     if (file !== root && !file.startsWith(root.endsWith(sep) ? root : root + sep)) return notFoundResponse(request);
     if (!html && extname(file).toLowerCase() === ".html") return null;
     const immutable = pathname.startsWith("/assets/") ? { "cache-control": "public, max-age=31536000, immutable" } : {};
-    return (await fileResponse(file, method, immutable)) ?? (html ? await fileResponse(join(file, "index.html"), method) : null);
+    return (await fileResponse(file, method, immutable, request)) ?? (html ? await fileResponse(join(file, "index.html"), method) : null);
   };
 }
 

@@ -134,6 +134,8 @@ describe("production build", () => {
   let dir, cleanup, child, origin;
   before(async () => {
     ({ dir, cleanup } = await copyFixture("fullstack"));
+    await mkdir(join(dir, "public"), { recursive: true });
+    await writeFile(join(dir, "public", "robots.txt"), "User-agent: *");
     const { createBuilder } = await import("vite");
     const builder = await createBuilder({ ...quiet, root: dir, plugins: [afw()] });
     await builder.buildApp();
@@ -157,6 +159,11 @@ describe("production build", () => {
     assert.ok(await exists(join(dir, "dist", "client", "index.html")));
     assert.ok(await exists(join(dir, "dist", "server", "index.js")));
     assert.ok(await exists(join(dir, "dist", "server", "app.js")));
+  });
+
+  test("public files go to the client only", async () => {
+    assert.equal(await (await fetch(`${origin}/robots.txt`)).text(), "User-agent: *");
+    assert.equal(await exists(join(dir, "dist", "server", "robots.txt")), false);
   });
 
   test("the built server passes the same contract on plain Node", () => serverContract(origin));

@@ -11,6 +11,9 @@
 
 ### Added
 
+- The Node server answers `Range` requests with `206`, so videos can seek and downloads resume.
+- Content types for video, audio, PDF, CSV, WebVTT, TrueType and OpenType fonts, and ZIP files. They
+  were sent as `application/octet-stream`.
 - `ORIGIN` and `TRUST_PROXY=1` (`startServer({ origin, trustProxy })`): the app's public URL
   behind a proxy that ends TLS.
 - `_params.{js,ts}` files check route params; adding, editing or deleting one updates the dev server.
@@ -23,6 +26,7 @@
 
 ### Changed
 
+- `public/` is no longer copied into `dist/server` as well; `dist/client` has it.
 - The broken-link check uses a compiler process of its own, so it no longer holds up the build.
 
 ## [0.11.0] - 2026-12-22

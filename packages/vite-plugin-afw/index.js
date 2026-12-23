@@ -322,7 +322,8 @@ export default function afw({
         ...config,
         environments: {
           client: { build: { outDir: clientOut } },
-          ssr: { build: { outDir: serverOut, emptyOutDir: true, [bundlerOptions]: { input } } },
+          // The client build has the public files; a copy beside the server would only add weight.
+          ssr: { build: { outDir: serverOut, emptyOutDir: true, copyPublicDir: false, [bundlerOptions]: { input } } },
         },
         builder: {
           async buildApp(builder) {

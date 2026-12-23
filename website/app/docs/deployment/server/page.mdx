@@ -34,6 +34,7 @@ server, import `createHandler` from `dist/server/app.js`.
 - **Request bodies** are read up to 10 MiB, then answered with `413`. `MAX_BODY_BYTES` changes the limit.
 - **Text is compressed** with brotli or gzip: built files, pages and JSON. Set `COMPRESS=0` when your proxy or CDN does it. A response with `cache-control: no-transform` is left alone.
 - **Built files and static pages have an `ETag`**, so a browser that has the current version gets a short `304` answer.
+- **Video and large downloads:** a `Range` request gets the part it asks for (`206`), so players can seek and downloads resume.
 - **Stopping it is clean:** on `SIGTERM` or `SIGINT` it takes no new connections, finishes the requests in progress for up to 8 seconds, and exits. `SHUTDOWN_TIMEOUT` (ms) changes the wait. If you add your own handler for the signal, exit from it when you are done.
 - **In your own Node server**, wrap your handler to get compression and `304`s: `toNodeListener(withHttpCaching(createHandler({ … })))`, with `withHttpCaching` from `@opentf/vite-plugin-afw/server`.
 - **Bun runs it too:** `bun dist/server/index.js`, for a deploy without Node. The starter's `start` script keeps `node`; call Bun directly, or change the script.

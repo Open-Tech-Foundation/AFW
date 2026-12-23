@@ -67,6 +67,42 @@ describe("built files", () => {
     assert.equal((await handle(ask("/assets/app.js", { "if-none-match": '"other"' }))).status, 200);
   });
 
+  test("a Range gets that part of the file", async () => {
+    const data = Buffer.from(Array.from({ length: 1000 }, (_, i) => i % 251));
+    await writeFile(join(dir, "clip.mp4"), data);
+    const whole = await handle(ask("/clip.mp4"));
+    assert.deepEqual([whole.status, whole.headers.get("content-type"), whole.headers.get("accept-ranges")], [200, "video/mp4", "bytes"]);
+    await whole.body.cancel();
+    for (const [range, start, end] of [["bytes=0-99", 0, 99], ["bytes=900-", 900, 999], ["bytes=-10", 990, 999], ["bytes=990-5000", 990, 999], ["bytes=-5000", 0, 999]]) {
+      const res = await handle(ask("/clip.mp4", { range, "accept-encoding": "br" }));
+      assert.deepEqual([range, res.status, res.headers.get("content-range"), res.headers.get("content-length")], [range, 206, `bytes ${start}-${end}/1000`, String(end - start + 1)]);
+      assert.deepEqual(await bytes(res), data.subarray(start, end + 1));
+    }
+  });
+
+  test("a Range outside the file is a 416; one that cannot be read, or may be stale, gets the whole file", async () => {
+    for (const range of ["bytes=1000-", "bytes=-0"]) {
+      const res = await handle(ask("/clip.mp4", { range }));
+      assert.deepEqual([range, res.status, res.headers.get("content-range")], [range, 416, "bytes */1000"]);
+    }
+    for (const headers of [{ range: "bytes=5-1" }, { range: "bytes=0-1,5-6" }, { range: "items=0-1" }, { range: "bytes=-" }, { range: "bytes=0-9", "if-range": 'W/"afw-old"' }]) {
+      const res = await handle(ask("/clip.mp4", headers));
+      assert.deepEqual([headers.range, res.status, (await bytes(res)).length], [headers.range, 200, 1000]);
+    }
+    const head = await handle(ask("/clip.mp4", { range: "bytes=0-9" }, "HEAD"));
+    assert.deepEqual([head.status, head.headers.get("content-length")], [200, "1000"]);
+  });
+
+  test("a part of text is sent plain, and an unchanged one is a 304", async () => {
+    const part = await handle(ask("/assets/app.js", { range: "bytes=0-1999", "accept-encoding": "br" }));
+    assert.deepEqual([part.status, part.headers.get("content-encoding"), await part.text()], [206, null, code.slice(0, 2000)]);
+    const again = await handle(ask("/assets/app.js", { range: "bytes=0-1999", "if-none-match": part.headers.get("etag") }));
+    assert.deepEqual([again.status, again.headers.get("content-range")], [304, null]);
+    const packed = await handle(ask("/assets/app.js", { "accept-encoding": "br" }));
+    assert.equal(packed.headers.get("accept-ranges"), null);
+    await packed.body.cancel();
+  });
+
   test("a deploy that keeps a file's size and date still changes the ETag", async () => {
     const one = join(dir, "v1"), two = join(dir, "v2");
     const tags = [];
