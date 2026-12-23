@@ -41,6 +41,12 @@
 
 ### Fixed
 
+- A `$derived` that throws no longer freezes what reads it. After one error
+  (`$derived(user.name)` while `user` was `null`), its readers never updated again. The error now
+  reaches each reader, and all of them recover when a dependency changes.
+- An effect that keeps writing a value it reads is stopped after 1,000 runs and reported. It hung
+  the page.
+- An effect that throws as it is created is disposed. It stayed subscribed with nothing to stop it.
 - A component shown by a condition after the page loaded was rebuilt, and lost focus and state, when
   state that its setup had read changed. A component's setup no longer subscribes its parent.
 - `style={{ … }}` on a component is applied in a client render; only a string was.
@@ -91,6 +97,8 @@
 
 ### Changed
 
+- What reads a `$derived` runs again only when its result changes, for strings, numbers, booleans
+  and the like. `$derived(count > 5)` re-ran its readers on every change to `count`.
 - Code fences and `<RawHtml>` no longer repeat their markup in the page's hydration data.
 
 ## [0.42.0] - 2026-12-22

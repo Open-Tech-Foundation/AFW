@@ -65,6 +65,11 @@ const doubled = $derived(count * 2);          // 4 → 6 when count is 3
 const label   = $derived(() => `x${count}`);
 ```
 
+- **Same result, no update:** when it recomputes to the same string, number or boolean, nothing
+  that reads it runs again.
+- **If it throws,** whatever reads it gets the error. It recovers when a dependency changes:
+  `$derived(user.name)` fails while `user` is `null` and works again after sign-in.
+
 ## $effect
 
 `$effect` runs a side effect and re-runs whenever any signal it reads changes.
@@ -76,6 +81,9 @@ $effect(() => {
   document.title = `Count: ${count}`;
 });
 ```
+
+- **An effect that writes a value it also reads** runs again. One that never settles is stopped
+  after 1,000 runs and reported as an error. Use `$derived` for a value that follows another.
 
 <Callout type="warning" title="Keep state in signals">
   The compiler tracks values declared with `$state`. Mutating state held elsewhere

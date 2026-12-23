@@ -1,5 +1,6 @@
 import { describe, expect, test } from "runtime:test";
 
+import { onError } from "./errors.js";
 import { __enterBody, __leaveBody, __onBodyRead, batch, computed, effect, scope, signal, untracked } from "./signals.js";
 
 test("disposing a derived value releases its subscriptions and keeps its last value", () => {
@@ -319,4 +320,143 @@ test("a one-time read reports what it copied and whose body it was", () => {
   } finally {
     __onBodyRead(null);
   }
+});
+
+/** Run `fn` with errors collected instead of logged. */
+function collectErrors(fn) {
+  const errors = [];
+  const stop = onError((error, context) => errors.push({ message: error.message, phase: context.phase }));
+  try { fn(errors); } finally { stop(); }
+  return errors;
+}
+
+describe("a derived value that throws", () => {
+  test("its readers recover when the cause is gone", () => {
+    const user = signal({ name: "ann" });
+    const name = computed(() => user.value.name.toUpperCase());
+    const greeting = computed(() => `Hi ${name.value}`);
+    const seen = [];
+    effect(() => { seen.push(greeting.value); });
+    const errors = collectErrors(() => { user.value = null; });
+    expect(errors.length).toBe(1);
+    expect(errors[0].phase).toBe("effect");
+    user.value = { name: "bob" };
+    user.value = { name: "cy" };
+    expect(seen).toEqual(["Hi ANN", "Hi BOB", "Hi CY"]);
+  });
+
+  test("throws the same error to every reader, computing once", () => {
+    let runs = 0;
+    const on = signal(false);
+    const value = computed(() => { runs++; if (!on.value) throw new Error("off"); return 1; });
+    expect(() => value.value).toThrow("off");
+    expect(() => value.value).toThrow("off");
+    expect(runs).toBe(1);
+    on.value = true;
+    expect(value.value).toBe(1);
+  });
+
+  test("a reader that catches runs again on failure and on recovery", () => {
+    const n = signal(1);
+    const value = computed(() => { if (n.value === 2) throw new Error("two"); return 1; });
+    const seen = [];
+    effect(() => { try { seen.push(value.value); } catch (e) { seen.push(e.message); } });
+    n.value = 2;
+    n.value = 3; // the same result as before the failure
+    expect(seen).toEqual([1, "two", 1]);
+  });
+});
+
+describe("unchanged derived values", () => {
+  test("do not re-run their readers, through a chain too", () => {
+    const n = signal(0);
+    const big = computed(() => n.value > 5);
+    let labels = 0;
+    const label = computed(() => { labels++; return big.value ? "big" : "small"; });
+    const seen = [];
+    effect(() => { seen.push(label.value); });
+    for (let i = 1; i <= 8; i++) n.value = i;
+    expect(seen).toEqual(["small", "big"]);
+    expect(labels).toBe(2);
+  });
+
+  test("an object result always counts as a change: it may be altered in place", () => {
+    const n = signal(1);
+    const list = [];
+    const all = computed(() => { list.push(n.value); return list; });
+    const seen = [];
+    effect(() => { seen.push(all.value.length); });
+    n.value = 2;
+    expect(seen).toEqual([1, 2]);
+  });
+
+  test("a later source is not computed once an earlier one settled that the reader runs", () => {
+    const user = signal({ name: "ann" });
+    const signedIn = computed(() => user.value !== null);
+    const name = computed(() => user.value.name);
+    const seen = [];
+    effect(() => { seen.push(signedIn.value ? name.value : "guest"); });
+    expect(collectErrors(() => { user.value = null; })).toEqual([]);
+    expect(seen).toEqual(["ann", "guest"]);
+  });
+});
+
+describe("effects that feed themselves", () => {
+  test("are stopped with an error, and the others still run", () => {
+    const n = signal(0);
+    const other = signal(0);
+    const seen = [];
+    let armed = false;
+    effect(() => { if (n.value >= 0 && armed) { n.value++; other.value = 1; } });
+    effect(() => { seen.push(other.value); });
+    armed = true;
+    const errors = collectErrors(() => { n.value = 1; });
+    expect(errors.length).toBe(1);
+    expect(errors[0].message).toContain("writes a value it also reads");
+    expect(seen).toEqual([0, 1]);
+  });
+
+  test("two effects writing each other's source are stopped", () => {
+    const a = signal(0), b = signal(0);
+    let armed = false;
+    effect(() => { const v = a.value; if (armed) b.value = v + 1; });
+    effect(() => { const v = b.value; if (armed) a.value = v + 1; });
+    armed = true;
+    expect(collectErrors(() => { a.value = 1; }).length > 0).toBe(true);
+  });
+
+  test("one that settles is left alone, and runs again later", () => {
+    const n = signal(0);
+    const errors = collectErrors(() => {
+      effect(() => { if (n.value % 500 !== 0) n.value++; });
+      n.value = 1;
+      expect(n.peek()).toBe(500);
+      n.value = 501;
+      expect(n.peek()).toBe(1000);
+    });
+    expect(errors).toEqual([]);
+  });
+});
+
+test("an effect that throws as it is created does not stay subscribed", () => {
+  const n = signal(0);
+  let runs = 0;
+  expect(() => effect(() => { runs++; n.value; throw new Error("no"); })).toThrow("no");
+  n.value = 1;
+  expect(runs).toBe(1);
+});
+
+test("a derived value first read by a component's setup still follows its sources", () => {
+  const n = signal(1);
+  const double = computed(() => n.value * 2);
+  let runs = 0;
+  // A parent's effect inserts the component, whose setup reads the derived value.
+  effect(() => {
+    runs++;
+    const prev = __enterBody(null, true);
+    try { double.value; } finally { __leaveBody(prev); }
+  });
+  n.value = 5;
+  expect(double.value).toBe(10);
+  expect(runs).toBe(1); // what the setup read is not the parent's business
 });

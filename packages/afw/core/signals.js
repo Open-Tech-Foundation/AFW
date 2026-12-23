@@ -10,6 +10,10 @@
 // dependency on the active consumer; writes mark dependent computeds stale and
 // queue dependent effects, which run once per change/batch (glitch-free: an
 // effect that depends on a signal both directly and via a computed runs once).
+//
+// Every producer counts its changes in `version`, and a consumer remembers the version it
+// read. Being marked stale or queued only means "something upstream was written": before
+// running, a consumer compares versions and stays put when nothing it read has changed.
 
 import { reportError } from "./errors.js";
 
@@ -23,6 +27,14 @@ let batchDepth = 0;
 let flushing = false;
 /** Effects queued to run on the next flush. A Set so each runs at most once. */
 const pendingEffects = new Set();
+/**
+ * How often one effect may run in a single flush. Beyond it the effect is feeding itself
+ * (`effect(() => { n.value = n.value + 1 })`), which would freeze the page for good.
+ */
+const MAX_RUNS = 1000;
+const LOOP =
+  `An effect ran ${MAX_RUNS} times for one change and was stopped: it writes a value it also reads, directly or ` +
+  "through another effect. Use a derived value instead, or read the value with untracked().";
 /** Creation counter: an effect's place in the flush order. */
 let effectOrder = 0;
 
@@ -74,7 +86,7 @@ function watchedMask(node, read = false, seen) {
   if (!node.sources || node.sources.size === 0 || seen?.has(node)) return mask;
   seen ??= new Set();
   seen.add(node);
-  for (const source of node.sources) mask |= watchedMask(source, read, seen);
+  for (const source of node.sources.keys()) mask |= watchedMask(source, read, seen);
   return mask;
 }
 
@@ -102,17 +114,72 @@ function track(producer) {
     if (mask) bodyReadListener(mask, owner);
   }
   if (activeConsumer && !inSetup) {
-    activeConsumer.sources.add(producer);
+    // The first read counts: an effect that reads, writes and reads again is out of date.
+    if (!activeConsumer.sources.has(producer)) activeConsumer.sources.set(producer, producer.version);
     producer.subscribers.add(activeConsumer);
   }
 }
 
 /** Detach a consumer from all producers it previously read. */
 function clearSources(consumer) {
-  for (const source of consumer.sources) {
+  for (const source of consumer.sources.keys()) {
     source.subscribers.delete(consumer);
   }
   consumer.sources.clear();
+}
+
+/**
+ * Has anything `consumer` read changed since? Sources are checked in the order they were
+ * read, bringing derived ones up to date, and the first change settles it: a later source
+ * may only make sense while an earlier one holds (`user && user.name`).
+ */
+function hasChanged(consumer) {
+  for (const [source, version] of consumer.sources) {
+    if (source.kind === "computed") refresh(source);
+    if (source.version !== version) return true;
+  }
+  return false;
+}
+
+/**
+ * Bring a computed up to date. A compute function that throws is a result like any other:
+ * the error is kept and thrown to every reader until a dependency changes, so readers stay
+ * subscribed and recover. An unchanged primitive result is not a change. An object always
+ * is, since it may have been altered in place.
+ */
+function refresh(node) {
+  if (!node.stale || node.disposed) return;
+  if (node.version > 0 && !hasChanged(node)) {
+    node.stale = false;
+    return;
+  }
+  const prev = activeConsumer;
+  const prevBody = inBody;
+  const prevSetup = inSetup;
+  clearSources(node);
+  activeConsumer = node;
+  inSetup = false; // what it reads is its own, also when a component's setup asks for it
+  inBody = false;
+  let value;
+  let failed = false;
+  let error;
+  try {
+    value = node.fn();
+  } catch (e) {
+    failed = true;
+    error = e;
+  } finally {
+    activeConsumer = prev;
+    inBody = prevBody;
+    inSetup = prevSetup;
+  }
+  node.stale = false;
+  const same = node.version > 0 && !failed && !node.failed && Object.is(value, node.value)
+    && (value === null || (typeof value !== "object" && typeof value !== "function"));
+  node.failed = failed;
+  node.error = error;
+  if (!failed) node.value = value;
+  if (!same) node.version++;
 }
 
 /** Mark dependents stale: computeds recursively, effects into the run queue. */
@@ -139,18 +206,30 @@ function propagate(producer) {
 function flush() {
   if (flushing) return;
   flushing = true;
+  // Runs per effect, counted from the second round on: most flushes have only one.
+  let runs = null;
   try {
-    while (pendingEffects.size > 0) {
+    for (let round = 0; pendingEffects.size > 0; round++) {
+      if (round === 1) runs = new Map();
       const batch = [...pendingEffects];
       pendingEffects.clear();
       if (batch.length > 1) batch.sort((a, b) => a.order - b.order);
       for (const effectNode of batch) {
         if (effectNode.disposed) continue;
+        if (runs) {
+          const count = (runs.get(effectNode) ?? 0) + 1;
+          runs.set(effectNode, count);
+          if (count > MAX_RUNS) {
+            // Left out of the rest of this flush; the next change runs it again.
+            if (count === MAX_RUNS + 1) reportError(new Error(LOOP), { phase: "effect" });
+            continue;
+          }
+        }
         // A throwing reactive update is reported but must not break the scheduler
         // (other queued effects still run). Build-time (initial) runs propagate so
         // the surrounding component/page catch can handle them.
         try {
-          effectNode.run();
+          if (hasChanged(effectNode)) effectNode.run();
         } catch (e) {
           reportError(e, { phase: "effect" });
         }
@@ -166,7 +245,7 @@ function flush() {
  * subscribes to it; writing a changed `.value` notifies dependents.
  */
 export function signal(initial, { watched = 0 } = {}) {
-  const node = { kind: "signal", value: initial, subscribers: new Set(), watched: watched | effectMask() };
+  const node = { kind: "signal", value: initial, version: 1, subscribers: new Set(), watched: watched | effectMask() };
   return {
     get value() {
       track(node);
@@ -176,6 +255,7 @@ export function signal(initial, { watched = 0 } = {}) {
       watch(node, effectMask());
       if (Object.is(next, node.value)) return;
       node.value = next;
+      node.version++;
       propagate(node);
       if (batchDepth === 0) flush();
     },
@@ -207,39 +287,27 @@ export function untracked(fn) {
 /**
  * A derived, read-only reactive value. Lazy and cached: the compute function
  * runs only when `.value` is read while stale, and recomputes only after a
- * dependency changes.
+ * dependency changes. If it throws, reading `.value` throws the same error until then.
  */
 export function computed(fn) {
   const node = {
     kind: "computed",
     fn,
     value: undefined,
+    version: 0, // nothing computed yet
     stale: true,
+    failed: false,
+    error: undefined,
     disposed: false,
-    sources: new Set(),
+    sources: new Map(), // producer → the version read
     subscribers: new Set(),
   };
   const value = {
     get value() {
       if (node.disposed) return node.value;
-      if (node.stale) {
-        const prev = activeConsumer;
-        const prevBody = inBody;
-        clearSources(node);
-        const prevSetup = inSetup;
-        activeConsumer = node;
-        inSetup = false;
-        inBody = false;
-        try {
-          node.value = node.fn();
-          node.stale = false;
-        } finally {
-          activeConsumer = prev;
-          inBody = prevBody;
-          inSetup = prevSetup;
-        }
-      }
+      refresh(node);
       track(node);
+      if (node.failed) throw node.error;
       return node.value;
     },
     /** Detach an owned derived value when its view is replaced or removed. */
@@ -248,6 +316,8 @@ export function computed(fn) {
       node.disposed = true;
       clearSources(node);
       node.subscribers.clear();
+      node.failed = false; // from here on it only holds its last value
+      node.error = undefined;
       node.fn = null;
     },
   };
@@ -304,7 +374,7 @@ export function effect(fn) {
     order: effectOrder++,
     fn,
     cleanup: undefined,
-    sources: new Set(),
+    sources: new Map(), // producer → the version read
     disposed: false,
     owner,
     run() {
@@ -337,12 +407,18 @@ export function effect(fn) {
       }
     },
   };
-  node.run();
   const dispose = function dispose() {
     if (node.disposed) return;
     node.disposed = true;
     try { runCleanup(node); } finally { clearSources(node); }
   };
+  try {
+    node.run();
+  } catch (error) {
+    // The caller gets the error, not a disposer: nothing else could ever stop this effect.
+    dispose();
+    throw error;
+  }
   if (activeScope) activeScope.push(dispose);
   return dispose;
 }
