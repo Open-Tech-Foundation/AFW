@@ -11,6 +11,8 @@
 
 ### Changed
 
+- `@opentf/afw` is a peer dependency, at the exact version this plugin's compiler matches. A
+  mismatched pair is now reported on install, not by a failing build.
 - A static site builds faster and in less memory: one process instead of two, no source maps for
   the bundle that is only rendered, and a link check that no longer holds up compiling.
 

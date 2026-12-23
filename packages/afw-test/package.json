@@ -9,7 +9,7 @@
   "main": "index.js",
   "types": "./index.d.ts",
   "peerDependencies": {
-    "@opentf/afw": "workspace:*",
+    "@opentf/afw": "workspace:^",
     "vitest": ">=4"
   },
   "dependencies": {

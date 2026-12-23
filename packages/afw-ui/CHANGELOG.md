@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The `@opentf/afw` peer range is a caret (`^`), so a patch release of `afw` no longer conflicts with
+  this package. It was one exact version.
+
 ### Fixed
 
 - `Select` renders its chosen option in server HTML, and keeps it when its options change.

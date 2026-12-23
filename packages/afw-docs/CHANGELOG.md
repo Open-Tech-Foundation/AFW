@@ -4,6 +4,8 @@
 
 ### Changed
 
+- The `@opentf/afw` peer range is a caret (`^`), so a patch release of `afw` no longer conflicts with
+  this package. It was one exact version.
 - A dev server no longer reads "Last updated" dates from git, so it starts without waiting and
   does not read them again on each save. It keeps the "Edit this page" links. Release builds are
   unchanged.

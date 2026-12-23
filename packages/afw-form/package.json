@@ -39,7 +39,7 @@
     "@opentf/std": "^0.20.0"
   },
   "peerDependencies": {
-    "@opentf/afw": "workspace:*"
+    "@opentf/afw": "workspace:^"
   },
   "publishConfig": {
     "access": "public"

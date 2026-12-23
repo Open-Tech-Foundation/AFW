@@ -37,7 +37,7 @@
   "bugs": "https://github.com/Open-Tech-Foundation/afw/issues",
   "license": "MIT",
   "peerDependencies": {
-    "@opentf/afw": "workspace:*"
+    "@opentf/afw": "workspace:^"
   },
   "publishConfig": {
     "access": "public"

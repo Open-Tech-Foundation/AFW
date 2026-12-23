@@ -29,6 +29,9 @@
     "@opentf/afw-build": "workspace:*",
     "@opentf/afw-compiler": "workspace:*"
   },
+  "peerDependencies": {
+    "@opentf/afw": "workspace:*"
+  },
   "engines": {
     "esdev": ">=0.16.0"
   },

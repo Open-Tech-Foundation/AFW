@@ -44,7 +44,7 @@
     "intl-messageformat": "^10.7.0"
   },
   "peerDependencies": {
-    "@opentf/afw": "workspace:*"
+    "@opentf/afw": "workspace:^"
   },
   "publishConfig": {
     "access": "public"

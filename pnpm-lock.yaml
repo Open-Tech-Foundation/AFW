@@ -162,7 +162,7 @@ importers:
   packages/afw-test:
     dependencies:
       '@opentf/afw':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../afw
       '@testing-library/dom':
         specifier: ^10.4.1
@@ -186,7 +186,7 @@ importers:
   packages/afw-ui-theme:
     dependencies:
       '@opentf/afw-ui':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../afw-ui
 
   packages/create-afw:
@@ -231,6 +231,9 @@ importers:
 
   packages/esdev-plugin-afw:
     dependencies:
+      '@opentf/afw':
+        specifier: workspace:*
+        version: link:../afw
       '@opentf/afw-build':
         specifier: workspace:*
         version: link:../afw-build
