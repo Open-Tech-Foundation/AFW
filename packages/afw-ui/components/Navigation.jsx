@@ -20,10 +20,12 @@ import { localizePath, router } from "@opentf/afw";
 import { isCurrentPath, navigateOnClick } from "../internal/navigate.js";
 import { Heading } from "./Typography.jsx";
 
+// Roles rather than <ul>/<li>: each entry is a component, whose host element would sit
+// between the two, and a <ul> may hold only <li>.
 export function SideNav({ label = "Main", children, ...rest }) {
   return (
     <nav {...rest} class={["afw-ui-sidenav", rest.class]} aria-label={label}>
-      <ul class="afw-ui-sidenav-list">{children}</ul>
+      <div role="list" class="afw-ui-sidenav-list">{children}</div>
     </nav>
   );
 }
@@ -32,7 +34,7 @@ export function SideNav({ label = "Main", children, ...rest }) {
 export function SideNavItem({ href, exact = false, children, ...rest }) {
   const current = $derived(isCurrentPath(router.pathname, href, exact));
   return (
-    <li class="afw-ui-sidenav-entry">
+    <div role="listitem" class="afw-ui-sidenav-entry">
       <a
         {...rest}
         href={localizePath(href)}
@@ -42,7 +44,7 @@ export function SideNavItem({ href, exact = false, children, ...rest }) {
       >
         {children}
       </a>
-    </li>
+    </div>
   );
 }
 
@@ -54,12 +56,12 @@ export function SideNavGroup({ label, open = false, children, ...rest }) {
     if (details) queueMicrotask(() => details.querySelector('[aria-current="page"]') && (details.open = true));
   });
   return (
-    <li class="afw-ui-sidenav-entry">
+    <div role="listitem" class="afw-ui-sidenav-entry">
       <details {...rest} ref={details} class={["afw-ui-sidenav-group", rest.class]} open={open || undefined}>
         <summary class="afw-ui-sidenav-group-label">{label}</summary>
-        <ul class="afw-ui-sidenav-list">{children}</ul>
+        <div role="list" class="afw-ui-sidenav-list">{children}</div>
       </details>
-    </li>
+    </div>
   );
 }
 

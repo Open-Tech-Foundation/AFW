@@ -28,7 +28,7 @@ describe("Tabs", () => {
     const view = setup();
     await tick();
     const list = view.container.querySelector(".afw-ui-tab-list");
-    expect(list.getAttribute("role")).toBe("tablist"); // fallback sets what focusgroup infers
+    expect(list.getAttribute("role")).toBe("tablist");
     expect(list.getAttribute("aria-label")).toBe("Project");
     expect(view.tabs().every((t) => t.getAttribute("role") === "tab")).toBe(true);
     view.tabs().forEach((tab, i) => {

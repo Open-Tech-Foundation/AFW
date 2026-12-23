@@ -33,7 +33,7 @@ describe("Menu", () => {
     expect(v.trigger.hasAttribute("aria-details")).toBe(false);
   });
 
-  test("a keyboard open enters the menu; the fallback sets the menu roles", async () => {
+  test("a keyboard open enters the menu, which has its roles", async () => {
     const v = setup();
     await tick();
     v.trigger.focus();

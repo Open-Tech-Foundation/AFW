@@ -79,7 +79,7 @@ export function TabList({ children, ...rest }) {
   });
 
   return (
-    <div {...rest} ref={list} class={["afw-ui-tab-list", rest.class]} focusgroup="tablist nomemory">
+    <div {...rest} ref={list} role="tablist" class={["afw-ui-tab-list", rest.class]} focusgroup="tablist nomemory">
       {children}
     </div>
   );
@@ -103,6 +103,7 @@ export function Tab({ value, disabled = false, children, ...rest }) {
     <button
       {...rest}
       type="button"
+      role="tab"
       id={tabs?.tabId(value)}
       class={["afw-ui-tab", rest.class]}
       data-afw-ui-tab=""

@@ -243,6 +243,7 @@ try {
       panelLabels: panels.map((p, i) => p.getAttribute("aria-labelledby") === tabs[i].id),
       labelFor: label.getAttribute("for") === input.id, described: input.getAttribute("aria-describedby"),
       uidHosts: document.querySelectorAll("[data-afw-uid]").length,
+      roles: [".afw-ui-tab-list", ".afw-ui-tab", ".afw-ui-menu-list", ".afw-ui-menu-item"].map((s) => document.querySelector(s).getAttribute("role")),
       type: [...document.querySelectorAll("#type .afw-ui-heading, #type .afw-ui-text, #type .afw-ui-link, #type kbd, #type pre")].map((e) => e.tagName),
     };
   })()`);
@@ -253,6 +254,7 @@ try {
   check(JSON.stringify(server.hidden) === '["until-found",null,"until-found"]', "other panels are hidden until found", server.hidden);
   check(server.panelLabels.every(Boolean), "each panel is labelled by its tab");
   check(server.labelFor && !!server.described, "the field label and description are linked");
+  check(server.roles.join() === "tablist,tab,menu,menuitem", "tabs and menus have their roles in the HTML", server.roles);
   check(server.uidHosts > 0, "hosts carry their $id base (data-afw-uid)", server.uidHosts);
   await click(".afw-ui-dialog-trigger");
   check(await until(`document.querySelector("dialog.afw-ui-dialog").matches(":modal")`), "the trigger opens the dialog with no script (invoker)");

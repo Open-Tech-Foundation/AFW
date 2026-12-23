@@ -184,7 +184,7 @@ export function MenuContent({ placement = "bottom-start", children, ...rest }) {
 
   return (
     <div ref={el} id={menu?.menuId} popover="auto" class="afw-ui-menu" data-placement={placement}>
-      <div {...rest} ref={list} class={["afw-ui-menu-list", rest.class]} focusgroup="menu nomemory" aria-labelledby={menu?.triggerId}>
+      <div {...rest} ref={list} role="menu" class={["afw-ui-menu-list", rest.class]} focusgroup="menu nomemory" aria-labelledby={menu?.triggerId}>
         {children}
       </div>
     </div>
@@ -211,6 +211,7 @@ export function MenuItem({ href, disabled = false, onSelect, children, ...rest }
     <a
       {...rest}
       href={disabled ? undefined : href}
+      role="menuitem"
       class={["afw-ui-menu-item", rest.class]}
       aria-disabled={disabled ? "true" : undefined}
       onclick={onClick}
@@ -221,6 +222,7 @@ export function MenuItem({ href, disabled = false, onSelect, children, ...rest }
     <button
       {...rest}
       type="button"
+      role="menuitem"
       class={["afw-ui-menu-item", rest.class]}
       aria-disabled={disabled ? "true" : undefined}
       onclick={onClick}

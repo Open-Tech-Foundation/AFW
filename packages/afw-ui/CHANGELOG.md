@@ -9,6 +9,10 @@
 
 ### Fixed
 
+- `SideNav` is a valid list: its lists and entries are `role="list"` / `role="listitem"` elements
+  instead of a `<ul>` and `<li>` with a component element between them.
+- `Tabs` and `Menu` have their roles in the server HTML. A browser without `focusgroup` had none
+  until the script ran.
 - `Select` hydrates in place and keeps its `name`, so a form submits it. `Checkbox` and `Switch`
   keep their `id`.
 - `Pagination` hydrates in place, and keeps keyboard focus on the control you used when the page

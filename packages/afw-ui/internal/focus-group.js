@@ -2,10 +2,11 @@
 // groups), with one Tab stop.
 //
 // Native: the markup carries `focusgroup="<kind> nomemory"`; the browser moves focus with
-// the arrow keys and infers the roles (`tablist`/`tab`, `menu`/`menuitem`, `toolbar`).
+// the arrow keys and infers the roles (`tablist`/`tab`, `menu`/`menuitem`, `toolbar`). Tabs
+// and menus write theirs in the markup too, so they are there before any script runs.
 // Home/End are handled here in both modes.
 //
-// Fallback (no `focusgroup`): this sets the roles the browser would infer, keeps a roving
+// Fallback (no `focusgroup`): this sets any role still missing, keeps a roving
 // `tabindex` for groups you Tab into (not menus, which you enter with the keyboard from
 // their trigger), and handles the arrow keys.
 

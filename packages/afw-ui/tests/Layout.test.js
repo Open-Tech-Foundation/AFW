@@ -146,6 +146,11 @@ describe("SideNav", () => {
     expect(current("Overview")).toBe(null); // exact: "/" is not an ancestor
     expect(view.container.querySelector("details.afw-ui-sidenav-group").open).toBe(true);
     expect(view.container.querySelector("nav.afw-ui-sidenav").getAttribute("aria-label")).toBe("Main");
+    // A list of list items, with nothing but component hosts between the two.
+    for (const list of view.container.querySelectorAll(".afw-ui-sidenav-list")) {
+      expect(list.getAttribute("role")).toBe("list");
+      expect([...list.children].every((host) => host.localName.startsWith("afw-") && host.firstElementChild.getAttribute("role") === "listitem")).toBe(true);
+    }
 
     setRouteState({ pathname: "/" });
     await tick(5);
