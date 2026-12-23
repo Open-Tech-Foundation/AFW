@@ -307,6 +307,8 @@ export function setProp(el, name, value) {
   // truthy string, and `hidden=""` (an attribute snapshot in `...rest`) a falsy one.
   if (typeof value === "string" && BOOLEAN_PROPS.has(name) && !Object.hasOwn(el._props ?? {}, name)) {
     el.setAttribute(name, value);
+  } else if (name === "style" && !Object.hasOwn(el._props ?? {}, name)) {
+    setAttr(el, name, value); // `el.style = { … }` is dropped: only a string assigns
   } else if (name in el) el[name] = value;
   else if (AS_PROPERTY.has(name) && el.tagName?.includes("-") && (value === null || typeof value !== "object")) {
     // A component that does not declare `value`/`checked`/`disabled`/… forwards it with

@@ -370,6 +370,14 @@ describe("spread", () => {
     expect(el.pick).toBe(pick);
   });
 
+  test("an object style on a component is applied, and cleared", () => {
+    const el = document.createElement("afw-spread-style");
+    setProp(el, "style", { width: 8, color: "red" });
+    expect([el.style.width, el.style.color]).toEqual(["8px", "red"]);
+    setProp(el, "style", undefined);
+    expect(el.hasAttribute("style")).toBe(false);
+  });
+
   test("a forwarded flag is on, and an empty value stays empty", () => {
     const el = document.createElement("input");
     spread(el, { disabled: "", checked: "", value: "" }, false);

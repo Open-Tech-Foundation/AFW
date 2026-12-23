@@ -41,6 +41,7 @@
 
 ### Fixed
 
+- `style={{ … }}` on a component is applied in a client render; only a string was.
 - A component that passes its `...rest` on to another component (`<Button {...rest} />`) passes all
   of it. In a client render `class`, `name`, `autocomplete` and other undeclared props were lost,
   and a `class` written after the spread too.
