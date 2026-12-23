@@ -16,6 +16,8 @@
 
 ### Added
 
+- Styles for the bar above a `DataTable` and for the rows per page of `Pagination`, which now puts
+  the two at opposite ends.
 - Styles for `DataTable`: sort buttons, resize lines, selected rows, and the empty row.
 - Styles for `IconButton`, `InputGroup`, `PasswordField`, `DrawerContent` and `Avatar`.
 - The spinner is a weave: two parts that stretch into bars and draw themselves into the next corner.

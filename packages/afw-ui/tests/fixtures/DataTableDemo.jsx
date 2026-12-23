@@ -40,3 +40,25 @@ export function Sized() {
   const columns = [{ key: "name", label: "Name", width: 120 }, { key: "at", label: "Date", width: 90, resizable: false }, { key: "id", label: "Id", width: 80 }];
   return <DataTable caption="Files" rows={ROWS} columns={columns} />;
 }
+
+export function Bar(props) {
+  let selected = $state([1]);
+  let hidden = $state(["n", "size"]);
+  const columns = COLUMNS.map((c) => (c.key === "n" ? { ...c, hideable: false } : c));
+  return (
+    <DataTable caption="Files" rows={ROWS} columns={columns} selectable selected={selected} onSelectedChange={(keys) => (selected = keys)}
+      actions={(keys) => <button data-testid="remove" onclick={() => { props.log?.(keys); selected = []; }}>Remove</button>}
+      columnMenu hiddenColumns={hidden} onHiddenColumnsChange={(keys) => { hidden = keys; props.log?.(keys); }} />
+  );
+}
+
+export function Broken() {
+  let error = $state("Couldn't load files.");
+  let loading = $state(false);
+  return (
+    <div>
+      <button data-testid="arrive" onclick={() => { loading = false; error = null; }}>Arrive</button>
+      <DataTable caption="Files" rows={error ? [] : ROWS} columns={COLUMNS} error={error} loading={loading} loadingRows={2} onRetry={() => (loading = true)} />
+    </div>
+  );
+}

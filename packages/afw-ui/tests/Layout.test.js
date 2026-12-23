@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, test } from "runtime:test";
 import { render } from "@opentf/afw-test";
 import { setRouteState } from "@opentf/afw";
-import { Pages, Primitives, ResponsiveLayout, Shell } from "./fixtures/LayoutDemo.jsx";
+import { Pages, Sizes, Primitives, ResponsiveLayout, Shell } from "./fixtures/LayoutDemo.jsx";
 import { at, breakpointLength, breakpoints, viewport } from "../internal/responsive.js";
 import { pageRange } from "../components/Navigation.jsx";
 import { isCurrentPath } from "../internal/navigate.js";
@@ -234,5 +234,19 @@ describe("Pagination", () => {
     const prev = nav.querySelector(".afw-ui-pagination-prev a");
     expect(prev.hasAttribute("href")).toBe(false);
     expect(prev.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  test("rows per page: the size in use is offered, and the first row stays in view", async () => {
+    const seen = [];
+    const view = render(Sizes, { log: (x) => seen.push(x) });
+    await tick();
+    const select = view.getByLabelText("Rows per page");
+    expect([...select.options].map((o) => o.value)).toEqual(["10", "15", "50"]);
+    expect(select.value).toBe("15");
+    select.value = "10"; // row 46 is first on page 4 of 15, and on page 5 of 10
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    await tick();
+    expect(seen).toEqual([[10, 5]]);
+    expect(select.value).toBe("10");
   });
 });

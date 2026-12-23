@@ -287,6 +287,8 @@ export type DataTableColumn<Row = any> = {
   width?: number;
   /** The narrowest it resizes to, in px. Default 64. */
   minWidth?: number;
+  /** `false` keeps it out of the column menu. The first column is never in it. */
+  hideable?: boolean;
   /** `false` keeps this column's width. */
   resizable?: boolean;
 };
@@ -311,12 +313,26 @@ export const DataTable: Component<{
   loading?: boolean;
   loadingRows?: number;
   empty?: Child;
+  /** A message in place of the rows. */
+  error?: Child;
+  /** Adds a "Try again" button to the error. */
+  onRetry?: () => void;
+  /** Buttons for the selected rows, in a bar above the table. */
+  actions?: (keys: Array<string | number>) => Child;
+  /** A button above the table that shows and hides columns. */
+  columnMenu?: boolean;
+  hiddenColumns?: string[];
+  onHiddenColumnsChange?: (keys: string[]) => void;
   /** Columns can be resized. Default true. */
   resizable?: boolean;
   /** After a resize, with the column's new width in px. */
   onColumnResize?: (key: string, width: number) => void;
   labels?: {
     resize?: (column: string) => string;
+    selected?: (count: number) => string;
+    clear?: string;
+    columns?: string;
+    retry?: string;
     narrower?: string;
     wider?: string;
     selectAll?: string;
@@ -412,6 +428,12 @@ export const Pagination: Component<{
   /** Render links (a URL per page) instead of buttons. */
   href?: (page: number) => string;
   siblings?: number;
+  /** Shows a choice of rows per page. */
+  pageSize?: number;
+  pageSizes?: number[];
+  /** `page` is the one that keeps the first row in view. */
+  onPageSizeChange?: (size: number, page: number) => void;
+  pageSizeLabel?: string;
   label?: string;
   previousLabel?: string;
   nextLabel?: string;

@@ -59,3 +59,9 @@ export function ResponsiveLayout() {
     </Container>
   );
 }
+
+export function Sizes(props) {
+  let size = $state(15);
+  let page = $state(4);
+  return <Pagination page={page} pageCount={7} pageSize={size} pageSizes={[10, 50]} onPageChange={(p) => (page = p)} onPageSizeChange={(s, p) => { size = s; page = p; props.log?.([s, p]); }} />;
+}

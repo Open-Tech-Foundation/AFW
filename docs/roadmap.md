@@ -83,7 +83,7 @@ Both workflows compile the same `app/` through `@opentf/afw-build` (ARCHITECTURE
 * Component tiers, by how many of the top kits (MUI, Ant Design, Chakra, Mantine, shadcn/ui) and apps need them. Build in this order:
   * Tier 1, almost every app:
     * [x] IconButton, InputGroup (prefix/suffix), PasswordField, Avatar, drawer (`DrawerContent`).
-    * [x] DataTable (sort, selection, column resize, loading and empty states, on top of Table).
+    * [x] DataTable (sort, selection, column resize, column menu, bulk actions, loading, empty and error states, on top of Table).
     * [ ] DataTable follow-ups, when asked for: filters, multi-column sort, column reorder, editable cells, expandable rows.
   * Tier 2, common in business apps:
     * [ ] Forms first: NumberField, multi-select with tags, date and date-range pickers, file upload, Slider.

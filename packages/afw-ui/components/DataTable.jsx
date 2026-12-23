@@ -16,6 +16,10 @@
 //   the header, and one message says the new order.
 // - Selection is a list of row keys. "Select all" covers the rows shown, and leaves keys from
 //   other pages alone.
+// - `error` shows a message in place of the rows, with a button when there is `onRetry`.
+// - A bar above the table holds what acts on it: `actions(keys)` for the rows selected, and
+//   with `columnMenu` a menu that hides columns. It is there before anything is selected, so
+//   selecting a row doesn't move the table.
 // - `loading` with no rows shows placeholders; with rows it keeps them, marked busy.
 // - Columns resize by dragging the line after their header, with the arrow keys on it, or with
 //   the two buttons a tap on it shows (for who can't drag). A double-click or Enter fits the
@@ -24,9 +28,10 @@
 
 import { router } from "@opentf/afw";
 import { announce } from "../internal/announce.js";
-import { VisuallyHidden } from "./Button.jsx";
-import { Checkbox } from "./Choice.jsx";
-import { Skeleton } from "./Status.jsx";
+import { Button, VisuallyHidden } from "./Button.jsx";
+import { Checkbox, CheckboxGroup } from "./Choice.jsx";
+import { Popover, PopoverContent, PopoverTrigger } from "./Popover.jsx";
+import { Alert, Skeleton } from "./Status.jsx";
 import { Table } from "./Table.jsx";
 
 const LABELS = {
@@ -36,6 +41,10 @@ const LABELS = {
   loading: "Loading",
   empty: "No data",
   resize: (label) => `Resize ${label}`,
+  selected: (count) => (count ? `${count} selected` : "None selected"),
+  clear: "Clear",
+  columns: "Columns",
+  retry: "Try again",
   narrower: "Make narrower",
   wider: "Make wider",
 };
@@ -85,6 +94,12 @@ export function DataTable({
   loading = false,
   loadingRows = 5,
   empty,
+  error,
+  onRetry,
+  actions,
+  columnMenu = false,
+  hiddenColumns,
+  onHiddenColumnsChange,
   resizable = true,
   onColumnResize,
   labels,
@@ -130,6 +145,33 @@ export function DataTable({
     waiting = null;
   });
 
+  // Columns shown. The first one names its row, so it can't be hidden.
+  let ownHidden = $state([]);
+  const hidden = $derived(hiddenColumns ?? ownHidden);
+  const cols = $derived(columns.filter((c, i) => i === 0 || !hidden.includes(c.key)));
+  const optional = $derived(columns.filter((c, i) => i > 0 && c.hideable !== false));
+  const showColumns = (keys) => {
+    const next = optional.map((c) => c.key).filter((key) => !keys.includes(key));
+    // Keys hidden by the app that the menu doesn't offer stay hidden.
+    const kept = hidden.filter((key) => !optional.some((c) => c.key === key));
+    ownHidden = [...kept, ...next];
+    onHiddenColumnsChange?.([...kept, ...next]);
+  };
+
+  // A button that goes away with its own press ("Clear", "Try again", an action that empties
+  // the selection) would drop the keyboard focus at the top of the page: move it to the table.
+  let inBar = false;
+  const focusTable = () => headRow.closest("[tabindex]").focus();
+  $effect(() => {
+    if (chosen.size || !inBar) return;
+    inBar = false;
+    queueMicrotask(() => (document.activeElement ?? document.body) === document.body && focusTable());
+  });
+  const retry = () => {
+    focusTable();
+    onRetry();
+  };
+
   // Column widths. The browser sizes the columns to their content until the first resize;
   // then every width is fixed as it was, so only the resized column changes.
   const headRow = $ref();
@@ -138,14 +180,14 @@ export function DataTable({
   let measured = $state({}); // what a separator says before that
   let tapped = $state(null); // the column whose step buttons show
 
-  const cellOf = (column) => headRow.cells[columns.indexOf(column) + (selectable ? 1 : 0)];
+  const cellOf = (column) => headRow.cells[cols.indexOf(column) + (selectable ? 1 : 0)];
   const minOf = (column) => Math.min(column.minWidth ?? MIN_WIDTH, MAX_WIDTH);
-  const measure = () => Object.fromEntries(columns.map((c) => [c.key, widthOf(cellOf(c))]));
-  const fixed = $derived(widths ?? (columns.length && columns.every((c) => c.width) ? Object.fromEntries(columns.map((c) => [c.key, c.width])) : null));
-  const total = $derived(fixed ? columns.reduce((sum, c) => sum + (fixed[c.key] ?? c.width ?? 160), 0) + (selectable ? selectWidth || 40 : 0) : 0);
+  const measure = () => Object.fromEntries(cols.map((c) => [c.key, widthOf(cellOf(c))]));
+  const fixed = $derived(widths ?? (cols.length && cols.every((c) => c.width) ? Object.fromEntries(cols.map((c) => [c.key, c.width])) : null));
+  const total = $derived(fixed ? cols.reduce((sum, c) => sum + (fixed[c.key] ?? c.width ?? 160), 0) + (selectable ? selectWidth || 40 : 0) : 0);
   const colStyle = (column) => {
     // The last column has no width of its own, so the slack goes to it and to no other.
-    const w = fixed ? (column === columns.at(-1) ? null : (fixed[column.key] ?? column.width ?? 160)) : column.width;
+    const w = fixed ? (column === cols.at(-1) ? null : (fixed[column.key] ?? column.width ?? 160)) : column.width;
     return w ? `width:${w}px` : undefined;
   };
   const nowOf = (column) => Math.round(fixed?.[column.key] ?? measured[column.key] ?? column.width ?? minOf(column));
@@ -164,10 +206,10 @@ export function DataTable({
   // The width at which nothing in the column wraps, up to the space the table has.
   const fit = (column) => {
     const table = headRow.closest("table");
-    const cols = [...table.querySelectorAll("col")];
-    const saved = [table, ...cols].map((el) => [el, el.getAttribute("style")]);
+    const colEls = [...table.querySelectorAll("col")];
+    const saved = [table, ...colEls].map((el) => [el, el.getAttribute("style")]);
     table.style.cssText = "table-layout:auto;inline-size:max-content;min-inline-size:0;white-space:nowrap";
-    for (const col of cols) col.removeAttribute("style");
+    for (const col of colEls) col.removeAttribute("style");
     const natural = Math.ceil(widthOf(cellOf(column)));
     for (const [el, style] of saved) style === null ? el.removeAttribute("style") : el.setAttribute("style", style);
     setWidth(column, Math.min(natural, table.parentElement.clientWidth));
@@ -217,23 +259,50 @@ export function DataTable({
     e.preventDefault();
   };
 
-  const width = $derived(columns.length + (selectable ? 1 : 0));
+  const width = $derived(cols.length + (selectable ? 1 : 0));
+  const failed = $derived(Boolean(error) && !loading);
   const blanks = $derived(loading && !list.length ? Array.from({ length: loadingRows }, (_, i) => i) : []);
 
   return (
+    <>
+    {(selectable && actions) || columnMenu ? (
+      <div class="afw-ui-table-bar">
+        {selectable && actions ? (
+          <div class="afw-ui-table-selection" onfocusin={() => (inBar = true)} onfocusout={(e) => e.relatedTarget && (inBar = false)}>
+            <span role="status">{text.selected(chosen.size)}</span>
+            {chosen.size ? (
+              <span class="afw-ui-table-actions">
+                {actions([...chosen])}
+                <Button size="sm" variant="ghost" onclick={() => select([...chosen], false)}>{text.clear}</Button>
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+        {columnMenu ? (
+          <Popover>
+            <PopoverTrigger class="afw-ui-table-columns">{text.columns}</PopoverTrigger>
+            <PopoverContent placement="bottom-end">
+              <CheckboxGroup label={text.columns} value={optional.filter((c) => !hidden.includes(c.key)).map((c) => c.key)} onValueChange={showColumns}>
+                {optional.map((column) => <Checkbox key={column.key} value={column.key}>{column.label}</Checkbox>)}
+              </CheckboxGroup>
+            </PopoverContent>
+          </Popover>
+        ) : null}
+      </div>
+    ) : null}
     <Table {...rest} class={["afw-ui-data-table", rest.class]} loading={loading} fixedWidth={fixed ? total : undefined}>
       <colgroup>
         {selectable ? <col style={fixed ? `width:${selectWidth || 40}px` : undefined} /> : null}
-        {columns.map((column) => <col key={column.key} style={colStyle(column)} />)}
+        {cols.map((column) => <col key={column.key} style={colStyle(column)} />)}
       </colgroup>
       <thead>
         <tr ref={headRow}>
           {selectable ? (
             <td class="afw-ui-table-select">
-              <Checkbox aria-label={text.selectAll} checked={all} indeterminate={some} disabled={!list.length} onCheckedChange={(on) => select(list.map(keyOf), on)} />
+              <Checkbox aria-label={text.selectAll} checked={all} indeterminate={some} disabled={!list.length || failed} onCheckedChange={(on) => select(list.map(keyOf), on)} />
             </td>
           ) : null}
-          {columns.map((column) => (
+          {cols.map((column) => (
             <th key={column.key} scope="col" data-align={alignOf(column)} aria-sort={current?.key === column.key ? current.direction : undefined} aria-label={resizable ? column.label : undefined}>
               {column.sortable ? (
                 <button type="button" class="afw-ui-table-sort" onclick={() => sortBy(column)}>
@@ -279,14 +348,14 @@ export function DataTable({
         </tr>
       </thead>
       <tbody>
-        {shown.map((row) => (
+        {(failed ? [] : shown).map((row) => (
           <tr key={keyOf(row)} data-selected={selectable && chosen.has(keyOf(row)) ? "" : undefined}>
             {selectable ? (
               <td class="afw-ui-table-select">
-                <Checkbox aria-label={text.selectRow(valueOf(columns[0], row))} checked={chosen.has(keyOf(row))} onCheckedChange={(on) => select([keyOf(row)], on)} />
+                <Checkbox aria-label={text.selectRow(valueOf(cols[0], row))} checked={chosen.has(keyOf(row))} onCheckedChange={(on) => select([keyOf(row)], on)} />
               </td>
             ) : null}
-            {columns.map((column, i) =>
+            {cols.map((column, i) =>
               i === 0 ? (
                 <th key={column.key} scope="row" data-align={alignOf(column)} data-type={column.type}>{column.cell ? column.cell(row) : valueOf(column, row)}</th>
               ) : (
@@ -305,12 +374,20 @@ export function DataTable({
             ))}
           </tr>
         ))}
-        {!list.length && !loading ? (
+        {failed ? (
+          <tr>
+            <td class="afw-ui-table-empty" colspan={width}>
+              <Alert tone="danger" actions={onRetry ? <Button size="sm" onclick={retry}>{text.retry}</Button> : undefined}>{error}</Alert>
+            </td>
+          </tr>
+        ) : null}
+        {!list.length && !loading && !failed ? (
           <tr>
             <td class="afw-ui-table-empty" colspan={width}>{empty ?? text.empty}</td>
           </tr>
         ) : null}
       </tbody>
     </Table>
+    </>
   );
 }

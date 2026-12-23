@@ -4,7 +4,7 @@ import {
   Accordion, AccordionItem, Alert, Avatar, Badge, Button, Card, Checkbox, CheckboxGroup, DataTable, EmptyState,
   Dialog, DialogClose, DialogDescription, DialogTitle, DialogTrigger, DrawerContent,
   Field, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Meter,
-  PasswordField, Progress, Select, Skeleton, Spinner, Stack, Switch, Tab, TabList, TabPanel, Table, Tabs, Text,
+  Pagination, PasswordField, Progress, Select, Skeleton, Spinner, Stack, Switch, Tab, TabList, TabPanel, Table, Tabs, Text,
   Textarea, TextField, TextLink,
 } from "@opentf/afw-ui";
 
@@ -46,28 +46,45 @@ const INVOICE_COLUMNS = [
   { key: "status", label: "Status", sortable: true, cell: (row) => <Badge tone={INVOICE_TONES[row.status]}>{row.status}</Badge> },
 ];
 
+const MANY_BILLS = Array.from({ length: 38 }, (_, i) => ({ ...BILLS[i % 5], id: `INV-${1042 + i}`, amount: BILLS[i % 5].amount + i * 37 }));
+
+// The page sorts and pages here, as a server would.
 function DataTableDemo() {
   let selected = $state(["INV-1043"]);
   let state = $state("rows");
+  let sort = $state({ key: "id", direction: "ascending" });
+  let page = $state(1);
+  let size = $state(5);
+  let gone = $state([]);
+  const all = $derived(MANY_BILLS.filter((b) => !gone.includes(b.id)).sort((a, b) => (sort.direction === "ascending" ? 1 : -1) * (a[sort.key] > b[sort.key] ? 1 : a[sort.key] < b[sort.key] ? -1 : 0)));
+  const rows = $derived(state === "rows" ? all.slice((page - 1) * size, page * size) : []);
+  const reload = () => { state = "loading"; setTimeout(() => (state = "rows"), 1200); };
   return (
     <Stack>
       <Inline gap="sm">
         <Button size="sm" onclick={() => (state = "rows")}>Rows</Button>
         <Button size="sm" onclick={() => (state = "loading")}>Loading</Button>
         <Button size="sm" onclick={() => (state = "empty")}>Empty</Button>
-        <Text size="sm">{selected.length} selected</Text>
+        <Button size="sm" onclick={() => (state = "error")}>Error</Button>
       </Inline>
       <DataTable
         caption="Invoices"
-        rows={state === "rows" ? BILLS : []}
+        rows={rows}
         columns={INVOICE_COLUMNS}
-        defaultSort={{ key: "due", direction: "ascending" }}
+        sort={sort}
+        onSortChange={(next) => { sort = next; page = 1; }}
         loading={state === "loading"}
+        loadingRows={size}
+        error={state === "error" ? "Couldn't load invoices." : null}
+        onRetry={reload}
         empty={<EmptyState title="No invoices yet" description="Invoices you send show up here." />}
         selectable
         selected={selected}
         onSelectedChange={(keys) => (selected = keys)}
+        actions={(keys) => <Button size="sm" tone="danger" variant="soft" onclick={() => { gone = [...gone, ...keys]; selected = []; page = 1; }}>Delete</Button>}
+        columnMenu
       />
+      <Pagination page={page} pageCount={Math.max(1, Math.ceil(all.length / size))} onPageChange={(p) => (page = p)} pageSize={size} pageSizes={[5, 10, 25]} onPageSizeChange={(s, p) => { size = s; page = p; }} />
     </Stack>
   );
 }

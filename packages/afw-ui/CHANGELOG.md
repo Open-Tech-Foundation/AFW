@@ -27,10 +27,13 @@
 
 ### Added
 
+- `Pagination`: `pageSize` and `onPageSizeChange` offer how many rows a page has.
 - `DataTable`: rows of data from a `columns` list, on top of `Table`.
   - Columns sort by their value, not by what `cell` shows. With `onSortChange`, your server sorts.
   - `selectable` adds row checkboxes and "select all"; the selection is a list of row keys.
   - `loading` shows placeholder rows, `empty` what to show without any.
+  - `error` and `onRetry` show a failed load, `actions` puts buttons for the selected rows above
+    the table, and `columnMenu` lets people hide columns.
   - Columns resize: drag, arrow keys, or two buttons after a tap; a double-click or Enter fits the
     content. `width`, `minWidth` and `onColumnResize` start, limit and report the widths.
 - `IconButton`: a square button with only an icon, named by `label`.

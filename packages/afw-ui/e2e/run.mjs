@@ -830,6 +830,39 @@ try {
     await js(`document.documentElement.dir = "ltr"`);
     check((await js(`document.querySelectorAll("#server .afw-ui-table-resize").length`)) === 0, "resizable={false} has no lines");
     check((await js(`window.__errors.length`)) === 0, "nothing logged while resizing", await js(`window.__errors`));
+    // The bar: selecting must not move the table, and the menu shows and hides columns.
+    await load({ path: "/data/" });
+    const place = () => js(`(() => { const bar = document.querySelector(".afw-ui-table-bar").getBoundingClientRect(); return JSON.stringify({ table: document.querySelector("#own").getBoundingClientRect().top - bar.top, bar: bar.height, above: bar.top }); })()`);
+    const at0 = await place();
+    check((await js(`document.querySelector("#remove").textContent`)) === "Remove 2", "actions get the selected rows, on other pages too");
+    await js(`document.querySelector("#remove").focus()`);
+    await press("Enter");
+    check((await js(`document.querySelector(".afw-ui-table-bar [role=status]").textContent`)) === "None selected" && (await place()) === at0, "an emptied selection leaves the table where it was", [at0, await place()]);
+    check(await js(`document.activeElement === document.querySelector("#own").closest(".afw-ui-table-region")`), "and moves focus to the table, not the top of the page");
+    await click("#own tbody input");
+    check((await place()) === at0, "selecting a row moves nothing", [at0, await place()]);
+    const menuOf = `document.querySelector(".afw-ui-table-bar .afw-ui-popover")`;
+    await click(".afw-ui-table-columns");
+    check(await until(`${menuOf}.matches(":popover-open")`), "the column menu opens");
+    await sleep(250);
+    const menu = await js(`(() => { const r = ${menuOf}.getBoundingClientRect(); return { inside: r.left >= 0 && r.right <= innerWidth, items: [...${menuOf}.querySelectorAll("label")].map((l) => l.textContent.trim()).join() }; })()`);
+    check(menu.inside && menu.items === "Customer,Amount,Due,Status,Action", "on screen, without the column that names the rows", menu);
+    await js(`${menuOf}.querySelector("input[value=customer]").click()`);
+    check((await column("own", 1)) === "$1,200 $300 $90 –" && (await js(`${menuOf}.matches(":popover-open")`)), "a column hides, and the menu stays open for the next", await column("own", 1));
+    await js(`${menuOf}.querySelector("input[value=customer]").click()`);
+    check((await column("own", 1)) === "Zoë Bea adam Émile", "and comes back in its place", await column("own", 1));
+    await closesInPlace(menuOf, "el.hidePopover()", "the column menu closes where it was");
+    await click("#broken button.afw-ui-button");
+    check(await js(`document.querySelectorAll("#broken .afw-ui-skeleton").length > 0 && !document.querySelector("#broken [role=alert]") && document.activeElement === document.querySelector("#broken").closest(".afw-ui-table-region")`), "Try again shows placeholders, and keeps focus on the table");
+    check((await js(`document.querySelector("#sizes select").value`)) === "25" && (await js(`window.__errors.length`)) === 0, "rows per page shows its size; nothing logged", await js(`window.__errors`));
+
+    await load({ path: "/data/" });
+    await viewport(320);
+    const small = await place();
+    await js(`document.querySelector("#remove").click()`); // not click(): it scrolls
+    const smallEmpty = await place();
+    await js(`document.querySelector("#own tbody input").click()`);
+    check(smallEmpty === small && (await place()) === small, "on a phone too, selecting moves nothing", [small, smallEmpty, await place()]);
     await load({ path: "/data/" });
     await viewport(320);
     const phone = await js(`(() => { const r = document.querySelector("#own").closest(".afw-ui-table-region"); return { page: document.documentElement.scrollWidth - innerWidth, scrolls: r.scrollWidth > r.clientWidth, dates: [...document.querySelectorAll('#own tbody [data-type="date"]')].map((c) => { const g = document.createRange(); g.selectNodeContents(c); return g.getClientRects().length; }) }; })()`);
@@ -929,6 +962,7 @@ try {
   await auditOpen("/", 1100, ".afw-ui-popover-trigger", `document.querySelector(".afw-ui-popover").matches(":popover-open")`, "the popover");
   await auditOpen("/", 1100, "#first", `document.querySelector(".afw-ui-toaster")?.matches(":popover-open")`, "a toast");
   await auditOpen("/shell/", 390, ".afw-ui-shell-menu-button", `document.querySelector(".afw-ui-shell-sidebar").matches(":popover-open")`, "the drawer");
+  await auditOpen("/data/", 1100, ".afw-ui-table-columns", `!!document.querySelector(".afw-ui-popover:popover-open")`, "the column menu");
   await auditOpen("/data/", 1100, "#own thead th .afw-ui-table-resize", `document.querySelectorAll("#own .afw-ui-table-steps button").length === 2`, "a column's step buttons");
   await auditOpen("/status/", 390, '[data-drawer="end"]', `document.querySelector('.afw-ui-drawer[data-side="end"]').matches(":modal")`, "a side drawer");
   await auditOpen("/forms/", 1100, "#fail", `!!document.querySelector(".afw-ui-field-error")`, "a field error");

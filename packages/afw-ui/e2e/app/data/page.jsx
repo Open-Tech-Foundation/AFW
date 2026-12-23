@@ -1,4 +1,4 @@
-import { Badge, Button, DataTable, EmptyState } from "@opentf/afw-ui";
+import { Badge, Button, DataTable, EmptyState, Pagination } from "@opentf/afw-ui";
 
 const ROWS = [
   { id: "INV-10", customer: "Zoë", amount: 1200, status: "Paid" },
@@ -20,6 +20,7 @@ const byKey = ({ key, direction }) => [...ROWS].sort((a, b) => (direction === "a
 // empty and loading states.
 export default function DataPage() {
   let selected = $state(["INV-9", "OTHER-PAGE"]);
+  let retried = $state(false);
   let sort = $state({ key: "id", direction: "ascending" });
   let rows = $state(byKey({ key: "id", direction: "ascending" }));
   const reorder = (next) => {
@@ -30,10 +31,12 @@ export default function DataPage() {
   return (
     <main style="padding: 24px; display: grid; gap: 24px">
       <h1>Data tables</h1>
-      <p id="picked">{selected.join(" ")}</p>
-      <DataTable id="own" caption="Invoices" rows={ROWS} columns={COLUMNS} defaultSort={{ key: "amount", direction: "descending" }} maxHeight={220} selectable selected={selected} onSelectedChange={(keys) => (selected = keys)} onColumnResize={(key, width) => (window.__resized = `${key} ${width}`)} />
+      <p id="picked" style="min-height: 1.5em">{selected.join(" ")}</p>
+      <DataTable id="own" caption="Invoices" rows={ROWS} columns={COLUMNS} defaultSort={{ key: "amount", direction: "descending" }} maxHeight={220} selectable selected={selected} onSelectedChange={(keys) => (selected = keys)} actions={(keys) => <Button size="sm" id="remove" onclick={() => (selected = [])}>Remove {keys.length}</Button>} columnMenu onColumnResize={(key, width) => (window.__resized = `${key} ${width}`)} />
       <DataTable id="server" caption="From the server" rows={rows} columns={COLUMNS.slice(0, 2)} resizable={false} sort={sort} onSortChange={reorder} />
       <DataTable id="none" caption="No invoices" columns={COLUMNS} rows={[]} selectable empty={<EmptyState title="No invoices yet" description="They show up here." />} />
+      <DataTable id="broken" caption="Broken" columns={COLUMNS} rows={[]} error="Couldn't load invoices." loading={retried} loadingRows={1} onRetry={() => (retried = true)} />
+      <Pagination id="sizes" page={2} pageCount={9} pageSize={25} />
       <DataTable id="loading" caption="Loading invoices" columns={COLUMNS} rows={[]} loading loadingRows={2} />
     </main>
   );

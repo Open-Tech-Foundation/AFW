@@ -18,6 +18,7 @@
 
 import { localizePath, router } from "@opentf/afw";
 import { isCurrentPath, navigateOnClick } from "../internal/navigate.js";
+import { Select } from "./Choice.jsx";
 import { Heading } from "./Typography.jsx";
 
 // Roles rather than <ul>/<li>: each entry is a component, whose host element would sit
@@ -156,12 +157,18 @@ function PageControl({ to, text, name, current = false, href, onGo }) {
 
 // With `href(page)` the pages are links (a crawlable, shareable URL per page); otherwise
 // buttons that call `onPageChange(page)`.
+// With `pageSize` it also offers how many rows a page has. `onPageSizeChange(size, page)` gets
+// the page that keeps the first row in view.
 export function Pagination({
   page = 1,
   pageCount = 1,
   onPageChange,
   href,
   siblings = 1,
+  pageSize,
+  pageSizes = [10, 25, 50, 100],
+  onPageSizeChange,
+  pageSizeLabel = "Rows per page",
   label = "Pagination",
   previousLabel = "Previous",
   nextLabel = "Next",
@@ -173,8 +180,19 @@ export function Pagination({
     pageRange(page, pageCount, siblings).map((p, i) => (p === "…" ? { key: i === 1 ? "gap-start" : "gap-end" } : { key: p, page: p })),
   );
   const go = (p) => onPageChange?.(p);
+  const sizeId = $id();
+  const sizes = $derived([...new Set([...pageSizes, Number(pageSize)])].filter(Boolean).sort((a, b) => a - b));
+  const resize = (size) => onPageSizeChange?.(size, Math.floor(((page - 1) * pageSize) / size) + 1);
   return (
     <nav {...rest} class={["afw-ui-pagination", rest.class]} aria-label={label}>
+      {pageSize ? (
+        <div class="afw-ui-pagination-size">
+          <label for={sizeId}>{pageSizeLabel}</label>
+          <Select id={sizeId} value={String(pageSize)} onValueChange={(size) => resize(Number(size))}>
+            {sizes.map((size) => <option key={size} value={String(size)}>{size}</option>)}
+          </Select>
+        </div>
+      ) : null}
       <ul class="afw-ui-pagination-list">
         <li class="afw-ui-pagination-prev">
           <PageControl to={page > 1 ? page - 1 : null} text={previousLabel} href={href} onGo={go} />

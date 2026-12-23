@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "runtime:test";
 import { render } from "@opentf/afw-test";
-import { Controlled, Own, Sized, States } from "./fixtures/DataTableDemo.jsx";
+import { Bar, Broken, Controlled, Own, Sized, States } from "./fixtures/DataTableDemo.jsx";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const ids = (c) => [...c.querySelectorAll("tbody tr")].map((r) => r.lastElementChild.textContent.trim()).join();
@@ -108,5 +108,53 @@ describe("DataTable", () => {
     expect(table.getAttribute("style")).toContain("290px");
     expect([...container.querySelectorAll("col")].map((c) => c.style.width)).toEqual(["120px", "90px", ""]);
     expect(container.querySelectorAll('[role="separator"]').length).toBe(2); // not "Date"
+  });
+
+  test("actions get the selected keys, and focus goes to the table when their bar empties", async () => {
+    const seen = [];
+    const view = render(Bar, { log: (keys) => seen.push(keys) });
+    await tick();
+    expect(view.container.querySelector('[role="status"]').textContent).toBe("1 selected");
+    view.getByTestId("remove").focus();
+    view.getByTestId("remove").click();
+    await tick();
+    expect(seen).toEqual([[1]]);
+    expect(view.container.querySelector('[role="status"]').textContent).toBe("None selected");
+    expect(view.queryByTestId("remove")).toBe(null);
+    expect(document.activeElement).toBe(view.container.querySelector(".afw-ui-table-region"));
+  });
+
+  test("the column menu hides and shows; what it doesn't offer stays as the app set it", async () => {
+    const seen = [];
+    const { container } = render(Bar, { log: (keys) => seen.push(keys) });
+    await tick();
+    const heads = () => [...container.querySelectorAll("thead th")].map((t) => t.textContent.trim()).join();
+    const boxes = [...container.querySelectorAll(".afw-ui-popover input")];
+    expect(heads()).toBe("Name,Date,Id");
+    expect(boxes.map((b) => [b.value, b.checked])).toEqual([["at", true], ["size", false], ["id", true]]); // not the first, nor "n"
+    boxes[1].click();
+    await tick();
+    expect(heads()).toBe("Name,Date,Double,Id");
+    boxes[0].click();
+    await tick();
+    expect(heads()).toBe("Name,Double,Id");
+    expect(seen).toEqual([["n"], ["n", "at"]]);
+    expect(container.querySelectorAll("tbody tr:first-child > *").length).toBe(4); // with the checkbox
+  });
+
+  test("an error takes the rows' place; retrying shows placeholders, then the rows", async () => {
+    const view = render(Broken);
+    await tick();
+    const alert = view.getByRole("alert");
+    expect(alert.textContent).toContain("Couldn't load files.");
+    expect(view.container.querySelectorAll("tbody tr").length).toBe(1);
+    alert.querySelector("button").click();
+    await tick();
+    expect(view.queryByRole("alert")).toBe(null);
+    expect(view.container.querySelectorAll("tbody tr").length).toBe(2);
+    expect(document.activeElement).toBe(view.container.querySelector(".afw-ui-table-region"));
+    view.getByTestId("arrive").click();
+    await tick();
+    expect(ids(view.container)).toBe("2,1,3");
   });
 });

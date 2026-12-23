@@ -1630,6 +1630,23 @@
   }
 
   /* Pagination ------------------------------------------------------------------------- */
+  .afw-ui-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+  .afw-ui-pagination-size {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--afw-ui-muted);
+    font-size: var(--afw-ui-text-sm);
+  }
+  .afw-ui-pagination-size .afw-ui-select {
+    inline-size: auto;
+  }
   .afw-ui-pagination-list {
     display: flex;
     flex-wrap: wrap;
@@ -2078,7 +2095,40 @@
     border-inline-end: 1px solid var(--afw-ui-line);
   }
 
-  /* Data table: the sort button fills its header cell, which gives up its padding. */
+  /* Data table: the bar keeps its height, so the table stays put when a row is selected. */
+  .afw-ui-table-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    min-block-size: var(--afw-ui-control-h);
+    margin-block-end: 0.5rem;
+    color: var(--afw-ui-muted);
+    font-size: var(--afw-ui-text-sm);
+  }
+  .afw-ui-table-selection,
+  .afw-ui-table-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  /* A fixed basis: whether the bar takes two lines depends on its width, not on the selection. */
+  .afw-ui-table-selection {
+    flex: 1 1 18rem;
+    min-inline-size: 0;
+    min-block-size: var(--afw-ui-control-h);
+  }
+  .afw-ui-table-bar .afw-ui-choice-group-label {
+    margin-block-end: 0.5rem;
+  }
+  .afw-ui-table-bar > :last-child:not(.afw-ui-table-selection) {
+    margin-inline-start: auto; /* the column menu, at the end on its own line too */
+  }
+  .afw-ui-table-empty .afw-ui-alert {
+    text-align: start;
+  }
+  /* The sort button fills its header cell, which gives up its padding. */
   .afw-ui-table th:has(> .afw-ui-table-sort) {
     padding: 0;
   }
