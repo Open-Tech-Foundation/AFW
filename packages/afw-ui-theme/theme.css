@@ -1732,11 +1732,8 @@
     from { translate: -100%; }
     to { translate: 100cqi; }
   }
-  .afw-ui-meter-bar::-webkit-meter-inner-element {
-    display: block;
-    block-size: 100%;
-  }
   .afw-ui-meter-bar::-webkit-meter-bar {
+    grid-row: 1 / -1; /* the browser gives it the middle half of its grid */
     block-size: 100%;
     border: 0;
     border-radius: var(--afw-ui-radius-pill);
