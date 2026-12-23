@@ -26,6 +26,12 @@
 
 ### Fixed
 
+- A hydrating component's `...rest` includes the props the server sent. Needs the matching
+  `@opentf/afw`.
+- A component that renders `<select>{children}</select>` hydrates the served `<select>` instead of
+  building a new one.
+- A helper that returns JSX from a condition (`const item = (x) => x ? <a/> : <b/>`) hydrates. It
+  was compiled as a JSX value, so calling it failed and the component was rebuilt.
 - The `value` of a `<select>` or `<textarea>` is set as a property, after a select's options,
   and rendered on the server with `ssgControl`. Needs the matching `@opentf/afw`.
 - A large server-rendered component no longer crashes the build. Its HTML compiled to one long

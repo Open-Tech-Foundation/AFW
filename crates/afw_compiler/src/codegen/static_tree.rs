@@ -403,7 +403,12 @@ fn walk(node: &ViewNode, ctx: Ctx, mode: Mode) -> Result<(), String> {
                     node_label(node)
                 ));
             }
-            if ctx.parent.is_some_and(|p| matches!(p, "select" | "optgroup")) {
+            // A component's own slot in a `<select>` adopts: the caller's options and the
+            // comments around them stay put. A caller that slots in anything else fails its
+            // own walk, wherever the select came from.
+            let own_slot =
+                mode == Mode::Adopt && ctx.slot_region && matches!(node, ViewNode::Children);
+            if !own_slot && ctx.parent.is_some_and(|p| matches!(p, "select" | "optgroup")) {
                 return Err(format!(
                     "{} inside <{}>: the parser drops everything but options there",
                     node_label(node),

@@ -437,8 +437,7 @@ export function claimElement(cur, tag) {
  * `<!--c[tag-->`/`<!--c]tag-->` markers (wherever the parser left them) and handed to
  * `build(slot)`, which puts them — markers included — into the fresh paragraph.
  *
- * A rebuilt paragraph keeps the served attributes its build does not set (a component's
- * `...rest` lives only in the served markup).
+ * A rebuilt paragraph keeps the served attributes its build does not set.
  */
 export function hydrateParagraph(cur, adopt, build, slotTag) {
   const el = claimElement(cur, "p");
@@ -466,9 +465,8 @@ export function hydrateParagraph(cur, adopt, build, slotTag) {
   // A build, not an adoption: the components in the fresh paragraph must build their
   // own markup rather than look for server nodes that were just removed.
   const fresh = runBuild(() => build(slot));
-  // Attributes the server wrote that the build has no source for — a component's `...rest`
-  // lives in the served markup, not on its host — carry over, so the rebuilt paragraph keeps
-  // its `id`, `aria-*` and `data-*`. Everything the build sets itself wins.
+  // Attributes the server wrote that the build does not set carry over, so the rebuilt
+  // paragraph keeps its `id`, `aria-*` and `data-*`. Everything the build sets itself wins.
   if (fresh?.nodeType === ELEMENT) {
     for (const { name, value } of el.attributes) if (!fresh.hasAttribute(name)) fresh.setAttribute(name, value);
   }

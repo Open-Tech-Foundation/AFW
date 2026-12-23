@@ -691,7 +691,7 @@ impl<'a> Emitter<'a> {
 
     /// `...rest` snapshot from the element's attributes (shared with `csr::emit_rest`).
     fn emit_rest(&mut self) {
-        for line in crate::codegen::csr::rest_snapshot(self.lowered) {
+        for line in crate::codegen::csr::rest_snapshot(self.lowered, true) {
             self.line(line);
         }
     }
@@ -1626,6 +1626,10 @@ fn is_positional_rhs(expr: &str) -> bool {
         if !e[q + 1..].starts_with('?') && !e[..q].ends_with('?')
             && let Some(colon) = top_level(&e[q + 1..], ':') {
                 let cond = &e[..q];
+                // `(p) => p ? <a/> : <b/>` is a function that builds nodes, not a node.
+                if cond.contains("=>") {
+                    return false;
+                }
                 let then = &e[q + 1..q + 1 + colon];
                 let alt = &e[q + 1 + colon + 1..];
                 return !has_placeholder(cond) && is_positional_rhs(then) && is_positional_rhs(alt);
@@ -1634,7 +1638,7 @@ fn is_positional_rhs(expr: &str) -> bool {
     // `cond && <jsx/>`
     if let Some(i) = top_level(e, '&')
         && e[i..].starts_with("&&") {
-            return !has_placeholder(&e[..i]) && is_positional_rhs(&e[i + 2..]);
+            return !has_placeholder(&e[..i]) && !e[..i].contains("=>") && is_positional_rhs(&e[i + 2..]);
         }
     false
 }
@@ -1818,6 +1822,41 @@ mod tests {
         let hyd = hydrate_fn(&m.code);
         assert!(hyd.contains("groups.push((() => {"), "inline builder in adopt effect:\n{}", hyd);
         assert!(hyd.contains("setProp(c0, \"group\", (group));"), "loop local prop:\n{}", hyd);
+    }
+
+    #[test]
+    fn a_components_rest_reads_the_payload_when_hydrating() {
+        let src = "export default function T({ kind, ...rest }){ return <input {...rest} id={rest.id} type={kind} />; }";
+        let m = emit_component(src);
+        assert!(m.is_complete(), "errors: {:?}", m.errors);
+        // Once in the build, once in the adopt walk, after the attribute snapshot.
+        let call = "hydrationRest(this, rest, [\"kind\", \"data-h\", \"data-hp\", \"data-afw-uid\"]);";
+        assert_eq!(m.code.matches(call).count(), 2, "code:\n{}", m.code);
+        assert!(m.code.lines().any(|l| l.contains("from \"@opentf/afw\"") && l.contains("hydrationRest")), "import:\n{}", m.code);
+    }
+
+    #[test]
+    fn a_components_own_slot_in_a_select_adopts() {
+        let m = emit_component("export default function S({ children, ...rest }){ return <select {...rest}>{children}</select>; }");
+        assert!(m.is_complete(), "errors: {:?}", m.errors);
+        assert!(m.code.contains("claimElement(__c0, \"select\")"), "adopted:\n{}", m.code);
+        // Another component there is still dropped by the parser.
+        let m = emit_component("export default function S(){ return <select><Box/></select>; }");
+        assert!(m.errors.iter().any(|e| e.contains("inside <select>")), "{:?}", m.errors);
+    }
+
+    #[test]
+    fn a_helper_that_returns_jsx_is_not_a_jsx_value() {
+        // `(on) => on ? <a/> : <b/>` called in a hole. Taken for a value, it became a
+        // `{ build, adopt }` object, and the call threw.
+        for helper in ["(on) => on ? <a>x</a> : <b>y</b>", "(on) => on && <a>x</a>"] {
+            let m = emit_component(&format!(
+                "export default function P({{ on }}){{ const item = {helper}; return <p><i>{{item(on)}}</i></p>; }}"
+            ));
+            assert!(m.is_complete(), "errors: {:?}", m.errors);
+            assert!(!m.code.contains("const item = {"), "{helper}:\n{}", m.code);
+            assert!(m.code.contains("hydratableNode("), "{helper}:\n{}", m.code);
+        }
     }
 
     #[test]

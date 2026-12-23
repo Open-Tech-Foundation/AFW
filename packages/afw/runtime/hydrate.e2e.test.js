@@ -63,6 +63,7 @@ import {
   hydrateSlot,
   hydratableNode,
   hydrationProps,
+  hydrationRest,
   isHydrating,
   runBuild,
   setHandler,
@@ -122,7 +123,7 @@ function loadComponent(code, name, bindings) {
   // Helpers every hydrate build may reference, supplied unless a test overrides them.
   // Every component brackets its connect with the host stack (`enterHost`/`exitHost`).
   // A server build renders a component's slot through `ssgSlot`.
-  bindings = { hydratableNode, adoptedChildren, enterHost, exitHost, awaitHydrationProps, hydrationPropSet, ssgChildren, ssgHtml, ssgSlot, setHandler, runCleanups, ...bindings };
+  bindings = { hydratableNode, adoptedChildren, enterHost, exitHost, awaitHydrationProps, hydrationPropSet, hydrationRest, ssgChildren, ssgHtml, ssgSlot, setHandler, runCleanups, ...bindings };
   const names = Object.keys(bindings);
   return new Function(...names, `${body}\n; return ${name};`)(...names.map((n) => bindings[n]));
 }
@@ -1073,6 +1074,136 @@ describe.skipIf(!hasBin)("rest props across ssg → hydrate", () => {
       container.remove();
     }
   });
+});
+
+// The server keeps `...rest` props in the payload, not on the host. A component that reads
+// one (`rest.id`) or rebuilds the element it spreads onto has to find them there.
+describe.skipIf(!hasBin)("rest props a hydrating component reads", () => {
+  let count = 0; // each compile is a component of its own: a tag is defined once
+  async function hydrated(code, props, during = () => {}, children) {
+    const name = `Rest${count++}`;
+    const source = code.replace("function T(", `function ${name}(`);
+    const ssgFn = loadComponent(await compile(source, "ssg", true), `${name}_ssg`, { attr, defineSSG, ssgAttrs, ssgControl, ssgText });
+    beginHydrationCollect();
+    const html = ssgComponent(ssgFn.tag, props, children);
+    const payload = endHydrationCollect();
+    const T = loadComponent(await compile(source, "hydrate", true), `${name}Element`, {
+      signal, bindAttr, bindText, spread, effect, cursor, claimElement, claimText, hydrationProps, isHydrating,
+      runBuild, HydrationMismatch, reportError, handleError, slotChildren, skipSlot,
+    });
+    const container = document.createElement("div");
+    const script = document.createElement("script");
+    script.type = "application/json";
+    script.id = "__afw_h";
+    script.textContent = payload;
+    document.body.appendChild(script);
+    __resetHydrationPayload();
+    container.innerHTML = html;
+    const served = container.querySelector("input, select, a, b");
+    const errors = [];
+    const off = onError((error) => errors.push(error));
+    const host = container.querySelector(T.tag);
+    beginHydration();
+    try {
+      document.body.appendChild(container);
+      if (!host._mounted) host.connectedCallback();
+      during(host);
+    } finally {
+      endHydration();
+      off?.();
+      script.remove();
+      __resetHydrationPayload();
+    }
+    return { container, host, served, errors };
+  }
+  const control = "export default function T({ kind, ...rest }) { return <input {...rest} id={rest.id} aria-label={rest.title} type={kind} />; }";
+
+  test("rest.id keeps the served id, and values are the strings a client build has", async () => {
+    const { container, served, errors } = await hydrated(control, { kind: "text", id: "email", name: "email", title: "Email", required: true, tabindex: 0, hidden: false });
+    try {
+      expect(errors).toEqual([]);
+      const input = container.querySelector("input");
+      expect(input).toBe(served);
+      expect(input.id).toBe("email");
+      expect(input.getAttribute("name")).toBe("email");
+      expect(input.getAttribute("aria-label")).toBe("Email");
+      expect(input.getAttribute("required")).toBe("");
+      expect(input.getAttribute("tabindex")).toBe("0");
+      expect(input.hasAttribute("hidden")).toBe(false);
+    } finally {
+      container.remove();
+    }
+  });
+
+  test("the parent's walk does not repeat the prop on the host", async () => {
+    const { container, host } = await hydrated(control, { kind: "text", id: "nick", role: "searchbox" }, (el) => {
+      setProp(el, "id", "nick");
+      setProp(el, "role", "searchbox");
+      setProp(el, "lang", "ta"); // not sent: still the host's
+    });
+    try {
+      expect(container.querySelectorAll("#nick").length).toBe(1);
+      expect(host.hasAttribute("role")).toBe(false);
+      expect(host.getAttribute("lang")).toBe("ta");
+    } finally {
+      container.remove();
+    }
+  });
+
+  test("a select around the caller's options is adopted with its name", async () => {
+    const source = "export default function T({ children, ...rest }) { return <select {...rest}>{children}</select>; }";
+    const { container, served, errors } = await hydrated(source, { name: "size" }, undefined, () => '<option value="s">S</option><option value="m" selected>M</option>');
+    try {
+      expect(errors).toEqual([]);
+      const select = container.querySelector("select");
+      expect(select).toBe(served);
+      expect(select.name).toBe("size");
+      expect([...select.options].map((o) => o.value)).toEqual(["s", "m"]);
+      expect(select.value).toBe("m");
+    } finally {
+      container.remove();
+    }
+  });
+
+  test("JSX from a helper adopts in place", async () => {
+    const source = "export default function T({ on }) { const item = (x) => x ? <a>yes</a> : <b>no</b>; return <p>{item(on)}</p>; }";
+    const { container, served, errors } = await hydrated(source, { on: true });
+    try {
+      expect(errors).toEqual([]);
+      expect(container.querySelector("a")).toBe(served);
+      expect(container.querySelector("p").textContent).toBe("yes");
+    } finally {
+      container.remove();
+    }
+  });
+});
+
+test("a branch whose value is JSX from a helper claims the region's served nodes", () => {
+  const region = document.createElement("div");
+  region.innerHTML = "<!--[--><!--[--><b>served</b><!--]--><!--]--><i>after</i>";
+  const served = region.querySelector("b");
+  const show = signal(true);
+  const cur = cursor(region);
+  let handed;
+  beginHydration();
+  try {
+    hydrateChild(
+      cur,
+      (_c, m) => (m[0] ? hydratableNode(() => document.createElement("u"), (_cur, nodes) => (handed = nodes)) : null),
+      (m) => (m[0] ? hydratableNode(() => document.createElement("u"), () => []) : null),
+      (m) => (m[0] ? null : null),
+      [() => show.value],
+    );
+  } finally {
+    endHydration();
+  }
+  expect(handed.length).toBe(3); // a nested region's markers do not end this one
+  expect(region.querySelector("b")).toBe(served);
+  expect(cur.node.localName).toBe("i");
+  show.value = false;
+  expect(region.querySelector("b")).toBe(null);
+  show.value = true;
+  expect(region.querySelector("u")).toBeTruthy();
 });
 
 // `$id()` (SPEC §3.6): the server stamps each host's id base as `data-afw-uid`, and the

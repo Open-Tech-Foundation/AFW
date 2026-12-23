@@ -100,6 +100,8 @@ struct Uses {
     /// The constructor reads rich island props from the serialized payload (hydrate
     /// target only; a CSR `Build` component reads attributes as before).
     hydration_props: bool,
+    /// `...rest` also reads the payload: the server host does not carry those props.
+    hydration_rest: bool,
     await_hydration_props: bool,
     hydration_prop_set: bool,
     hot: bool,
@@ -134,6 +136,7 @@ impl Uses {
         self.run_build |= o.run_build;
         self.slot_children |= o.slot_children;
         self.hydration_props |= o.hydration_props;
+        self.hydration_rest |= o.hydration_rest;
         self.await_hydration_props |= o.await_hydration_props;
         self.hydration_prop_set |= o.hydration_prop_set;
         self.hot |= o.hot;
@@ -149,7 +152,7 @@ impl Uses {
 /// host's own styling hook (`afw-<name>`, stamped before the body runs) stays on the host
 /// and is taken out of the forwarded `class`; the consumer's classes move. Shared by the
 /// CSR and hydrate bodies; empty when the component has no rest prop.
-pub(crate) fn rest_snapshot(lowered: &Lowered) -> Vec<String> {
+pub(crate) fn rest_snapshot(lowered: &Lowered, hydratable: bool) -> Vec<String> {
     let Some(rest) = &lowered.rest else { return Vec::new() };
     let excl = rest
         .exclude
@@ -171,6 +174,11 @@ pub(crate) fn rest_snapshot(lowered: &Lowered) -> Vec<String> {
         lines.push(format!(
             "if ({name}.class != null) {{ const __c = {name}.class.split(/\\s+/).filter((c) => c && c !== {hook}).join(\" \"); if (__c) {name}.class = __c; else delete {name}.class; this.setAttribute(\"class\", {hook}); }}"
         ));
+    }
+    // The server keeps these props in the payload, not on the host, so a hydrating
+    // component has to read them back from there (`rest.id`, and any rebuilt element).
+    if hydratable {
+        lines.push(format!("hydrationRest(this, {name}, [{excl}]);"));
     }
     lines
 }
@@ -247,6 +255,9 @@ fn import_header(uses: &Uses, runtime_imports: &[String]) -> String {
     }
     if uses.hydration_props {
         names.push("hydrationProps");
+    }
+    if uses.hydration_rest {
+        names.push("hydrationRest");
     }
     if uses.await_hydration_props {
         names.push("awaitHydrationProps");
@@ -436,7 +447,7 @@ fn component_body_ex<'a>(
     e.emit_children_capture(hydratable && lowered.children_local.is_some());
     e.emit_prop_aliases();
     e.emit_prop_snapshots();
-    e.emit_rest();
+    e.emit_rest(hydratable);
     let root = e.emit_all();
     e.emit_effects();
     e.emit_exposes();
@@ -1377,8 +1388,9 @@ impl<'a> Emitter<'a> {
 
     /// Emit the `...rest` snapshot: a plain object of the element's attributes
     /// excluding the named props (SPEC §2.7). Non-reactive. Component path only.
-    fn emit_rest(&mut self) {
-        for line in rest_snapshot(self.lowered) {
+    fn emit_rest(&mut self, hydratable: bool) {
+        self.uses.hydration_rest |= hydratable && self.lowered.rest.is_some();
+        for line in rest_snapshot(self.lowered, hydratable) {
             self.lines.push(line);
         }
     }

@@ -41,6 +41,13 @@
 
 ### Fixed
 
+- `...rest` props survive hydration. The component found `rest.id` and the others `undefined`, so
+  an `id` was dropped from its element, and an element it rebuilt lost its `name`. Needs the
+  matching `@opentf/afw-compiler`.
+- A reactive `id`, `role` or `aria-*` that a component forwards with `...rest` is no longer
+  written on its host as well when the page hydrates (a duplicate id, a label naming the wrong
+  element).
+- JSX returned by a helper in a condition (`{cond ? <a/> : item(x)}`) hydrates in place.
 - An API route or middleware that reads a body over ES-Runtime's `maxRequestBodySize` answers
   `413`; a streamed body gave a `500`.
 - `$context` no longer reads `undefined` while a server-rendered page starts. When one component

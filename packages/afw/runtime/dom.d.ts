@@ -51,6 +51,8 @@ export function moveNode(parent: Node, node: Node, ref?: Node | null): void;
 export function setProp(el: any, name: any, value: any): void;
 /** Bind an `on*` prop on a child component: its callback prop or handler property, else a listener (compiler-emitted). */
 export function setHandler(el: Element, name: string, fn: unknown): void;
+/** Add the props the server sent for `host`, beyond `exclude`, to a component's `...rest`. */
+export function hydrationRest(host: Element, rest: Record<string, unknown>, exclude: string[]): void;
 /**
  * Apply every own enumerable key of `obj` to `el` (`<div {...obj}/>`, SPEC §5.5).
  * `asProps` sets element properties (for components) instead of attributes (for

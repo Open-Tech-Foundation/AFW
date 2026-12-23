@@ -5,7 +5,7 @@
 import { DEV, warnOnce } from "../core/dev.js";
 import { isSpreadAttr, isTrustedHtml } from "../core/html.js";
 import { effect, scope, signal, __tracking, untracked } from "../core/signals.js";
-import { claimRegionEnd, claimRegionStart, HydrationMismatch, isHydrating, runBuild } from "./hydrate.js";
+import { claimRegionEnd, claimRegionStart, HydrationMismatch, hydrationProps, isHydrating, runBuild } from "./hydrate.js";
 import { transitionHooks as tx } from "./transition-hooks.js";
 
 /** Distinguishes items that carry identity (objects) from interchangeable primitives. */
@@ -285,6 +285,9 @@ export function setProp(el, name, value) {
   // first so the property setter exists; it's a no-op for already-upgraded or non-custom
   // elements. (A client CSR build creates already-upgraded instances, so this never fires
   // there.)
+  // A hydrating component already took this prop into its `...rest` (`hydrationRest`):
+  // written on the host as well, an `id` or a `role` would be on the page twice.
+  if (el.__afwRest?.has(name) && isHydrating()) return;
   // A lazy component's placeholder keeps every prop for the component it loads.
   if (el.__afwLazy) return el.__afwLazy.set(name, value);
   if (
@@ -321,6 +324,29 @@ export function setHandler(el, name, fn) {
   }
   if (name in el) el[name] = fn;
   else if (typeof fn === "function") el.addEventListener(name.slice(2).toLowerCase(), fn);
+}
+
+/**
+ * Add to `rest` what the server sent for `host` beyond `exclude` (the named props). A
+ * server-rendered host does not carry those as attributes, so the snapshot of its
+ * attributes misses them: `rest.id` read `undefined`, and an element the component rebuilt
+ * lost its `name`. Values take the form a client build's snapshot has, attribute strings.
+ * One already in `rest` was set by the parent since, and wins.
+ */
+export function hydrationRest(host, rest, exclude) {
+  const sent = hydrationProps(host);
+  if (!sent) return;
+  const scratch = document.createElement("div");
+  for (const name in sent) {
+    if (name === "__afwFn" || name === "children" || name === "ref" || exclude.includes(name)) continue;
+    const value = sent[name];
+    if (!isSpreadAttr(name, value)) continue;
+    (host.__afwRest ??= new Set()).add(name);
+    if (AS_PROPERTY.has(name)) {
+      if (value != null && value !== false && typeof value !== "object") scratch.setAttribute(name, value === true ? "" : String(value));
+    } else setAttr(scratch, name, value);
+  }
+  for (const { name, value } of scratch.attributes) if (!(name in rest) && !exclude.includes(name)) rest[name] = value;
 }
 
 /** Properties every element has that parse a string as HTML, or replace its prototype. */
@@ -613,7 +639,21 @@ export function hydrateChild(cur, adoptFn, buildFn, depsFn, conds) {
   // Adopt inside a scope so the adopted branch owns its bindings' effects; the
   // region disposes it when a reactive change swaps the branch out.
   const adoptedScope = scope(() => {
-    const value = adoptFn(cur, watch?.values);
+    let value = adoptFn(cur, watch?.values);
+    // JSX a helper made (`{cond ? <a/> : item(x)}`): it is the whole region's content, so
+    // it claims the served nodes up to the region's end.
+    if (isHydratable(value)) {
+      const served = [];
+      let depth = 0;
+      let end = cur.node;
+      for (; end; end = end.nextSibling) {
+        if (end.nodeType === 8 && end.data === "[") depth++;
+        else if (end.nodeType === 8 && end.data === "]" && depth-- === 0) break;
+        served.push(end);
+      }
+      value = value.adopt(cur, served);
+      cur.node = end;
+    }
     // A branch that adopts a region of its own — `{keys ? keys.map(…) : children}`, a list —
     // returns no node, but it claimed every node up to the cursor. Those are the branch's:
     // without them the first swap would leave the served items beside the new ones.
