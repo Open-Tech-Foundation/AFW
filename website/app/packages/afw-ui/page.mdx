@@ -271,6 +271,34 @@ import { Field, MultiSelect } from "@opentf/afw-ui";
 - `allowCustomValue` adds typed text on Enter, or when the field is left.
 - `name` submits one entry per value, like a native `<select multiple>`.
 
+## File upload
+
+```jsx
+import { Field, FileUpload } from "@opentf/afw-ui";
+
+<Field label="Receipts" description="PDF or image.">
+  <FileUpload name="receipts" multiple accept="image/*,.pdf" maxSize={5_000_000} maxFiles={3}
+    value={files} onValueChange={(f) => (files = f)} />
+</Field>
+```
+
+- Click the area, drop files on it, or press Enter on it. It is the native file input, so a form submits the files.
+- With `multiple`, choosing again adds files. Without it, the new file replaces the old one.
+- `accept`, `maxSize` (in bytes) and `maxFiles` apply to dropped files too. A file that doesn't pass is listed with the reason, and given to `onReject`.
+- Always check files again on your server.
+- `labels` translates the texts.
+
+Your app does the uploading. Pass its state back to show it in the list:
+
+```jsx
+<FileUpload multiple value={files} onValueChange={startUploads}
+  status={(file) => uploads[file.name]} onRetry={(file) => upload(file)} />
+```
+
+- `status(file)` returns `{ progress: 40 }`, `{ error: "No connection" }`, `{ done: true }`, or nothing.
+- `progress: true` shows that work is going on when you can't tell how much is left.
+- Errors and finished uploads are announced to screen readers.
+
 ## Status and loading
 
 ```jsx
