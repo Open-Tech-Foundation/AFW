@@ -229,6 +229,70 @@ export interface RejectedFile {
   file: File;
   reason: "type" | "size" | "count" | "folder";
 }
+/** Days are text, "2026-12-23". */
+export interface DateRange {
+  start: string | null;
+  end: string | null;
+}
+export interface DateLabels {
+  previous?: string;
+  next?: string;
+  month?: string;
+  year?: string;
+  choose?: string;
+  chooseRange?: string;
+  start?: string;
+  end?: string;
+  /** For a typed date that `isDateDisabled` blocks. */
+  unavailable?: string;
+}
+interface DateLimits {
+  min?: string;
+  max?: string;
+  /** Block days, such as weekends. */
+  isDateDisabled?: (date: string) => boolean;
+  /** For names and formats. Defaults to the router's. */
+  locale?: string;
+  /** 1 Monday … 7 Sunday. Defaults to the locale's. */
+  firstDayOfWeek?: number;
+  labels?: DateLabels;
+}
+interface DateFieldProps extends DateLimits {
+  disabled?: boolean;
+  readonly?: boolean;
+  required?: boolean;
+  variant?: "outline" | "filled";
+}
+/** A month to pick a day from, or with `range`, a range of days. */
+export const Calendar: Component<
+  DateLimits & {
+    /** How many months to show side by side. */
+    months?: number;
+  } & (
+      | { range?: false; value?: string | null; onValueChange?: (value: string) => void }
+      | { range: true; value?: DateRange | null; onValueChange?: (value: DateRange) => void }
+    )
+>;
+/** The browser's date input with a calendar beside it. */
+export const DatePicker: Component<
+  DateFieldProps & {
+    value?: string | null;
+    /** The initial date when uncontrolled. */
+    defaultValue?: string | null;
+    onValueChange?: (value: string | null) => void;
+  }
+>;
+/** Two date inputs that share a calendar. */
+export const DateRangePicker: Component<
+  DateFieldProps & {
+    value?: DateRange | null;
+    defaultValue?: DateRange;
+    onValueChange?: (value: DateRange) => void;
+    /** Form names of the two dates. */
+    startName?: string;
+    endName?: string;
+  }
+>;
 /** Choose or drop files. Your app does the uploading and reports it with `status`. */
 export const FileUpload: Component<{
   value?: File[];

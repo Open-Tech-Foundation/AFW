@@ -28,6 +28,8 @@ export { Field, TextField, PasswordField, InputGroup, Textarea } from "./compone
 export { NumberField, Slider } from "./components/Number.jsx";
 export { Checkbox, CheckboxGroup, Switch, RadioGroup, Radio, Select } from "./components/Choice.jsx";
 export { Combobox } from "./components/Combobox.jsx";
+export { Calendar } from "./components/Calendar.jsx";
+export { DatePicker, DateRangePicker } from "./components/DatePicker.jsx";
 export { FileUpload } from "./components/FileUpload.jsx";
 export { MultiSelect } from "./components/MultiSelect.jsx";
 export { Heading, Text, TextLink, Code, Kbd, CodeBlock } from "./components/Typography.jsx";

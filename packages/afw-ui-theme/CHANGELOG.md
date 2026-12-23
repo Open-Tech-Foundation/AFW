@@ -18,6 +18,7 @@
 
 ### Added
 
+- Styles for `Calendar`, `DatePicker` and `DateRangePicker`.
 - Styles for `FileUpload`.
 - Styles for `MultiSelect` and its tags.
 - Styles for `NumberField` and `Slider`.

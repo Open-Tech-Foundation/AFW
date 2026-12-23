@@ -136,6 +136,8 @@ const KEYS = {
   ArrowLeft: { code: "ArrowLeft", keyCode: 37 },
   End: { code: "End", keyCode: 35 },
   Home: { code: "Home", keyCode: 36 },
+  PageUp: { code: "PageUp", keyCode: 33 },
+  PageDown: { code: "PageDown", keyCode: 34 },
   Backspace: { code: "Backspace", keyCode: 8 },
 };
 async function press(key) {
@@ -196,7 +198,7 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `window.__afwDataReady === true`
         : path === "/status/"
         ? `window.__afwStatusReady === true`
-        : ["/numbers/", "/picker/", "/upload/"].includes(path)
+        : ["/numbers/", "/picker/", "/upload/", "/dates/"].includes(path)
         ? `window.__afwReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
@@ -626,6 +628,100 @@ try {
     check((await js("document.documentElement.scrollWidth - innerWidth")) <= 0 && (await js("window.__errors.length")) === 0, "fits a phone; nothing logged", await js("window.__errors"));
     await viewport(1100);
     await load({ path: "/forms/" });
+  }
+
+  console.log("\n▶ dates");
+  {
+    const button = "#when .afw-ui-date-button";
+    const rangeButton = "#when [data-range] .afw-ui-date-button";
+    const popup = `document.querySelector(".afw-ui-date-popup:popover-open")`;
+    const day = (d) => `.afw-ui-date-popup:popover-open [data-date="${d}"]`;
+    const focused = () => js(`document.activeElement.dataset?.date ?? document.activeElement.className`);
+    const state = () => js(`document.querySelector("#state").textContent`);
+    const title = () => js(`${popup}?.querySelector("table").getAttribute("aria-label")`);
+    const spot = (el) => js(`(() => { const r = ${el}.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); })()`);
+    await viewport(1100);
+    await load({ path: "/dates/" });
+    const up = await js(`({ removed: window.__removed, errors: window.__errors, rebuilt: [...document.querySelectorAll("#when input, #when button, #today td, #today button")].filter((n) => !n.__server).length })`);
+    check(!up.removed.length && !up.errors.length && !up.rebuilt, "hydrates in place", up);
+    check(await js(`document.querySelector("#today .afw-ui-calendar-select").selectedIndex === new Date().getMonth()`), "the month list shows the month");
+    check(await js(`document.querySelectorAll("#today [aria-current=date]").length === 1`), "today is marked");
+
+    await click(button);
+    check(await until(`!!${popup}`), "the button opens the calendar");
+    check(await until(`document.activeElement.dataset?.date === "2026-12-23"`), "focus is on the chosen day", await focused());
+    check(await js(`(() => { const p = ${popup}.getBoundingClientRect(), b = document.querySelector("#when .afw-ui-date").getBoundingClientRect(); return Math.abs(p.left - b.left) <= 1 && Math.abs(p.top - b.bottom - 4) <= 2; })()`), "it sits under the field");
+    const size = await spot(popup);
+    await press("ArrowRight");
+    await press("ArrowRight");
+    check((await focused()) === "2026-12-25", "arrows reach a blocked day");
+    await press("Enter");
+    check((await state()).startsWith("2026-12-23") && (await js(`!!${popup}`)), "which Enter doesn't pick");
+    await press("PageDown");
+    check((await focused()) === "2027-01-25" && (await title()).includes("January"), "Page Down turns the month and keeps focus", [await focused(), await title()]);
+    check((await spot(popup)) === size, "the popup keeps its size and place", [size, await spot(popup)]);
+    await press("Enter");
+    check((await state()).startsWith("2027-01-25") && (await until(`!${popup}`)), "Enter picks and closes", await state());
+    check((await focused()).includes("afw-ui-date-button"), "focus returns to the button", await focused());
+    check((await js(`new FormData(document.querySelector("#when")).get("due")`)) === "2027-01-25", "the form has the date");
+    await press("Enter");
+    await until(`document.activeElement.dataset?.date === "2027-01-25"`);
+    check((await focused()) === "2027-01-25", "opening again starts at the new date", await focused());
+    await click(".afw-ui-date-popup:popover-open .afw-ui-calendar-turn");
+    check((await title()).includes("December") && (await focused()).includes("afw-ui-calendar-turn"), "the arrow turns the month and keeps focus", [await title(), await focused()]);
+    await press("Escape");
+    check(await until(`!${popup}`), "Escape closes it");
+
+    // Typing in the native input.
+    await js(`document.querySelector("#when input").focus()`);
+    for (const k of ["1", "2", "2", "5", "2", "0", "2", "6"]) await press(k);
+    check((await state()).startsWith("2026-12-25"), "a date can be typed", await state());
+    check(await js(`document.querySelector("#when input").validationMessage === "This date isn't available"`), "a blocked one is invalid");
+    await press("Backspace");
+    check((await state()).startsWith("null") && (await js(`document.querySelector("#when input").validity.valueMissing`)), "a half-typed date is no date", await state());
+    await press(" ");
+    check(await until(`!!${popup}`), "Space in the input opens our calendar");
+    await press("Escape");
+    await until(`!${popup}`);
+    await js(`document.querySelector("#reset").click()`);
+    await sleep(60);
+    check((await state()).startsWith("2026-12-23"), "a form reset is followed", await state());
+
+    // A range.
+    await click(rangeButton);
+    await until(`document.activeElement.dataset?.date === "2026-12-23"`);
+    const wide = await spot(popup);
+    check((await js(`${popup}.querySelectorAll("table").length`)) === 2 && (await js(`(() => { const [a, b] = [...${popup}.querySelectorAll(".afw-ui-calendar-month")].map((e) => e.getBoundingClientRect()); return a.top === b.top && b.left > a.right; })()`)), "two months, side by side");
+    check((await js(`${popup}.querySelectorAll("td[data-within]").length`)) === 5, "the range is filled");
+    await click(day("2026-12-30"));
+    check((await state()).endsWith("2026-12-30 null") && (await js(`!!${popup}`)), "the first pick keeps it open", await state());
+    const to = await center(day("2027-01-02"));
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...to });
+    await sleep(60);
+    check((await js(`${popup}.querySelectorAll("td[data-within]").length`)) === 4, "the range follows the pointer into the next month");
+    check((await spot(popup)) === wide, "nothing moves meanwhile");
+    await click(day("2027-01-02"));
+    check((await state()).endsWith("2026-12-30 2027-01-02") && (await until(`!${popup}`)), "the second pick closes it", await state());
+
+    await click(button);
+    await until(`!!${popup}`);
+    await sleep(250);
+    await closesInPlace(`document.querySelector(".afw-ui-date-popup:popover-open")`, `el.hidePopover()`, "the calendar closes in place");
+
+    await js(`document.documentElement.dir = "rtl"`);
+    await click(button);
+    await until(`!!document.activeElement.dataset?.date`);
+    const before = await focused();
+    await press("ArrowLeft");
+    check((await focused()) > before, "in right-to-left, the left arrow is the next day", [before, await focused()]);
+    await press("Escape");
+
+    // A page prerendered earlier: the server's today isn't the visitor's.
+    const { identifier } = await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: `{ const D = Date, by = 400 * 864e5; window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + by); } static now() { return D.now() + by; } }; }` });
+    await load({ path: "/dates/" });
+    const late = await js(`(() => { const d = new Date(), iso = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-"); const now = [...document.querySelectorAll("#today [aria-current=date]")]; return { iso, now: now.map((b) => b.dataset.date), text: now.map((b) => b.textContent.trim()), stop: document.querySelector("#today [tabindex='0'].afw-ui-calendar-day")?.dataset.date, month: document.querySelector("#today select").value, year: document.querySelectorAll("#today select")[1].value, removed: window.__removed, title: document.querySelector("#today table").getAttribute("aria-label"), days: document.querySelectorAll("#today .afw-ui-calendar-day:not([hidden])").length, last: new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), errors: window.__errors }; })()`);
+    check(late.now.join() === late.iso && late.text.join() === String(Number(late.iso.slice(8))) && late.stop === late.iso && late.month === late.iso.slice(5, 7) && late.year === late.iso.slice(0, 4) && !late.removed.length && late.days === late.last && !late.errors.length, "an old prerendered page shows the visitor's month", late);
+    await cdp.send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
   }
 
   console.log("\n▶ file upload");
@@ -1185,7 +1281,7 @@ try {
 
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());
@@ -1212,6 +1308,10 @@ try {
   await auditOpen("/data/", 1100, "#own thead th .afw-ui-table-resize", `document.querySelectorAll("#own .afw-ui-table-steps button").length === 2`, "a column's step buttons");
   await auditOpen("/status/", 390, '[data-drawer="end"]', `document.querySelector('.afw-ui-drawer[data-side="end"]').matches(":modal")`, "a side drawer");
   await auditOpen("/picker/", 1100, "#picker .afw-ui-multiselect-input", `!!document.querySelector(".afw-ui-combobox-popup:popover-open")`, "the multi-select list");
+  await auditOpen("/dates/", 1100, "#when .afw-ui-date-button", `!!document.querySelector(".afw-ui-date-popup:popover-open")`, "the calendar");
+  await auditOpen("/dates/", 1100, "#when [data-range] .afw-ui-date-button", `document.querySelectorAll(".afw-ui-date-popup:popover-open table").length === 2`, "the range calendar");
+  await auditOpen("/dates/", 320, "#when [data-range] .afw-ui-date-button", `document.querySelectorAll(".afw-ui-date-popup:popover-open table").length === 1`, "the range calendar on a phone");
+  clean("it fits the phone", await audit.reflow());
   await auditOpen("/forms/", 1100, "#fail", `!!document.querySelector(".afw-ui-field-error")`, "a field error");
 } catch (error) {
   failures.push(String(error?.stack ?? error));

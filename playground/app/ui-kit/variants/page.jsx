@@ -2,7 +2,7 @@
 import "@opentf/afw-ui-theme";
 import {
   Accordion, AccordionItem, Alert, Avatar, Badge, Button, Card, Checkbox, CheckboxGroup, DataTable, EmptyState,
-  Dialog, DialogClose, DialogDescription, DialogTitle, DialogTrigger, DrawerContent,
+  Calendar, DatePicker, DateRangePicker, Dialog, DialogClose, DialogDescription, DialogTitle, DialogTrigger, DrawerContent,
   Field, FileUpload, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Meter, MultiSelect,
   NumberField, Pagination, PasswordField, Progress, Select, Skeleton, Slider, Spinner, Stack, Switch, Tab, TabList, TabPanel, Table, Tabs, Text,
   Textarea, TextField, TextLink,
@@ -340,6 +340,13 @@ export default function Variants() {
           <Field label="Opacity"><Slider max={1} step={0.05} value={0.8} showValue={false} /></Field>
           <Field label="Locked"><Slider value={70} disabled /></Field>
         </Grid>
+        <Grid min="16rem">
+          <Field label="Due" description="Weekends can't be picked."><DatePicker defaultValue="2026-12-23" isDateDisabled={(d) => [0, 6].includes(new Date(d).getUTCDay())} /></Field>
+          <Field label="Stay"><DateRangePicker defaultValue={{ start: "2026-12-23", end: "2027-01-04" }} /></Field>
+          <Field label="Birthday" error="Enter your birthday"><DatePicker variant="filled" max="2026-12-24" /></Field>
+          <Field label="Locked"><DatePicker disabled defaultValue="2026-12-23" /></Field>
+        </Grid>
+        <Calendar range months={2} />
         <Grid min="16rem">
           <UploadDemo />
           <Stack>

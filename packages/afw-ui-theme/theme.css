@@ -1035,6 +1035,216 @@
     }
   }
 
+  /* Calendar and date pickers. A cell is a seventh of the width, so a month fits a phone. */
+  .afw-ui-calendar {
+    --afw-ui-day: max(2.25rem, var(--afw-ui-target));
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 1.5rem;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    color: var(--afw-ui-ink);
+    font-family: var(--afw-ui-font);
+    font-size: var(--afw-ui-text-md);
+  }
+  .afw-ui-calendar-month {
+    inline-size: calc(7 * var(--afw-ui-day));
+    max-inline-size: 100%;
+  }
+  .afw-ui-calendar-head {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--afw-ui-day);
+    margin-block-end: 0.25rem;
+  }
+  .afw-ui-calendar-title {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    gap: 0.25rem;
+    font-weight: 600;
+  }
+  .afw-ui-calendar-select {
+    min-block-size: max(1.75rem, var(--afw-ui-target));
+    padding-inline: 0.25rem;
+    border: 0;
+    border-radius: var(--afw-ui-radius-control);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .afw-ui-calendar-select option {
+    background: var(--afw-ui-raised);
+    color: var(--afw-ui-ink);
+  }
+  .afw-ui-calendar-select:hover {
+    background: var(--afw-ui-subtle);
+  }
+  .afw-ui-calendar-turn {
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: var(--afw-ui-day);
+    block-size: var(--afw-ui-day);
+    padding: 0;
+    border: 0;
+    border-radius: var(--afw-ui-radius-control);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .afw-ui-calendar-turn:dir(rtl) svg {
+    scale: -1 1;
+  }
+  .afw-ui-calendar-turn:hover {
+    background: var(--afw-ui-subtle);
+  }
+  .afw-ui-calendar-turn[aria-disabled="true"] {
+    background: transparent;
+    color: var(--afw-ui-muted);
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .afw-ui-calendar-grid {
+    inline-size: 100%;
+    margin: 0;
+    border-spacing: 0 2px;
+    border-collapse: separate;
+    table-layout: fixed;
+  }
+  .afw-ui-calendar-grid :is(th, td) {
+    padding: 0;
+    border: 0;
+    text-align: center;
+  }
+  .afw-ui-calendar-grid th {
+    block-size: 1.75rem;
+    color: color-mix(in srgb, var(--afw-ui-muted) 80%, var(--afw-ui-ink));
+    font-size: var(--afw-ui-text-xs);
+    font-weight: 500;
+  }
+  .afw-ui-calendar-cell {
+    block-size: var(--afw-ui-day); /* an empty week keeps the height */
+  }
+  .afw-ui-calendar-cell[data-within] {
+    background: color-mix(in srgb, var(--afw-ui-accent-edge) 20%, transparent); /* seen on a dark popup too */
+  }
+  .afw-ui-calendar-cell:is([data-low], :first-child) {
+    border-start-start-radius: var(--afw-ui-radius-control);
+    border-end-start-radius: var(--afw-ui-radius-control);
+  }
+  .afw-ui-calendar-cell:is([data-high], :last-child) {
+    border-start-end-radius: var(--afw-ui-radius-control);
+    border-end-end-radius: var(--afw-ui-radius-control);
+  }
+  .afw-ui-calendar-day {
+    inline-size: 100%;
+    block-size: 100%;
+    min-block-size: var(--afw-ui-day);
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--afw-ui-radius-control);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .afw-ui-calendar-day:focus-visible {
+    outline-offset: -1px;
+  }
+  .afw-ui-calendar-day:hover {
+    background: color-mix(in srgb, var(--afw-ui-ink) 8%, transparent);
+  }
+  .afw-ui-calendar-day[aria-current="date"] {
+    border-color: var(--afw-ui-control-border);
+    font-weight: 600;
+  }
+  .afw-ui-calendar-day[aria-pressed="true"] {
+    border-color: transparent;
+    background: var(--afw-ui-accent);
+    color: var(--afw-ui-accent-ink);
+    font-weight: 600;
+  }
+  .afw-ui-calendar-day[aria-pressed="true"]:focus-visible {
+    outline-offset: 2px;
+  }
+  .afw-ui-calendar-day[aria-disabled="true"] {
+    color: var(--afw-ui-muted);
+    text-decoration: line-through;
+    cursor: not-allowed;
+  }
+  .afw-ui-calendar-day[aria-disabled="true"]:not([aria-pressed="true"]) {
+    background: transparent;
+  }
+  .afw-ui-calendar-day[aria-disabled="true"][aria-pressed="true"] {
+    color: var(--afw-ui-accent-ink);
+  }
+  @media (forced-colors: active) {
+    .afw-ui-calendar-cell[data-within],
+    .afw-ui-calendar-day[aria-pressed="true"] {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+    .afw-ui-calendar-day[aria-disabled="true"] {
+      color: GrayText;
+    }
+  }
+
+  .afw-ui-date {
+    padding-inline-end: 0;
+  }
+  .afw-ui-date-inputs {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+  }
+  .afw-ui-date-input::-webkit-calendar-picker-indicator {
+    display: none; /* the button opens the calendar */
+  }
+  .afw-ui-date-input[data-empty]:not(:focus) {
+    color: color-mix(in srgb, var(--afw-ui-muted) 80%, var(--afw-ui-ink));
+  }
+  .afw-ui-date-dash {
+    color: var(--afw-ui-muted);
+  }
+  .afw-ui-date-button {
+    align-self: stretch;
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: max(2rem, var(--afw-ui-target));
+    margin: 1px;
+    padding: 0;
+    border: 0;
+    border-radius: calc(var(--afw-ui-radius-control) - 1px);
+    background: transparent;
+    color: color-mix(in srgb, var(--afw-ui-muted) 80%, var(--afw-ui-ink));
+    cursor: pointer;
+  }
+  .afw-ui-date-button:hover {
+    background: var(--afw-ui-subtle);
+    color: var(--afw-ui-ink);
+  }
+  .afw-ui-date-button:focus-visible {
+    outline-offset: -1px;
+  }
+  .afw-ui-date-button:disabled {
+    background: transparent;
+    color: var(--afw-ui-muted);
+    cursor: not-allowed;
+  }
+  .afw-ui-date-popup {
+    max-inline-size: calc(100vw - 1rem);
+    cursor: auto;
+  }
+
   /* File upload: the native input lies over the whole drop area, unseen. */
   .afw-ui-upload {
     display: grid;
