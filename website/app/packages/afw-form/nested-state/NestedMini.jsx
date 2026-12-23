@@ -4,7 +4,7 @@ import { createForm } from "@opentf/afw-form";
 // `tags` array addressed by dotted paths, with a live JSON view of the tree.
 
 const frame = "not-prose mt-4 mb-8 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4 sm:p-5";
-const tag = "inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-accent";
+const tag = "inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[var(--accent-text)]";
 const label = "block text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1";
 const field = "w-full px-3 py-2 rounded-lg border bg-[var(--bg-main)] text-[var(--text-main)] text-sm outline-none border-[var(--border)] focus:border-indigo-500/60 transition-all";
 const btnSoft = "px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] text-[var(--text-main)] hover:border-indigo-400 hover:text-indigo-500 transition-all";
@@ -53,7 +53,7 @@ export default function NestedMini() {
             </div>
           </div>
         </div>
-        <pre class="rounded-lg bg-[var(--code-bg)] text-slate-300 text-[11px] font-mono p-3 overflow-auto max-h-[260px] leading-relaxed">{JSON.stringify(form.values, null, 2)}</pre>
+        <pre tabindex="0" class="rounded-lg bg-[var(--code-bg)] text-slate-300 text-[11px] font-mono p-3 overflow-auto max-h-[260px] leading-relaxed">{JSON.stringify(form.values, null, 2)}</pre>
       </div>
     </div>
   );

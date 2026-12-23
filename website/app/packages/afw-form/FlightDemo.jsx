@@ -34,7 +34,7 @@ const cardOff = card + " border-[var(--border)] bg-[var(--bg-surface)] hover:bor
 // Toggle chips read as a *segmented / tonal* control (soft indigo fill, indigo
 // outline) so they stay visually distinct from the solid filled primary CTA.
 const chip = "px-4 py-2 rounded-xl text-sm font-bold border transition-all";
-const chipOn = chip + " bg-indigo-500/15 text-indigo-500 border-indigo-500 ring-1 ring-indigo-500/30";
+const chipOn = chip + " bg-indigo-500/15 text-[var(--demo-indigo)] border-indigo-500 ring-1 ring-indigo-500/30";
 const chipOff = chip + " text-[var(--text-muted)] border-[var(--border)] hover:border-indigo-400/60";
 // Button variants: solid = primary action, ghost = secondary, soft = tertiary.
 const btnPrimary = "px-6 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-500 shadow-lg shadow-indigo-600/25 transition-all";
@@ -145,7 +145,7 @@ export default function FlightDemo() {
   return (
     <div class="not-prose mt-6 mb-12 rounded-3xl border border-[var(--border)] bg-[var(--bg-main)] p-5 sm:p-6 text-[var(--text-main)]">
       <div class="flex items-center justify-center gap-3 mb-6 pb-5 border-b border-[var(--border)]">
-        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500/25 to-sky-500/10 border border-indigo-500/30 grid place-items-center text-indigo-500 shrink-0">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500/25 to-sky-500/10 border border-indigo-500/30 grid place-items-center text-[var(--demo-indigo)] shrink-0">
           <svg class="w-6 h-6 block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
           </svg>
@@ -154,17 +154,17 @@ export default function FlightDemo() {
             that would offset this title from the icon's vertical center. */}
         <div class="text-[var(--text-main)] font-black text-xl leading-none flex items-center gap-2">
           Flight Booking Form
-          <span class="text-[10px] px-2 py-0.5 rounded-full bg-accent/15 text-accent font-bold uppercase tracking-widest leading-none">Demo</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-accent/15 text-[var(--accent-text)] font-bold uppercase tracking-widest leading-none">Demo</span>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 mb-6 overflow-x-auto">
+      <div class="flex flex-wrap items-center gap-2 mb-6">
         {STEPS.map((label, i) => (
           <div class="flex items-center gap-2 shrink-0">
-            <span class={i < step ? "w-7 h-7 rounded-full grid place-items-center text-xs font-black bg-indigo-600 text-white" : i === step ? "w-7 h-7 rounded-full grid place-items-center text-xs font-black border-2 border-indigo-500 text-indigo-600" : "w-7 h-7 rounded-full grid place-items-center text-xs font-black border border-[var(--border)] text-[var(--text-muted)]"}>
+            <span class={i < step ? "w-7 h-7 rounded-full grid place-items-center text-xs font-black bg-indigo-600 text-white" : i === step ? "w-7 h-7 rounded-full grid place-items-center text-xs font-black border-2 border-indigo-500 text-[var(--demo-indigo)]" : "w-7 h-7 rounded-full grid place-items-center text-xs font-black border border-[var(--border)] text-[var(--text-muted)]"}>
               {i < step ? "✓" : i + 1}
             </span>
-            <span class={i <= step ? "text-xs font-bold uppercase tracking-wider text-indigo-600 hidden sm:inline" : "text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] hidden sm:inline"}>{label}</span>
+            <span class={i <= step ? "text-xs font-bold uppercase tracking-wider text-[var(--demo-indigo)] hidden sm:inline" : "text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] hidden sm:inline"}>{label}</span>
             {i < STEPS.length - 1 && (
               <span class="relative w-6 sm:w-8 h-0.5 rounded-full bg-[var(--border)] overflow-hidden shrink-0">
                 <span class={"absolute inset-y-0 left-0 rounded-full bg-indigo-500 transition-[width] duration-500 ease-out " + (i < step ? "w-full" : "w-0")}></span>
@@ -296,7 +296,7 @@ export default function FlightDemo() {
                   <input aria-label="Promo code" {...form.register("promo")} placeholder="Try FLY10" class={field + " flex-1"} />
                   <button type="button" onclick={applyPromo} class="px-4 rounded-xl border border-[var(--border)] bg-[var(--bg-main)] text-[var(--text-main)] text-sm font-bold hover:border-indigo-400">{promoState === "checking" ? "…" : "Apply"}</button>
                 </div>
-                {promoState === "ok" && <p class="text-[11px] text-emerald-600 font-bold mt-1">FLY10 applied — 10% off.</p>}
+                {promoState === "ok" && <p class="text-[11px] text-[var(--demo-emerald)] font-bold mt-1">FLY10 applied — 10% off.</p>}
                 {promoState === "bad" && <p class="text-[11px] text-red-500 font-bold mt-1">Invalid promo code.</p>}
               </div>
               <div>
@@ -321,7 +321,7 @@ export default function FlightDemo() {
                 <span class="text-[var(--text-muted)] font-bold">Total fare</span>
                 <span class="text-2xl font-black text-[var(--text-main)]">{usd(fare())}</span>
               </div>
-              {form.isSubmitted && <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-center text-sm font-bold text-emerald-600">🎉 Booking confirmed!</div>}
+              {form.isSubmitted && <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-center text-sm font-bold text-[var(--demo-emerald)]">🎉 Booking confirmed!</div>}
             </div>
           )}
 
@@ -343,11 +343,11 @@ export default function FlightDemo() {
         <aside class="bg-[var(--code-bg)] border border-[var(--border)] rounded-2xl overflow-hidden">
           <div class="flex border-b border-slate-800 text-[11px] font-bold">
             {["values", "errors", "touched", "payload"].map((t) => (
-              <button type="button" onclick={() => (devTab = t)} class={devTab === t ? "flex-1 py-2.5 text-indigo-400 bg-indigo-500/10 uppercase tracking-wider" : "flex-1 py-2.5 text-slate-500 hover:text-slate-300 uppercase tracking-wider"}>{t}</button>
+              <button type="button" onclick={() => (devTab = t)} class={devTab === t ? "flex-1 py-2.5 text-indigo-400 bg-indigo-500/10 uppercase tracking-wider" : "flex-1 py-2.5 text-slate-400 hover:text-slate-300 uppercase tracking-wider"}>{t}</button>
             ))}
           </div>
-          {devTab === "payload" && <div class="px-4 pt-3 text-[10px] text-slate-500 leading-snug">The object you'd POST on submit — live <span class="text-slate-300">values</span> plus computed <span class="text-slate-300">total</span> / <span class="text-slate-300">valid</span> / <span class="text-slate-300">dirty</span>.</div>}
-          <pre class="text-[11px] font-mono p-4 text-slate-300 overflow-auto max-h-[420px] leading-relaxed">
+          {devTab === "payload" && <div class="px-4 pt-3 text-[10px] text-slate-400 leading-snug">The object you'd POST on submit — live <span class="text-slate-300">values</span> plus computed <span class="text-slate-300">total</span> / <span class="text-slate-300">valid</span> / <span class="text-slate-300">dirty</span>.</div>}
+          <pre tabindex="0" class="text-[11px] font-mono p-4 text-slate-300 overflow-auto max-h-[420px] leading-relaxed">
             {devTab === "values" && JSON.stringify(form.values, null, 2)}
             {devTab === "errors" && JSON.stringify(form.errors, null, 2)}
             {devTab === "touched" && JSON.stringify(form.touched, null, 2)}

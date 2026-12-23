@@ -10,7 +10,7 @@ export default function Tabs(props) {
             className={`
               px-4 py-2 text-sm font-semibold rounded-xl transition-all cursor-pointer
               ${activeTab === index 
-                ? 'bg-[var(--bg-main)] text-accent shadow-sm border border-[var(--border)]' 
+                ? 'bg-[var(--bg-main)] text-[var(--accent-text)] shadow-sm border border-[var(--border)]' 
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-surface)]/50'}
             `}
           >

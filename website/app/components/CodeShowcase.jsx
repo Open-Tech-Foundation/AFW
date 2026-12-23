@@ -38,7 +38,7 @@ export default function CodeShowcase(props) {
       {samples.map((sample, index) => (
         <div class={active === index ? "code-window-panel" : "code-window-panel is-hidden"} role="tabpanel">
           <div class="code-window-file">{sample.file}</div>
-          <pre class="code-window-pre"><code><RawHtml html={html[index]} /></code></pre>
+          <pre class="code-window-pre" tabindex="0"><code><RawHtml html={html[index]} /></code></pre>
         </div>
       ))}
     </div>

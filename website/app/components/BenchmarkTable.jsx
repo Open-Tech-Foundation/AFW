@@ -45,7 +45,7 @@ export default function BenchmarkTable(props) {
   }));
 
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" tabindex="0" role="region" aria-label="Benchmark results">
       <table className="w-full text-left border-collapse text-sm">
         <thead>
           <tr className="bg-[var(--bg-surface)] border-b border-[var(--border)]">

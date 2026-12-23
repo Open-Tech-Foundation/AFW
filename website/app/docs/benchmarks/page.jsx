@@ -236,7 +236,7 @@ export default function Benchmarks() {
 
       {/* ── Reproduce ───────────────────────────────────────────────────────── */}
       <h2 className={H2}>Reproduce them</h2>
-      <pre className="max-w-3xl overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5 text-sm leading-relaxed">
+      <pre tabindex="0" className="max-w-3xl overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5 text-sm leading-relaxed">
         <code>{`# runtime — repeat a few times, then pool
 tsr bench -- all
 esdev benchmarks/aggregate.mjs --latest 3

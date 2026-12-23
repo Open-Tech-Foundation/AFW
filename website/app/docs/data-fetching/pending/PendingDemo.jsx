@@ -19,7 +19,7 @@ export default function PendingDemo() {
       <div class="demo-jsx-stack">
         <button class="demo-jsx-btn" onclick={reload}>Load another profile</button>
         {shown && (
-          <Pending fallback={<div class="demo-card demo-skeleton" aria-label="Loading"><span /><span /><span /></div>}>
+          <Pending fallback={<div class="demo-card demo-skeleton" role="status" aria-label="Loading"><span /><span /><span /></div>}>
             <ProfileCard id={id} />
           </Pending>
         )}

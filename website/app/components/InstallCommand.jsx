@@ -26,7 +26,7 @@ export default function InstallCommand() {
       </div>
       <div class="install-line">
         <span class="install-prompt" aria-hidden="true">$</span>
-        <code class="install-command">{COMMANDS[active].command}</code>
+        <code class="install-command" tabindex="0">{COMMANDS[active].command}</code>
         <button
           type="button"
           class="install-copy"

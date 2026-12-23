@@ -471,6 +471,9 @@ h1[tabindex='-1']:focus {
   /* The accent as text: the brand orange is 2.4:1 on white, so text on the light
    * backgrounds takes a darker shade of it (WCAG AA, 4.5:1). Fills keep --accent. */
   --accent-text: #ad5100;
+  /* The live demos' state colors, readable as text on their tints. */
+  --demo-indigo: #4338ca;
+  --demo-emerald: #065f46;
   --code-bg: #0f172a;
   --selection-bg: rgba(255, 133, 27, 0.2);
   --selection-text: #c2610d;
@@ -485,6 +488,8 @@ h1[tabindex='-1']:focus {
   --accent: #ff851b;
   --accent-soft: rgba(255, 133, 27, 0.2);
   --accent-text: #ff851b;
+  --demo-indigo: #a5b4fc;
+  --demo-emerald: #34d399;
   --code-bg: #000000;
   --selection-bg: rgba(255, 133, 27, 0.3);
   --selection-text: #ff851b;
@@ -952,8 +957,7 @@ body {
   border: 1px solid var(--border);
   font-family: 'Geist Mono', ui-monospace, monospace;
   font-size: 0.86rem;
-  overflow-x: auto;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .workflow-command span {
   color: var(--accent-text);

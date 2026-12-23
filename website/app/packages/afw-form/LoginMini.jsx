@@ -5,7 +5,7 @@ import { createForm } from "@opentf/afw-form";
 // follows light/dark mode.
 
 const frame = "not-prose mt-4 mb-8 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4 sm:p-5";
-const tag = "inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-accent";
+const tag = "inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[var(--accent-text)]";
 const label = "block text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1";
 const field = "w-full px-3 py-2 rounded-lg border bg-[var(--bg-main)] text-[var(--text-main)] text-sm outline-none border-[var(--border)] focus:border-indigo-500/60 transition-all";
 const btn = "px-4 py-2 rounded-lg bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-500 shadow-lg shadow-indigo-600/25 transition-all disabled:opacity-50 disabled:shadow-none";
@@ -41,7 +41,7 @@ export default function LoginMini() {
           <button type="submit" disabled={form.isSubmitting} class={btn}>
             {form.isSubmitting ? "Signing in…" : "Sign in"}
           </button>
-          {result && <span class="text-sm font-bold text-emerald-600">{result}</span>}
+          {result && <span class="text-sm font-bold text-[var(--demo-emerald)]">{result}</span>}
         </div>
       </form>
     </div>

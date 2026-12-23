@@ -8,7 +8,7 @@ import { router, setLocale } from "@opentf/afw";
 const SAMPLE_DATE = new Date(Date.UTC(2026, 0, 9, 15, 30));
 
 const frame = "not-prose mt-4 mb-8 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4 sm:p-5";
-const tag = "inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-accent";
+const tag = "inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[var(--accent-text)]";
 const pillOn = "px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white transition-all";
 const pillOff = "px-2.5 py-1 rounded-full text-xs font-semibold text-[var(--text-muted)] border border-[var(--border)] hover:border-indigo-500/50 transition-all";
 const k = "text-[11px] font-mono text-[var(--text-muted)]";

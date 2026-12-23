@@ -4,7 +4,7 @@ import { createForm } from "@opentf/afw-form";
 // live read of `form.values.name` with no re-render — only the bound nodes change.
 
 const frame = "not-prose mt-4 mb-8 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4 sm:p-5";
-const tag = "inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-accent";
+const tag = "inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[var(--accent-text)]";
 const label = "block text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1";
 const field = "w-full px-3 py-2 rounded-lg border bg-[var(--bg-main)] text-[var(--text-main)] text-sm outline-none border-[var(--border)] focus:border-indigo-500/60 transition-all";
 

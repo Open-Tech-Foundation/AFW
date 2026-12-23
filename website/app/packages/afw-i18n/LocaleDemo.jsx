@@ -61,7 +61,7 @@ const MONEY = { en: ["USD", 42], fr: ["EUR", 39], ja: ["JPY", 6200], ar: ["SAR",
 const ORDER_DATE = new Date(Date.UTC(2026, 5, 28));
 
 const wrap = "not-prose mt-6 mb-12 rounded-3xl border border-[var(--border)] bg-[var(--bg-main)] p-5 sm:p-6 text-[var(--text-main)]";
-const tag = "inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-accent";
+const tag = "inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[var(--accent-text)]";
 const pillOn = "px-3 py-1.5 rounded-full text-sm font-bold bg-indigo-600 text-white shadow-lg shadow-indigo-600/25 transition-all";
 const pillOff = "px-3 py-1.5 rounded-full text-sm font-semibold text-[var(--text-muted)] border border-[var(--border)] hover:border-indigo-500/50 transition-all";
 const row = "flex items-center justify-between gap-4 py-2.5 border-b border-[var(--border)] last:border-0";
@@ -120,7 +120,7 @@ export default function LocaleDemo() {
           </div>
           <div class={row}>
             <span class={rk}>{t("ships", { days: 3 })}</span>
-            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 border border-emerald-500/30">
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-[var(--demo-emerald)] border border-emerald-500/30">
               {router.locale}
             </span>
           </div>

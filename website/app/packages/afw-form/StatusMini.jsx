@@ -4,11 +4,11 @@ import { createForm } from "@opentf/afw-form";
 // derived flags flip live. `onChange` mode keeps `isValid` accurate as you type.
 
 const frame = "not-prose mt-4 mb-8 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4 sm:p-5";
-const tag = "inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-accent";
+const tag = "inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[var(--accent-text)]";
 const label = "block text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1";
 const field = "w-full px-3 py-2 rounded-lg border bg-[var(--bg-main)] text-[var(--text-main)] text-sm outline-none border-[var(--border)] focus:border-indigo-500/60 transition-all";
 const btn = "px-4 py-2 rounded-lg bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-500 shadow-lg shadow-indigo-600/25 transition-all disabled:opacity-50 disabled:shadow-none";
-const on = "px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 border border-emerald-500/30";
+const on = "px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-[var(--demo-emerald)] border border-emerald-500/30";
 const off = "px-2.5 py-1 rounded-full text-[11px] font-bold text-[var(--text-muted)] border border-[var(--border)]";
 
 export default function StatusMini() {
