@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The dev server loads pages that use an installed `@opentf/afw-ui`. It pre-bundled the kit as React
+  code, and the page failed on `react/jsx-runtime`.
+
 ## [0.12.0] - 2026-12-23
 
 ### Security

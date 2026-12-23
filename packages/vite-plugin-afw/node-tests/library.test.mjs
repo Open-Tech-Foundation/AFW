@@ -2,15 +2,15 @@
 // makes), consumed by an app from node_modules: the dev server, the client build, the
 // prerender on Node and Vitest must all compile it, not load it as it is.
 import assert from "node:assert/strict";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { after, before, test } from "node:test";
 
 import { createBuilder, createServer } from "vite";
 import { startVitest } from "vitest/node";
 
 import afw from "@opentf/vite-plugin-afw";
-import { copyFixture } from "./helpers.mjs";
+import { copyFixture, pkg } from "./helpers.mjs";
 
 const quiet = { logLevel: "silent", configFile: false };
 let dir, cleanup;
@@ -65,6 +65,24 @@ test("the dev server compiles the library instead of pre-bundling it", async () 
     assert.doesNotMatch(mod.code, /jsx\(|React/, "not read as React JSX");
     const tsx = await server.transformRequest(join(dir, "node_modules", "afw-demo-ui", "src", "Tag.tsx"));
     assert.doesNotMatch(tsx.code, /interface TagProps|: string/, "TypeScript stripped");
+  } finally {
+    await server.close();
+  }
+});
+
+// Linked workspace packages are never pre-bundled, so only an installed app shows a missing
+// one: Vite reads its JSX as React's, and the page asks for `react/jsx-runtime`.
+test("every AFW package that ships JSX is kept out of pre-bundling", async () => {
+  const shipsJsx = [];
+  for (const name of await readdir(dirname(pkg))) {
+    const components = await readdir(join(dirname(pkg), name, "components")).catch(() => []);
+    if (components.some((file) => /\.[jt]sx$/.test(file))) shipsJsx.push(`@opentf/${name}`);
+  }
+  assert.ok(shipsJsx.includes("@opentf/afw-ui") && shipsJsx.includes("@opentf/afw-docs"), "found the component packages");
+  const server = await createServer({ ...quiet, root: dir, plugins: [afw()], server: { port: 0 } });
+  try {
+    const { exclude } = server.config.optimizeDeps;
+    assert.deepEqual(shipsJsx.filter((name) => !exclude.includes(name)), []);
   } finally {
     await server.close();
   }

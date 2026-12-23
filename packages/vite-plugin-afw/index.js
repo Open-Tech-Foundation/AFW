@@ -54,7 +54,7 @@ const pass = () => new Response(null, { status: 404, headers: { [PASS_HEADER]: "
 // dependency optimizer leaves them alone.
 // A file inside one of AFW's packages in an installed app.
 export const AFW_PACKAGE_PATH = /[\\/]node_modules[\\/]@opentf[\\/]/;
-const OWN_PACKAGES = ["@opentf/afw", "@opentf/afw-docs", "@opentf/afw-form", "@opentf/afw-i18n", "@opentf/afw-test"];
+const OWN_PACKAGES = ["@opentf/afw", "@opentf/afw-docs", "@opentf/afw-form", "@opentf/afw-i18n", "@opentf/afw-test", "@opentf/afw-ui"];
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
