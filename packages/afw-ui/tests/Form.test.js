@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "runtime:test";
 import { render } from "@opentf/afw-test";
-import { Buttons, Choices, Fields, Sections } from "./fixtures/FormDemo.jsx";
+import { Buttons, Choices, Fields, Numbers, Sections } from "./fixtures/FormDemo.jsx";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const type = (input, value) => {
@@ -168,5 +168,63 @@ describe("Button", () => {
     const view = render(Buttons);
     await tick();
     expect(view.getByText("Close dialog").closest("button")).toBe(view.getByTestId("icon"));
+  });
+});
+
+describe("NumberField and Slider", () => {
+  test("a number field reports numbers, and null while there is none", async () => {
+    const seen = [];
+    const view = render(Numbers, { log: (n) => seen.push(n) });
+    await tick();
+    const seats = view.getByLabelText("Seats");
+    expect([seats.type, seats.value, seats.min, seats.max, seats.name]).toEqual(["number", "3", "1", "5", "seats"]);
+    const said = seats.getAttribute("aria-describedby").split(" ").map((id) => document.getElementById(id).textContent);
+    expect(said).toEqual(["seats", "Billed monthly."]);
+    type(seats, "4.0");
+    await tick();
+    expect(seats.value).toBe("4.0"); // same number as the app's 4: what was typed stays
+    type(seats, "");
+    type(seats, "9");
+    await tick();
+    expect(seen).toEqual([4, null, 9]);
+    expect(seats.getAttribute("aria-invalid")).toBe("true");
+    view.getByTestId("set").click();
+    await tick();
+    expect(seats.value).toBe("");
+  });
+
+  test("its buttons are named, not Tab stops, and off at a limit and when disabled", async () => {
+    const view = render(Numbers);
+    await tick();
+    const seats = view.getByLabelText("Seats");
+    const [less, more] = seats.closest(".afw-ui-input-group").querySelectorAll("button");
+    expect([less, more].map((b) => [b.getAttribute("aria-label"), b.tabIndex, b.getAttribute("aria-controls")])).toEqual([["Decrease", -1, seats.id], ["Increase", -1, seats.id]]);
+    type(seats, "5");
+    await tick();
+    expect([less, more].map((b) => b.getAttribute("aria-disabled"))).toEqual([null, "true"]);
+    view.getByTestId("off").click();
+    await tick();
+    expect([seats.disabled, less.disabled, more.disabled]).toEqual([true, true, true]);
+    expect(view.getByLabelText("Free").value).toBe("");
+  });
+
+  test("a slider says its formatted value and keeps up with new limits", async () => {
+    const seen = [];
+    const view = render(Numbers, { log: (n) => seen.push(n) });
+    await tick();
+    const volume = view.getByLabelText("Volume");
+    const shown = volume.closest(".afw-ui-slider").querySelector(".afw-ui-slider-value");
+    expect([volume.type, volume.value, volume.getAttribute("aria-valuetext"), shown.textContent]).toEqual(["range", "40", "40%", "40%"]);
+    expect(volume.style.getPropertyValue("--afw-ui-filled").trim()).toBe("0.4");
+    type(volume, "60");
+    volume.dispatchEvent(new Event("change", { bubbles: true }));
+    await tick();
+    expect(shown.textContent).toBe("60%");
+    expect(seen).toEqual(["commit 60"]);
+    view.getByTestId("set").click(); // max and value together
+    await tick();
+    expect([volume.max, volume.value, volume.getAttribute("aria-valuetext")]).toEqual(["200", "150", "150%"]);
+    const middle = view.getByLabelText("Middle");
+    expect([middle.value, middle.closest(".afw-ui-slider").textContent]).toEqual(["15", ""]);
   });
 });

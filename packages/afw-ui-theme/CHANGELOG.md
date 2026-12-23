@@ -16,6 +16,7 @@
 
 ### Added
 
+- Styles for `NumberField` and `Slider`.
 - Styles for the bar above a `DataTable` and for the rows per page of `Pagination`, which now puts
   the two at opposite ends.
 - Styles for `DataTable`: sort buttons, resize lines, selected rows, and the empty row.

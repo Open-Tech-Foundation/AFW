@@ -86,7 +86,8 @@ Both workflows compile the same `app/` through `@opentf/afw-build` (ARCHITECTURE
     * [x] DataTable (sort, selection, column resize, column menu, bulk actions, loading, empty and error states, on top of Table).
     * [ ] DataTable follow-ups, when asked for: filters, multi-column sort, column reorder, editable cells, expandable rows.
   * Tier 2, common in business apps:
-    * [ ] Forms first: NumberField, multi-select with tags, date and date-range pickers, file upload, Slider.
+    * [x] NumberField, Slider.
+    * [ ] Forms next: multi-select with tags, file upload, date and date-range pickers, a two-thumb range slider.
     * [ ] Then: toggle button group, Chip, Stepper, context menu, command palette, description list, one-time code input, tree view.
   * Tier 3, specialised, built when asked for:
     * [ ] Display: Carousel, Timeline, Rating, HoverCard, image viewer, guided tour.

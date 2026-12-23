@@ -1,4 +1,5 @@
 import { Field, TextField, Textarea } from "../../components/Field.jsx";
+import { NumberField, Slider } from "../../components/Number.jsx";
 import { Checkbox, Radio, RadioGroup, Select, Switch } from "../../components/Choice.jsx";
 import { Accordion, AccordionItem } from "../../components/Accordion.jsx";
 import { Button, VisuallyHidden } from "../../components/Button.jsx";
@@ -73,6 +74,27 @@ export function Buttons(props) {
       <Button loading={busy} data-testid="busy" onclick={() => props.log?.("busy")}>Upload</Button>
       <button data-testid="toggle" onclick={() => (busy = !busy)}>toggle</button>
       <Button aria-label="Close" data-testid="icon"><VisuallyHidden>Close dialog</VisuallyHidden></Button>
+    </div>
+  );
+}
+
+export function Numbers(props) {
+  let seats = $state(3);
+  let volume = $state(40);
+  let most = $state(100);
+  let off = $state(false);
+  return (
+    <div>
+      <Field label="Seats" description="Billed monthly." error={seats === 9 ? "Too many" : ""}>
+        <NumberField name="seats" min={1} max={5} value={seats} end="seats" disabled={off} onValueChange={(n) => { seats = n; props.log?.(n); }} />
+      </Field>
+      <NumberField aria-label="Free" name="free" />
+      <Field label="Volume" description="Of the speaker.">
+        <Slider name="volume" value={volume} max={most} format={(n) => `${n}%`} onValueChange={(n) => (volume = n)} onValueCommit={(n) => props.log?.(`commit ${n}`)} />
+      </Field>
+      <Slider aria-label="Middle" min={10} max={20} showValue={false} />
+      <button data-testid="set" onclick={() => { seats = null; most = 200; volume = 150; }}>Set</button>
+      <button data-testid="off" onclick={() => (off = true)}>Off</button>
     </div>
   );
 }

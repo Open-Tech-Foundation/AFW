@@ -4,7 +4,7 @@ import {
   Accordion, AccordionItem, Alert, Avatar, Badge, Button, Card, Checkbox, CheckboxGroup, DataTable, EmptyState,
   Dialog, DialogClose, DialogDescription, DialogTitle, DialogTrigger, DrawerContent,
   Field, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Meter,
-  Pagination, PasswordField, Progress, Select, Skeleton, Spinner, Stack, Switch, Tab, TabList, TabPanel, Table, Tabs, Text,
+  NumberField, Pagination, PasswordField, Progress, Select, Skeleton, Slider, Spinner, Stack, Switch, Tab, TabList, TabPanel, Table, Tabs, Text,
   Textarea, TextField, TextLink,
 } from "@opentf/afw-ui";
 
@@ -291,6 +291,18 @@ export default function Variants() {
           <Field label="Amount"><InputGroup start="$" end="USD"><TextField inputmode="decimal" value="120.00" /></InputGroup></Field>
           <Field label="Password"><PasswordField autocomplete="new-password" value="correct horse" /></Field>
           <Field label="Site" error="That address is taken"><InputGroup start="https://"><TextField value="acme" /></InputGroup></Field>
+        </Grid>
+        <Grid min="16rem">
+          <Field label="Seats" description="From 1 to 50. Hold a button to go faster."><NumberField min={1} max={50} value={5} /></Field>
+          <Field label="Price"><NumberField step={0.5} min={0} start="$" end="USD" value={12.5} /></Field>
+          <Field label="Weight" error="Enter 30 kg or less"><NumberField variant="filled" max={30} end="kg" value={42} /></Field>
+          <Field label="Locked"><NumberField disabled value={3} /></Field>
+        </Grid>
+        <Grid min="16rem">
+          <Field label="Volume"><Slider value={40} format={(n) => `${n}%`} /></Field>
+          <Field label="Budget"><Slider min={0} max={5000} step={50} value={1200} format={(n) => `$${n.toLocaleString("en")}`} /></Field>
+          <Field label="Opacity"><Slider max={1} step={0.05} value={0.8} showValue={false} /></Field>
+          <Field label="Locked"><Slider value={70} disabled /></Field>
         </Grid>
         <CheckboxGroup
           label="Notify me about"

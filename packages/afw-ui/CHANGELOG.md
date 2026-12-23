@@ -27,6 +27,9 @@
 
 ### Added
 
+- `NumberField`: a quantity, typed or stepped with − and + buttons that repeat while held.
+- `Slider`: a value from a range, with its text beside it (`format`) and `onValueCommit` for the end
+  of a drag.
 - `Pagination`: `pageSize` and `onPageSizeChange` offer how many rows a page has.
 - `DataTable`: rows of data from a `columns` list, on top of `Table`.
   - Columns sort by their value, not by what `cell` shows. With `onSortChange`, your server sorts.

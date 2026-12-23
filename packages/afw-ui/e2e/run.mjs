@@ -469,6 +469,106 @@ try {
   const invalid = await js(`(() => { const i = document.querySelector("[name=handle]"); return { invalid: i.getAttribute("aria-invalid"), required: i.required, text: i.getAttribute("aria-describedby").split(" ").map((id) => document.getElementById(id)?.textContent).join("|") }; })()`);
   check(invalid.invalid === "true" && invalid.required && invalid.text === "Letters only.|Enter a handle", "an error marks the control and joins its description", invalid);
 
+  console.log("\n▶ number field and slider");
+  {
+    const said = (i) => js(`document.querySelector("#state").textContent.split("|")[${i}]`);
+    const field = (name) => `document.querySelector("[name=${name}]")`;
+    const steps = (name, n) => js(`(() => { const r = ${field(name)}.closest(".afw-ui-input-group").querySelectorAll("button")[${n}].getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    const mouse = (type, { x, y }) => cdp.send("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" ? "none" : "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: type === "mouseMoved" ? 0 : 1 });
+    await load({ scripts: false, path: "/numbers/" });
+    const sent = `[...new FormData(document.querySelector("#numbers"))].map((e) => e.join("=")).join("&")`;
+    check((await js(sent)) === "seats=3&price=1.5&volume=40", "values are in the HTML and would submit", await js(sent));
+    await load({ path: "/numbers/" });
+    const up = await js(`({ removed: window.__removed, errors: window.__errors, data: ${sent}, rebuilt: [...document.querySelectorAll("#numbers input, #numbers button")].filter((n) => !n.__server).length })`);
+    check(!up.removed.length && !up.errors.length && !up.rebuilt && up.data === "seats=3&price=1.5&volume=40", "hydrates in place, values kept", up);
+
+    const frame = await js(`(() => {
+      const plain = document.querySelector("[data-plain]").getBoundingClientRect().height;
+      return [...document.querySelectorAll(".afw-ui-number")].map((g) => {
+        const r = g.getBoundingClientRect(), s = g.querySelector(".afw-ui-number-steps").getBoundingClientRect(), i = g.querySelector("input").getBoundingClientRect(), unit = [...g.querySelectorAll(".afw-ui-input-affix")].at(-1)?.getBoundingClientRect();
+        return [Math.abs(r.height - plain) <= 1, Math.abs(r.right - 2 - s.right) <= 1, Math.abs(s.height - (r.height - 4)) <= 1, s.left >= i.right, !unit || unit.right <= s.left].join();
+      });
+    })()`);
+    check(frame.length === 4 && frame.every((f) => f === "true,true,true,true,true"), "as high as a text field, with the buttons at its end, after a unit", frame);
+
+    // Typing: nothing typed may be rewritten on the way to a number.
+    await js(`${field("price")}.focus(); ${field("price")}.select()`);
+    const typed = [];
+    for (const key of ["-", "0", ".", "0", "5"]) {
+      await cdp.send("Input.insertText", { text: key });
+      await sleep(30);
+      typed.push(await said(1));
+    }
+    check((await js(`${field("price")}.value`)) === "-0.05" && typed.at(-1) === "-0.05", "a decimal is typed through as is", typed);
+    await press("ArrowUp");
+    check((await said(1)) === "-0.04", "ArrowUp steps by `step`, without rounding noise", await said(1));
+
+    // The buttons.
+    const plus = await steps("seats", 1);
+    await mouse("mousePressed", plus);
+    await mouse("mouseReleased", plus);
+    check((await said(0)) === "4" && (await js(`document.activeElement.name`)) === "price", "+ steps once and leaves the focus alone", await said(0));
+    const width0 = await js(`JSON.stringify(${field("seats")}.getBoundingClientRect())`);
+    await mouse("mousePressed", plus);
+    await sleep(700);
+    const during = Number(await said(0));
+    await until(`document.querySelector("#state").textContent.startsWith("12|")`);
+    await mouse("mouseReleased", plus);
+    await sleep(150);
+    check(during > 5 && (await said(0)) === "12", "held, it repeats up to the limit", [during, await said(0)]);
+    check((await js(`JSON.stringify(${field("seats")}.getBoundingClientRect())`)) === width0, "and nothing in the field moves");
+    const minus = await steps("seats", 0);
+    await mouse("mousePressed", minus);
+    await sleep(650);
+    await mouse("mouseReleased", minus);
+    const after = await said(0);
+    await sleep(250);
+    check(Number(after) < 11 && (await said(0)) === after, "letting go stops it", [after, await said(0)]);
+    await mouse("mousePressed", minus);
+    await mouse("mouseReleased", minus);
+    check(Number(await said(0)) === Number(after) - 1, "the next press is one step again", [after, await said(0)]);
+
+    // The wheel scrolls the page.
+    await js(`${field("seats")}.focus()`);
+    const at = await center("[name=seats]");
+    const seatsNow = await said(0);
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: at.x, y: at.y, deltaX: 0, deltaY: 200 });
+    check((await until("scrollY > 100")) && (await said(0)) === seatsNow, "the wheel over a focused field scrolls the page", [await js("scrollY"), await said(0)]);
+    await js(`${field("volume")}.scrollIntoView({ block: "center", behavior: "instant" })`);
+    await js("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
+
+    // The slider: the fill meets the thumb, text and track stay put along a drag.
+    const track = await js(`(() => { const r = ${field("volume")}.getBoundingClientRect(); return { x: r.x, w: r.width, y: r.y + r.height / 2 }; })()`);
+    const xAt = (v) => track.x + 9 + (v / 100) * (track.w - 18);
+    await mouse("mousePressed", { x: xAt(40), y: track.y });
+    const widths = [];
+    for (const v of [30, 9, 0, 55, 100]) {
+      await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: xAt(v), y: track.y, button: "left", buttons: 1 });
+      await js("new Promise(requestAnimationFrame)");
+      widths.push(await js(`[${field("volume")}.value, ${field("volume")}.getBoundingClientRect().width].join()`));
+    }
+    const early = await said(3);
+    await mouse("mouseReleased", { x: xAt(100), y: track.y });
+    check(widths.map((w) => w.split(",")[0]).join() === "30,9,0,55,100", "the thumb stays under the pointer", widths);
+    check(new Set(widths.map((w) => w.split(",")[1])).size === 1, "the track keeps its length while the text changes", widths);
+    check(early === "0" && (await until(`document.querySelector("#state").textContent.endsWith("|100|1")`)), "the end of the drag is reported once", [early, await said(3)]);
+    await js(`${field("volume")}.focus()`);
+    await press("ArrowLeft");
+    const spoken = await js(`[${field("volume")}.getAttribute("aria-valuetext"), document.querySelector("#state").textContent.split("|")[2]].join()`);
+    check(spoken === "99%,99", "arrow keys move it, and its text is what is read", spoken);
+    await press("Home");
+    check((await said(2)) === "0", "Home goes to the start");
+    await js(`document.querySelector("[data-fixed]").focus()`);
+    await press("End");
+    const fixed = await js(`(() => { const i = document.querySelector("[data-fixed]"); return [i.value, i.style.getPropertyValue("--afw-ui-filled").trim(), i.parentElement.textContent].join(); })()`);
+    check(fixed === "100,1,100", "with a value that never changes, fill and text still follow the thumb", fixed);
+    await viewport(320);
+    check((await js("document.documentElement.scrollWidth - innerWidth")) <= 0, "fits a phone");
+    check((await js("window.__errors.length")) === 0, "nothing logged", await js("window.__errors"));
+    await viewport(1100);
+    await load({ path: "/forms/" });
+  }
+
   console.log("\n▶ accordion (keyboard)");
   await js(`document.querySelector("#faq summary").focus()`);
   await press("Enter");
@@ -939,7 +1039,7 @@ try {
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
   const audit = axeAudit({ evaluate: js, send: cdp.send, source: await file(join(ROOT, "node_modules/axe-core/axe.min.js")).text() });
   const clean = (label, problems) => check(problems.length === 0, label, problems);
-  for (const path of ["/", "/forms/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());

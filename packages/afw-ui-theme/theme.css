@@ -446,6 +446,167 @@
     display: none;
   }
 
+  /* Number field: − and + close the frame, after a unit. */
+  .afw-ui-number {
+    padding-inline-end: 0;
+  }
+  /* The input's host holds two parts: let both lay out in the frame. */
+  .afw-ui-number > :has(> .afw-ui-number-steps) {
+    display: contents;
+  }
+  .afw-ui-number input {
+    appearance: textfield;
+    font-variant-numeric: tabular-nums;
+  }
+  .afw-ui-number input::-webkit-inner-spin-button,
+  .afw-ui-number input::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+  .afw-ui-number-steps {
+    order: 1;
+    align-self: stretch;
+    margin: 1px; /* clear of the frame's inner line while invalid */
+    margin-inline-start: 0;
+    flex: none;
+    display: flex;
+  }
+  .afw-ui-number-steps button {
+    display: grid;
+    place-items: center;
+    inline-size: max(1.75rem, var(--afw-ui-target));
+    padding: 0;
+    border: 0;
+    border-inline-start: 1px solid var(--afw-ui-line);
+    background: transparent;
+    color: var(--afw-ui-ink);
+    cursor: pointer;
+    touch-action: manipulation; /* two quick taps are two steps, not a zoom */
+    user-select: none;
+  }
+  .afw-ui-number-steps button:last-child {
+    border-start-end-radius: calc(var(--afw-ui-radius-control) - 1px);
+    border-end-end-radius: calc(var(--afw-ui-radius-control) - 1px);
+  }
+  .afw-ui-number-steps button:hover {
+    background: var(--afw-ui-subtle);
+  }
+  .afw-ui-number-steps button:active {
+    background: var(--afw-ui-line);
+  }
+  .afw-ui-number-steps button:is(:disabled, [aria-disabled="true"]) {
+    background: transparent;
+    color: var(--afw-ui-muted);
+    cursor: not-allowed;
+  }
+
+  /* Slider: the fill ends under the middle of the thumb, at both ends too. */
+  .afw-ui-slider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    inline-size: 100%;
+    color: var(--afw-ui-ink);
+    font-size: var(--afw-ui-text-md);
+  }
+  .afw-ui-slider-value {
+    flex: none;
+    display: inline-grid;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+  .afw-ui-slider-value::before,
+  .afw-ui-slider-value::after {
+    content: attr(data-min) / "";
+    block-size: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+  .afw-ui-slider-value::after {
+    content: attr(data-max) / "";
+  }
+  .afw-ui-slider-input {
+    --afw-ui-track: 0.25rem;
+    --afw-ui-knob: 1.125rem;
+    --afw-ui-fill-color: var(--afw-ui-accent-edge);
+    --afw-ui-track-color: var(--afw-ui-control-border);
+    --afw-ui-to: right;
+    --afw-ui-track-fill: linear-gradient(
+      to var(--afw-ui-to),
+      var(--afw-ui-fill-color) calc(var(--afw-ui-knob) / 2 + var(--afw-ui-filled, 0.5) * (100% - var(--afw-ui-knob))),
+      var(--afw-ui-track-color) 0
+    );
+    appearance: none;
+    flex: 1;
+    min-inline-size: 0;
+    block-size: max(var(--afw-ui-control-h), var(--afw-ui-target));
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    outline: none; /* on the thumb instead */
+  }
+  .afw-ui-slider-input:dir(rtl) {
+    --afw-ui-to: left;
+  }
+  .afw-ui-slider-input::-webkit-slider-runnable-track {
+    block-size: var(--afw-ui-track);
+    border-radius: var(--afw-ui-radius-pill);
+    background: var(--afw-ui-track-fill);
+  }
+  .afw-ui-slider-input::-moz-range-track {
+    block-size: var(--afw-ui-track);
+    border-radius: var(--afw-ui-radius-pill);
+    background: var(--afw-ui-track-fill);
+  }
+  .afw-ui-slider-input::-webkit-slider-thumb {
+    appearance: none;
+    box-sizing: border-box;
+    inline-size: var(--afw-ui-knob);
+    block-size: var(--afw-ui-knob);
+    margin-block-start: calc((var(--afw-ui-track) - var(--afw-ui-knob)) / 2);
+    border: 2px solid var(--afw-ui-fill-color);
+    border-radius: 50%;
+    background: var(--afw-ui-surface);
+  }
+  .afw-ui-slider-input::-moz-range-thumb {
+    box-sizing: border-box;
+    inline-size: var(--afw-ui-knob);
+    block-size: var(--afw-ui-knob);
+    border: 2px solid var(--afw-ui-fill-color);
+    border-radius: 50%;
+    background: var(--afw-ui-surface);
+  }
+  .afw-ui-slider-input:active::-webkit-slider-thumb {
+    background: var(--afw-ui-fill-color);
+  }
+  .afw-ui-slider-input:active::-moz-range-thumb {
+    background: var(--afw-ui-fill-color);
+  }
+  .afw-ui-slider-input:focus-visible::-webkit-slider-thumb {
+    outline: var(--afw-ui-focus-width) solid var(--afw-ui-accent-edge);
+    outline-offset: 2px;
+  }
+  .afw-ui-slider-input:focus-visible::-moz-range-thumb {
+    outline: var(--afw-ui-focus-width) solid var(--afw-ui-accent-edge);
+    outline-offset: 2px;
+  }
+  .afw-ui-slider-input[aria-invalid="true"] {
+    --afw-ui-fill-color: var(--afw-ui-danger);
+  }
+  .afw-ui-slider-input:disabled {
+    --afw-ui-fill-color: var(--afw-ui-muted);
+    --afw-ui-track-color: var(--afw-ui-line);
+    cursor: not-allowed;
+  }
+  .afw-ui-slider[data-disabled] {
+    color: var(--afw-ui-muted);
+  }
+  @media (forced-colors: active) {
+    .afw-ui-slider-input {
+      forced-color-adjust: none; /* the tokens are system colors here */
+    }
+  }
+
   /* The customizable select: the brand look where supported, the OS picker elsewhere. */
   .afw-ui-select,
   .afw-ui-select::picker(select) {

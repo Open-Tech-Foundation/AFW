@@ -18,10 +18,10 @@
 import { ContextProvider, createContext } from "@opentf/afw";
 
 export const FieldContext = createContext(null);
-const GroupContext = createContext(null);
+export const GroupContext = createContext(null);
 
 // A control's description: the field's (or its own), and the text around it in a group.
-const describe = (field, group, own) => [group?.describedBy(), field?.describedBy() ?? own].filter(Boolean).join(" ") || undefined;
+export const describe = (field, group, own) => [group?.describedBy(), field?.describedBy() ?? own].filter(Boolean).join(" ") || undefined;
 
 export function Field({ label, description, error, required = false, children, ...rest }) {
   const controlId = $id();

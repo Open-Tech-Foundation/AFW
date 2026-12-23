@@ -136,6 +136,38 @@ export const PasswordField: Component<{
   showLabel?: string;
   hideLabel?: string;
 }>;
+/** A quantity, typed or stepped. `onValueChange` gets `null` while there is no number. */
+export const NumberField: Component<{
+  value?: number | null;
+  min?: number;
+  max?: number;
+  /** Default 1. `"any"` takes any number. */
+  step?: number | "any";
+  disabled?: boolean;
+  readonly?: boolean;
+  variant?: ControlVariant;
+  /** A unit or icon in the frame, as in `InputGroup`. */
+  start?: Child;
+  end?: Child;
+  decreaseLabel?: string;
+  increaseLabel?: string;
+  onValueChange?: (value: number | null) => void;
+}>;
+/** A value picked from a range. */
+export const Slider: Component<{
+  value?: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  disabled?: boolean;
+  /** The text beside it, also read by screen readers. */
+  format?: (value: number) => string;
+  showValue?: boolean;
+  /** All along a drag. */
+  onValueChange?: (value: number) => void;
+  /** Once, when a drag or key press ends. */
+  onValueCommit?: (value: number) => void;
+}>;
 export const Textarea: Component<{ value?: string; variant?: ControlVariant; onValueChange?: (value: string) => void }>;
 export const Checkbox: Component<{ checked?: boolean; indeterminate?: boolean; onCheckedChange?: (checked: boolean) => void; children?: Child }>;
 /** Several `Checkbox value="…"` under one label. `value` lists the chosen values. */
