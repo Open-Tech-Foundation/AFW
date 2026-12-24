@@ -4,7 +4,7 @@
 
 ### Added
 
-- Styles for `ToggleGroup`, `Chip`, `ChipGroup` and `DescriptionList`, and for a dialog's close button.
+- Styles for `ToggleGroup`, `Chip`, `ChipGroup`, `DescriptionList`, `Stepper`, `OtpField` and `ContextMenu`, and for a dialog's close button.
 - Pressing shows. Buttons shrink a little and get a stronger color, and go back when let go; menu items,
   tabs, days and other rows change color. A button with a menu, popover or tooltip on it keeps its size,
   and its icon shrinks. With reduced motion only the color changes. `--afw-ui-pressed` is the color.

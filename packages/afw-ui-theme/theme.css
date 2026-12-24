@@ -738,6 +738,253 @@
     }
   }
 
+  /* One-time code: one input over the boxes. Its letters are spaced to land in them, so the
+     text, the caret and the selection are the input's own. */
+  .afw-ui-otp {
+    --afw-ui-otp-gap: 0.375rem;
+    container-type: inline-size;
+    inline-size: 100%;
+    max-inline-size: calc(var(--afw-ui-otp-n) * 2.5rem + (var(--afw-ui-otp-n) - 1) * var(--afw-ui-otp-gap));
+  }
+  .afw-ui-otp-boxes {
+    --afw-ui-otp-pitch: calc((100cqi + var(--afw-ui-otp-gap)) / var(--afw-ui-otp-n));
+    position: relative;
+    display: flex;
+    gap: var(--afw-ui-otp-gap);
+    block-size: 2.75rem;
+    overflow: clip; /* the input is wider than the boxes */
+    border-radius: var(--afw-ui-radius-control);
+  }
+  .afw-ui-otp-box {
+    flex: 1;
+    min-inline-size: 0;
+    border: 1px solid var(--afw-ui-control-border);
+    border-radius: var(--afw-ui-radius-control);
+    background: var(--afw-ui-surface);
+  }
+  .afw-ui-otp-input {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 1;
+    /* One box more, so the caret after the last character does not scroll the text. */
+    inline-size: calc(100% + var(--afw-ui-otp-pitch));
+    margin: 0;
+    padding: 0;
+    padding-inline-start: calc((var(--afw-ui-otp-pitch) - var(--afw-ui-otp-gap) - 1ch) / 2);
+    border: 0;
+    outline: none; /* the boxes show the focus */
+    background: transparent;
+    color: var(--afw-ui-ink);
+    font-family: var(--afw-ui-mono);
+    font-size: 1.25rem;
+    font-variant-ligatures: none;
+    letter-spacing: calc(var(--afw-ui-otp-pitch) - 1ch);
+  }
+  .afw-ui-otp-input:autofill {
+    -webkit-text-fill-color: var(--afw-ui-ink);
+    transition: background-color 0s 100000s; /* the browser's fill would run over the gaps */
+  }
+  .afw-ui-otp-input:autofill ~ .afw-ui-otp-box {
+    background: var(--afw-ui-accent-wash);
+  }
+  .afw-ui-otp-boxes:has(.afw-ui-otp-input:focus-visible) {
+    outline: var(--afw-ui-focus-width) solid var(--afw-ui-accent-edge);
+    outline-offset: 3px;
+  }
+  .afw-ui-otp-input:focus-visible ~ .afw-ui-otp-box {
+    border-color: var(--afw-ui-accent-edge);
+  }
+  .afw-ui-otp-input[aria-invalid="true"] ~ .afw-ui-otp-box {
+    border: 2px solid var(--afw-ui-danger);
+  }
+  .afw-ui-otp-input:disabled {
+    cursor: not-allowed;
+  }
+  .afw-ui-otp-input:disabled ~ .afw-ui-otp-box {
+    background: var(--afw-ui-subtle);
+  }
+
+  /* Stepper: a marker per step and a line on to the next. */
+  .afw-ui-stepper {
+    --afw-ui-step-marker: 1.75rem;
+    container-type: inline-size;
+    inline-size: 100%;
+    color: var(--afw-ui-ink);
+    font-size: var(--afw-ui-text-md);
+    line-height: var(--afw-ui-leading);
+  }
+  .afw-ui-stepper-list {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .afw-ui-step {
+    position: relative;
+    flex: 1;
+    min-inline-size: 0;
+  }
+  .afw-ui-step:last-child {
+    flex: 0 1 auto;
+  }
+  .afw-ui-step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    inset-block-start: calc(var(--afw-ui-step-marker) / 2 - 1px);
+    inset-inline: calc(var(--afw-ui-step-marker) + 0.5rem) 0.5rem;
+    block-size: 2px;
+    background: var(--afw-ui-control-border);
+  }
+  .afw-ui-step[data-state="done"]::after {
+    background: var(--afw-ui-accent-edge);
+  }
+  .afw-ui-step-body {
+    display: grid;
+    justify-items: start;
+    gap: 0.5rem;
+    max-inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    padding-inline-end: 1rem;
+    border: 0;
+    border-radius: var(--afw-ui-radius-control);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+  }
+  .afw-ui-step-body > :has(> .afw-ui-step-marker) {
+    display: contents; /* the component's own element around the marker and the text */
+  }
+  .afw-ui-step:last-child .afw-ui-step-body {
+    padding-inline-end: 0;
+  }
+  button.afw-ui-step-body {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .afw-ui-step-marker {
+    display: grid;
+    place-items: center;
+    inline-size: var(--afw-ui-step-marker);
+    block-size: var(--afw-ui-step-marker);
+    border: 2px solid var(--afw-ui-control-border);
+    border-radius: var(--afw-ui-radius-pill);
+    background: var(--afw-ui-surface);
+    color: var(--afw-ui-ink);
+    font-size: var(--afw-ui-text-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .afw-ui-step[data-state="current"] .afw-ui-step-marker {
+    border-color: var(--afw-ui-accent-edge);
+    color: var(--afw-ui-accent-text);
+  }
+  .afw-ui-step[data-state="done"] .afw-ui-step-marker {
+    border-color: var(--afw-ui-accent);
+    background: var(--afw-ui-accent);
+    color: var(--afw-ui-accent-ink);
+  }
+  .afw-ui-step[data-error] .afw-ui-step-marker {
+    border-color: var(--afw-ui-danger);
+    background: var(--afw-ui-surface);
+    color: var(--afw-ui-danger);
+  }
+  .afw-ui-step-text {
+    display: grid;
+    align-content: start;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .afw-ui-step-label {
+    font-weight: 500;
+  }
+  .afw-ui-step[data-state="current"] .afw-ui-step-label,
+  .afw-ui-stepper-now .afw-ui-step-label {
+    font-weight: 600;
+  }
+  .afw-ui-step-note {
+    color: var(--afw-ui-muted);
+    font-size: var(--afw-ui-text-sm);
+  }
+  .afw-ui-step-note[data-error] {
+    color: var(--afw-ui-danger);
+  }
+  button.afw-ui-step-body:hover .afw-ui-step-label {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  button.afw-ui-step-body:active .afw-ui-step-label {
+    color: var(--afw-ui-accent-text);
+  }
+  .afw-ui-stepper-now {
+    display: none;
+    margin-block-start: 0.5rem;
+  }
+  @container (max-width: 31.99rem) {
+    .afw-ui-stepper:not([data-orientation="vertical"]) .afw-ui-step-text {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .afw-ui-stepper-now {
+      display: grid;
+    }
+  }
+  .afw-ui-stepper[data-orientation="vertical"] .afw-ui-stepper-list {
+    flex-direction: column;
+  }
+  .afw-ui-stepper[data-orientation="vertical"] .afw-ui-step {
+    flex: none;
+    padding-block-end: 1.25rem;
+  }
+  .afw-ui-stepper[data-orientation="vertical"] .afw-ui-step:last-child {
+    padding-block-end: 0;
+  }
+  .afw-ui-stepper[data-orientation="vertical"] .afw-ui-step:not(:last-child)::after {
+    inset-block: calc(var(--afw-ui-step-marker) + 0.25rem) 0.25rem;
+    inset-inline: calc(var(--afw-ui-step-marker) / 2 - 1px) auto;
+    inline-size: 2px;
+    block-size: auto;
+  }
+  .afw-ui-stepper[data-orientation="vertical"] .afw-ui-step-body {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.75rem;
+  }
+  .afw-ui-stepper[data-orientation="vertical"] .afw-ui-step-text {
+    padding-block-start: calc((var(--afw-ui-step-marker) - 1lh) / 2);
+  }
+  @media (forced-colors: active) {
+    .afw-ui-step:not(:last-child)::after {
+      background: CanvasText;
+    }
+    .afw-ui-step[data-state="done"] .afw-ui-step-marker {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+
+  /* Context menu: a finger held on it opens the menu, not a text selection. */
+  .afw-ui-context-trigger {
+    -webkit-touch-callout: none;
+  }
+  @media (pointer: coarse) {
+    .afw-ui-context-trigger {
+      -webkit-user-select: none;
+      user-select: none;
+    }
+  }
+  .afw-ui-menu-list:focus {
+    outline: none; /* no item has the focus yet; the open menu shows where it is */
+  }
+
   /* The customizable select: the brand look where supported, the OS picker elsewhere. */
   .afw-ui-select,
   .afw-ui-select::picker(select) {
