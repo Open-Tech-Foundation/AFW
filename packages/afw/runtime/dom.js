@@ -373,25 +373,34 @@ export function restProps(host, exclude, hook) {
   return view;
 }
 
+/** Reads a rest's plain values, subscribed to them all at once: a spread needs every one. */
+const ALL = Symbol("afw.rest.all");
+
 function createRest(host, exclude) {
   const values = {};
-  const signals = new Map(); // key → its signal, once something reads it
-  const shape = signal(0); // bumped when a key comes or goes
+  let signals = null; // key → its signal, once something reads that key
+  const version = signal(0); // bumped by every change
   const track = (key) => {
-    if (!signals.has(key)) signals.set(key, signal(values[key]));
-    signals.get(key).value;
+    let read = (signals ??= new Map()).get(key);
+    if (!read) signals.set(key, (read = signal(values[key])));
+    read.value;
   };
+  let changes = 0;
   const write = (key, value) => {
     const had = Object.hasOwn(values, key);
     if (value === undefined ? !had : values[key] === value) return;
     if (value === undefined) delete values[key];
     else values[key] = value;
-    const read = signals.get(key);
+    const read = signals?.get(key);
     if (read) read.value = value;
-    if (had !== (value !== undefined)) shape.value = untracked(() => shape.value) + 1;
+    version.value = ++changes;
   };
   const view = new Proxy(values, {
     get(target, key) {
+      if (key === ALL) {
+        version.value;
+        return target;
+      }
       if (typeof key === "string") track(key);
       return target[key];
     },
@@ -400,7 +409,7 @@ function createRest(host, exclude) {
       return key in target;
     },
     ownKeys(target) {
-      shape.value;
+      version.value;
       return Reflect.ownKeys(target);
     },
     set(_target, key, value) {
@@ -463,9 +472,10 @@ export function bindSpread(el, fn, asProps, own = [], base = {}) {
     else setAttr(el, key, flag(el, key, value));
   };
   return effect(() => {
-    const obj = fn();
+    const given = fn();
+    const obj = given?.[ALL] ?? given;
     const next = new Map();
-    for (const key in obj ?? {}) {
+    for (const key in obj) {
       const value = obj[key];
       if (asProps ? MARKUP_PROPS.has(key) && !Object.hasOwn(el._props ?? {}, key) : !isSpreadAttr(key, value)) {
         if (DEV) {
@@ -477,7 +487,7 @@ export function bindSpread(el, fn, asProps, own = [], base = {}) {
     }
     const before = last;
     spreads[at] = last = next;
-    const covered = (key) => spreads.some((keys, i) => i > at && keys.has(key));
+    const covered = (key) => spreads.length > at + 1 && spreads.some((keys, i) => i > at && keys.has(key));
     for (const [key, value] of next) {
       if (before.has(key) && Object.is(before.get(key), value) && (isPrimitive(value) || typeof value === "function")) continue;
       if (!covered(key)) apply(key, value);
