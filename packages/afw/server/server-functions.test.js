@@ -2,7 +2,7 @@ import { describe, expect, test } from "runtime:test";
 import { parse, stringify } from "@opentf/serialize";
 import { z } from "zod";
 
-import { ValidationError, action, createFetchHandler, createServerFunctions, notFound, query, serverFunctionKind } from "./index.js";
+import { ValidationError, action, createFetchHandler, createServerFunctions, notFound, query, redirect, serverFunctionKind, setCookie } from "./index.js";
 
 const ORIGIN = "http://app.test";
 const post = (path, body, headers = {}) =>
@@ -122,6 +122,18 @@ describe("createServerFunctions", () => {
     const res = await fns.handle(post("/__fn/broken", stringify(null)));
     expect(res.status).toBe(500);
     expect(await res.text()).not.toContain("hunter2");
+  });
+
+  test("an action sets a cookie by throwing a redirect that carries it", async () => {
+    const signIn = action(async () => {
+      const response = redirect("/dashboard");
+      setCookie(response, "session", "abc", { httpOnly: true, path: "/" });
+      throw response;
+    });
+    const res = await createServerFunctions({ "/login/__fn/signIn": signIn }).handle(post("/login/__fn/signIn", stringify(null)));
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe("/dashboard");
+    expect(res.headers.get("set-cookie")).toMatch(/^session=abc;.*HttpOnly/i);
   });
 
   test("arguments and results keep their types across the wire", async () => {
