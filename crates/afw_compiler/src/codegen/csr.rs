@@ -517,15 +517,17 @@ fn component_body_ex<'a>(
         }
         code.push_str("    this._props = {\n");
         for p in props {
-            let attr_read = match &p.default {
-                Some(d) => format!("this.getAttribute({}) ?? ({d})", js_string(&p.attr)),
-                None => format!("this.getAttribute({})", js_string(&p.attr)),
-            };
-            let init = if hydratable {
-                let key = js_string(&p.attr);
+            let key = js_string(&p.attr);
+            let attr_read = format!("this.getAttribute({key})");
+            let given = if hydratable {
                 format!("__h && {key} in __h ? __h[{key}] : ({attr_read})")
             } else {
                 attr_read
+            };
+            let init = match &p.default {
+                Some(d) if hydratable => format!("({given}) ?? ({d})"),
+                Some(d) => format!("{given} ?? ({d})"),
+                None => given,
             };
             code.push_str(&format!("      {}: signal({init}),\n", p.attr));
         }
@@ -551,6 +553,8 @@ fn component_body_ex<'a>(
         // host waiting for its parent's function props (`awaitHydrationProps`) resumes
         // its adoption from the setter: the parent assigns event props directly
         // (`el.onSave = …`) and others through `setProp`, and both land here.
+        // A prop that is not given is `null` or `undefined`, and a wrapper passes that on
+        // (`<Inner label={label}/>`): the default stands in for it, as on the server.
         for p in props {
             let k = js_string(&p.attr);
             let resume = if hydratable {
@@ -559,8 +563,12 @@ fn component_body_ex<'a>(
             } else {
                 String::new()
             };
+            let value = match &p.default {
+                Some(d) => format!("v ?? ({d})"),
+                None => "v".to_string(),
+            };
             code.push_str(&format!(
-                "  get {attr}() {{ return this._props[{k}].value; }}\n  set {attr}(v) {{ this._props[{k}].value = v;{resume} }}\n",
+                "  get {attr}() {{ return this._props[{k}].value; }}\n  set {attr}(v) {{ this._props[{k}].value = {value};{resume} }}\n",
                 attr = p.attr
             ));
         }
@@ -2591,7 +2599,8 @@ mod tests {
             m.code
         );
         assert!(m.code.contains("get name() { return this._props[\"name\"].value; }"), "code: {}", m.code);
-        assert!(m.code.contains("set name(v) { this._props[\"name\"].value = v; }"), "code: {}", m.code);
+        // A wrapper passes on a prop it was not given: the default stands in for it.
+        assert!(m.code.contains("set name(v) { this._props[\"name\"].value = v ?? (\"World\"); }"), "code: {}", m.code);
         assert!(m.code.contains("const name = this._props[\"name\"];"), "code: {}", m.code);
         assert!(
             m.code.contains("attributeChangedCallback(name, _old, value)"),

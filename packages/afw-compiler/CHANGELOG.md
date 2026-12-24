@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- A prop with a default keeps it in the browser when a wrapper passes the prop on without a value
+  (`<Button label={label}/>`, where `label` was not given). The default was replaced with nothing,
+  while the server rendered it.
+
 ## [0.30.0] - 2026-12-23
 
 ### Security

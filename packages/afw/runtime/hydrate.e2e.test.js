@@ -1135,6 +1135,24 @@ describe.skipIf(!hasBin)("rest props a hydrating component reads", () => {
     }
   });
 
+  test("a prop passed on without a value keeps the default, as on the server", async () => {
+    const code = "export default function T({ label = 'Close' }) { return <b title={label}></b>; }";
+    const { container, host, served, errors } = await hydrated(code, { label: null }, (el) => setProp(el, "label", null));
+    try {
+      expect(errors).toEqual([]);
+      const b = container.querySelector("b");
+      expect(b).toBe(served);
+      const titles = [b.title];
+      for (const value of ["Open", undefined, "", null]) {
+        setProp(host, "label", value);
+        titles.push(b.getAttribute("title"));
+      }
+      expect(titles).toEqual(["Close", "Open", "Close", "", "Close"]);
+    } finally {
+      container.remove();
+    }
+  });
+
   test("the parent's walk does not repeat the prop on the host", async () => {
     const { container, host } = await hydrated(control, { kind: "text", id: "nick", role: "searchbox" }, (el) => {
       setProp(el, "id", "nick");
