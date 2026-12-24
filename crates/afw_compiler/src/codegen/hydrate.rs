@@ -689,9 +689,9 @@ impl<'a> Emitter<'a> {
         }
     }
 
-    /// `...rest` snapshot from the element's attributes (shared with `csr::emit_rest`).
+    /// The `...rest` object (shared with `csr::emit_rest`, whose half imports `restProps`).
     fn emit_rest(&mut self) {
-        for line in crate::codegen::csr::rest_snapshot(self.lowered, true) {
+        if let Some(line) = crate::codegen::csr::rest_binding(self.lowered) {
             self.line(line);
         }
     }
@@ -911,7 +911,7 @@ impl<'a> Emitter<'a> {
                     return var;
                 }
                 let mut after_spread = false;
-                for prop in props {
+                for (at, prop) in props.iter().enumerate() {
                     match &prop.value {
                         // A constant `value`: the server picked the option, but the runtime
                         // has to know it to keep it when the options change. A textarea's is
@@ -921,7 +921,7 @@ impl<'a> Emitter<'a> {
                                 self.bind(format!("bindAttr({var}, \"value\", () => ({}))", js_string(value)));
                             }
                         }
-                        _ => self.emit_prop(&var, prop, after_spread),
+                        _ => self.emit_prop(&var, props, at, after_spread),
                     }
                     after_spread |= prop.name.is_empty();
                 }
@@ -978,11 +978,11 @@ impl<'a> Emitter<'a> {
                 let keeps_markup =
                     tags::renders_html_prop(name) && !props.iter().any(|p| p.name.is_empty());
                 let mut after_spread = false;
-                for prop in props {
+                for (at, prop) in props.iter().enumerate() {
                     if keeps_markup && prop.name == "html" && self.is_constant_string(&prop.value) {
                         continue;
                     }
-                    self.emit_component_prop(&var, prop, builtin || after_spread);
+                    self.emit_component_prop(&var, props, at, builtin || after_spread);
                     after_spread |= prop.name.is_empty();
                 }
                 if name == "Pending" {
@@ -1099,8 +1099,8 @@ impl<'a> Emitter<'a> {
         let var = self.fresh("el");
         let saved = std::mem::take(&mut self.lines);
         let mut after_spread = false;
-        for prop in props {
-            self.emit_prop(&var, prop, after_spread);
+        for (at, prop) in props.iter().enumerate() {
+            self.emit_prop(&var, props, at, after_spread);
             after_spread |= prop.name.is_empty();
         }
         let child_cur = self.fresh("__c");
@@ -1364,7 +1364,8 @@ impl<'a> Emitter<'a> {
     /// handlers the object carries). That write lands on attributes the server already
     /// merged, so a static attribute written *after* the spread (`after_spread`) is set
     /// again behind it, keeping the CSR order where the later attribute wins.
-    fn emit_prop(&mut self, el: &str, prop: &Prop, after_spread: bool) {
+    fn emit_prop(&mut self, el: &str, props: &[Prop], at: usize, after_spread: bool) {
+        let prop = &props[at];
         if prop.name == "ref" {
             if let PropValue::Dynamic(expr) = &prop.value {
                 self.line(format!("{}.value = {el};", self.code(*expr)));
@@ -1381,7 +1382,7 @@ impl<'a> Emitter<'a> {
         if prop.name.is_empty() {
             if let PropValue::Dynamic(expr) = &prop.value {
                 let code = self.code(*expr);
-                self.bind(format!("effect(() => spread({el}, ({code}), false))"));
+                self.bind(csr::spread_call(self.lowered, el, &code, false, props, at));
             }
             return;
         }
@@ -1404,6 +1405,7 @@ impl<'a> Emitter<'a> {
                 } else if is_event(&prop.name) {
                     self.line(csr::element_handler(el, &prop.name, &code));
                 } else {
+                    let code = csr::rest_or(el, csr::rest_after(self.lowered, props, at), &prop.name, &code);
                     // Collect the disposer (like CSR) for teardown + mismatch cleanup.
                     self.bind(format!("bindAttr({el}, {}, () => ({code}))", js_string(&prop.name)));
                 }
@@ -1423,7 +1425,8 @@ impl<'a> Emitter<'a> {
     /// `builtin` marks a hand-written runtime element (`afw-internal-*`, `afw-link`). Those
     /// have no generated constructor reading the hydration payload, so their static props
     /// have to be applied here or they are simply lost on a server-rendered page.
-    fn emit_component_prop(&mut self, el: &str, prop: &Prop, builtin: bool) {
+    fn emit_component_prop(&mut self, el: &str, props: &[Prop], at: usize, builtin: bool) {
+        let prop = &props[at];
         if prop.name == "ref" {
             if let PropValue::Dynamic(expr) = &prop.value {
                 self.line(format!("{}.value = {el};", self.code(*expr)));
@@ -1436,7 +1439,7 @@ impl<'a> Emitter<'a> {
         if prop.name.is_empty() {
             if let PropValue::Dynamic(expr) = &prop.value {
                 let code = self.code(*expr);
-                self.bind(format!("effect(() => spread({el}, ({code}), true))"));
+                self.bind(csr::spread_call(self.lowered, el, &code, true, props, at));
             }
             return;
         }
@@ -1471,6 +1474,7 @@ impl<'a> Emitter<'a> {
                 } else if is_event(&prop.name) {
                     self.line(format!("setHandler({el}, {}, {code});", js_string(&prop.name)));
                 } else {
+                    let code = csr::rest_or(el, csr::rest_after(self.lowered, props, at), &prop.name, &code);
                     self.bind(format!("effect(() => {{ setProp({el}, {}, ({code})); }})", js_string(&prop.name)));
                 }
             }
@@ -1821,14 +1825,14 @@ mod tests {
     }
 
     #[test]
-    fn a_components_rest_reads_the_payload_when_hydrating() {
+    fn a_component_binds_its_rest_in_both_halves() {
         let src = "export default function T({ kind, ...rest }){ return <input {...rest} id={rest.id} type={kind} />; }";
         let m = emit_component(src);
         assert!(m.is_complete(), "errors: {:?}", m.errors);
-        // Once in the build, once in the adopt walk, after the attribute snapshot.
-        let call = "hydrationRest(this, rest, [\"kind\", \"data-h\", \"data-hp\", \"data-afw-uid\"]);";
+        // Once in the build, once in the adopt walk.
+        let call = "const rest = restProps(this, [\"kind\", \"data-h\", \"data-hp\", \"data-afw-uid\"], \"afw-t\");";
         assert_eq!(m.code.matches(call).count(), 2, "code:\n{}", m.code);
-        assert!(m.code.lines().any(|l| l.contains("from \"@opentf/afw\"") && l.contains("hydrationRest")), "import:\n{}", m.code);
+        assert!(m.code.lines().any(|l| l.contains("from \"@opentf/afw\"") && l.contains("restProps")), "import:\n{}", m.code);
     }
 
     #[test]
@@ -2122,8 +2126,8 @@ mod tests {
         assert!(m.is_complete(), "errors: {:?}", m.errors);
         // The module holds the CSR build and the adopt walk; the adopt half is the second
         // spread effect, and must re-apply only what follows the spread.
-        let adopt = &m.code[m.code.rfind("spread(el").expect(&format!("spread:\n{}", m.code))..];
-        assert!(m.code.matches("effect(() => spread(el").count() >= 2, "adopt spread:\n{}", m.code);
+        let adopt = &m.code[m.code.rfind("bindSpread(el").expect(&format!("spread:\n{}", m.code))..];
+        assert!(m.code.matches("bindSpread(el").count() >= 2, "adopt spread:\n{}", m.code);
         assert!(adopt.contains(".setAttribute(\"class\", \"b\")"), "later static wins:\n{}", m.code);
         assert!(adopt.contains(".setAttribute(\"hidden\", \"\")"), "boolean re-applied:\n{}", m.code);
         // `id` came before the spread: the server HTML already holds the merged value.
@@ -2136,7 +2140,7 @@ mod tests {
             "export default function Wrap(props){ return <div><Card {...props} title=\"t\"/></div>; }",
         );
         assert!(m.is_complete(), "errors: {:?}", m.errors);
-        let adopt = &m.code[m.code.rfind(", true))").expect(&format!("spread as props:\n{}", m.code))..];
+        let adopt = &m.code[m.code.rfind(", true, [\"title\"]))").expect(&format!("spread as props:\n{}", m.code))..];
         assert!(adopt.contains("setProp(") && adopt.contains("\"title\", \"t\")"), "later static wins:\n{}", m.code);
     }
 

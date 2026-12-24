@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `...rest` compiles to an object that follows the caller, and a spread knows the attributes written around
+  it, so their order holds when a value changes. Needs the matching `@opentf/afw`.
+
 ### Fixed
 
 - A prop with a default keeps it in the browser when a wrapper passes the prop on without a value

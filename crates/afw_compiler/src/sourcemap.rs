@@ -336,6 +336,8 @@ mod tests {
                 onMount(() => { console.log("mounted"); });
                 return <p>{n > 0 && <b>{n}</b>}</p>;
             }"#,
+            // A spread is recognized as the component's own `...rest` with positions in it too.
+            "export function Btn({ a, ...rest }) { return <button title={a} {...rest} lang={a}>x</button>; } export default function Home() { return <Btn a=\"1\"/>; }",
             "export default function Home() { const x = `first\nsecond`; return <p>{x}</p>; }",
         ] {
             let prefix = prefix(source);

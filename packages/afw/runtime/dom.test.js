@@ -2,7 +2,7 @@ import { describe, expect, test } from "runtime:test";
 
 import { resetWarnings } from "../core/dev.js";
 import { effect, signal } from "../core/signals.js";
-import { bindAttr, bindChild, bindList, setHandler, setProp, spread } from "./dom.js";
+import { bindAttr, bindChild, bindList, bindSpread, setHandler, setProp } from "./dom.js";
 
 function render(items, keyFn) {
   const parent = document.createElement("div");
@@ -321,6 +321,9 @@ describe("select and textarea values", () => {
     }
   });
 });
+
+/** One spread of a constant object, as the compiler emits it. */
+const spread = (el, obj, asProps) => bindSpread(el, () => obj, asProps);
 
 describe("spread", () => {
   test("skips keys that would throw or run as code on a host element, and says so once", () => {

@@ -51,15 +51,17 @@ export function moveNode(parent: Node, node: Node, ref?: Node | null): void;
 export function setProp(el: any, name: any, value: any): void;
 /** Bind an `on*` prop on a child component: its callback prop or handler property, else a listener (compiler-emitted). */
 export function setHandler(el: Element, name: string, fn: unknown): void;
-/** Add the props the server sent for `host`, beyond `exclude`, to a component's `...rest`. */
-export function hydrationRest(host: Element, rest: Record<string, unknown>, exclude: string[]): void;
+/** A component's `...rest`: a live object of the attributes its caller passed beyond `exclude` (compiler-emitted). */
+export function restProps(host: Element, exclude: string[], hook: string | null): Record<string, string>;
+/** An attribute written before `{...rest}`: the rest's value while it has one, else `fn()` (compiler-emitted). */
+export function restOr<T>(el: Element, rest: Record<string, string>, name: string, fn: () => T): T | string | true;
 /**
- * Apply every own enumerable key of `obj` to `el` (`<div {...obj}/>`, SPEC §5.5).
- * `asProps` sets element properties (for components) instead of attributes (for
- * host elements). Keys are applied in object order; the caller wraps this in an
- * effect so a reactive source re-applies.
+ * Keep every key of the object `fn` returns on `el` (`<div {...obj}/>`, SPEC §5.5).
+ * `asProps` sets element properties (for components) instead of attributes (for host
+ * elements). `own` names attributes the spread must leave alone, `base` holds the constants
+ * a key gives way to when it goes. Returns the effect disposer.
  */
-export function spread(el: any, obj: any, asProps: any): void;
+export function bindSpread(el: Element, fn: () => object | null | undefined, asProps: boolean, own?: string[], base?: Record<string, unknown>): () => void;
 /**
  * Wire a text node to a reactive expression. Primitive values update the text in
  * place; a DOM node (or array of them) — e.g. JSX stored as a value, `{iconMap[k]}`

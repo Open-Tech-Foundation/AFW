@@ -153,13 +153,12 @@ pub struct PropDecl {
 /// describe the host, and copied onto an inner element they would be read as its own.
 pub const HOST_MARKER_ATTRS: &[&str] = &["data-h", "data-hp", "data-afw-uid"];
 
-/// A `...rest` prop (`{ a, ...others }`): a static snapshot of the element's
-/// attributes minus the explicitly named props (SPEC §2.7). Non-reactive — the
-/// rest object captures values once at connect.
+/// A `...rest` prop (`{ a, ...others }`): the element's attributes minus the explicitly
+/// named props (SPEC §2.7), in an object that follows the caller.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RestProp {
     pub name: String,
-    /// Named prop attributes to exclude from the snapshot.
+    /// Named prop attributes it does not hold.
     pub exclude: Vec<String>,
 }
 
@@ -3699,10 +3698,10 @@ mod tests {
     }
 
     #[test]
-    fn lowers_rest_prop_as_snapshot() {
+    fn lowers_rest_prop() {
         let lowered = lower("export function C({ a, ...rest }) { return <p>{a}</p>; }");
         assert!(lowered.errors.is_empty(), "errors: {:?}", lowered.errors);
-        // `a` stays a reactive named prop; `rest` snapshots the other attributes.
+        // `a` stays a reactive named prop; `rest` holds the other attributes.
         assert_eq!(lowered.props.iter().map(|p| p.attr.as_str()).collect::<Vec<_>>(), ["a"]);
         let rest = lowered.rest.expect("rest prop");
         assert_eq!(rest.name, "rest");

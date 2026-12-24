@@ -47,7 +47,7 @@ fn a_select_value_is_set_after_its_options() {
 #[test]
 fn a_spread_after_the_value_keeps_the_source_order() {
     let code = compile("<select value={v} {...rest}><option>a</option></select>", "csr");
-    assert!(code.find("\"value\", () =>").unwrap() < code.find("spread(el").unwrap(), "{code}");
+    assert!(code.find("\"value\", () =>").unwrap() < code.find("bindSpread(el").unwrap(), "{code}");
 }
 
 #[test]

@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, test } from "runtime:test";
 
 import { onError } from "../core/errors.js";
-import { setProp, spread } from "./dom.js";
+import { bindSpread, setProp } from "./dom.js";
 import "./error-boundary.js";
 import { __resetHydrationPayload } from "./hydrate.js";
 import { lazyComponent } from "./lazy.js";
@@ -67,7 +67,7 @@ describe("lazy components", () => {
     expect(inner.querySelector("b")).not.toBe(null); // children moved in
     setProp(el, "data", [1]); // a later update reaches the component
     expect(inner.getAttribute("data-count")).toBe("1");
-    spread(el, { data: [1, 2] }, true);
+    bindSpread(el, () => ({ data: [1, 2] }), true);
     expect(inner.data).toEqual([1, 2]);
   });
 

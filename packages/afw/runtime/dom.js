@@ -276,9 +276,6 @@ export function setProp(el, name, value) {
   // first so the property setter exists; it's a no-op for already-upgraded or non-custom
   // elements. (A client CSR build creates already-upgraded instances, so this never fires
   // there.)
-  // A hydrating component already took this prop into its `...rest` (`hydrationRest`):
-  // written on the host as well, an `id` or a `role` would be on the page twice.
-  if (el.__afwRest?.has(name) && isHydrating()) return;
   // A lazy component's placeholder keeps every prop for the component it loads.
   if (el.__afwLazy) return el.__afwLazy.set(name, value);
   if (
@@ -290,8 +287,16 @@ export function setProp(el, name, value) {
   ) {
     customElements.upgrade(el);
   }
+  // A mounted component's `...rest` takes what it does not declare: written on the host, an
+  // `id` or a `role` would be on the page twice, and the element `rest` is spread on would
+  // keep the old value.
+  if (el.__afwRest?.set(name, value)) return;
+  // No value is no attribute: `el.title = undefined` would show that word.
+  if (value == null && el.tagName?.includes("-") && name in HTMLElement.prototype && !name.startsWith("on") && !Object.hasOwn(el._props ?? {}, name)) {
+    return setAttr(el, name, value);
+  }
   // A string for one of those, unless the component declares it: `spellcheck="false"` would assign a
-  // truthy string, and `hidden=""` (an attribute snapshot in `...rest`) a falsy one.
+  // truthy string, and `hidden=""` (an attribute in `...rest`) a falsy one.
   if (typeof value === "string" && BOOLEAN_PROPS.has(name) && !Object.hasOwn(el._props ?? {}, name)) {
     el.setAttribute(name, value);
   } else if (name === "style" && !Object.hasOwn(el._props ?? {}, name)) {
@@ -299,7 +304,7 @@ export function setProp(el, name, value) {
   } else if (name in el) el[name] = value;
   else if (AS_PROPERTY.has(name) && el.tagName?.includes("-") && (value === null || typeof value !== "object")) {
     // A component that does not declare `value`/`checked`/`disabled`/… forwards it with
-    // `...rest`, which snapshots the host's *attributes*: as an expando property it would
+    // `...rest`, which takes the host's *attributes*: as an expando property it would
     // never reach the element the component renders (`<Trigger disabled>` that is not).
     if (value == null || value === false) el.removeAttribute(name);
     else el.setAttribute(name, value === true ? "" : String(value));
@@ -323,60 +328,181 @@ export function setHandler(el, name, fn) {
   else if (typeof fn === "function") el.addEventListener(name.slice(2).toLowerCase(), fn);
 }
 
-/**
- * Add to `rest` what the server sent for `host` beyond `exclude` (the named props). A
- * server-rendered host does not carry those as attributes, so the snapshot of its
- * attributes misses them: `rest.id` read `undefined`, and an element the component rebuilt
- * lost its `name`. Values take the form a client build's snapshot has, attribute strings.
- * One already in `rest` was set by the parent since, and wins.
- */
-export function hydrationRest(host, rest, exclude) {
-  const sent = hydrationProps(host);
-  if (!sent) return;
+/** The attributes a prop makes on an element, as strings: `true` is "", an absent value none. */
+function attrsOf(name, value) {
   const scratch = document.createElement("div");
-  for (const name in sent) {
-    if (name === "__afwFn" || name === "children" || name === "ref" || exclude.includes(name)) continue;
-    const value = sent[name];
-    if (!isSpreadAttr(name, value)) continue;
-    (host.__afwRest ??= new Set()).add(name);
-    if (AS_PROPERTY.has(name)) {
-      if (value != null && value !== false && typeof value !== "object") scratch.setAttribute(name, value === true ? "" : String(value));
-    } else setAttr(scratch, name, value);
-  }
-  for (const { name, value } of scratch.attributes) if (!(name in rest) && !exclude.includes(name)) rest[name] = value;
+  if (name === "className") name = "class";
+  if (AS_PROPERTY.has(name)) {
+    if (value != null && value !== false) scratch.setAttribute(name, value === true ? "" : String(value));
+  } else setAttr(scratch, name, value);
+  return scratch.attributes;
 }
+
+/**
+ * A component's `...rest`: what its caller passed beyond `exclude` (the named props and the
+ * framework's own attributes), as attribute strings. It is an object to read and to spread,
+ * and it stays current: `setProp` hands later values here instead of to the host, and each
+ * key is a signal of its own, so only what reads it runs again.
+ *
+ * The attributes *move*: each is removed from the host as it is taken, so a forwarded
+ * `role`, `id` or `aria-*` is not on two elements. The host keeps its styling `hook`
+ * (`null` when `class` is a named prop). Called on every mount: the values stay with the
+ * host, for one that is taken out and put back.
+ */
+export function restProps(host, exclude, hook) {
+  const first = !host.__afwRest;
+  const { values, write, view } = (host.__afwRest ??= createRest(host, exclude));
+  for (const { name, value } of Array.from(host.attributes)) {
+    if (exclude.includes(name)) continue;
+    if (name !== "class") {
+      host.removeAttribute(name);
+      write(name, value);
+      continue;
+    }
+    const own = value.split(/\s+/).filter((c) => c && c !== hook).join(" ");
+    if (own) write(name, own);
+    host.setAttribute("class", hook);
+  }
+  // The server keeps these props in the payload, not on the host. One on the host was set
+  // by the parent since, and wins.
+  const sent = first && (host.hasAttribute("data-h") || host.hasAttribute("data-hp")) && hydrationProps(host);
+  for (const name in sent || {}) {
+    if (name === "__afwFn" || name === "children" || name === "ref" || exclude.includes(name) || !isSpreadAttr(name, sent[name])) continue;
+    for (const attr of attrsOf(name, sent[name])) if (!(attr.name in values) && !exclude.includes(attr.name)) write(attr.name, attr.value);
+  }
+  return view;
+}
+
+function createRest(host, exclude) {
+  const values = {};
+  const signals = new Map(); // key → its signal, once something reads it
+  const shape = signal(0); // bumped when a key comes or goes
+  const track = (key) => {
+    if (!signals.has(key)) signals.set(key, signal(values[key]));
+    signals.get(key).value;
+  };
+  const write = (key, value) => {
+    const had = Object.hasOwn(values, key);
+    if (value === undefined ? !had : values[key] === value) return;
+    if (value === undefined) delete values[key];
+    else values[key] = value;
+    const read = signals.get(key);
+    if (read) read.value = value;
+    if (had !== (value !== undefined)) shape.value = untracked(() => shape.value) + 1;
+  };
+  const view = new Proxy(values, {
+    get(target, key) {
+      if (typeof key === "string") track(key);
+      return target[key];
+    },
+    has(target, key) {
+      if (typeof key === "string") track(key);
+      return key in target;
+    },
+    ownKeys(target) {
+      shape.value;
+      return Reflect.ownKeys(target);
+    },
+    set(_target, key, value) {
+      write(key, value);
+      return true;
+    },
+    deleteProperty(_target, key) {
+      write(key, undefined);
+      return true;
+    },
+  });
+  /** Take a prop set on the host; `false` when it is not an attribute for `rest`. */
+  const set = (name, value) => {
+    if (typeof value === "function" || exclude.includes(name) || Object.hasOwn(host._props ?? {}, name)) return false;
+    if (name === "textContent" || MARKUP_PROPS.has(name) || !isSpreadAttr(name, value)) return false;
+    const key = name === "className" ? "class" : name.toLowerCase();
+    if (exclude.includes(key)) return false;
+    write(key, attrsOf(name, value).getNamedItem(key)?.value);
+    return true;
+  };
+  return { values, write, view, set };
+}
+
+/**
+ * The value of an attribute written *before* `{...rest}` on the same element: the rest's
+ * while it has one, else the component's own (`fn`).
+ */
+export function restOr(el, rest, name, fn) {
+  const key = name.toLowerCase();
+  return key in rest ? flag(el, name, rest[key]) : fn();
+}
+
+/** A flag forwarded as an attribute's "" is on, as in server HTML; as a property it would be off. */
+const flag = (el, name, value) => (value === "" && AS_PROPERTY.has(name) && typeof el[name] === "boolean" ? true : value);
 
 /** Properties every element has that parse a string as HTML, or replace its prototype. */
 const MARKUP_PROPS = new Set(["innerHTML", "outerHTML", "__proto__"]);
 
 /**
- * Apply every own enumerable key of `obj` to `el` (`<div {...obj}/>`, SPEC §5.5).
- * `asProps` sets element properties (for components) instead of attributes (for
- * host elements). Keys are applied in object order; the caller wraps this in an
- * effect so a reactive source re-applies.
+ * Keep every key of the object `fn` returns on `el` (`<div {...obj}/>`, SPEC §5.5).
+ * `asProps` sets element properties (for components) instead of attributes (for host
+ * elements). When the object changes, only the keys that changed are applied: another
+ * prop's change must not reset text typed into a field. Returns the effect disposer.
+ *
+ * The result is the source order's, as in the server's HTML: `own` names the attributes
+ * the element's own bindings hold (those written after the spread, which win), a later
+ * spread's keys win too, and a key that goes gives way to an earlier spread's value or to
+ * `base`, the constants written before.
  *
  * The keys may come from data, so the ones that would turn it into markup or code are
  * skipped: see `isSpreadAttr` for a host element, `MARKUP_PROPS` for a component.
  */
-export function spread(el, obj, asProps) {
-  if (!obj) return;
-  for (const k in obj) {
-    if (asProps ? MARKUP_PROPS.has(k) && !Object.hasOwn(el._props ?? {}, k) : !isSpreadAttr(k, obj[k])) {
-      if (DEV) {
-        warnOnce(`spread:${k}`, `A spread onto <${el.localName}> skipped the key ${JSON.stringify(k)}: it is not a safe attribute name, or it holds code or markup in a string.`);
+export function bindSpread(el, fn, asProps, own = [], base = {}) {
+  const spreads = (el.__afwSpreads ??= []);
+  const at = spreads.length;
+  let last = new Map();
+  spreads.push(last);
+  const apply = (key, value) => {
+    if (asProps) spreadProp(el, key, value);
+    else setAttr(el, key, flag(el, key, value));
+  };
+  return effect(() => {
+    const obj = fn();
+    const next = new Map();
+    for (const key in obj ?? {}) {
+      const value = obj[key];
+      if (asProps ? MARKUP_PROPS.has(key) && !Object.hasOwn(el._props ?? {}, key) : !isSpreadAttr(key, value)) {
+        if (DEV) {
+          warnOnce(`spread:${key}`, `A spread onto <${el.localName}> skipped the key ${JSON.stringify(key)}: it is not a safe attribute name, or it holds code or markup in a string.`);
+        }
+        continue;
       }
-      continue;
+      if (!own.includes(key.toLowerCase())) next.set(key, value);
     }
-    if (asProps) spreadProp(el, k, obj[k]);
-    // A flag forwarded in `...rest` is the attribute's "", which is on, as in server HTML;
-    // assigned to the property it would be off.
-    else setAttr(el, k, obj[k] === "" && AS_PROPERTY.has(k) && typeof el[k] === "boolean" ? true : obj[k]);
-  }
+    const before = last;
+    spreads[at] = last = next;
+    const covered = (key) => spreads.some((keys, i) => i > at && keys.has(key));
+    for (const [key, value] of next) {
+      if (before.has(key) && Object.is(before.get(key), value) && (isPrimitive(value) || typeof value === "function")) continue;
+      if (!covered(key)) apply(key, value);
+    }
+    for (const key of before.keys()) {
+      if (next.has(key) || covered(key)) continue;
+      const earlier = spreads.slice(0, at).findLast((keys) => keys.has(key));
+      const value = Object.hasOwn(base, key) ? base[key] : earlier?.get(key);
+      if (value === undefined && !asProps) dropAttr(el, key);
+      else apply(key, value);
+    }
+  });
+}
+
+/** Undo what `setAttr` did for a key that is gone. */
+function dropAttr(el, name) {
+  if (name.startsWith("on")) el[name.toLowerCase()] = null;
+  else if (AS_PROPERTY.has(name) && typeof el[name] === "boolean") el[name] = false;
+  else if (name === "value" && /^(input|textarea|select)$/.test(el.localName)) setAttr(el, name, undefined);
+  else el.removeAttribute(name === "className" ? "class" : name === "htmlFor" ? "for" : name);
 }
 
 /**
  * One spread key on a component, as if it were written out (`setProp`). A key the component
- * does not declare must land as an attribute: its `...rest` is a snapshot of those, so as a
+ * does not declare must land as an attribute: its `...rest` is made of those, so as a
  * stray property a `class` or `name` never reached the element it renders, and hid the
  * `class` written after the spread. Rich data stays a property, never "[object Object]", and
  * so does a key that is not a safe attribute.

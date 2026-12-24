@@ -1,7 +1,7 @@
 import { describe, expect, test } from "../../afw-test/browser-runner.js";
 
 import { signal } from "../core/signals.js";
-import { bindAttr, bindChild, bindList, bindText, mount, setAttr, setProp, spread, toText } from "./index.js";
+import { bindAttr, bindChild, bindList, bindText, bindSpread, mount, setAttr, setProp, toText } from "./index.js";
 
 describe("toText", () => {
   test("renders nullish and false as empty string", () => {
@@ -314,6 +314,9 @@ describe("bindList", () => {
     expect(parent.querySelector("li").textContent).toBe("a"); // frozen
   });
 });
+
+/** One spread of a constant object, as the compiler emits it. */
+const spread = (el, obj, asProps) => bindSpread(el, () => obj, asProps);
 
 describe("spread", () => {
   test("applies attributes to elements and properties to components", () => {

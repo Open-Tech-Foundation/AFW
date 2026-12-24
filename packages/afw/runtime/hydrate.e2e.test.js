@@ -63,7 +63,8 @@ import {
   hydrateSlot,
   hydratableNode,
   hydrationProps,
-  hydrationRest,
+  restOr,
+  restProps,
   isHydrating,
   runBuild,
   setHandler,
@@ -71,7 +72,7 @@ import {
   skipNode,
   skipSlot,
   slotChildren,
-  spread,
+  bindSpread,
   template,
 } from "./index.js";
 // Side effect: registers the real <afw-internal-portal> custom element used by the Portal test.
@@ -123,7 +124,7 @@ function loadComponent(code, name, bindings) {
   // Helpers every hydrate build may reference, supplied unless a test overrides them.
   // Every component brackets its connect with the host stack (`enterHost`/`exitHost`).
   // A server build renders a component's slot through `ssgSlot`.
-  bindings = { hydratableNode, adoptedChildren, enterHost, exitHost, awaitHydrationProps, hydrationPropSet, hydrationRest, ssgChildren, ssgHtml, ssgSlot, setHandler, runCleanups, ...bindings };
+  bindings = { hydratableNode, adoptedChildren, enterHost, exitHost, awaitHydrationProps, hydrationPropSet, restOr, restProps, ssgChildren, ssgHtml, ssgSlot, setHandler, runCleanups, ...bindings };
   const names = Object.keys(bindings);
   return new Function(...names, `${body}\n; return ${name};`)(...names.map((n) => bindings[n]));
 }
@@ -991,7 +992,7 @@ describe.skipIf(!hasBin)("server context through a component's slot", () => {
 
 // `...rest` on the server: a headless component forwards the attributes it does not name
 // (`aria-label`, `data-*`, `name`) to the element it renders. The server build used to
-// skip rest props and fail soft to an empty component; the client snapshots the host's
+// skip rest props and fail soft to an empty component; the client takes the host's
 // attributes, never the framework's own host markers.
 describe.skipIf(!hasBin)("rest props across ssg → hydrate", () => {
   const source =
@@ -1016,7 +1017,7 @@ describe.skipIf(!hasBin)("rest props across ssg → hydrate", () => {
     const Btn = loadComponent(await compile(source, "hydrate", true), "BtnElement", {
       signal,
       bindAttr,
-      spread,
+      bindSpread,
       effect,
       cursor,
       claimElement,
@@ -1088,7 +1089,7 @@ describe.skipIf(!hasBin)("rest props a hydrating component reads", () => {
     const html = ssgComponent(ssgFn.tag, props, children);
     const payload = endHydrationCollect();
     const T = loadComponent(await compile(source, "hydrate", true), `${name}Element`, {
-      signal, bindAttr, bindText, spread, effect, cursor, claimElement, claimText, hydrationProps, isHydrating,
+      signal, bindAttr, bindText, bindSpread, effect, cursor, claimElement, claimText, hydrationProps, isHydrating,
       runBuild, HydrationMismatch, reportError, handleError, slotChildren, skipSlot,
     });
     const container = document.createElement("div");
@@ -1157,12 +1158,35 @@ describe.skipIf(!hasBin)("rest props a hydrating component reads", () => {
     const { container, host } = await hydrated(control, { kind: "text", id: "nick", role: "searchbox" }, (el) => {
       setProp(el, "id", "nick");
       setProp(el, "role", "searchbox");
-      setProp(el, "lang", "ta"); // not sent: still the host's
+      setProp(el, "lang", "ta"); // not sent: the parent's all the same
     });
     try {
       expect(container.querySelectorAll("#nick").length).toBe(1);
       expect(host.hasAttribute("role")).toBe(false);
-      expect(host.getAttribute("lang")).toBe("ta");
+      expect(host.hasAttribute("lang")).toBe(false);
+      expect(container.querySelector("#nick").lang).toBe("ta");
+    } finally {
+      container.remove();
+    }
+  });
+
+  test("a later value reaches the served element, in its written order", async () => {
+    const code = "export default function T({ kind, ...rest }) { return <a rel='own' data-kind={kind} {...rest} class={['a', rest.class]}>{rest.title}</a>; }";
+    const { container, host, served, errors } = await hydrated(code, { kind: "k", title: "One", rel: "sent", class: "x", "data-kind": "sent", hidden: true });
+    try {
+      expect(errors).toEqual([]);
+      const seen = () => [served.title, served.textContent, served.rel, served.className, served.dataset.kind, served.hidden];
+      expect(seen()).toEqual(["One", "One", "sent", "a x", "sent", true]);
+      setProp(host, "title", "Two");
+      setProp(host, "class", ["y", { z: true }]);
+      setProp(host, "hidden", false);
+      setProp(host, "kind", "later");
+      expect(seen()).toEqual(["Two", "Two", "sent", "a y z", "sent", false]);
+      setProp(host, "rel", undefined);
+      setProp(host, "data-kind", null);
+      expect(seen()).toEqual(["Two", "Two", "own", "a y z", "later", false]);
+      expect(container.querySelector("a")).toBe(served);
+      expect(host.getAttributeNames().filter((name) => !name.startsWith("data-"))).toEqual(["class"]);
     } finally {
       container.remove();
     }

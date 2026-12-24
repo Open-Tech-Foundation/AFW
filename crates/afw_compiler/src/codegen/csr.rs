@@ -101,7 +101,8 @@ struct Uses {
     /// target only; a CSR `Build` component reads attributes as before).
     hydration_props: bool,
     /// `...rest` also reads the payload: the server host does not carry those props.
-    hydration_rest: bool,
+    rest_props: bool,
+    rest_or: bool,
     await_hydration_props: bool,
     hydration_prop_set: bool,
     hot: bool,
@@ -136,7 +137,8 @@ impl Uses {
         self.run_build |= o.run_build;
         self.slot_children |= o.slot_children;
         self.hydration_props |= o.hydration_props;
-        self.hydration_rest |= o.hydration_rest;
+        self.rest_props |= o.rest_props;
+        self.rest_or |= o.rest_or;
         self.await_hydration_props |= o.await_hydration_props;
         self.hydration_prop_set |= o.hydration_prop_set;
         self.hot |= o.hot;
@@ -145,15 +147,13 @@ impl Uses {
     }
 }
 
-/// The statements building a component's `...rest` snapshot (SPEC §2.7): the host's
-/// attributes minus the named props and the framework's host markers. They *move*: each
-/// is removed from the host as it is taken, so a forwarded `role`, `id` or `aria-*` is not
-/// on both the host and the element `rest` is spread onto (two roles, a duplicate id). The
-/// host's own styling hook (`afw-<name>`, stamped before the body runs) stays on the host
-/// and is taken out of the forwarded `class`; the consumer's classes move. Shared by the
-/// CSR and hydrate bodies; empty when the component has no rest prop.
-pub(crate) fn rest_snapshot(lowered: &Lowered, hydratable: bool) -> Vec<String> {
-    let Some(rest) = &lowered.rest else { return Vec::new() };
+/// The statement binding a component's `...rest` (SPEC §2.7): the host's attributes minus
+/// the named props and the framework's host markers, in an object that follows the caller
+/// (`restProps` in the runtime). The host's own styling hook (`afw-<name>`, stamped before
+/// the body runs) stays on the host; `null` when `class` is a named prop. Shared by the CSR
+/// and hydrate bodies; `None` when the component has no rest prop.
+pub(crate) fn rest_binding(lowered: &Lowered) -> Option<String> {
+    let rest = lowered.rest.as_ref()?;
     let excl = rest
         .exclude
         .iter()
@@ -162,25 +162,78 @@ pub(crate) fn rest_snapshot(lowered: &Lowered, hydratable: bool) -> Vec<String> 
         .map(js_string)
         .collect::<Vec<_>>()
         .join(", ");
-    let name = &rest.name;
-    let mut lines = vec![
-        format!("const {name} = {{}};"),
-        format!(
-            "for (const __a of Array.from(this.attributes)) if (![{excl}].includes(__a.name)) {{ {name}[__a.name] = __a.value; if (__a.name !== \"class\") this.removeAttribute(__a.name); }}"
-        ),
-    ];
-    if !rest.exclude.iter().any(|k| k == "class") {
-        let hook = js_string(&tags::css_hook(&lowered.name));
-        lines.push(format!(
-            "if ({name}.class != null) {{ const __c = {name}.class.split(/\\s+/).filter((c) => c && c !== {hook}).join(\" \"); if (__c) {name}.class = __c; else delete {name}.class; this.setAttribute(\"class\", {hook}); }}"
-        ));
+    let hook = if rest.exclude.iter().any(|k| k == "class") {
+        "null".to_string()
+    } else {
+        js_string(&tags::css_hook(&lowered.name))
+    };
+    Some(format!("const {} = restProps(this, [{excl}], {hook});", rest.name))
+}
+
+/// Is `prop` a spread of the component's own `...rest`?
+fn is_rest_spread(lowered: &Lowered, prop: &Prop) -> bool {
+    let (Some(rest), PropValue::Dynamic(expr)) = (&lowered.rest, &prop.value) else { return false };
+    let prefix = lowered.exprs.source_map.as_deref(); // with a map, the code carries positions
+    prop.name.is_empty() && lowered.exprs.code(*expr).is_some_and(|c| crate::sourcemap::plain(prefix, c).trim() == rest.name)
+}
+
+/// The name of the rest object spread after `props[at]`, when that is a bound attribute:
+/// its binding then yields to the rest (`restOr`), whichever of the two changes.
+pub(crate) fn rest_after<'a>(lowered: &'a Lowered, props: &[Prop], at: usize) -> Option<&'a str> {
+    if !is_bound_attr(&props[at]) || !props[at + 1..].iter().any(|p| is_rest_spread(lowered, p)) {
+        return None;
     }
-    // The server keeps these props in the payload, not on the host, so a hydrating
-    // component has to read them back from there (`rest.id`, and any rebuilt element).
-    if hydratable {
-        lines.push(format!("hydrationRest(this, {name}, [{excl}]);"));
+    lowered.rest.as_ref().map(|r| r.name.as_str())
+}
+
+/// `code`, the value of the attribute `name`, unless the rest spread after it has one.
+pub(crate) fn rest_or(el: &str, rest: Option<&str>, name: &str, code: &str) -> String {
+    match rest {
+        Some(rest) => format!("restOr({el}, {rest}, {}, () => ({code}))", js_string(name)),
+        None => code.to_string(),
     }
-    lines
+}
+
+/// An attribute or prop with a binding of its own: not a constant, a spread, a handler, …
+fn is_bound_attr(prop: &Prop) -> bool {
+    !prop.name.is_empty()
+        && prop.name != "ref"
+        && !is_event(&prop.name)
+        && transition_kind(&prop.name).is_none()
+        && matches!(prop.value, PropValue::Dynamic(_) | PropValue::DynamicNode { .. })
+}
+
+/// The `bindSpread` call for the spread `props[at]`: with the names it must leave alone
+/// (written after it; for the component's rest, also those bound before it, which ask the
+/// rest themselves) and the constants before it, for a key that goes.
+pub(crate) fn spread_call(lowered: &Lowered, el: &str, code: &str, as_props: bool, props: &[Prop], at: usize) -> String {
+    let named = |p: &&Prop| {
+        !p.name.is_empty() && p.name != "ref" && !is_listener(&p.name) && transition_kind(&p.name).is_none()
+    };
+    let rest = is_rest_spread(lowered, &props[at]);
+    let own = props[..at]
+        .iter()
+        .filter(|p| rest && is_bound_attr(p))
+        .chain(props[at + 1..].iter().filter(named))
+        .map(|p| js_string(&p.name.to_lowercase()))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let base = props[..at]
+        .iter()
+        .filter_map(|p| match &p.value {
+            _ if !named(&p) => None,
+            PropValue::Static(value) => Some(format!("{}: {}", js_string(&p.name), js_string(value))),
+            PropValue::Boolean => Some(format!("{}: true", js_string(&p.name))),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    let tail = match (own.is_empty(), base.is_empty()) {
+        (true, true) => String::new(),
+        (false, true) => format!(", [{own}]"),
+        _ => format!(", [{own}], {{ {base} }}"),
+    };
+    format!("bindSpread({el}, () => ({code}), {as_props}{tail})")
 }
 
 /// Build the `import { … } from "@opentf/afw";` header for the given helper usage,
@@ -212,7 +265,7 @@ fn import_header(uses: &Uses, runtime_imports: &[String]) -> String {
         names.push("slotView");
     }
     if uses.spread {
-        names.push("spread");
+        names.push("bindSpread");
     }
     if uses.handle_error {
         // Every component has both: its build may throw, and it is torn down.
@@ -256,8 +309,11 @@ fn import_header(uses: &Uses, runtime_imports: &[String]) -> String {
     if uses.hydration_props {
         names.push("hydrationProps");
     }
-    if uses.hydration_rest {
-        names.push("hydrationRest");
+    if uses.rest_props {
+        names.push("restProps");
+    }
+    if uses.rest_or {
+        names.push("restOr");
     }
     if uses.await_hydration_props {
         names.push("awaitHydrationProps");
@@ -447,7 +503,7 @@ fn component_body_ex<'a>(
     e.emit_children_capture(hydratable && lowered.children_local.is_some());
     e.emit_prop_aliases();
     e.emit_prop_snapshots();
-    e.emit_rest(hydratable);
+    e.emit_rest();
     let root = e.emit_all();
     e.emit_effects();
     e.emit_exposes();
@@ -1394,11 +1450,10 @@ impl<'a> Emitter<'a> {
         }
     }
 
-    /// Emit the `...rest` snapshot: a plain object of the element's attributes
-    /// excluding the named props (SPEC §2.7). Non-reactive. Component path only.
-    fn emit_rest(&mut self, hydratable: bool) {
-        self.uses.hydration_rest |= hydratable && self.lowered.rest.is_some();
-        for line in rest_snapshot(self.lowered, hydratable) {
+    /// Emit the `...rest` object (SPEC §2.7). Component path only.
+    fn emit_rest(&mut self) {
+        if let Some(line) = rest_binding(self.lowered) {
+            self.uses.rest_props = true;
             self.lines.push(line);
         }
     }
@@ -1642,9 +1697,9 @@ impl<'a> Emitter<'a> {
                         continue;
                     }
                     if static_tree::is_control_value(tag, &prop.name) {
-                        self.emit_control_value(&var, prop);
+                        self.emit_control_value(&var, props, i);
                     } else {
-                        self.emit_element_prop(&var, prop);
+                        self.emit_element_prop(&var, props, i);
                     }
                 }
                 let (prev, prev_math) = (self.in_svg, self.in_math);
@@ -1656,7 +1711,7 @@ impl<'a> Emitter<'a> {
                 self.in_svg = prev;
                 self.in_math = prev_math;
                 if let Some(i) = late {
-                    self.emit_control_value(&var, &props[i]);
+                    self.emit_control_value(&var, props, i);
                 }
                 var
             }
@@ -1886,8 +1941,8 @@ impl<'a> Emitter<'a> {
         let tag_expr =
             tags::use_tag_expr(name, &self.lowered.module_components, &format!("{name}Element"));
         self.line(format!("const {var} = document.createElement({tag_expr});"));
-        for prop in props {
-            self.emit_component_prop(&var, prop);
+        for at in 0..props.len() {
+            self.emit_component_prop(&var, props, at);
         }
         // Children are appended as light DOM; the component captures them at
         // connect and places them at its `{children}` slot (SPEC §4.5).
@@ -1994,26 +2049,33 @@ impl<'a> Emitter<'a> {
         }
     }
 
-    /// `{...obj}`: reactively apply the object's keys (SPEC §5.5). Wrapped in an
-    /// effect so a reactive source re-applies; `as_props` sets element properties
+    /// `{...obj}`: reactively apply the object's keys (SPEC §5.5); `as_props` sets element properties
     /// (components) vs attributes (host elements).
-    fn emit_spread(&mut self, el: &str, prop: &Prop, as_props: bool) {
-        if let PropValue::Dynamic(expr) = &prop.value {
+    fn emit_spread(&mut self, el: &str, props: &[Prop], at: usize, as_props: bool) {
+        if let PropValue::Dynamic(expr) = &props[at].value {
             let code = self.lowered.exprs.code(*expr).unwrap_or("null").to_string();
-            self.uses.effect = true;
             self.uses.spread = true;
-            self.bind(format!("effect(() => spread({el}, ({code}), {as_props}))"));
+            self.bind(spread_call(self.lowered, el, &code, as_props, props, at));
         }
+    }
+
+    /// The value of the bound attribute `props[at]`, or the rest's when it is spread after.
+    fn yield_to_rest(&mut self, el: &str, props: &[Prop], at: usize, code: String) -> String {
+        let rest = rest_after(self.lowered, props, at);
+        self.uses.rest_or |= rest.is_some();
+        rest_or(el, rest, &props[at].name, &code)
     }
 
     /// The `value` of a `<select>`/`<textarea>`: always a property, a constant one too
     /// (`static_tree::is_control_value`).
-    fn emit_control_value(&mut self, el: &str, prop: &Prop) {
+    fn emit_control_value(&mut self, el: &str, props: &[Prop], at: usize) {
+        let prop = &props[at];
         let code = match &prop.value {
             PropValue::Static(value) => js_string(value),
             PropValue::Boolean => "\"\"".to_string(),
             _ => self.dynamic_prop_code(&prop.value),
         };
+        let code = self.yield_to_rest(el, props, at, code);
         self.uses.bind_attr = true;
         self.bind(format!("bindAttr({el}, \"value\", () => ({code}))"));
     }
@@ -2021,7 +2083,8 @@ impl<'a> Emitter<'a> {
     /// Props on a host element: static → attribute, dynamic → reactive attribute,
     /// `on*` → event handler (lowercased property, attached once), `on*:mod` →
     /// `addEventListener` with options (the hybrid model's listener path).
-    fn emit_element_prop(&mut self, el: &str, prop: &Prop) {
+    fn emit_element_prop(&mut self, el: &str, props: &[Prop], at: usize) {
+        let prop = &props[at];
         if prop.name == "ref" {
             self.emit_ref(el, prop);
             return;
@@ -2035,7 +2098,7 @@ impl<'a> Emitter<'a> {
             return;
         }
         if prop.name.is_empty() {
-            self.emit_spread(el, prop, false);
+            self.emit_spread(el, props, at, false);
             return;
         }
         if let PropValue::Static(value) = &prop.value {
@@ -2058,6 +2121,7 @@ impl<'a> Emitter<'a> {
         } else if is_event(&prop.name) {
             self.line(element_handler(el, &prop.name, &code));
         } else {
+            let code = self.yield_to_rest(el, props, at, code);
             self.uses.bind_attr = true;
             self.bind(format!("bindAttr({el}, {}, () => ({code}))", js_string(&prop.name)));
         }
@@ -2089,13 +2153,14 @@ impl<'a> Emitter<'a> {
     /// static → attribute, dynamic → reactive property set. `on*` is a callback
     /// prop (property, original case — the parent→child channel); `on*:mod`
     /// subscribes to the component's dispatched events via `addEventListener`.
-    fn emit_component_prop(&mut self, el: &str, prop: &Prop) {
+    fn emit_component_prop(&mut self, el: &str, props: &[Prop], at: usize) {
+        let prop = &props[at];
         if prop.name == "ref" {
             self.emit_ref(el, prop);
             return;
         }
         if prop.name.is_empty() {
-            self.emit_spread(el, prop, true);
+            self.emit_spread(el, props, at, true);
             return;
         }
         // Component props go through `setProp` (property when the element exposes
@@ -2125,6 +2190,7 @@ impl<'a> Emitter<'a> {
             self.uses.set_handler = true;
             self.line(format!("setHandler({el}, {}, {code});", js_string(&prop.name)));
         } else {
+            let code = self.yield_to_rest(el, props, at, code);
             self.uses.effect = true;
             self.uses.set_prop = true;
             self.bind(format!(
@@ -2680,29 +2746,48 @@ mod tests {
     }
 
     #[test]
-    fn rest_snapshot_drops_the_host_hook_from_class_unless_class_is_named() {
+    fn rest_keeps_the_host_hook_out_of_class_unless_class_is_named() {
         let m = emit_component(&lower("export function Btn({ ...rest }) { return <button {...rest}/>; }"));
-        assert!(m.code.contains("c !== \"afw-btn\""), "code: {}", m.code);
+        assert!(m.code.contains("restProps(this, [\"data-h\", \"data-hp\", \"data-afw-uid\"], \"afw-btn\");"), "code: {}", m.code);
         let m = emit_component(&lower("export function Btn({ class: cls, ...rest }) { return <button class={cls} {...rest}/>; }"));
-        assert!(!m.code.contains("c !== \"afw-btn\""), "class is named, not in rest: {}", m.code);
+        assert!(m.code.contains("\"data-afw-uid\"], null);"), "class is named, not in rest: {}", m.code);
     }
 
     #[test]
-    fn component_emits_rest_snapshot() {
+    fn component_emits_a_live_rest() {
         let m = emit_component(&lower(
             "export function C({ a, ...rest }) { return <p>{a}{rest.b}</p>; }",
         ));
         assert!(m.is_complete(), "errors: {:?}", m.errors);
-        // `a` observed; `rest` is a plain attribute snapshot excluding `a`.
+        // `a` observed; `rest` holds the other attributes.
         assert!(m.code.contains("static observedAttributes = [\"a\"];"), "code: {}", m.code);
-        assert!(m.code.contains("const rest = {};"), "code: {}", m.code);
         assert!(
-            m.code.contains("for (const __a of Array.from(this.attributes)) if (![\"a\", \"data-h\", \"data-hp\", \"data-afw-uid\"].includes(__a.name)) { rest[__a.name] = __a.value; if (__a.name !== \"class\") this.removeAttribute(__a.name); }"),
+            m.code.contains("const rest = restProps(this, [\"a\", \"data-h\", \"data-hp\", \"data-afw-uid\"], \"afw-c\");"),
             "code: {}",
             m.code
         );
-        // `rest.b` is a plain (non-signal) access — no `.value`.
-        assert!(m.code.contains("(rest.b)"), "code: {}", m.code);
+        // Read as a plain object, which tracks the key: no `.value`.
+        assert!(m.code.contains("() => (rest.b)"), "code: {}", m.code);
+    }
+
+    #[test]
+    fn a_spread_keeps_the_written_order() {
+        let m = emit_component(&lower(
+            "export function C({ a, ...rest }) { return <p id=\"x\" title={a} onclick={a} {...rest} lang={a} hidden onfocus={a}>t</p>; }",
+        ));
+        assert!(m.is_complete(), "errors: {:?}", m.errors);
+        // Bound before the rest: asks it first. Written after: the spread leaves it alone.
+        assert!(m.code.contains("bindAttr(el0, \"title\", () => (restOr(el0, rest, \"title\", () => (a.value))))"), "code: {}", m.code);
+        assert!(
+            m.code.contains("bindSpread(el0, () => (rest), false, [\"title\", \"lang\", \"hidden\", \"onfocus\"], { \"id\": \"x\" })"),
+            "code: {}",
+            m.code
+        );
+        assert!(m.code.contains("bindAttr(el0, \"lang\", () => (a.value))"), "code: {}", m.code);
+        // Another object is read once, in its own binding.
+        let m = emit_component(&lower("export function C({ a, o }) { return <p title={a} {...o}>t</p>; }"));
+        assert!(m.code.contains("bindSpread(el0, () => (o.value), false)"), "code: {}", m.code);
+        assert!(!m.code.contains("restOr"), "code: {}", m.code);
     }
 
     #[test]
@@ -3333,9 +3418,9 @@ mod tests {
             "export function C() { let o = $state({}); let xs = $state([]); return <div {...o} class=\"base\">{...xs}</div>; }",
         ));
         assert!(m.is_complete(), "errors: {:?}", m.errors);
-        assert!(m.code.contains("import { signal, effect, bindChild, spread, handleError, runCleanups, enterHost, exitHost }"), "code: {}", m.code);
+        assert!(m.code.contains("import { signal, bindChild, bindSpread, handleError, runCleanups, enterHost, exitHost }"), "code: {}", m.code);
         // Spread applied (effect), then the static class override — source order.
-        let spread_at = m.code.find("effect(() => spread(el0, (o.value), false))").expect("spread");
+        let spread_at = m.code.find("bindSpread(el0, () => (o.value), false, [\"class\"])").expect("spread");
         let class_at = m.code.find("el0.setAttribute(\"class\", \"base\")").expect("class");
         assert!(spread_at < class_at, "spread must precede the override; code: {}", m.code);
         // Spread child renders via bindChild over the array.
@@ -3349,7 +3434,7 @@ mod tests {
         ));
         assert!(m.is_complete(), "errors: {:?}", m.errors);
         // Component spread sets properties (asProps = true).
-        assert!(m.code.contains("effect(() => spread(c0, (o.value), true))"), "code: {}", m.code);
+        assert!(m.code.contains("bindSpread(c0, () => (o.value), true)"), "code: {}", m.code);
     }
 
     #[test]
