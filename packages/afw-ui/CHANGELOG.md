@@ -24,6 +24,8 @@
 
 ### Fixed
 
+- In browsers without anchor positioning, a menu or popover is placed against its button's full size,
+  also while a theme shows the button smaller for a press.
 - `onblur` on a field is called. It was attached to a wrapper that blur events never reach, so a form
   that validates on blur (the default of `@opentf/afw-form`) did not.
 - `Switch` is marked invalid when its `Field` has an error.

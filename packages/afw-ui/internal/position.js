@@ -84,6 +84,18 @@ export function computePosition(a, f, { placement = "bottom-start", offset = 4, 
 }
 
 /**
+ * The rect of `el` at rest. A theme may shrink a button while it is pressed, and the press
+ * opens the overlay: placed against the button mid-way back, it would stay a little off.
+ */
+export function restingRect(el) {
+  const r = el.getBoundingClientRect();
+  if (!el.getAnimations?.().some((a) => a.transitionProperty === "scale" || a.transitionProperty === "transform")) return r;
+  const width = el.offsetWidth, height = el.offsetHeight;
+  const left = r.left + (r.width - width) / 2, top = r.top + (r.height - height) / 2;
+  return { left, top, width, height, right: left + width, bottom: top + height };
+}
+
+/**
  * Tether `floating` (a `[popover]`) to `anchor` at `placement`. Call once on mount;
  * returns a cleanup. Re-reads `placement` from `data-placement` on each open, so a
  * component can change it reactively.
@@ -123,7 +135,7 @@ export function tether(floating, anchor, placement = "bottom-start") {
   const place = () => {
     frame = 0;
     if (!floating.matches(":popover-open")) return;
-    const a = anchor.getBoundingClientRect();
+    const a = restingRect(anchor);
     const f = floating.getBoundingClientRect();
     const rtl = getComputedStyle(anchor).direction === "rtl";
     const pos = computePosition(a, f, {

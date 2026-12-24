@@ -2,7 +2,7 @@
 // does not fit, alignment (mirrored in RTL), and clamping into the viewport.
 
 import { describe, expect, test } from "runtime:test";
-import { computePosition } from "../internal/position.js";
+import { computePosition, restingRect } from "../internal/position.js";
 
 const rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
 const vp = { vw: 1000, vh: 800 };
@@ -52,5 +52,19 @@ describe("computePosition", () => {
   test("clamps into the viewport with a gutter", () => {
     const edge = rect(950, 100, 40, 30);
     expect(computePosition(edge, menu, { ...vp, placement: "bottom-start" }).left).toBe(1000 - 200 - 8);
+  });
+});
+
+describe("restingRect", () => {
+  const button = (props) => ({ offsetWidth: 100, offsetHeight: 40, getBoundingClientRect: () => ({ left: 11.5, top: 20.6, right: 108.5, bottom: 59.4, width: 97, height: 38.8 }), ...props });
+
+  test("a button easing back from a press counts as its full size", () => {
+    const r = restingRect(button({ getAnimations: () => [{ transitionProperty: "background-color" }, { transitionProperty: "scale" }] }));
+    expect([r.left, r.top, r.right, r.bottom].map((n) => Math.round(n * 10) / 10)).toEqual([10, 20, 110, 60]);
+  });
+
+  test("otherwise its box is taken as it is, scaled by the app or not", () => {
+    expect(restingRect(button({ getAnimations: () => [] })).left).toBe(11.5);
+    expect(restingRect(button({})).width).toBe(97);
   });
 });
