@@ -1576,9 +1576,10 @@ try {
     console.log("\n▶ description list");
     // Each pair's first value against its label (below, or beside and level), and where values start.
     const pairs = (id) => js(`[...document.querySelectorAll("#${id} > div")].map((row) => {
-      const text = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getClientRects()[0]; };
+      // The words themselves: a badge's box reaches below them.
+      const text = (el) => { const r = document.createRange(); r.selectNodeContents(document.createTreeWalker(el, NodeFilter.SHOW_TEXT, (n) => (n.data.trim() ? 1 : 2)).nextNode()); return r.getClientRects()[0]; };
       const dt = text(row.querySelector("dt")), values = [...row.querySelectorAll("dd")], box = values.map((v) => v.getBoundingClientRect());
-      return { below: box[0].top >= row.querySelector("dt").getBoundingClientRect().bottom - 1, level: Math.abs(dt.bottom - text(values[0]).bottom) <= 3, at: box.map((b) => Math.round(b.left)), end: Math.round(box[0].right), row: Math.round(row.getBoundingClientRect().left), top: Math.round(row.getBoundingClientRect().top), rowEnd: Math.round(row.getBoundingClientRect().right) };
+      return { below: box[0].top >= row.querySelector("dt").getBoundingClientRect().bottom - 1, level: Math.abs(dt.bottom - text(values[0]).bottom) <= 2, at: box.map((b) => Math.round(b.left)), end: Math.round(box[0].right), row: Math.round(row.getBoundingClientRect().left), top: Math.round(row.getBoundingClientRect().top), rowEnd: Math.round(row.getBoundingClientRect().right) };
     })`);
     await viewport(1100);
     await load({ path: "/details/" });
