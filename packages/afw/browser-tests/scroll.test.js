@@ -54,6 +54,22 @@ async function back() {
   await tick(50);
 }
 
+/** Go back and wait until the router has asked for `y` on the page `id`, however busy the machine. */
+async function backAndRestore(id, y) {
+  const scrollTo = window.scrollTo;
+  let asked = false;
+  window.scrollTo = (left, top) => {
+    asked ||= top === y && !!document.getElementById(id);
+    scrollTo.call(window, left, top);
+  };
+  try {
+    history.back();
+    expect(await until(() => asked)).toBe(true);
+  } finally {
+    window.scrollTo = scrollTo;
+  }
+}
+
 test('back restores the scroll position of the page you left', async () => {
   await navigate('/long');
   window.scrollTo(0, 1500);
@@ -80,8 +96,7 @@ test('a page that grows after rendering is scrolled once it is tall enough', asy
   grow();
   window.scrollTo(0, 3000);
   await navigate('/other');
-  await back();
-  await tick(20);
+  await backAndRestore('grow', 3000);
   expect(window.scrollY).toBeLessThan(3000); // the page is short again at first
   grow();
   expect(await until(() => Math.abs(window.scrollY - 3000) < 2)).toBe(true);
@@ -93,8 +108,7 @@ test('user input stops a pending restore', async () => {
   grow();
   window.scrollTo(0, 3000);
   await navigate('/other');
-  await back();
-  await tick(20);
+  await backAndRestore('grow', 3000);
   window.dispatchEvent(new WheelEvent('wheel', { deltaY: 10 }));
   grow();
   await tick(200);
