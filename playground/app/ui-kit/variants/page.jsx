@@ -1,10 +1,10 @@
 // Every variant and tone, the spinner, and the status and data components.
 import "@opentf/afw-ui-theme";
 import {
-  Chip, ChipGroup, PopoverClose, PopoverContent, PopoverTrigger, Popover, ToggleGroup, ToggleItem,
+  Chip, ChipGroup, ContextMenu, ContextMenuTrigger, OtpField, Stepper, PopoverClose, PopoverContent, PopoverTrigger, Popover, ToggleGroup, ToggleItem,
   Accordion, AccordionItem, Alert, Avatar, Badge, Button, Card, Checkbox, CheckboxGroup, DataTable, EmptyState,
   Calendar, confirm, Confirmer, DatePicker, DateRangePicker, DescriptionList, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger, Divider, DrawerContent,
-  Field, FileUpload, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Meter, MultiSelect,
+  Field, FileUpload, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuSub, MenuSubTrigger, MenuTrigger, Meter, MultiSelect,
   NumberField, Pagination, PasswordField, Progress, Select, RangeSlider, Skeleton, Slider, Spinner, Stack, Switch, Tab, TabList, TabPanel, Table, Tabs, Text,
   Textarea, TextField, TextLink,
 } from "@opentf/afw-ui";
@@ -20,6 +20,61 @@ const INVOICES = [
   { id: "INV-1040", customer: "Fabrikam", due: "18 Dec 2026", amount: "$12,300.00", status: "Overdue", tone: "danger" },
   { id: "INV-1039", customer: "Contoso", due: "10 Dec 2026", amount: "$640.00", status: "Draft", tone: "neutral" },
 ];
+
+function Booking() {
+  let step = $state(2);
+  const steps = [{ label: "Dates", description: "4 to 7 January" }, { label: "Guests", description: "Up to 6 people" }, { label: "Extras" }, { label: "Payment" }];
+  return (
+    <Stack>
+      <Stepper label="Booking" step={step} steps={steps} onStepChange={(n) => (step = n)} />
+      <Inline>
+        <Button variant="outline" disabled={step === 1} onclick={() => (step -= 1)}>Back</Button>
+        <Button variant="filled" disabled={step > steps.length} onclick={() => (step += 1)}>{step >= steps.length ? "Finish" : "Next"}</Button>
+      </Inline>
+    </Stack>
+  );
+}
+
+function SignInCode() {
+  let code = $state("");
+  let said = $state("");
+  return (
+    <Grid min="17rem">
+      <Field label="Code" description="We sent it to your phone." error={said === "no" ? "That code isn't right. Try again." : undefined}>
+        <OtpField value={code} onValueChange={(v) => { code = v; said = ""; }} onComplete={(v) => (said = v === "123456" ? "yes" : "no")} />
+      </Field>
+      <Field label="Backup code" description="Four letters or digits."><OtpField length={4} letters autocomplete="off" /></Field>
+      <Field label="Disabled"><OtpField value="428" disabled /></Field>
+      {said === "yes" ? <Alert tone="success">You're signed in.</Alert> : null}
+    </Grid>
+  );
+}
+
+function FileMenus() {
+  let files = $state(["Report.pdf", "Budget.xlsx", "Photo.jpg"]);
+  let said = $state("");
+  return (
+    <Stack>
+      <Grid min="11rem">
+        {files.map((f) => (
+          <ContextMenu key={f} label={f}>
+            <ContextMenuTrigger tabindex="0" role="group" aria-label={f}><Card>{f}</Card></ContextMenuTrigger>
+            <MenuContent>
+              <MenuItem onSelect={() => (said = `Opened ${f}`)}>Open</MenuItem>
+              <MenuSub>
+                <MenuSubTrigger>Copy as</MenuSubTrigger>
+                <MenuContent><MenuItem onSelect={() => (said = `Copied ${f}`)}>Name</MenuItem><MenuItem>Link</MenuItem></MenuContent>
+              </MenuSub>
+              <MenuSeparator />
+              <MenuItem tone="danger" onSelect={() => (files = files.filter((x) => x !== f))}>Delete</MenuItem>
+            </MenuContent>
+          </ContextMenu>
+        ))}
+      </Grid>
+      <Text tone="muted">{said || "Nothing chosen yet."}</Text>
+    </Stack>
+  );
+}
 
 function Icon({ d }) {
   return (
@@ -402,6 +457,19 @@ export default function Variants() {
           <Card><DescriptionList align="end"><div><dt>Subtotal</dt><dd>$1,200.00</dd></div><div><dt>Tax</dt><dd>$216.00</dd></div><div><dt>Total</dt><dd><strong>$1,416.00</strong></dd></div></DescriptionList></Card>
         </Grid>
         <Card><DescriptionList columns={{ sm: 3 }}><div><dt>Issued</dt><dd>3 December 2026</dd></div><div><dt>Due</dt><dd>2 January 2027</dd></div><div><dt>Terms</dt><dd>30 days</dd></div></DescriptionList></Card>
+      </Section>
+
+      <Section title="Stepper" note="Finished steps go back. Make the window narrow to see only the current label.">
+        <Booking />
+        <Stepper label="Import" orientation="vertical" step={3} steps={[{ label: "Upload a file", description: "contacts.csv, 412 rows" }, { label: "Match columns", error: "Two columns have no match" }, { label: "Review" }, { label: "Import" }]} />
+      </Section>
+
+      <Section title="One-time code" note="Paste 123-456, or type it. 123456 is accepted, anything else is refused.">
+        <SignInCode />
+      </Section>
+
+      <Section title="Context menu" note="Right-click a file, hold a finger on it, or focus it and press Shift+F10.">
+        <FileMenus />
       </Section>
 
       <Section title="Tables">

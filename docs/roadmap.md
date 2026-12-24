@@ -94,7 +94,8 @@ Both workflows compile the same `app/` through `@opentf/afw-build` (ARCHITECTURE
     * [x] DescriptionList; a close button on Dialog and Drawer.
     * [x] The kit's own texts in the app's language: `connectTexts(t)`.
     * [ ] Ready-made translations of them, each checked by a native speaker.
-    * [ ] Then: Stepper, one-time code input, context menu, tree view.
+    * [x] Stepper, OtpField (one-time code), ContextMenu.
+    * [ ] Then: tree view.
   * Tier 3, specialised, built when asked for:
     * [ ] Display: Carousel, Timeline, Rating, HoverCard, image viewer, guided tour.
     * [ ] Input and layout: ColorPicker, TimePicker, transfer list, mentions, command palette, Listbox, Toolbar, resizable panels, virtualized grid.
