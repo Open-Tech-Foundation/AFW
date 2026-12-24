@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-24
+
 ### Changed
 
 - The README links to the API reference at its new address, `/packages/afw-docs/api`.

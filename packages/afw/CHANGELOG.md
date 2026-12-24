@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-24
+
 ### Fixed
 
 - A server-rendered component whose prop has functions inside, like a table's
