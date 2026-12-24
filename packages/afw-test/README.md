@@ -4,7 +4,7 @@
 
 ***Render, query and interact with AFW components in tests***
 
-[Docs](https://afw.opentechf.org/packages/afw-test) | [API](https://afw.opentechf.org/api/afw-test) | [Changelog](https://github.com/Open-Tech-Foundation/afw/blob/main/packages/afw-test/CHANGELOG.md) | [GitHub](https://github.com/Open-Tech-Foundation/afw)
+[Docs](https://afw.opentechf.org/packages/afw-test) | [API](https://afw.opentechf.org/packages/afw-test/api) | [Changelog](https://github.com/Open-Tech-Foundation/afw/blob/main/packages/afw-test/CHANGELOG.md) | [GitHub](https://github.com/Open-Tech-Foundation/afw)
 
 </div>
 

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The README links to the API reference at its new address, `/packages/afw-i18n/api`.
+
 ## [1.38.0] - 2026-12-23
 
 ### Changed

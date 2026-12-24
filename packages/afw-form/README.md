@@ -4,7 +4,7 @@
 
 ***Path-based reactive forms for AFW***
 
-[Docs](https://afw.opentechf.org/packages/afw-form) | [API](https://afw.opentechf.org/api/afw-form) | [Changelog](https://github.com/Open-Tech-Foundation/afw/blob/main/packages/afw-form/CHANGELOG.md) | [GitHub](https://github.com/Open-Tech-Foundation/afw)
+[Docs](https://afw.opentechf.org/packages/afw-form) | [API](https://afw.opentechf.org/packages/afw-form/api) | [Changelog](https://github.com/Open-Tech-Foundation/afw/blob/main/packages/afw-form/CHANGELOG.md) | [GitHub](https://github.com/Open-Tech-Foundation/afw)
 
 </div>
 

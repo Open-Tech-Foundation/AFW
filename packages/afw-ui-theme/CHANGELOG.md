@@ -6,6 +6,10 @@
 
 - Styles for `Confirmer` and the vertical `Divider`.
 
+### Changed
+
+- The package's homepage is its new section of the site, `/ui/theming`.
+
 ### Fixed
 
 - In an app that uses Tailwind, the theme lost its tokens, so components had no colors or spacing. With an

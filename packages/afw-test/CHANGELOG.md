@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The README links to the API reference at its new address, `/packages/afw-test/api`.
+
 ## [1.39.0] - 2026-12-23
 
 ### Changed

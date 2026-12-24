@@ -4,7 +4,7 @@
 
 ***ICU messages, `Intl` formatters and locale routing for AFW***
 
-[Docs](https://afw.opentechf.org/packages/afw-i18n) | [API](https://afw.opentechf.org/api/afw-i18n) | [Changelog](https://github.com/Open-Tech-Foundation/afw/blob/main/packages/afw-i18n/CHANGELOG.md) | [GitHub](https://github.com/Open-Tech-Foundation/afw)
+[Docs](https://afw.opentechf.org/packages/afw-i18n) | [API](https://afw.opentechf.org/packages/afw-i18n/api) | [Changelog](https://github.com/Open-Tech-Foundation/afw/blob/main/packages/afw-i18n/CHANGELOG.md) | [GitHub](https://github.com/Open-Tech-Foundation/afw)
 
 </div>
 

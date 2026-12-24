@@ -8,6 +8,10 @@
   starts on Cancel, and `onConfirm` keeps the dialog open while it works or fails.
 - `Divider` takes `orientation="vertical"`, for things in a row.
 
+### Changed
+
+- The package's homepage is its new section of the site, `/ui`.
+
 ## [0.2.0] - 2026-12-23
 
 ### Changed

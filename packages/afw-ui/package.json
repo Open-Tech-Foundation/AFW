@@ -33,7 +33,7 @@
     "url": "https://github.com/Open-Tech-Foundation/afw.git",
     "directory": "packages/afw-ui"
   },
-  "homepage": "https://afw.opentechf.org/packages/afw-ui",
+  "homepage": "https://afw.opentechf.org/ui",
   "bugs": "https://github.com/Open-Tech-Foundation/afw/issues",
   "license": "MIT",
   "dependencies": {

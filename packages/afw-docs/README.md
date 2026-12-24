@@ -4,7 +4,7 @@
 
 ***Documentation and blog sites built as ordinary AFW apps***
 
-[Docs](https://afw.opentechf.org/packages/afw-docs) | [API](https://afw.opentechf.org/api/afw-docs) | [Changelog](https://github.com/Open-Tech-Foundation/afw/blob/main/packages/afw-docs/CHANGELOG.md) | [GitHub](https://github.com/Open-Tech-Foundation/afw)
+[Docs](https://afw.opentechf.org/packages/afw-docs) | [API](https://afw.opentechf.org/packages/afw-docs/api) | [Changelog](https://github.com/Open-Tech-Foundation/afw/blob/main/packages/afw-docs/CHANGELOG.md) | [GitHub](https://github.com/Open-Tech-Foundation/afw)
 
 </div>
 
