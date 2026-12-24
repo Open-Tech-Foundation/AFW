@@ -1,0 +1,183 @@
+---
+title: Translations
+description: Show the AFW UI kit's built-in texts in your app's languages, with afw-i18n or your own translate function.
+---
+
+import { Callout } from "@opentf/afw-docs";
+
+# Translations
+
+The kit has a few texts of its own, such as "Close", "No results" and "Rows per page". English is built in. For other languages, translate them in your app's message files.
+
+<Callout type="note" title="Coming in the next release">
+  `connectTexts` isn't in `@opentf/afw-ui` 0.3.0. It arrives with the version after it.
+</Callout>
+
+## Set it up
+
+These steps use [afw-i18n](/packages/afw-i18n). An app in English only needs none of them.
+
+**1. Add the kit's texts to your messages**, under `ui`:
+
+```json
+{
+  "greeting": "Bonjour, {name}",
+  "ui": {
+    "close": "Fermer",
+    "noResults": "Aucun résultat",
+    "rowsSelected": "{count, plural, =0 {Aucune ligne sélectionnée} one {# ligne sélectionnée} other {# lignes sélectionnées}}"
+  }
+}
+```
+
+**2. Connect the kit** in the file that sets up your languages, and import that file in your root layout:
+
+```js
+// app/i18n.js
+import { createI18n, t } from "@opentf/afw-i18n";
+import { connectTexts } from "@opentf/afw-ui";
+import en from "./messages/en.json";
+import fr from "./messages/fr.json";
+
+createI18n({ locales: ["en", "fr"], defaultLocale: "en", messages: { en, fr } });
+connectTexts(t);
+```
+
+- **Every component follows the page's language**, including `toast()` and `confirm()`. The server's HTML is translated too.
+- **A missing text** shows in your app's default language, then in the kit's English.
+- **Month names, day names and file sizes** need no translation. They follow the page's language by themselves.
+- **The date inside a date field** is drawn by the browser, in the browser's own language.
+- **Switching without a page load** updates the kit's texts. A `placeholder` or `aria-label` you pass to a field is read once, so it changes with the next page load.
+
+## In your own components
+
+A component you build on the kit needs nothing extra. Use `t` for your words; the kit's parts inside translate themselves.
+
+```jsx
+// components/InviteButton.jsx
+import { t } from "@opentf/afw-i18n";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger, Field, TextField } from "@opentf/afw-ui";
+
+export function InviteButton({ people, closeLabel }) {
+  return (
+    <Dialog>
+      <DialogTrigger>{t("team.invite")}</DialogTrigger>
+      <DialogContent closeLabel={closeLabel}>
+        <DialogTitle>{t("team.invite")}</DialogTitle>
+        <p>{t("team.people", { count: people })}</p>
+        <Field label={t("team.name")}><TextField /></Field>
+      </DialogContent>
+    </Dialog>
+  );
+}
+```
+
+- **Your words** (`team.invite`) go in your messages, next to `ui`.
+- **The dialog's ×** is named by the kit: "Close" in English, "Fermer" in French.
+- **Passing a text on** is safe. When nobody sets `closeLabel`, the kit's own text shows.
+- **Call `t` where the text is shown**, not in a default value such as `{ title = t("team.invite") }`. A default is worked out once, so it would keep the old language.
+
+## Change one text
+
+A text set on a component wins over the translation:
+
+```jsx
+<Pagination page={1} pageCount={5} nextLabel={t("invoices.older")} />
+<Calendar labels={{ next: t("booking.later") }} />
+```
+
+To change a text everywhere, set it in your messages. This works in English too.
+
+## Another translation library
+
+`connectTexts` takes any function that gets a key and values, and returns a text:
+
+```js
+connectTexts((key, values) => i18next.t(key, values));
+```
+
+- Keys start with `ui.`, for example `ui.close`.
+- When it returns nothing or the key itself, the kit's English shows.
+- For the page to follow a language switch without a reload, the function has to read a [signal](/docs/core-concepts/reactivity).
+- The list below uses the ICU message format. If your library uses another one, rewrite the texts that have `{` in them.
+
+## All the texts
+
+Copy this into a language's messages and translate the right side. Keep the names in `{ }` as they are, and give plurals the forms your language needs. In TypeScript, the `UITexts` type lists them all.
+
+```json
+{
+  "ui": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "clear": "Clear",
+    "remove": "Remove",
+    "removeItem": "Remove {name}",
+    "retry": "Try again",
+    "loading": "Loading",
+    "previous": "Previous",
+    "next": "Next",
+    "confirmFailed": "That didn't work. Try again.",
+    "dismiss": "Dismiss",
+    "notifications": "Notifications",
+    "skipToContent": "Skip to content",
+    "menu": "Menu",
+    "navigation": "Navigation",
+    "mainNavigation": "Main",
+    "breadcrumbs": "Breadcrumbs",
+    "pagination": "Pagination",
+    "page": "Page {page}",
+    "rowsPerPage": "Rows per page",
+    "opensInNewTab": "(opens in a new tab)",
+    "codeSample": "Code sample",
+    "on": "On",
+    "off": "Off",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "decrease": "Decrease",
+    "increase": "Increase",
+    "minimum": "Minimum",
+    "maximum": "Maximum",
+    "noResults": "No results",
+    "results": "{count, plural, one {# result} other {# results}}",
+    "selectedItems": "{count} selected: {names}",
+    "itemAdded": "{name} added",
+    "itemRemoved": "{name} removed",
+    "chooseDate": "Choose a date",
+    "chooseDates": "Choose dates",
+    "startDate": "Start date",
+    "endDate": "End date",
+    "dateUnavailable": "This date isn't available",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "month": "Month",
+    "year": "Year",
+    "selectAllRows": "Select all rows",
+    "selectRow": "Select {name}",
+    "rowsSelected": "{count, plural, =0 {None selected} other {# selected}}",
+    "sortedAscending": "Sorted by {column}, ascending",
+    "sortedDescending": "Sorted by {column}, descending",
+    "noData": "No data",
+    "columns": "Columns",
+    "resizeColumn": "Resize {column}",
+    "columnWidth": "{pixels} px",
+    "narrower": "Make narrower",
+    "wider": "Make wider",
+    "dropFile": "Drop a file here or choose a file",
+    "dropFiles": "Drop files here or choose files",
+    "dropToAdd": "Drop to add",
+    "filesLimit": "{count, plural, one {Up to # file} other {Up to # files}}",
+    "sizeLimit": "Up to {size}",
+    "filesAndSizeLimit": "{count, plural, one {Up to # file} other {Up to # files}}, {size} each",
+    "chosenFiles": "Chosen files",
+    "filesAdded": "{count, plural, one {# file added} other {# files added}}",
+    "uploading": "Uploading {name}",
+    "uploaded": "Uploaded",
+    "fileTypeRefused": "This kind of file isn't accepted",
+    "fileTooLarge": "Larger than {size}",
+    "tooManyFiles": "{count, plural, one {Only one file can be added} other {Only # files can be added}}",
+    "folderRefused": "Folders can't be added"
+  }
+}
+```
