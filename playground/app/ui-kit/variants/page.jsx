@@ -1,8 +1,9 @@
 // Every variant and tone, the spinner, and the status and data components.
 import "@opentf/afw-ui-theme";
 import {
+  Chip, ChipGroup, PopoverClose, PopoverContent, PopoverTrigger, Popover, ToggleGroup, ToggleItem,
   Accordion, AccordionItem, Alert, Avatar, Badge, Button, Card, Checkbox, CheckboxGroup, DataTable, EmptyState,
-  Calendar, confirm, Confirmer, DatePicker, DateRangePicker, Dialog, DialogClose, DialogDescription, DialogTitle, DialogTrigger, Divider, DrawerContent,
+  Calendar, confirm, Confirmer, DatePicker, DateRangePicker, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger, Divider, DrawerContent,
   Field, FileUpload, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Meter, MultiSelect,
   NumberField, Pagination, PasswordField, Progress, Select, RangeSlider, Skeleton, Slider, Spinner, Stack, Switch, Tab, TabList, TabPanel, Table, Tabs, Text,
   Textarea, TextField, TextLink,
@@ -100,6 +101,51 @@ function ConfirmDemo() {
       <Text tone="muted" size="sm">{said}</Text>
       <Confirmer />
     </Inline>
+  );
+}
+
+function TogglesDemo() {
+  let view = $state("list");
+  let marks = $state(["bold"]);
+  return (
+    <Inline gap="sm">
+      {["sm", "md", "lg"].map((size) => (
+        <ToggleGroup key={size} label="View" size={size} value={view} onValueChange={(v) => (view = v)}>
+          <ToggleItem value="list">List</ToggleItem>
+          <ToggleItem value="grid">Grid</ToggleItem>
+          <ToggleItem value="map" disabled>Map</ToggleItem>
+        </ToggleGroup>
+      ))}
+      <ToggleGroup label="Format" multiple value={marks} onValueChange={(v) => (marks = v)}>
+        <ToggleItem value="bold" label="Bold"><strong>B</strong></ToggleItem>
+        <ToggleItem value="italic" label="Italic"><em>I</em></ToggleItem>
+        <ToggleItem value="strike" label="Strikethrough"><s>S</s></ToggleItem>
+      </ToggleGroup>
+      <Text tone="muted" size="sm">{`${view}, ${marks.join(" and ") || "no format"}`}</Text>
+    </Inline>
+  );
+}
+
+const FILTERS = ["Status: Paid", "Status: Overdue", "Customer: Fabrikam", "Due this month"];
+function ChipsDemo() {
+  let filters = $state(FILTERS);
+  return (
+    <Stack gap="sm">
+      <Inline gap="sm">
+        <ChipGroup label="Filters">
+          {filters.map((f) => <Chip key={f} onRemove={() => (filters = filters.filter((x) => x !== f))}>{f}</Chip>)}
+        </ChipGroup>
+        <Button size="sm" variant="link" onclick={() => (filters = FILTERS)}>Reset</Button>
+      </Inline>
+      {["soft", "filled", "outline"].map((v) => (
+        <Inline key={v} gap="sm">{TONES.map((t) => <Chip key={t} variant={v} tone={t} onRemove={() => {}}>{title(t)}</Chip>)}</Inline>
+      ))}
+      <Inline gap="sm">
+        <Chip size="sm">Small</Chip>
+        <Chip start={<Avatar name="Asha Rao" size="xs" />} onRemove={() => {}}>Asha Rao</Chip>
+        <Chip disabled onRemove={() => {}}>Locked</Chip>
+      </Inline>
+    </Stack>
   );
 }
 
@@ -220,6 +266,34 @@ export default function Variants() {
           <IconButton label="Close, small" size="sm"><Icon d={CLOSE} /></IconButton>
           <IconButton label="Close, large" size="lg"><Icon d={CLOSE} /></IconButton>
           <IconButton label="Adding" variant="filled" loading><Icon d={PLUS} /></IconButton>
+        </Inline>
+      </Section>
+
+      <Section title="Toggle group" note="One of several, or several with multiple. Arrow keys move in the first three.">
+        <TogglesDemo />
+      </Section>
+
+      <Section title="Chips" note="Remove one with the keyboard: focus goes to the next.">
+        <ChipsDemo />
+      </Section>
+
+      <Section title="Buttons that open and close">
+        <Inline gap="sm">
+          <Dialog>
+            <DialogTrigger variant="filled" tone="accent">Edit project</DialogTrigger>
+            <DialogContent>
+              <DialogTitle>Edit project</DialogTitle>
+              <DialogDescription>Everyone on the team sees the new name.</DialogDescription>
+              <Inline justify="end" gap="sm">
+                <DialogClose variant="ghost">Cancel</DialogClose>
+                <DialogClose variant="filled" tone="accent" value="save">Save</DialogClose>
+              </Inline>
+            </DialogContent>
+          </Dialog>
+          <Popover>
+            <PopoverTrigger variant="soft">Share</PopoverTrigger>
+            <PopoverContent aria-label="Share" role="group"><Text>Anyone with the link can view.</Text><PopoverClose variant="soft" size="sm">Done</PopoverClose></PopoverContent>
+          </Popover>
         </Inline>
       </Section>
 

@@ -89,10 +89,11 @@ Both workflows compile the same `app/` through `@opentf/afw-build` (ARCHITECTURE
   * Tier 2, common in business apps:
     * [x] NumberField, Slider, RangeSlider, MultiSelect (tags), FileUpload, Calendar, DatePicker, DateRangePicker.
     * [ ] Date picker follow-ups, when asked for: time of day and presets ("Last 7 days") for the date pickers.
-    * [ ] Then: toggle button group, Chip, Stepper, context menu, command palette, description list, one-time code input, tree view.
+    * [x] ToggleGroup, Chip and ChipGroup; Button's `variant`/`tone`/`size` on the buttons that open and close things.
+    * [ ] Then: description list, Stepper, one-time code input, context menu, tree view.
   * Tier 3, specialised, built when asked for:
     * [ ] Display: Carousel, Timeline, Rating, HoverCard, image viewer, guided tour.
-    * [ ] Input and layout: ColorPicker, TimePicker, transfer list, mentions, Listbox, Toolbar, resizable panels, virtualized grid.
+    * [ ] Input and layout: ColorPicker, TimePicker, transfer list, mentions, command palette, Listbox, Toolbar, resizable panels, virtualized grid.
     * Outside the core kit: charts, rich text editor, full calendar, Kanban board.
 * [x] WCAG 2.2 AA pass over the docs theme and the kit with axe-core (every site page: light, dark, 320px, open search and drawer).
 * [x] Keep it passing: axe-core runs in CI inside the two browser suites (`test-e2e-afw-ui`, `test-e2e-docs-vite`; `scripts/axe.mjs`), over the kit fixture and a docs fixture.
