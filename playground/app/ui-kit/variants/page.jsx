@@ -220,7 +220,7 @@ export default function Variants() {
       <Inline justify="between">
         <div>
           <Heading level={1}>Variants and status</Heading>
-          <Text tone="muted" size="sm">See also the <TextLink href="/ui-kit">component demo</TextLink>.</Text>
+          <Text tone="muted" size="sm">See also the <TextLink href="/ui-kit">component demo</TextLink> and a <TextLink href="/ui-kit/form">form</TextLink>.</Text>
         </div>
         <Switch checked={theme === "dark"} onCheckedChange={(on) => (theme = on ? "dark" : "light")}>Dark mode</Switch>
       </Inline>
