@@ -500,6 +500,20 @@ describe("client routes on first paint", () => {
     expect(app.querySelector("p")?.firstChild.data).toBe("solo");
   });
 
+  test("a client page opened directly gets its own title and description", async () => {
+    const page = (metadata) => clientRoute(async () => ({ default: () => document.createElement("p"), metadata }));
+    document.title = "Shell";
+    const app = serverApp("<main><!--[--><!--]--></main>", "/admin");
+    await mountApp({ target: app, pages: { "/app/layout.jsx": serverLayout("main", []), "/app/admin/page.jsx": page({ title: "Dashboard", description: "Numbers" }) } });
+    expect(document.title).toBe("Dashboard");
+    expect(document.head.querySelector('meta[name="description"]')?.getAttribute("content")).toBe("Numbers");
+    app.remove();
+    // Also without a server layout, where all of `#app` is the client's.
+    const empty = serverApp("", "/solo");
+    await mountApp({ target: empty, pages: { "/app/solo/page.jsx": page({ title: "Solo" }) } });
+    expect(document.title).toBe("Solo");
+  });
+
   test("client navigation away from and back to a client route builds it as usual", async () => {
     const adopted = [];
     const app = serverApp("<main><!--[--><!--]--></main>", "/admin");

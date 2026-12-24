@@ -940,7 +940,7 @@ async function hydrateClientRoute(match, query, search, rootEl, outerFolders, ou
   if (outerEntries.length === 0) {
     // The page or the root layout is the client part: the server left `#app` empty.
     place(rootEl, null);
-    return { nodes, region: inner.region, modules: [...layoutMods, ...inner.modules], layer: inner.layer };
+    return { nodes, region: inner.region, modules: [...layoutMods, ...inner.modules], layer: inner.layer, client: true };
   }
   // The innermost adopted layout's children thunk: the cursor stands on its region's end
   // marker, so the built part goes right before it.
@@ -970,7 +970,7 @@ async function hydrateClientRoute(match, query, search, rootEl, outerFolders, ou
     for (const node of nodes) runCleanup(node);
     throw error;
   }
-  return { nodes, region: inner.region, modules: [...layoutMods, ...inner.modules], layer: inner.layer };
+  return { nodes, region: inner.region, modules: [...layoutMods, ...inner.modules], layer: inner.layer, client: true };
 }
 
 /**
@@ -1509,6 +1509,16 @@ async function runNavigation(path, url, { replace = false, isPop = false, hydrat
         for (const n of adopted.nodes) mountLayer(n); // onMount for page + every layout
         clearError({ phase: "route" });
         clearChunkReloadFlag();
+        // The server never loads a client page, so its title and description are not in the
+        // served head yet.
+        if (adopted.client) {
+          try {
+            const metadata = await resolveMetadataModules(adopted.modules, { params: match.params, query });
+            if (seq === navSeq) updateRouteHead(metadata, url.pathname);
+          } catch (e) {
+            reportError(e, { phase: "route", path: url.pathname });
+          }
+        }
         return;
       }
       // Not a mismatch: the page or a layout has no adopt factory (the compiler could

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- A page rendered in the browser (`render: "client"`) shows its own title and description when it is
+  opened directly. It kept the app's until the first navigation.
+
 ## [0.44.0] - 2026-12-24
 
 ### Fixed
