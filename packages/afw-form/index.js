@@ -133,7 +133,9 @@ function _createForm(options = {}) {
     for (const k of Object.keys(next)) {
       const nv = next[k];
       const cur = raw[k];
-      if (nv && typeof nv === "object" && cur && typeof cur === "object") {
+      // A list of another length is replaced: deleting its items would leave holes.
+      const sameShape = !Array.isArray(nv) || (Array.isArray(cur) && cur.length === nv.length);
+      if (sameShape && nv && typeof nv === "object" && cur && typeof cur === "object") {
         syncStore(store[k], nv);
       } else if (!isEql(cur, nv)) {
         store[k] = nv;
@@ -155,7 +157,8 @@ function _createForm(options = {}) {
   }
 
   let validationToken = 0;
-  function runValidation(fieldPath) {
+  // `always` applies the result even if a newer validation has begun: a submit waits for its own.
+  function runValidation(fieldPath, always = false) {
     if (!activeValidator) return;
     const token = ++validationToken;
     const result = activeValidator(snapshot(valuesStore));
@@ -163,7 +166,7 @@ function _createForm(options = {}) {
       isValidatingSig.value = true;
       return result
         .then((r) => {
-          if (token === validationToken) applyErrors(normalizeErrors(r), fieldPath);
+          if (always || token === validationToken) applyErrors(normalizeErrors(r), fieldPath);
         })
         .finally(() => {
           if (token === validationToken) isValidatingSig.value = false;
@@ -211,11 +214,14 @@ function _createForm(options = {}) {
     value: readPath(valuesStore, path) ?? "",
     checked: readPath(valuesStore, path) ?? false,
     error: computed(() => readPath(errorsStore, path)),
-    isTouched: computed(() => readPath(touchedStore, path) ?? false),
+    // A list or an object has a flag per part.
+    isTouched: computed(() => hasTruthy(readPath(touchedStore, path))),
     oninput: (e) => {
       const t = e.target;
       updateValue(path, t.type === "checkbox" ? t.checked : t.value);
     },
+    // For a component whose value is no text: a number, a list, a range, files.
+    onValueChange: (value) => updateValue(path, value),
     onblur: () => {
       writePath(touchedStore, path, true);
       const mode = normMode(modeSig.peek());
@@ -232,13 +238,16 @@ function _createForm(options = {}) {
   // --- submit / reset
   const handleSubmit = (fn) => async (e) => {
     if (e && e.preventDefault) e.preventDefault();
+    // `currentTarget` is gone after the first await.
+    const formEl = (e?.currentTarget ?? e?.target)?.closest?.("form");
     syncStore(touchedStore, mirrorLeaves(snapshot(valuesStore), true));
     isSubmittingSig.value = true;
     submitCountSig.value++;
     // `finally` covers a validator that throws or rejects as well as `fn`, so a
     // failed submit never leaves the form stuck in `isSubmitting`.
     try {
-      await runValidation();
+      await runValidation(undefined, true);
+      touchErrors(toRawValue(errorsStore));
       if (!hasTruthy(toRawValue(errorsStore))) {
         await fn(snapshot(valuesStore));
         isSubmittedSig.value = true;
@@ -246,7 +255,33 @@ function _createForm(options = {}) {
     } finally {
       isSubmittingSig.value = false;
     }
+    // Refused, by the validator or by `fn` calling `setError`.
+    if (formEl && options.focusError !== false && hasTruthy(toRawValue(errorsStore))) {
+      await null; // the page shows the errors first
+      focusFirstError(formEl);
+    }
   };
+
+  // The first field with an error may be out of view, and a screen reader says nothing about it
+  // until it has the focus. A control that cannot take the focus (hidden, disabled) is skipped.
+  function focusFirstError(formEl) {
+    for (const el of formEl.querySelectorAll('input, select, textarea, [aria-invalid="true"]')) {
+      const wrong = el.getAttribute("aria-invalid") === "true" || (el.name && hasTruthy(readRaw(toRawValue(errorsStore), el.name)));
+      if (!wrong || el.type === "hidden") continue;
+      el.focus();
+      if (el.ownerDocument.activeElement === el) return;
+    }
+  }
+
+  // The values say which fields there are, so one that has no value yet, or an empty list, is
+  // not touched with the rest. Its error shows that it was submitted.
+  function touchErrors(errors, prefix = "") {
+    for (const [key, error] of Object.entries(errors)) {
+      const path = prefix + key;
+      if (error && typeof error === "object") touchErrors(error, `${path}.`);
+      else if (error && !hasTruthy(readRaw(toRawValue(touchedStore), path))) writePath(touchedStore, path, true);
+    }
+  }
 
   const reset = (newValues) => {
     batch(() => {

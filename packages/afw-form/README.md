@@ -91,6 +91,32 @@ const form = createForm({
 Editing one row never re-renders the others; `push` and `splice` on
 `form.values.skills` update the list in place.
 
+## With `@opentf/afw-ui`
+
+Every field of the UI kit takes the same spread. `Field` shows the error:
+
+```jsx
+<form novalidate onsubmit={form.handleSubmit(save)}>
+  <Field label="Email"><TextField {...form.register("email")} type="email" /></Field>
+  <Field label="Seats"><NumberField {...form.register("seats")} min={1} /></Field>
+  <RadioGroup label="Plan" {...form.register("plan")}>
+    <Radio value="free">Free</Radio>
+    <Radio value="team">Team</Radio>
+  </RadioGroup>
+  <Field><Checkbox {...form.register("terms")}>I accept the terms</Checkbox></Field>
+  <Button type="submit" loading={form.isSubmitting}>Save</Button>
+</form>
+```
+
+- Values are what they are: `NumberField` gives a number or `null`, `MultiSelect` a list,
+  `DateRangePicker` `{ start, end }`, `FileUpload` a list of files.
+- An error shows once the person has left the field or tried to submit. A refused submit moves the
+  focus to the first one.
+- `novalidate` keeps the browser from showing its own messages as well.
+
+Your own components can do the same: call `onValueChange(value)` and `onblur()`, and read
+`error.value` and `isTouched.value`.
+
 ## Validation
 
 `validate(values)` returns an errors object keyed by field path. `validator(values)`
@@ -132,6 +158,7 @@ order in the component body. Several forms in one component stay independent.
 | `initialValues` | Starting values; also the baseline for `isChanged` |
 | `validate` / `validator` | Validation function, as above |
 | `mode` / `reValidateMode` | Validation timing, as above |
+| `focusError` | `false` keeps the focus where it is when a submit is refused |
 | `key` | Names the form within its component, instead of its call order |
 
 | Member | Purpose |

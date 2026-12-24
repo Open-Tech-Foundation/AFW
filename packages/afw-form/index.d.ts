@@ -26,11 +26,13 @@ export interface FormOptions<T extends object> {
   mode?: ValidationMode | { value: ValidationMode | undefined };
   /** When to validate again after the first error. Default `"onChange"`. */
   reValidateMode?: ReValidationMode | { value: ReValidationMode | undefined };
+  /** Move the focus to the first field with an error when a submit is refused. Default `true`. */
+  focusError?: boolean;
   /** Identifies the form within its component, in place of its call position. */
   key?: string | number;
 }
 
-/** What `register(path)` returns: spread it onto an input. */
+/** What `register(path)` returns: spread it onto an input, or a field of `@opentf/afw-ui`. */
 export interface FieldBinding {
   /** The field path. */
   name: string;
@@ -44,6 +46,8 @@ export interface FieldBinding {
   isTouched: { readonly value: boolean };
   /** Writes the input's value (or `checked`) back to the form. */
   oninput: (event: Event) => void;
+  /** Writes any value back to the form: for components that report one, such as a number or a list. */
+  onValueChange: (value: any) => void;
   /** Marks the field touched and runs `onBlur` validation. */
   onblur: () => void;
 }

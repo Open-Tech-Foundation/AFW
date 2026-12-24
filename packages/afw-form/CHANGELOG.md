@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+### Added
+
+- `register()` also returns `onValueChange(value)`, for components whose value is not text: a number, a
+  list, a date range, files. Every field of `@opentf/afw-ui` uses it.
+
+### Changed
+
+- A refused submit moves the focus to the first field with an error, also when the submit handler calls
+  `setError` for a refusal by the server. `focusError: false` turns it off.
+
+### Fixed
+
+- A refused submit marks every field with an error as touched, also one that has no value yet and an
+  empty list. Errors shown only for touched fields stayed hidden.
+- With an async validator, editing during a submit no longer lets an invalid form through.
+- `register().isTouched` of a list or an object is `false` until a part of it is touched. It was a
+  truthy object.
+- `reset()` restores a list that got longer. Its extra items stayed as empty ones.
+
 ## [1.39.0] - 2026-12-24
 
 ### Changed
