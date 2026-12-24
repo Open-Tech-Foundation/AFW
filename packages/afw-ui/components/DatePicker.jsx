@@ -18,16 +18,17 @@ import { validDate } from "../internal/dates.js";
 import { invoker } from "../internal/invoke.js";
 import { tether } from "../internal/position.js";
 import { viewport } from "../internal/responsive.js";
+import { uiText } from "../internal/texts.js";
 import { Calendar } from "./Calendar.jsx";
 import { describe, FieldContext } from "./Field.jsx";
 
-const LABELS = {
-  choose: "Choose a date",
-  chooseRange: "Choose dates",
-  start: "Start date",
-  end: "End date",
-  unavailable: "This date isn't available",
-};
+const texts = () => ({
+  choose: uiText("chooseDate"),
+  chooseRange: uiText("chooseDates"),
+  start: uiText("startDate"),
+  end: uiText("endDate"),
+  unavailable: uiText("dateUnavailable"),
+});
 
 function DateInput({ value, min, max, blocked, disabled, readonly, required, invalid, variant, message, onValueChange, oninput, ...rest }) {
   const input = $ref();
@@ -176,7 +177,7 @@ export function DatePicker({
   const problem = $derived(problemOf(error, isTouched));
   onMount(() => field?.report(() => problem));
   const ownId = $id();
-  const text = $derived({ ...LABELS, ...labels });
+  const text = $derived({ ...texts(), ...labels });
   let current = $state(value ?? defaultValue ?? null);
   let given = value;
   $effect(() => {
@@ -242,7 +243,7 @@ export function DateRangePicker({
   const problem = $derived(problemOf(error, isTouched));
   onMount(() => field?.report(() => problem));
   const ownId = $id();
-  const text = $derived({ ...LABELS, ...labels });
+  const text = $derived({ ...texts(), ...labels });
   let current = $state(value || defaultValue || NONE);
   let given = value;
   $effect(() => {

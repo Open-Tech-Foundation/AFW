@@ -18,14 +18,15 @@
 
 import { localizePath, router } from "@opentf/afw";
 import { isCurrentPath, navigateOnClick } from "../internal/navigate.js";
+import { uiText } from "../internal/texts.js";
 import { Select } from "./Choice.jsx";
 import { Heading } from "./Typography.jsx";
 
 // Roles rather than <ul>/<li>: each entry is a component, whose host element would sit
 // between the two, and a <ul> may hold only <li>.
-export function SideNav({ label = "Main", children, ...rest }) {
+export function SideNav({ label, children, ...rest }) {
   return (
-    <nav {...rest} class={["afw-ui-sidenav", rest.class]} aria-label={label}>
+    <nav {...rest} class={["afw-ui-sidenav", rest.class]} aria-label={label ?? uiText("mainNavigation")}>
       <div role="list" class="afw-ui-sidenav-list">{children}</div>
     </nav>
   );
@@ -83,9 +84,9 @@ export function PageHeader({ title, description, children, ...rest }) {
 
 // `items`: `{ label, href }` from the root to the current page (the last item). Separators
 // are drawn by CSS and hidden from screen readers.
-export function Breadcrumbs({ items = [], label = "Breadcrumbs", ...rest }) {
+export function Breadcrumbs({ items = [], label, ...rest }) {
   return (
-    <nav {...rest} class={["afw-ui-breadcrumbs", rest.class]} aria-label={label}>
+    <nav {...rest} class={["afw-ui-breadcrumbs", rest.class]} aria-label={label ?? uiText("breadcrumbs")}>
       <ol class="afw-ui-breadcrumbs-list">
         {items.map((item, i) => (
           <li key={item.href ?? i} class="afw-ui-breadcrumbs-item">
@@ -168,11 +169,11 @@ export function Pagination({
   pageSize,
   pageSizes = [10, 25, 50, 100],
   onPageSizeChange,
-  pageSizeLabel = "Rows per page",
-  label = "Pagination",
-  previousLabel = "Previous",
-  nextLabel = "Next",
-  pageLabel = (p) => `Page ${p}`,
+  pageSizeLabel,
+  label,
+  previousLabel,
+  nextLabel,
+  pageLabel,
   ...rest
 }) {
   // Keyed by page number, so a page that stays in view keeps its control.
@@ -184,10 +185,10 @@ export function Pagination({
   const sizes = $derived([...new Set([...pageSizes, Number(pageSize)])].filter(Boolean).sort((a, b) => a - b));
   const resize = (size) => onPageSizeChange?.(size, Math.floor(((page - 1) * pageSize) / size) + 1);
   return (
-    <nav {...rest} class={["afw-ui-pagination", rest.class]} aria-label={label}>
+    <nav {...rest} class={["afw-ui-pagination", rest.class]} aria-label={label ?? uiText("pagination")}>
       {pageSize ? (
         <div class="afw-ui-pagination-size">
-          <label for={sizeId}>{pageSizeLabel}</label>
+          <label for={sizeId}>{pageSizeLabel ?? uiText("rowsPerPage")}</label>
           <Select id={sizeId} value={String(pageSize)} onValueChange={(size) => resize(Number(size))}>
             {sizes.map((size) => <option key={size} value={String(size)}>{size}</option>)}
           </Select>
@@ -195,7 +196,7 @@ export function Pagination({
       ) : null}
       <ul class="afw-ui-pagination-list">
         <li class="afw-ui-pagination-prev">
-          <PageControl to={page > 1 ? page - 1 : null} text={previousLabel} href={href} onGo={go} />
+          <PageControl to={page > 1 ? page - 1 : null} text={previousLabel ?? uiText("previous")} href={href} onGo={go} />
         </li>
         {items.map((item) => (
           <li key={item.key}>
@@ -204,12 +205,12 @@ export function Pagination({
                 …
               </span>
             ) : (
-              <PageControl to={item.page} text={String(item.page)} name={pageLabel(item.page)} current={item.page === page} href={href} onGo={go} />
+              <PageControl to={item.page} text={String(item.page)} name={pageLabel?.(item.page) ?? uiText("page", { page: item.page })} current={item.page === page} href={href} onGo={go} />
             )}
           </li>
         ))}
         <li class="afw-ui-pagination-next">
-          <PageControl to={page < pageCount ? page + 1 : null} text={nextLabel} href={href} onGo={go} />
+          <PageControl to={page < pageCount ? page + 1 : null} text={nextLabel ?? uiText("next")} href={href} onGo={go} />
         </li>
       </ul>
     </nav>

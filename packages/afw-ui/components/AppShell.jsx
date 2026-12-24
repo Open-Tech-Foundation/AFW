@@ -26,10 +26,11 @@
 
 import { ContextProvider, createContext } from "@opentf/afw";
 import { breakpointLength } from "../internal/responsive.js";
+import { uiText } from "../internal/texts.js";
 
 const ShellContext = createContext(null);
 
-export function AppShell({ drawerBelow = "lg", skipLabel = "Skip to content", children, ...rest }) {
+export function AppShell({ drawerBelow = "lg", skipLabel, children, ...rest }) {
   const sidebarId = $id();
   const mainId = $id();
   const menuButtonId = $id();
@@ -80,7 +81,7 @@ export function AppShell({ drawerBelow = "lg", skipLabel = "Skip to content", ch
             main.focus();
           }}
         >
-          {skipLabel}
+          {skipLabel ?? uiText("skipToContent")}
         </a>
         {children}
       </div>
@@ -99,7 +100,7 @@ export function AppShellHeader({ children, ...rest }) {
 
 // Shown in the drawer layout only (`hidden` otherwise), so it never sits in a wide layout.
 // An icon with visually hidden text: `label` is its name.
-export function AppShellMenuButton({ label = "Menu", ...rest }) {
+export function AppShellMenuButton({ label, ...rest }) {
   const shell = $context(ShellContext);
   return (
     <button
@@ -114,13 +115,13 @@ export function AppShellMenuButton({ label = "Menu", ...rest }) {
     >
       <span class="afw-ui-shell-menu-icon" aria-hidden="true"></span>
       <span style="position:absolute;inline-size:1px;block-size:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap">
-        {label}
+        {label ?? uiText("menu")}
       </span>
     </button>
   );
 }
 
-export function AppShellSidebar({ label = "Navigation", children, ...rest }) {
+export function AppShellSidebar({ label, children, ...rest }) {
   const shell = $context(ShellContext);
   const el = $ref();
 
@@ -131,7 +132,7 @@ export function AppShellSidebar({ label = "Navigation", children, ...rest }) {
     if (drawer) {
       if (!el.hasAttribute("popover")) el.setAttribute("popover", "manual");
       el.setAttribute("role", "dialog");
-      el.setAttribute("aria-label", label);
+      el.setAttribute("aria-label", label ?? uiText("navigation"));
     } else {
       if (el.matches(":popover-open")) el.hidePopover();
       el.removeAttribute("popover");

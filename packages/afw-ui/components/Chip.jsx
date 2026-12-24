@@ -8,7 +8,9 @@
 // on it work too. In a `ChipGroup`, focus moves to the next chip when the focused one goes, so a
 // keyboard keeps its place. A label for a state is a Badge, and a choice is a ToggleGroup.
 
-export function Chip({ tone = "neutral", variant = "soft", size = "md", start, onRemove, removeLabel = "Remove", disabled = false, children, ...rest }) {
+import { uiText } from "../internal/texts.js";
+
+export function Chip({ tone = "neutral", variant = "soft", size = "md", start, onRemove, removeLabel, disabled = false, children, ...rest }) {
   const labelId = $id();
   const buttonId = $id();
 
@@ -39,7 +41,7 @@ export function Chip({ tone = "neutral", variant = "soft", size = "md", start, o
           type="button"
           id={buttonId}
           class="afw-ui-chip-remove"
-          aria-label={removeLabel}
+          aria-label={removeLabel ?? uiText("remove")}
           aria-labelledby={`${buttonId} ${labelId}`}
           disabled={disabled ? true : undefined}
           onclick={remove}

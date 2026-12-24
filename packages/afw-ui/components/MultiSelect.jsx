@@ -21,6 +21,7 @@
 import { given, inputHandler, left, problemOf } from "../internal/binding.js";
 import { announce } from "../internal/announce.js";
 import { tether } from "../internal/position.js";
+import { uiText } from "../internal/texts.js";
 import { VisuallyHidden } from "./Button.jsx";
 import { normalize, slug } from "./Combobox.jsx";
 import { describe, FieldContext } from "./Field.jsx";
@@ -38,12 +39,12 @@ export function MultiSelect({
   placeholder,
   variant,
   disabled = false,
-  emptyText = "No results",
-  resultsText = (n) => (n === 1 ? "1 result" : `${n} results`),
-  selectedText = (labels) => `${labels.length} selected: ${labels.join(", ")}`,
-  addedText = (label) => `${label} added`,
-  removedText = (label) => `${label} removed`,
-  removeLabel = (label) => `Remove ${label}`,
+  emptyText,
+  resultsText,
+  selectedText,
+  addedText,
+  removedText,
+  removeLabel,
   oninput,
   onblur,
   error,
@@ -93,13 +94,13 @@ export function MultiSelect({
   const add = (v, label) => {
     if (full || current.includes(v)) return;
     setValue([...current, v]);
-    announce(addedText(label));
+    announce(addedText?.(label) ?? uiText("itemAdded", { name: label }));
   };
   const remove = (tag) => {
     // Its button goes away with it: don't let the focus fall to the top of the page.
     if (document.activeElement !== input && box.contains(document.activeElement)) input.focus();
     setValue(current.filter((v) => v !== tag.value));
-    announce(removedText(tag.label));
+    announce(removedText?.(tag.label) ?? uiText("itemRemoved", { name: tag.label }));
   };
   const toggle = (o) => {
     if (isOff(o)) return;
@@ -140,7 +141,7 @@ export function MultiSelect({
   $effect(() => {
     const n = shown.length;
     clearTimeout(announceTimer);
-    if (open && query) announceTimer = setTimeout(() => announce(n ? resultsText(n) : emptyText), 500);
+    if (open && query) announceTimer = setTimeout(() => announce(n ? (resultsText?.(n) ?? uiText("results", { count: n })) : (emptyText ?? uiText("noResults"))), 500);
   });
 
   onMount(() => {
@@ -229,7 +230,7 @@ export function MultiSelect({
             {tags.map((tag) => (
               <li key={tag.value} class="afw-ui-tag">
                 <span class="afw-ui-tag-label">{tag.label}</span>
-                <button type="button" tabindex="-1" class="afw-ui-tag-remove" aria-label={removeLabel(tag.label)} disabled={disabled} onclick={() => remove(tag)}>
+                <button type="button" tabindex="-1" class="afw-ui-tag-remove" aria-label={removeLabel?.(tag.label) ?? uiText("removeItem", { name: tag.label })} disabled={disabled} onclick={() => remove(tag)}>
                   <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
                 </button>
               </li>
@@ -267,7 +268,7 @@ export function MultiSelect({
         />
       </div>
       {tags.length ? (
-        <VisuallyHidden id={chosenId}>{selectedText(tags.map((t) => t.label))}</VisuallyHidden>
+        <VisuallyHidden id={chosenId}>{selectedText?.(tags.map((t) => t.label)) ?? uiText("selectedItems", { count: tags.length, names: tags.map((t) => t.label).join(", ") })}</VisuallyHidden>
       ) : null}
       {name ? tags.map((tag) => <input key={tag.value} type="hidden" name={name} value={tag.value} disabled={disabled} />) : null}
       <div ref={popup} popover="manual" class="afw-ui-combobox-popup">
@@ -289,7 +290,7 @@ export function MultiSelect({
             </li>
           ))}
         </ul>
-        {shown.length ? null : <p class="afw-ui-combobox-empty">{emptyText}</p>}
+        {shown.length ? null : <p class="afw-ui-combobox-empty">{emptyText ?? uiText("noResults")}</p>}
       </div>
     </div>
   );

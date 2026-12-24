@@ -20,6 +20,7 @@
 // question needs more than text.
 
 import { signal } from "@opentf/afw";
+import { uiText } from "../internal/texts.js";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./Dialog.jsx";
 
 // The question stays set while the dialog closes, so its text does not vanish mid-fade.
@@ -81,13 +82,13 @@ export function confirm(options) {
   });
 }
 
-export function Confirmer({ confirmLabel = "Confirm", cancelLabel = "Cancel", errorLabel = "That didn't work. Try again." }) {
+export function Confirmer({ confirmLabel, cancelLabel, errorLabel }) {
   const errorId = $id();
   const asked = $derived(question.value);
   const open = $derived(asking.value);
   const busy = $derived(working.value);
   const danger = $derived(asked?.tone === "danger");
-  const error = $derived(failure.value === null ? "" : failure.value || errorLabel);
+  const error = $derived(failure.value === null ? "" : failure.value || (errorLabel ?? uiText("confirmFailed")));
 
   onMount(() => {
     mounted++;
@@ -126,7 +127,7 @@ export function Confirmer({ confirmLabel = "Confirm", cancelLabel = "Cancel", er
               if (!busy) settle(false);
             }}
           >
-            {asked?.cancelLabel ?? cancelLabel}
+            {asked?.cancelLabel ?? cancelLabel ?? uiText("cancel")}
           </button>
           <button
             type="button"
@@ -142,7 +143,7 @@ export function Confirmer({ confirmLabel = "Confirm", cancelLabel = "Cancel", er
             }}
           >
             {busy ? <span class="afw-ui-spinner" aria-hidden="true"></span> : null}
-            <span class="afw-ui-confirm-label">{asked?.confirmLabel ?? confirmLabel}</span>
+            <span class="afw-ui-confirm-label">{asked?.confirmLabel ?? confirmLabel ?? uiText("confirm")}</span>
           </button>
         </div>
         <p id={errorId} role="alert" class="afw-ui-confirm-error">{error}</p>

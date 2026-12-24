@@ -28,26 +28,28 @@
 
 import { router } from "@opentf/afw";
 import { announce } from "../internal/announce.js";
+import { uiText } from "../internal/texts.js";
 import { Button, VisuallyHidden } from "./Button.jsx";
 import { Checkbox, CheckboxGroup } from "./Choice.jsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover.jsx";
 import { Alert, Skeleton } from "./Status.jsx";
 import { Table } from "./Table.jsx";
 
-const LABELS = {
-  selectAll: "Select all rows",
-  selectRow: (name) => `Select ${name}`,
-  sorted: (label, direction) => `Sorted by ${label}, ${direction}`,
-  loading: "Loading",
-  empty: "No data",
-  resize: (label) => `Resize ${label}`,
-  selected: (count) => (count ? `${count} selected` : "None selected"),
-  clear: "Clear",
-  columns: "Columns",
-  retry: "Try again",
-  narrower: "Make narrower",
-  wider: "Make wider",
-};
+const texts = () => ({
+  selectAll: uiText("selectAllRows"),
+  selectRow: (name) => uiText("selectRow", { name }),
+  sorted: (label, direction) => uiText(direction === "ascending" ? "sortedAscending" : "sortedDescending", { column: label }),
+  loading: uiText("loading"),
+  empty: uiText("noData"),
+  resize: (label) => uiText("resizeColumn", { column: label }),
+  width: (pixels) => uiText("columnWidth", { pixels }),
+  selected: (count) => uiText("rowsSelected", { count }),
+  clear: uiText("clear"),
+  columns: uiText("columns"),
+  retry: uiText("retry"),
+  narrower: uiText("narrower"),
+  wider: uiText("wider"),
+});
 
 const valueOf = (column, row) => (column.value ? column.value(row) : row[column.key]);
 const alignOf = (column) => column.align ?? (column.type === "number" ? "end" : undefined);
@@ -103,13 +105,18 @@ export function DataTable({
   resizable = true,
   onColumnResize,
   labels,
+  // Table's own: named here, since what `...rest` passes on is read once.
+  caption,
+  hideCaption,
+  variant,
+  maxHeight,
   ...rest
 }) {
   let ownSort = $state(defaultSort ?? null);
   let ownSelected = $state([]);
   let waiting = null; // what to announce once the sorted rows arrive
 
-  const text = $derived({ ...LABELS, ...labels });
+  const text = $derived({ ...texts(), ...labels });
   const keyOf = (row) => (typeof rowKey === "function" ? rowKey(row) : row[rowKey]);
   const owned = $derived(Boolean(sort || onSortChange)); // by the app, not this table
   const current = $derived(owned ? sort : ownSort);
@@ -290,7 +297,7 @@ export function DataTable({
         ) : null}
       </div>
     ) : null}
-    <Table {...rest} class={["afw-ui-data-table", rest.class]} loading={loading} fixedWidth={fixed ? total : undefined}>
+    <Table {...rest} caption={caption} hideCaption={hideCaption} variant={variant} maxHeight={maxHeight} class={["afw-ui-data-table", rest.class]} loading={loading} fixedWidth={fixed ? total : undefined}>
       <colgroup>
         {selectable ? <col style={fixed ? `width:${selectWidth || 40}px` : undefined} /> : null}
         {cols.map((column) => <col key={column.key} style={colStyle(column)} />)}
@@ -325,7 +332,7 @@ export function DataTable({
                   aria-valuenow={nowOf(column)}
                   aria-valuemin={minOf(column)}
                   aria-valuemax={MAX_WIDTH}
-                  aria-valuetext={`${nowOf(column)} px`}
+                  aria-valuetext={text.width(nowOf(column))}
                   onfocus={() => (measured = measure())}
                   onblur={() => (tapped = null)}
                   onpointerdown={(e) => startResize(column, e)}

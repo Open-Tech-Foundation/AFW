@@ -21,6 +21,7 @@
 
 import { ContextProvider, createContext } from "@opentf/afw";
 import { inputHandler, left, problemOf } from "../internal/binding.js";
+import { uiText } from "../internal/texts.js";
 
 export const FieldContext = createContext(null);
 export const GroupContext = createContext(null);
@@ -98,7 +99,7 @@ export function InputGroup({ start, end, children, ...rest }) {
 
 // A password with a button that shows it. It is hidden again when its form is submitted, so
 // browsers still offer to save it. Set `autocomplete` ("current-password", "new-password").
-export function PasswordField({ showLabel = "Show password", hideLabel = "Hide password", value, onValueChange, oninput, onblur, error, isTouched, checked, ...rest }) {
+export function PasswordField({ showLabel, hideLabel, value, onValueChange, oninput, onblur, error, isTouched, checked, ...rest }) {
   let shown = $state(false);
   const button = $ref();
   onMount(() => {
@@ -110,7 +111,7 @@ export function PasswordField({ showLabel = "Show password", hideLabel = "Hide p
   return (
     <InputGroup
       end={
-        <button ref={button} type="button" class="afw-ui-password-toggle" aria-label={shown ? hideLabel : showLabel} onclick={() => (shown = !shown)}>
+        <button ref={button} type="button" class="afw-ui-password-toggle" aria-label={shown ? (hideLabel ?? uiText("hidePassword")) : (showLabel ?? uiText("showPassword"))} onclick={() => (shown = !shown)}>
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
             <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" />
             <circle cx="8" cy="8" r="2" />

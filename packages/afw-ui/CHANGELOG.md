@@ -12,6 +12,10 @@
 - Every field takes `{...form.register("name")}` of `@opentf/afw-form`: numbers, lists, ranges, dates and
   files arrive as what they are, and the field shows its error once the person has left it or tried to
   submit. Needs the `@opentf/afw-form` released with this version.
+- `connectTexts(t)`: the kit's own texts ("Close", "Rows per page", announcements) in the app's language, from its
+  messages under `ui`. It takes the `t` of `@opentf/afw-i18n` or any other translate function. Without it, or for
+  a text that isn't translated, the English shows. A prop still wins. The `UITexts` type lists them.
+- `labels.width` on `DataTable`, for the width a column's resizer reads out.
 - `Field` works without a `label`, for a control that has its own, such as a `Checkbox`.
 - `variant`, `tone` and `size` on `DialogTrigger`, `DialogClose`, `PopoverTrigger`, `PopoverClose` and
   `MenuTrigger`, for the look of a `Button`. They needed its class and `data-*` attributes before.
@@ -24,6 +28,9 @@
 
 ### Fixed
 
+- `Calendar` shows one-letter day names in languages without short ones (Arabic, Hebrew, Hindi). They
+  overlapped.
+- `DataTable` follows a change of `caption`, `hideCaption`, `variant` and `maxHeight`.
 - In browsers without anchor positioning, a menu or popover is placed against its button's full size,
   also while a theme shows the button smaller for a press.
 - `onblur` on a field is called. It was attached to a wrapper that blur events never reach, so a form

@@ -16,6 +16,7 @@
 
 import { localizePath } from "@opentf/afw";
 import { isAppPath, navigateOnClick } from "../internal/navigate.js";
+import { uiText } from "../internal/texts.js";
 
 // The look each level gets when no `size` is given.
 const HEADING_SIZE = { 1: "2xl", 2: "xl", 3: "lg", 4: "md", 5: "sm", 6: "xs" };
@@ -73,7 +74,7 @@ export function Text({ as = "p", size, tone, weight, truncate = false, lines, ch
 // `Link`: the compiler reserves that name for the framework's own component.)
 // `external`: opens in a new tab, says so to screen readers (`newTabLabel`), and keeps the
 // opened page from reaching back into this one.
-export function TextLink({ href, external = false, newTabLabel = "(opens in a new tab)", children, ...rest }) {
+export function TextLink({ href, external = false, newTabLabel, children, ...rest }) {
   return (
     <a
       {...rest}
@@ -87,7 +88,7 @@ export function TextLink({ href, external = false, newTabLabel = "(opens in a ne
       {children}
       {external ? (
         <span style="position:absolute;inline-size:1px;block-size:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap">
-          {` ${newTabLabel}`}
+          {` ${newTabLabel ?? uiText("opensInNewTab")}`}
         </span>
       ) : null}
     </a>
@@ -125,9 +126,9 @@ export function Kbd({ keys, separator = "+", children, ...rest }) {
 // A block of code. It keeps its line breaks and scrolls sideways instead of wrapping, so
 // it is a tab stop (keyboard users can scroll it) named by `label`. `language` is a hook
 // for a highlighter (`language-*` on the <code>, the common convention).
-export function CodeBlock({ label = "Code sample", language, children, ...rest }) {
+export function CodeBlock({ label, language, children, ...rest }) {
   return (
-    <pre {...rest} class={["afw-ui-code-block", rest.class]} role="group" aria-label={label} tabindex="0" data-language={language}>
+    <pre {...rest} class={["afw-ui-code-block", rest.class]} role="group" aria-label={label ?? uiText("codeSample")} tabindex="0" data-language={language}>
       <code class={language ? `language-${language}` : undefined}>{children}</code>
     </pre>
   );

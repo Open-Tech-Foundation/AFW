@@ -16,8 +16,9 @@
 import { router, untracked } from "@opentf/afw";
 import { announce } from "../internal/announce.js";
 import { clampDate, firstDayOf, firstOfMonth, formatter, monthWeeks, shift, today, validDate, weekEdge } from "../internal/dates.js";
+import { uiText } from "../internal/texts.js";
 
-const LABELS = { previous: "Previous month", next: "Next month", month: "Month", year: "Year" };
+const texts = () => ({ previous: uiText("previousMonth"), next: uiText("nextMonth"), month: uiText("month"), year: uiText("year") });
 const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0"));
 
 export function Calendar({
@@ -35,7 +36,7 @@ export function Calendar({
   ...rest
 }) {
   const root = $ref();
-  const text = $derived({ ...LABELS, ...labels });
+  const text = $derived({ ...texts(), ...labels });
   const lang = $derived(locale || router.locale || "en");
   const first = $derived(firstDayOfWeek ?? firstDayOf(lang));
   // Its own state, which follows `value`: null is a value too, so nothing says "uncontrolled".
@@ -56,9 +57,11 @@ export function Calendar({
   const weekdays = $derived(
     Array.from({ length: 7 }, (_, i) => {
       const day = shift("2024-01-01", { days: first - 1 + i }); // a Monday
-      return { short: formatter(lang, { weekday: "short" })(day), long: formatter(lang, { weekday: "long" })(day) };
+      return { short: formatter(lang, { weekday: "short" })(day), narrow: formatter(lang, { weekday: "narrow" })(day), long: formatter(lang, { weekday: "long" })(day) };
     }),
   );
+  // Arabic, Hebrew and others have no short names, only whole words: too wide for a day's column.
+  const brief = $derived(weekdays.every((d) => [...d.short.replace(".", "")].length <= 4));
 
   const blocked = (date) => Boolean((min && date < min) || (max && date > max) || isDateDisabled?.(date));
   // While the second day of a range is open, the range runs to the pointer or the focus.
@@ -207,7 +210,7 @@ export function Calendar({
           <table role="grid" class="afw-ui-calendar-grid" aria-label={panel.title} aria-multiselectable={range ? "true" : undefined} onkeydown={onKeyDown} onpointerleave={() => { hover = null; }}>
             <thead>
               <tr>
-                {weekdays.map((d, n) => <th key={n} scope="col" abbr={d.long}>{d.short}</th>)}
+                {weekdays.map((d, n) => <th key={n} scope="col" abbr={d.long}>{brief ? d.short : d.narrow}</th>)}
               </tr>
             </thead>
             <tbody>

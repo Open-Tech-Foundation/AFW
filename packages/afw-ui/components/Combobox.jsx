@@ -25,6 +25,7 @@ import { FieldContext } from "./Field.jsx";
 import { given, inputHandler, left, problemOf } from "../internal/binding.js";
 import { announce } from "../internal/announce.js";
 import { tether } from "../internal/position.js";
+import { uiText } from "../internal/texts.js";
 
 export const slug = (value) => String(value).replace(/[^\w-]+/g, "-");
 export const normalize = (o) => (typeof o === "object" && o !== null ? { label: String(o.label ?? o.value), ...o } : { value: o, label: String(o) });
@@ -39,8 +40,8 @@ export function Combobox({
   allowCustomValue = false,
   name,
   placeholder,
-  emptyText = "No results",
-  resultsText = (n) => (n === 1 ? "1 result" : `${n} results`),
+  emptyText,
+  resultsText,
   oninput,
   onblur,
   error,
@@ -113,7 +114,7 @@ export function Combobox({
     const n = shown.length;
     if (!open || !typed) return;
     clearTimeout(announceTimer);
-    announceTimer = setTimeout(() => announce(n ? resultsText(n) : emptyText), 500);
+    announceTimer = setTimeout(() => announce(n ? (resultsText?.(n) ?? uiText("results", { count: n })) : (emptyText ?? uiText("noResults"))), 500);
   });
 
   onMount(() => {
@@ -248,7 +249,7 @@ export function Combobox({
             </li>
           ))}
         </ul>
-        {shown.length ? null : <p class="afw-ui-combobox-empty">{emptyText}</p>}
+        {shown.length ? null : <p class="afw-ui-combobox-empty">{emptyText ?? uiText("noResults")}</p>}
       </div>
     </div>
   );

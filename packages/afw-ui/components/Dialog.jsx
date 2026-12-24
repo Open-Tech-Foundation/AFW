@@ -32,6 +32,7 @@ import { ContextProvider, createContext } from "@opentf/afw";
 import { buttonClass, buttonVariant } from "../internal/button-look.js";
 import { invoker } from "../internal/invoke.js";
 import { supportsClosedBy } from "../internal/support.js";
+import { uiText } from "../internal/texts.js";
 
 const DialogContext = createContext(null);
 
@@ -102,7 +103,7 @@ function lightDismiss(dialog) {
   };
 }
 
-export function DialogContent({ closedby = "closerequest", closeButton, closeLabel = "Close", children, ...rest }) {
+export function DialogContent({ closedby = "closerequest", closeButton, closeLabel, children, ...rest }) {
   const dialog = $context(DialogContext);
   const el = $ref();
   const closer = $ref();
@@ -170,7 +171,7 @@ export function DialogContent({ closedby = "closerequest", closeButton, closeLab
     >
       {children}
       {hasCloser ? (
-        <button ref={closer} type="button" class="afw-ui-dialog-x" aria-label={closeLabel} commandfor={dialog?.contentId} command="close" onclick={onCloser}>
+        <button ref={closer} type="button" class="afw-ui-dialog-x" aria-label={closeLabel ?? uiText("close")} commandfor={dialog?.contentId} command="close" onclick={onCloser}>
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
             <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
           </svg>
@@ -182,7 +183,7 @@ export function DialogContent({ closedby = "closerequest", closeButton, closeLab
 
 // A modal panel along one edge: "start", "end", "top" or "bottom" (start and end follow the
 // writing direction). A press outside closes it, unless `closedby` says otherwise.
-export function DrawerContent({ side = "end", closedby = "any", closeButton, closeLabel = "Close", children, ...rest }) {
+export function DrawerContent({ side = "end", closedby = "any", closeButton, closeLabel, children, ...rest }) {
   return (
     <DialogContent {...rest} closedby={closedby} closeButton={closeButton} closeLabel={closeLabel} class={["afw-ui-drawer", rest.class]} data-side={side}>
       {children}

@@ -198,7 +198,7 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `window.__afwDataReady === true`
         : path === "/status/"
         ? `window.__afwStatusReady === true`
-        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/"].includes(path)
+        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/"].includes(path)
         ? `window.__afwReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
@@ -1719,6 +1719,56 @@ try {
   }
 
   {
+    console.log("\n▶ the kit's texts in the app's language");
+    const name = (selector) => js(`document.querySelector(${JSON.stringify(selector)})?.getAttribute("aria-label")`);
+    const words = (selector) => js(`document.querySelector(${JSON.stringify(selector)})?.textContent.trim()`);
+    const seen = async () => [await words(".afw-ui-pagination-size label"), await words(".afw-ui-table-selection [role=status]"), await words(".afw-ui-upload-prompt"), await name("dialog .afw-ui-dialog-x"), await words(".afw-ui-table-columns")];
+    const FR = ["Lignes par page", "1 ligne sélectionnée", "Déposez des fichiers ici ou choisissez-les sur votre appareil", "Fermer", "Colonnes"];
+    await viewport(1100);
+    const html = await (await fetch(`${origin}/texts/`)).text();
+    check(["Lignes par page", "1 ligne sélectionnée", "Fermer", "Page numéro 3", "Jusqu’à 3 fichiers"].every((s) => html.includes(s)) && !/Rows per page|Drop files|"Close"/.test(html), "the server's HTML is translated");
+    await load({ path: "/texts/" });
+    check((await js(`window.__removed.length + window.__errors.length`)) === 0, "the page is adopted, not rebuilt", await js(`[window.__removed, window.__errors]`));
+    check(JSON.stringify(await seen()) === JSON.stringify(FR), "and stays translated", await seen());
+    await click("#invite");
+    check(await until(`document.querySelector("dialog.afw-ui-dialog").matches(":modal")`), "an app's own component on the kit opens");
+    check((await words("#people")) === "2 personnes" && (await name("dialog .afw-ui-dialog-x")) === "Fermer", "its words and the kit's are both translated");
+    await press("Escape");
+    await until(`!document.querySelector("dialog.afw-ui-dialog").open`);
+    await click("#ask");
+    check(await until(`document.querySelector(".afw-ui-confirm-cancel")?.textContent.trim() === "Annuler" && document.querySelector(".afw-ui-confirm-label").textContent === "Confirmer"`), "confirm() too");
+    await press("Escape");
+    await until(`!document.querySelector("dialog[open]")`);
+    // Switching the language changes words, not elements: what the person was doing stays.
+    await js(`window.__kept = ["main .afw-ui-pagination", "main .afw-ui-upload-prompt", "main .afw-ui-table-columns", "main tbody input", "main .afw-ui-date-button"].map((q) => [q, document.querySelector(q)]); document.querySelector("main tbody tr:nth-child(2) input").click(); 0`);
+    const kept = () => js(`window.__kept.filter(([q, el]) => !el || document.querySelector(q) !== el).map(([q]) => q)`);
+    // Calendars: day names inside their columns, and the header inside a very narrow one.
+    const spills = () => js(`[...document.querySelectorAll("#calendars .afw-ui-calendar-month")].flatMap((month, m) => {
+      const box = month.getBoundingClientRect(), pen = document.createElement("canvas").getContext("2d");
+      // Drawn widths: a Range reports joined Arabic letters too narrow.
+      const days = [...month.querySelectorAll("th")].filter((th) => { pen.font = getComputedStyle(th).font; return pen.measureText(th.textContent).width + 1 > th.clientWidth; }).map((th) => th.textContent);
+      const parts = [...month.querySelectorAll(".afw-ui-calendar-head :is(button, select)")].filter((e) => { const r = e.getBoundingClientRect(); return r.left < box.left - 1 || r.right > box.right + 1; }).map((e) => e.getAttribute("aria-label"));
+      const year = month.querySelector(".afw-ui-calendar-select:last-child");
+      if (year.scrollWidth > year.clientWidth) parts.push("the year is cut");
+      return [...days, ...parts].map((what) => m + " " + what);
+    })`);
+    check((await spills()).length === 0, "a calendar's French day and month names fit", await spills());
+    await click("#to-ar");
+    check(await until(`document.querySelector(".afw-ui-pagination-size label").textContent === "عدد الصفوف في الصفحة"`), "switching the language changes them on the page", await seen());
+    check((await words(".afw-ui-table-selection [role=status]")) === "صفان محددان", "with that language's own plural, for two", await seen());
+    check((await words(".afw-ui-table-caption")) === "الفريق", "the table's caption changes too", await words(".afw-ui-table-caption"));
+    check((await spills()).length === 0, "a calendar's Arabic day and month names fit", await spills());
+    check((await name(".afw-ui-pagination")) === "Pagination des résultats", "what Arabic lacks shows in the app's default language", await name(".afw-ui-pagination"));
+    check((await kept()).length === 0 && (await js(`document.activeElement.id`)) === "to-ar", "nothing is rebuilt, and the focus stays", await kept());
+    check((await js(`document.documentElement.scrollWidth - innerWidth`)) <= 0, "right to left, nothing sticks out");
+    await click("#to-en");
+    check(await until(`document.querySelector("h1").textContent === "Team"`), "and to a language without the kit's texts", await seen());
+    await click("#to-fr");
+    check(await until(`document.querySelector(".afw-ui-pagination-size label").textContent === "Lignes par page"`) && JSON.stringify(await seen()) === JSON.stringify(["Lignes par page", "2 lignes sélectionnées", ...FR.slice(2)]), "and back", await seen());
+    check((await js(`window.__errors.length`)) === 0, "without an error", await js(`window.__errors`));
+  }
+
+  {
     console.log("\n▶ description list");
     // Each pair's first value against its label (below, or beside and level), and where values start.
     const pairs = (id) => js(`[...document.querySelectorAll("#${id} > div")].map((row) => {
@@ -1979,7 +2029,7 @@ try {
 
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());

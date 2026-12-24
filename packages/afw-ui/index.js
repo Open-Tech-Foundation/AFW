@@ -47,3 +47,4 @@ export { DataTable } from "./components/DataTable.jsx";
 export { Table } from "./components/Table.jsx";
 export { Toaster, toast, dismissToast, clearToasts } from "./components/Toast.jsx";
 export { announce } from "./internal/announce.js";
+export { connectTexts } from "./internal/texts.js";

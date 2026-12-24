@@ -192,6 +192,9 @@ importers:
       '@opentf/afw-form':
         specifier: workspace:*
         version: link:../afw-form
+      '@opentf/afw-i18n':
+        specifier: workspace:*
+        version: link:../afw-i18n
       '@opentf/afw-test':
         specifier: workspace:*
         version: link:../afw-test
@@ -308,6 +311,9 @@ importers:
       '@opentf/afw-form':
         specifier: workspace:*
         version: link:../packages/afw-form
+      '@opentf/afw-i18n':
+        specifier: workspace:*
+        version: link:../packages/afw-i18n
       '@opentf/afw-ui':
         specifier: workspace:*
         version: link:../packages/afw-ui

@@ -21,25 +21,27 @@ import { router } from "@opentf/afw";
 import { given, inputHandler, left, problemOf } from "../internal/binding.js";
 import { announce } from "../internal/announce.js";
 import { accepts, formatSize } from "../internal/files.js";
+import { uiText } from "../internal/texts.js";
 import { describe, FieldContext } from "./Field.jsx";
 import { Progress } from "./Status.jsx";
 
-const LABELS = {
-  prompt: (multiple) => (multiple ? "Drop files here or choose files" : "Drop a file here or choose a file"),
-  drop: "Drop to add",
-  limits: ({ maxSize, maxFiles }) => [maxFiles ? `Up to ${maxFiles} files` : "", maxSize ? `${maxFiles ? "" : "Up to "}${maxSize}${maxFiles ? " each" : ""}` : ""].filter(Boolean).join(", "),
-  files: "Chosen files",
-  added: (n) => (n === 1 ? "1 file added" : `${n} files added`),
-  removed: (name) => `${name} removed`,
-  remove: (name) => `Remove ${name}`,
-  uploading: (name) => `Uploading ${name}`,
-  uploaded: "Uploaded",
-  retry: "Try again",
-  type: "This kind of file isn't accepted",
-  size: (maxSize) => `Larger than ${maxSize}`,
-  count: (maxFiles) => (maxFiles === 1 ? "Only one file can be added" : `Only ${maxFiles} files can be added`),
-  folder: "Folders can't be added",
-};
+const texts = () => ({
+  prompt: (multiple) => uiText(multiple ? "dropFiles" : "dropFile"),
+  drop: uiText("dropToAdd"),
+  limits: ({ maxSize: size, maxFiles: count }) =>
+    count && size ? uiText("filesAndSizeLimit", { count, size }) : count ? uiText("filesLimit", { count }) : size ? uiText("sizeLimit", { size }) : "",
+  files: uiText("chosenFiles"),
+  added: (count) => uiText("filesAdded", { count }),
+  removed: (name) => uiText("itemRemoved", { name }),
+  remove: (name) => uiText("removeItem", { name }),
+  uploading: (name) => uiText("uploading", { name }),
+  uploaded: uiText("uploaded"),
+  retry: uiText("retry"),
+  type: uiText("fileTypeRefused"),
+  size: (size) => uiText("fileTooLarge", { size }),
+  count: (count) => uiText("tooManyFiles", { count }),
+  folder: uiText("folderRefused"),
+});
 
 const ids = new WeakMap();
 let last = 0;
@@ -94,7 +96,7 @@ export function FileUpload({
   const hintId = $id();
   const root = $ref();
   const input = $ref();
-  const text = $derived({ ...LABELS, ...labels });
+  const text = $derived({ ...texts(), ...labels });
   let internal = $state([]);
   let rejected = $state([]);
   let dragging = $state(false);

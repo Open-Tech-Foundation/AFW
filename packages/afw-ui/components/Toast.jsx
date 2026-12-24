@@ -21,6 +21,7 @@
 
 import { signal } from "@opentf/afw";
 import { announce } from "../internal/announce.js";
+import { uiText } from "../internal/texts.js";
 
 const toasts = signal([]);
 let nextId = 0;
@@ -73,7 +74,7 @@ export function clearToasts() {
   toasts.value = [];
 }
 
-export function Toaster({ label = "Notifications", closeLabel = "Close" }) {
+export function Toaster({ label, closeLabel }) {
   const region = $ref();
   // The module store as a component signal, so the list below re-renders from it.
   const list = $derived(toasts.value);
@@ -150,7 +151,7 @@ export function Toaster({ label = "Notifications", closeLabel = "Close" }) {
   };
 
   return (
-    <div ref={region} popover="manual" role="region" aria-label={label} class="afw-ui-toaster">
+    <div ref={region} popover="manual" role="region" aria-label={label ?? uiText("notifications")} class="afw-ui-toaster">
       <ol class="afw-ui-toast-list">
         {list.map((t) => (
           <li key={t.id} class="afw-ui-toast" data-tone={t.tone}>
@@ -158,7 +159,7 @@ export function Toaster({ label = "Notifications", closeLabel = "Close" }) {
               {t.title ? <p class="afw-ui-toast-title">{t.title}</p> : null}
               <p class="afw-ui-toast-message">{t.message}</p>
             </div>
-            <button type="button" class="afw-ui-toast-close" aria-label={closeLabel} onclick={(e) => close(t.id, e)}>
+            <button type="button" class="afw-ui-toast-close" aria-label={closeLabel ?? uiText("close")} onclick={(e) => close(t.id, e)}>
               ×
             </button>
           </li>

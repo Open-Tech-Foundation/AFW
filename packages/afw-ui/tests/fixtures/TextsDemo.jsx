@@ -1,0 +1,70 @@
+// One of everything that has a text of its own. The app's side is Greek, so any Latin letter
+// on the page is a text the kit forgot to translate.
+import { AppShell, AppShellHeader, AppShellMain, AppShellMenuButton, AppShellSidebar } from "../../components/AppShell.jsx";
+import { Calendar } from "../../components/Calendar.jsx";
+import { Chip } from "../../components/Chip.jsx";
+import { Switch } from "../../components/Choice.jsx";
+import { Combobox } from "../../components/Combobox.jsx";
+import { Confirmer } from "../../components/Confirm.jsx";
+import { DataTable } from "../../components/DataTable.jsx";
+import { DatePicker, DateRangePicker } from "../../components/DatePicker.jsx";
+import { Dialog, DialogContent, DialogTitle, DrawerContent } from "../../components/Dialog.jsx";
+import { PasswordField } from "../../components/Field.jsx";
+import { FileUpload } from "../../components/FileUpload.jsx";
+import { MultiSelect } from "../../components/MultiSelect.jsx";
+import { Breadcrumbs, Pagination, SideNav, SideNavItem } from "../../components/Navigation.jsx";
+import { NumberField, RangeSlider } from "../../components/Number.jsx";
+import { Alert, Spinner } from "../../components/Status.jsx";
+import { Toaster } from "../../components/Toast.jsx";
+import { CodeBlock, TextLink } from "../../components/Typography.jsx";
+
+const COLUMNS = [{ key: "a", label: "Α", sortable: true }, { key: "b", label: "Β" }];
+const ROWS = [{ id: 1, a: "α", b: "β" }, { id: 2, a: "γ", b: "δ" }];
+
+export function Everything(props) {
+  return (
+    <AppShell>
+      <AppShellHeader><AppShellMenuButton /></AppShellHeader>
+      <AppShellSidebar><SideNav><SideNavItem href="/">Ω</SideNavItem></SideNav></AppShellSidebar>
+      <AppShellMain>
+        <Breadcrumbs items={[{ href: "/", label: "Ω" }]} />
+        <Pagination page={2} pageCount={3} pageSize={10} />
+        <TextLink href="https://example.com" external>Ω</TextLink>
+        <CodeBlock>Ω</CodeBlock>
+        <Chip onRemove={() => {}}>Ω</Chip>
+        <Switch>Ω</Switch>
+        <PasswordField aria-label="Ω" />
+        <NumberField aria-label="Ω" />
+        <RangeSlider value={[1, 2]} />
+        <Combobox aria-label="Ω" options={[]} />
+        <MultiSelect aria-label="Ω" options={["α", "β"]} value={["α"]} />
+        <Calendar locale="el" />
+        <DatePicker aria-label="Ω" locale="el" />
+        <DateRangePicker locale="el" />
+        <DataTable caption="Ω" rows={ROWS} rowKey="id" columns={COLUMNS} selectable selected={[1]} actions={() => <b>Ω</b>} columnMenu />
+        <DataTable caption="Ω" rows={[]} rowKey="id" columns={COLUMNS} selectable actions={() => <b>Ω</b>} />
+        <DataTable caption="Ω" rows={[]} rowKey="id" columns={COLUMNS} loading />
+        <DataTable caption="Ω" rows={[]} rowKey="id" columns={COLUMNS} error="Ω" onRetry={() => {}} />
+        <FileUpload aria-label="Ω" multiple maxFiles={3} maxSize={10} status={(f) => props.states?.[f.name]} onRetry={() => {}} />
+        <FileUpload aria-label="Ω" />
+        <Spinner />
+        <Alert onDismiss={() => {}}>Ω</Alert>
+        <Dialog><DialogContent><DialogTitle>Ω</DialogTitle></DialogContent></Dialog>
+        <Dialog><DrawerContent><DialogTitle>Ω</DialogTitle></DrawerContent></Dialog>
+        <Toaster />
+        <Confirmer />
+      </AppShellMain>
+    </AppShell>
+  );
+}
+
+export function Own() {
+  return (
+    <main>
+      <Spinner data-testid="kit" />
+      <Spinner data-testid="own" label="Fetching" />
+      <Spinner data-testid="none" label="" />
+      <Calendar data-testid="calendar" labels={{ next: "Onwards" }} />
+    </main>
+  );
+}

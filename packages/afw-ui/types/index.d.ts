@@ -572,6 +572,7 @@ export const DataTable: Component<{
     clear?: string;
     columns?: string;
     retry?: string;
+    width?: (pixels: number) => string;
     narrower?: string;
     wider?: string;
     selectAll?: string;
@@ -722,3 +723,156 @@ export function confirm(options: string | ConfirmOptions): Promise<boolean>;
 
 /** Announce text to screen readers without moving focus. */
 export function announce(text: string, options?: { priority?: "normal" | "high" }): void;
+
+/**
+ * The kit's own texts, as ICU messages. Put them under `ui` in the app's messages; what is left
+ * out stays in English. The comments are the English.
+ */
+export interface UITexts {
+  /** Close */
+  close?: string;
+  /** Cancel */
+  cancel?: string;
+  /** Confirm */
+  confirm?: string;
+  /** Clear */
+  clear?: string;
+  /** Remove */
+  remove?: string;
+  /** Remove {name} */
+  removeItem?: string;
+  /** Try again */
+  retry?: string;
+  /** Loading */
+  loading?: string;
+  /** Previous */
+  previous?: string;
+  /** Next */
+  next?: string;
+  /** That didn't work. Try again. */
+  confirmFailed?: string;
+  /** Dismiss */
+  dismiss?: string;
+  /** Notifications */
+  notifications?: string;
+  /** Skip to content */
+  skipToContent?: string;
+  /** Menu */
+  menu?: string;
+  /** Navigation */
+  navigation?: string;
+  /** Main */
+  mainNavigation?: string;
+  /** Breadcrumbs */
+  breadcrumbs?: string;
+  /** Pagination */
+  pagination?: string;
+  /** Page {page} */
+  page?: string;
+  /** Rows per page */
+  rowsPerPage?: string;
+  /** (opens in a new tab) */
+  opensInNewTab?: string;
+  /** Code sample */
+  codeSample?: string;
+  /** On */
+  on?: string;
+  /** Off */
+  off?: string;
+  /** Show password */
+  showPassword?: string;
+  /** Hide password */
+  hidePassword?: string;
+  /** Decrease */
+  decrease?: string;
+  /** Increase */
+  increase?: string;
+  /** Minimum */
+  minimum?: string;
+  /** Maximum */
+  maximum?: string;
+  /** No results */
+  noResults?: string;
+  /** {count, plural, one {# result} other {# results}} */
+  results?: string;
+  /** {count} selected: {names} */
+  selectedItems?: string;
+  /** {name} added */
+  itemAdded?: string;
+  /** {name} removed */
+  itemRemoved?: string;
+  /** Choose a date */
+  chooseDate?: string;
+  /** Choose dates */
+  chooseDates?: string;
+  /** Start date */
+  startDate?: string;
+  /** End date */
+  endDate?: string;
+  /** This date isn't available */
+  dateUnavailable?: string;
+  /** Previous month */
+  previousMonth?: string;
+  /** Next month */
+  nextMonth?: string;
+  /** Month */
+  month?: string;
+  /** Year */
+  year?: string;
+  /** Select all rows */
+  selectAllRows?: string;
+  /** Select {name} */
+  selectRow?: string;
+  /** {count, plural, =0 {None selected} other {# selected}} */
+  rowsSelected?: string;
+  /** Sorted by {column}, ascending */
+  sortedAscending?: string;
+  /** Sorted by {column}, descending */
+  sortedDescending?: string;
+  /** No data */
+  noData?: string;
+  /** Columns */
+  columns?: string;
+  /** Resize {column} */
+  resizeColumn?: string;
+  /** {pixels} px */
+  columnWidth?: string;
+  /** Make narrower */
+  narrower?: string;
+  /** Make wider */
+  wider?: string;
+  /** Drop a file here or choose a file */
+  dropFile?: string;
+  /** Drop files here or choose files */
+  dropFiles?: string;
+  /** Drop to add */
+  dropToAdd?: string;
+  /** {count, plural, one {Up to # file} other {Up to # files}} */
+  filesLimit?: string;
+  /** Up to {size} */
+  sizeLimit?: string;
+  /** {count, plural, one {Up to # file} other {Up to # files}}, {size} each */
+  filesAndSizeLimit?: string;
+  /** Chosen files */
+  chosenFiles?: string;
+  /** {count, plural, one {# file added} other {# files added}} */
+  filesAdded?: string;
+  /** Uploading {name} */
+  uploading?: string;
+  /** Uploaded */
+  uploaded?: string;
+  /** This kind of file isn't accepted */
+  fileTypeRefused?: string;
+  /** Larger than {size} */
+  fileTooLarge?: string;
+  /** {count, plural, one {Only one file can be added} other {Only # files can be added}} */
+  tooManyFiles?: string;
+  /** Folders can't be added */
+  folderRefused?: string;
+}
+/**
+ * Translate the kit's own texts with the app's function: `connectTexts(t)` with the `t` of
+ * `@opentf/afw-i18n`. It is called with `"ui.close"`, and with values where a text has them.
+ * `null` goes back to English.
+ */
+export function connectTexts(t: ((key: string, values?: Record<string, unknown>) => string) | null | undefined): void;

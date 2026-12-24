@@ -20,6 +20,7 @@ import { ContextProvider, createContext } from "@opentf/afw";
 import { FieldContext } from "./Field.jsx";
 import { given, inputHandler, left, leftAll, problemOf } from "../internal/binding.js";
 import { supportsSwitch } from "../internal/support.js";
+import { uiText } from "../internal/texts.js";
 
 const RadioContext = createContext(null);
 const CheckboxContext = createContext(null);
@@ -105,7 +106,7 @@ export function CheckboxGroup({ label, name, value, onValueChange, description, 
 // `.checked`. `onLabel`/`offLabel` ("On"/"Off") are the visible state words a theme draws
 // inside the track (`data-on`/`data-off`), so the state reads without relying on color
 // or thumb position; screen readers already announce it, so they are not exposed again.
-export function Switch({ checked, value, onLabel = "On", offLabel = "Off", onCheckedChange, onValueChange, onblur, error, isTouched, children, ...rest }) {
+export function Switch({ checked, value, onLabel, offLabel, onCheckedChange, onValueChange, onblur, error, isTouched, children, ...rest }) {
   const field = $context(FieldContext);
   const problem = $derived(problemOf(error, isTouched));
   onMount(() => field?.report(() => problem));
@@ -121,8 +122,8 @@ export function Switch({ checked, value, onLabel = "On", offLabel = "Off", onChe
         type="checkbox"
         switch=""
         value={isTouched ? "on" : (value ?? "on")}
-        data-on={onLabel}
-        data-off={offLabel}
+        data-on={onLabel ?? uiText("on")}
+        data-off={offLabel ?? uiText("off")}
         id={field?.controlId ?? rest.id}
         checked={checked}
         aria-describedby={field?.describedBy() ?? rest["aria-describedby"]}

@@ -12,18 +12,20 @@
 // `variant` how loudly; both are `data-*` hooks a theme reads. Tone is a colour, so the
 // words must carry the meaning too.
 
+import { uiText } from "../internal/texts.js";
 import { Heading } from "./Typography.jsx";
 
 // Work of unknown length. An indeterminate progressbar to screen readers, named by `label`;
 // `label=""` hides it from them, for one beside text that already says it.
-export function Spinner({ label = "Loading", size = "md", tone, ...rest }) {
+export function Spinner({ label, size = "md", tone, ...rest }) {
+  const name = $derived(label ?? uiText("loading"));
   return (
     <span
       {...rest}
       class={["afw-ui-spinner", rest.class]}
-      role={label ? "progressbar" : undefined}
-      aria-label={label || undefined}
-      aria-hidden={label ? undefined : "true"}
+      role={name ? "progressbar" : undefined}
+      aria-label={name || undefined}
+      aria-hidden={name ? undefined : "true"}
       data-size={size}
       data-tone={tone}
     ></span>
@@ -111,7 +113,7 @@ export function Badge({ tone = "neutral", variant = "soft", size = "md", dot = f
 // A message that stays in the page (a Toast leaves). Shown after an action, a danger or
 // warning one interrupts a screen reader (`role="alert"`), others wait (`role="status"`);
 // pass `role` to choose. `onDismiss` adds a close button.
-export function Alert({ tone = "info", variant = "soft", title, actions, onDismiss, dismissLabel = "Dismiss", children, ...rest }) {
+export function Alert({ tone = "info", variant = "soft", title, actions, onDismiss, dismissLabel, children, ...rest }) {
   return (
     <div
       {...rest}
@@ -127,7 +129,7 @@ export function Alert({ tone = "info", variant = "soft", title, actions, onDismi
         {actions ? <div class="afw-ui-alert-actions">{actions}</div> : null}
       </div>
       {onDismiss ? (
-        <button type="button" class="afw-ui-alert-close" aria-label={dismissLabel} onclick={(e) => onDismiss(e)}>
+        <button type="button" class="afw-ui-alert-close" aria-label={dismissLabel ?? uiText("dismiss")} onclick={(e) => onDismiss(e)}>
           ×
         </button>
       ) : null}

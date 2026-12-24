@@ -52,6 +52,18 @@ With [`@opentf/afw-form`](https://www.npmjs.com/package/@opentf/afw-form), sprea
 <Field label="Seats"><NumberField {...form.register("seats")} min={1} /></Field>
 ```
 
+## Translations
+
+English is built in. For other languages, put the kit's texts under `ui` in your messages and connect your translate
+function once ([all the texts](https://afw.opentechf.org/ui/translations)):
+
+```js
+import { t } from "@opentf/afw-i18n";
+import { connectTexts } from "@opentf/afw-ui";
+
+connectTexts(t);
+```
+
 ## Components
 
 | Component | Built on |

@@ -32,11 +32,12 @@
 
 import { describe, FieldContext, GroupContext, InputGroup } from "./Field.jsx";
 import { given, inputHandler, left, leftAll, problemOf } from "../internal/binding.js";
+import { uiText } from "../internal/texts.js";
 
 const numberOf = (text) => (text === "" ? null : Number(text));
 const HOLD = 400; // ms before a held button repeats
 const REPEAT = 60;
-const RANGE_LABELS = { start: "Minimum", end: "Maximum" };
+const rangeTexts = () => ({ start: uiText("minimum"), end: uiText("maximum") });
 
 // A form reset changes its inputs without an event; `run` is called once it has.
 function onFormReset(input, run) {
@@ -56,8 +57,8 @@ export function NumberField({
   variant,
   start,
   end,
-  decreaseLabel = "Decrease",
-  increaseLabel = "Increase",
+  decreaseLabel,
+  increaseLabel,
   onValueChange,
   oninput,
   onblur,
@@ -188,11 +189,11 @@ function NumberInput({ value, min, max, step, disabled, readonly, variant, decre
       />
       {/* Not Tab stops: the arrow keys do the same in the input. */}
       <span class="afw-ui-number-steps" onmousedown={(e) => e.preventDefault()} oncontextmenu={(e) => e.preventDefault()}>
-        <button type="button" tabindex="-1" aria-label={decreaseLabel} aria-controls={id} disabled={disabled || readonly} aria-disabled={atMin ? "true" : undefined}
+        <button type="button" tabindex="-1" aria-label={decreaseLabel ?? uiText("decrease")} aria-controls={id} disabled={disabled || readonly} aria-disabled={atMin ? "true" : undefined}
           onpointerdown={(e) => hold(e, -1)} onpointerup={stop} onpointercancel={stop} onpointerleave={stop} onclick={() => press(-1)}>
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 8h8" /></svg>
         </button>
-        <button type="button" tabindex="-1" aria-label={increaseLabel} aria-controls={id} disabled={disabled || readonly} aria-disabled={atMax ? "true" : undefined}
+        <button type="button" tabindex="-1" aria-label={increaseLabel ?? uiText("increase")} aria-controls={id} disabled={disabled || readonly} aria-disabled={atMax ? "true" : undefined}
           onpointerdown={(e) => hold(e, 1)} onpointerup={stop} onpointercancel={stop} onpointerleave={stop} onclick={() => press(1)}>
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 8h8M8 4v8" /></svg>
         </button>
@@ -296,7 +297,7 @@ export function RangeSlider({
   const ownId = $id();
   const lowInput = $ref();
   const highInput = $ref();
-  const names = $derived({ ...RANGE_LABELS, ...labels });
+  const names = $derived({ ...rangeTexts(), ...labels });
   // Its own state, which follows `value`. `null` is the whole range, also when the limits change.
   let own = $state(range ?? null);
   const pair = $derived(
