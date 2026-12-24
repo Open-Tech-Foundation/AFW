@@ -1,0 +1,73 @@
+---
+title: Icons
+description: Use Lucide, Heroicons, Tabler or any other SVG icon set with the AFW UI kit.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import ColorsDemo, { source as colorsSource } from "./colors.demo.jsx";
+
+# Icons
+
+The kit has no icon set of its own, so you can use the one you like. Every component that shows an icon takes any SVG.
+
+## Copy an icon
+
+Copy its SVG from the set's website and paste it in. This is all you need for a few icons.
+
+<Demo source={basicSource} label="Icons in buttons"><BasicDemo /></Demo>
+
+- **Sets to try:** [Lucide](https://lucide.dev), [Heroicons](https://heroicons.com) and [Tabler](https://tabler.io/icons).
+
+## Import icons by name
+
+For many icons, use a package that has each icon as an SVG string. For Lucide, that is `lucide-static`:
+
+```bash
+npm install lucide-static
+```
+
+Write one small component:
+
+```jsx
+// app/Icon.jsx
+import { RawHtml } from "@opentf/afw";
+
+export default function Icon({ svg }) {
+  return <span class="icon" aria-hidden="true"><RawHtml html={svg} /></span>;
+}
+```
+
+```css
+/* app/global.css */
+.icon { display: inline-flex; }
+.icon svg { inline-size: 1.25em; block-size: 1.25em; }
+```
+
+Then import the icons you need:
+
+```jsx
+import { IconButton } from "@opentf/afw-ui";
+import { Search } from "lucide-static";
+import Icon from "./Icon.jsx";
+
+<IconButton label="Search"><Icon svg={Search} /></IconButton>
+```
+
+- **Only what you import** is in your app, not the whole set.
+- **On the server too:** the icon is in the HTML, so it doesn't pop in later.
+- **Trusted SVG only:** `RawHtml` doesn't clean its input. Never give it an SVG that a user uploaded.
+
+## Size and color
+
+<Demo source={colorsSource} label="Icon sizes and colors"><ColorsDemo /></Demo>
+
+- **Color:** with `stroke="currentColor"` or `fill="currentColor"`, an icon takes the color of the text around it, in light and dark.
+- **Size:** set `width` and `height`. Use `1em` to follow the text size.
+- **Contrast:** an icon that carries meaning needs at least 3:1 against its background.
+
+## Accessibility
+
+- **Next to text:** add `aria-hidden="true"`, so screen readers don't stop at it.
+- **On its own in a button:** use [Icon button](/ui/icon-button). Its `label` is what screen readers say.
+- **On its own elsewhere:** give the SVG `role="img"` and an `aria-label`, such as "Paid".
