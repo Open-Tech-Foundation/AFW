@@ -198,7 +198,7 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `window.__afwDataReady === true`
         : path === "/status/"
         ? `window.__afwStatusReady === true`
-        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/"].includes(path)
+        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/"].includes(path)
         ? `window.__afwReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
@@ -1572,6 +1572,37 @@ try {
     check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
   }
 
+  {
+    console.log("\n▶ description list");
+    // Each pair's first value against its label (below, or beside and level), and where values start.
+    const pairs = (id) => js(`[...document.querySelectorAll("#${id} > div")].map((row) => {
+      const text = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getClientRects()[0]; };
+      const dt = text(row.querySelector("dt")), values = [...row.querySelectorAll("dd")], box = values.map((v) => v.getBoundingClientRect());
+      return { below: box[0].top >= row.querySelector("dt").getBoundingClientRect().bottom - 1, level: Math.abs(dt.bottom - text(values[0]).bottom) <= 3, at: box.map((b) => Math.round(b.left)), end: Math.round(box[0].right), row: Math.round(row.getBoundingClientRect().left), top: Math.round(row.getBoundingClientRect().top), rowEnd: Math.round(row.getBoundingClientRect().right) };
+    })`);
+    await viewport(1100);
+    await load({ path: "/details/" });
+    check((await js(`window.__removed.length + window.__errors.length`)) === 0, "the page is adopted, not rebuilt");
+    const wide = await pairs("inline");
+    check(wide.every((p) => !p.below && p.level), "each value is beside its label, on its first line", wide);
+    check(new Set(wide.flatMap((p) => p.at)).size === 1 && wide[0].at[0] - wide[0].row === 160, "the values line up, a second one too, after 9rem labels", wide);
+    check(new Set((await pairs("wide")).map((p) => p.at[0] - p.row)).has(240), "labelWidth moves them", await pairs("wide"));
+    const narrow = await pairs("narrow");
+    check(narrow[0].below && narrow[0].at.every((x) => x === narrow[0].row), "in a narrow card on a wide screen, they go below the label", narrow);
+    const totals = await pairs("totals");
+    check(totals.every((p) => !p.below && p.level && p.end === p.rowEnd), "totals stay on one line, against the far edge", totals);
+    const columns = await pairs("columns");
+    check(columns.every((p) => p.below) && new Set(columns.map((p) => p.top)).size === 2 && new Set(columns.map((p) => p.row)).size === 3, "columns: three across, each value under its label", columns);
+    await click("#change");
+    check(await until(`document.querySelector("#inline .afw-ui-badge").textContent === "Overdue"`), "a value updates in place");
+    await viewport(320);
+    await sleep(150);
+    const phone = await pairs("inline");
+    check(phone.every((p) => p.below && p.at.every((x) => x === p.row)), "on a phone every value goes below, the second too", phone);
+    check(new Set((await pairs("columns")).map((p) => p.row)).size === 1, "and columns become one");
+    await viewport(1100);
+  }
+
   console.log("\n▶ status, variants and table");
   await viewport(1100);
   await load({ path: "/status/" });
@@ -1637,7 +1668,7 @@ try {
 
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());

@@ -60,6 +60,7 @@ export default function DeleteProject() {
 | `Field`, `TextField`, `Textarea` | `<label>`, `<input>`, `<textarea>` |
 | `Checkbox`, `Switch`, `RadioGroup`, `Radio`, `Select` | native inputs, `<fieldset>`, `<select>` |
 | `ToggleGroup`, `ToggleItem` | native radios, or checkboxes with `multiple` |
+| `DescriptionList` | `<dl>` with your own `<div><dt><dd>` pairs |
 | `Chip`, `ChipGroup` | `<span>` with a remove `<button>`, in a named group |
 | `Combobox` | `<input role="combobox">` + `listbox` in a `popover="manual"` |
 | `Heading`, `Text`, `TextLink`, `Code`, `Kbd`, `CodeBlock` | `<h1>`–`<h6>`, `<p>`/`<span>`/`<div>`, `<a>`, `<code>`, nested `<kbd>`, `<pre>` |

@@ -1966,6 +1966,78 @@
   .afw-ui-container[data-size="lg"] { --afw-ui-container-max: 64rem; }
   .afw-ui-container[data-size="xl"] { --afw-ui-container-max: 80rem; }
   .afw-ui-container[data-size="full"] { --afw-ui-container-max: none; }
+  /* Labels and values. */
+  .afw-ui-description-list {
+    display: grid;
+    gap: 0.625rem 1.5rem;
+    margin: 0;
+    font-size: var(--afw-ui-text-md);
+    line-height: var(--afw-ui-leading);
+  }
+  .afw-ui-description-list:not(.afw-ui-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .afw-ui-description-list > div {
+    min-inline-size: 0;
+  }
+  .afw-ui-description-list dt {
+    color: var(--afw-ui-muted);
+  }
+  .afw-ui-description-list dd {
+    min-inline-size: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .afw-ui-description-list[data-layout="stacked"] {
+    row-gap: 1rem;
+  }
+  /* Beside the label, while the row has room for the label and 12rem more. Every row is as wide,
+     so all of them wrap at once: no breakpoint, right in a card or a page. */
+  .afw-ui-description-list[data-layout="inline"] > div {
+    --afw-ui-label-w: var(--afw-ui-label, 9rem);
+    /* 0 once they have wrapped, else past the label: where a second value starts. */
+    --afw-ui-label-end: clamp(0rem, (100% - var(--afw-ui-label-w) - 13rem) * 9999, var(--afw-ui-label-w) + 1rem);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 1rem;
+  }
+  .afw-ui-description-list[data-layout="inline"] dt {
+    flex: 1 1 var(--afw-ui-label-w);
+    min-inline-size: 0;
+  }
+  .afw-ui-description-list[data-layout="inline"] dd {
+    flex: 9999 1 12rem;
+  }
+  .afw-ui-description-list[data-layout="inline"] dd + dd {
+    flex: 0 0 calc(100% - var(--afw-ui-label-end));
+    margin-inline-start: var(--afw-ui-label-end);
+  }
+  /* Totals: always on one line, the values in even-width digits. */
+  .afw-ui-description-list[data-align="end"] dd {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  .afw-ui-description-list[data-layout="inline"][data-align="end"] > div {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+  .afw-ui-description-list[data-layout="inline"][data-align="end"] :is(dt, dd) {
+    flex: 0 1 auto;
+  }
+  .afw-ui-description-list[data-align="end"][data-layout="stacked"] dt {
+    text-align: end;
+  }
+  .afw-ui-description-list[data-variant="line"] {
+    row-gap: 0;
+  }
+  .afw-ui-description-list[data-variant="line"] > div {
+    padding-block: 0.625rem;
+    border-block-end: 1px solid var(--afw-ui-line);
+  }
+  .afw-ui-description-list[data-variant="line"]:not(.afw-ui-grid) > div:last-child {
+    border-block-end: 0;
+  }
   .afw-ui-divider {
     margin: 0;
     border: 0;

@@ -4,7 +4,7 @@
 
 ### Added
 
-- Styles for `ToggleGroup`, `Chip` and `ChipGroup`, and for a dialog's close button.
+- Styles for `ToggleGroup`, `Chip`, `ChipGroup` and `DescriptionList`, and for a dialog's close button.
 
 ### Changed
 

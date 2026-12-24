@@ -638,6 +638,19 @@ export const Inline: Component<{
  * columns from the breakpoint given.
  */
 export const Grid: Component<{ min?: string; gap?: Responsive<Space>; columns?: Responsive<number>; children?: Child }>;
+/** Labels and values: `<div><dt>…</dt><dd>…</dd></div>` for each pair. */
+export const DescriptionList: Component<{
+  /** "inline" (default): the value beside its label, below it where there is no room. "stacked": always below. */
+  layout?: "inline" | "stacked";
+  /** Stack the pairs in this many columns, or a count per breakpoint. */
+  columns?: Responsive<number>;
+  /** How wide the labels are, a CSS length. Default "9rem". */
+  labelWidth?: string;
+  /** "end" pushes the values to the far edge. */
+  align?: "start" | "end";
+  variant?: "plain" | "line" | (string & {});
+  children?: Child;
+}>;
 /** A centred column capped at `size`, with notch-safe side padding; a measuring region. */
 export const Container: Component<{ size?: Breakpoint | "full"; children?: Child }>;
 export const Card: Component<{ variant?: "outline" | "raised" | "filled" | "plain" | (string & {}); children?: Child }>;

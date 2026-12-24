@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, test } from "runtime:test";
 import { render } from "@opentf/afw-test";
 import { setRouteState } from "@opentf/afw";
-import { Pages, Sizes, Primitives, ResponsiveLayout, Shell } from "./fixtures/LayoutDemo.jsx";
+import { Details, Pages, Sizes, Primitives, ResponsiveLayout, Shell } from "./fixtures/LayoutDemo.jsx";
 import { at, breakpointLength, breakpoints, viewport } from "../internal/responsive.js";
 import { pageRange } from "../components/Navigation.jsx";
 import { isCurrentPath } from "../internal/navigate.js";
@@ -23,6 +23,23 @@ describe("layout primitives", () => {
     expect(view.container.querySelector("hr.afw-ui-divider").hasAttribute("aria-orientation")).toBe(false);
     expect(view.getByTestId("vertical").getAttribute("aria-orientation")).toBe("vertical");
     expect(view.getByTestId("vertical").dataset.orientation).toBe("vertical");
+  });
+});
+
+describe("DescriptionList", () => {
+  test("a native list whose pairs are its own children, with the layout as hooks", async () => {
+    const view = render(Details);
+    await tick();
+    const [plain, columns, stacked] = ["plain", "columns", "stacked"].map((id) => view.getByTestId(id));
+    expect([plain, columns, stacked].map((el) => el.tagName)).toEqual(["DL", "DL", "DL"]);
+    expect([...columns.children].map((el) => el.tagName)).toEqual(["DIV", "DIV"]);
+    expect([...plain.children[0].children].map((el) => el.tagName)).toEqual(["DT", "DD"]);
+    expect([plain, columns, stacked].map((el) => el.dataset.layout)).toEqual(["inline", "stacked", "stacked"]);
+    expect([plain.dataset.align, plain.dataset.variant, columns.dataset.align, columns.dataset.variant]).toEqual(["start", "plain", "end", "line"]);
+    expect(plain.classList.contains("mine") && !plain.classList.contains("afw-ui-grid")).toBe(true);
+    expect([plain.style.color, plain.style.getPropertyValue("--afw-ui-label")]).toEqual(["red", "12rem"]);
+    expect(columns.classList.contains("afw-ui-grid")).toBe(true);
+    expect(["columns" in columns.dataset, columns.dataset.columnsMd, columns.style.getPropertyValue("--afw-ui-cols-md")]).toEqual([false, "", "3"]);
   });
 });
 

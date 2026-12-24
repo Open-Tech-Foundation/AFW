@@ -36,6 +36,7 @@ export { FileUpload } from "./components/FileUpload.jsx";
 export { MultiSelect } from "./components/MultiSelect.jsx";
 export { Heading, Text, TextLink, Code, Kbd, CodeBlock } from "./components/Typography.jsx";
 export { Stack, Inline, Grid, Container, Card, Divider } from "./components/Layout.jsx";
+export { DescriptionList } from "./components/DescriptionList.jsx";
 export { breakpoints, viewport } from "./internal/responsive.js";
 export { AppShell, AppShellHeader, AppShellMenuButton, AppShellSidebar, AppShellMain } from "./components/AppShell.jsx";
 export { SideNav, SideNavItem, SideNavGroup, PageHeader, Breadcrumbs, Pagination, pageRange } from "./components/Navigation.jsx";

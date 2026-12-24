@@ -8,6 +8,7 @@
   native radios and checkboxes.
 - `Chip` and `ChipGroup`: a filter or tag with an optional remove button. Focus moves to the next chip
   when one is removed.
+- `DescriptionList`: labels and values on a native `<dl>`, side by side, stacked or in columns.
 - `variant`, `tone` and `size` on `DialogTrigger`, `DialogClose`, `PopoverTrigger`, `PopoverClose` and
   `MenuTrigger`, for the look of a `Button`. They needed its class and `data-*` attributes before.
 

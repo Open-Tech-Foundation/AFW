@@ -18,6 +18,7 @@
 // component sits in (the nearest AppShellMain, Container or Card), not the window, so the
 // same Grid works in a sidebar and a full page. Each entry is a `data-<prop>-<bp>` hook.
 
+import { gridStyle, has } from "../internal/grid.js";
 import { at } from "../internal/responsive.js";
 
 export function Stack({ gap = "md", align, direction, children, ...rest }) {
@@ -72,18 +73,6 @@ export function Inline({ gap = "sm", align = "center", justify, wrap = true, chi
     </div>
   );
 }
-
-// `columns` as a custom property per breakpoint (a count CSS can't read from an attribute
-// everywhere yet), next to the auto-fill minimum.
-function gridStyle(min, columns) {
-  const parts = [`--afw-ui-grid-min: ${min}`];
-  for (const bp of ["base", "sm", "md", "lg", "xl"]) {
-    const n = Math.trunc(Number(at(columns, bp)));
-    if (n > 0) parts.push(`--afw-ui-cols${bp === "base" ? "" : `-${bp}`}: ${n}`);
-  }
-  return parts.join("; ");
-}
-const has = (columns, bp) => (Math.trunc(Number(at(columns, bp))) > 0 ? "" : undefined);
 
 // Without `columns`: as many columns as fit at `min` wide, filling the row, down to one —
 // no breakpoints, so it works the same in a sidebar or a full page. With `columns`, that

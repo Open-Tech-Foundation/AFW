@@ -1,3 +1,4 @@
+import { DescriptionList } from "../../components/DescriptionList.jsx";
 import { Card, Container, Divider, Grid, Inline, Stack } from "../../components/Layout.jsx";
 import { AppShell, AppShellHeader, AppShellMain, AppShellMenuButton, AppShellSidebar } from "../../components/AppShell.jsx";
 import { Breadcrumbs, PageHeader, Pagination, SideNav, SideNavGroup, SideNavItem } from "../../components/Navigation.jsx";
@@ -65,4 +66,16 @@ export function Sizes(props) {
   let size = $state(15);
   let page = $state(4);
   return <Pagination page={page} pageCount={7} pageSize={size} pageSizes={[10, 50]} onPageChange={(p) => (page = p)} onPageSizeChange={(s, p) => { size = s; page = p; props.log?.([s, p]); }} />;
+}
+
+export function Details(props) {
+  return (
+    <div>
+      <DescriptionList data-testid="plain" class="mine" style="color: red" labelWidth="12rem"><div><dt>Customer</dt><dd>Acme</dd></div></DescriptionList>
+      <DescriptionList data-testid="columns" columns={props.columns ?? { md: 3 }} variant="line" align="end">
+        {["Issued", "Due"].map((t) => <div key={t}><dt>{t}</dt><dd>Today</dd></div>)}
+      </DescriptionList>
+      <DescriptionList data-testid="stacked" layout="stacked"><div><dt>A</dt><dd>B</dd></div></DescriptionList>
+    </div>
+  );
 }
