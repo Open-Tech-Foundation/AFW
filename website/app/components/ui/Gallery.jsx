@@ -1,0 +1,157 @@
+// The gallery on /ui: one card per component, each with the component itself in it. The
+// previews are `inert`: they are there to look at, and the card is the one link. Overlays can't
+// stay open here, so `ui-mini` boxes stand in for them.
+import { Link } from "@opentf/afw";
+import {
+  Accordion, AccordionItem, Alert, Avatar, Badge, Breadcrumbs, Button, Calendar, Card, Checkbox, CheckboxGroup, Code, Combobox,
+  DataTable, DatePicker, Divider, EmptyState, Field, FileUpload, Heading, IconButton, InputGroup, Kbd, Meter, MultiSelect,
+  NumberField, Pagination, PasswordField, Progress, Radio, RadioGroup, RangeSlider, Select, Skeleton, Slider, Spinner, Switch,
+  Tab, TabList, TabPanel, Table, Tabs, Text, Textarea, TextField, TextLink,
+} from "@opentf/afw-ui";
+
+// `fill`: the component takes the width of the card, as it would in a form or a page.
+function Item({ name, href, fill = false, children }) {
+  return (
+    <article class="ui-card">
+      <div class="ui-card-stage ui-demo-stage" data-fill={fill ? "" : null} inert>{children}</div>
+      <h3 class="ui-card-name"><Link href={href}>{name}</Link></h3>
+    </article>
+  );
+}
+
+function Icon({ d }) {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={d} /></svg>
+  );
+}
+const PLUS = "M8 3v10M3 8h10";
+const SEARCH = "M11 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM10 10l3.5 3.5";
+const INBOX = "M2 9l2-6h8l2 6v4H2V9h3.5l1 2h3l1-2H14";
+
+export function Actions() {
+  return (
+    <div class="ui-gallery">
+      <Item name="Button" href="/ui/button">
+        <Button variant="filled">Save changes</Button>
+        <Button variant="outline">Cancel</Button>
+      </Item>
+      <Item name="Icon button" href="/ui/icon-button">
+        <IconButton label="Add" variant="filled"><Icon d={PLUS} /></IconButton>
+        <IconButton label="Add" variant="soft"><Icon d={PLUS} /></IconButton>
+        <IconButton label="Search" variant="outline"><Icon d={SEARCH} /></IconButton>
+      </Item>
+      <Item name="Menu" href="/ui/menu">
+        <div class="ui-mini ui-mini-menu">
+          <span data-on="">Rename</span><span>Duplicate</span><hr /><span data-danger="">Delete</span>
+        </div>
+      </Item>
+    </div>
+  );
+}
+
+export function Forms() {
+  return (
+    <div class="ui-gallery">
+      <Item name="Text field" href="/ui/text-field" fill><Field label="Company"><TextField value="Northwind Traders" /></Field></Item>
+      <Item name="Text area" href="/ui/textarea" fill><Field label="Note"><Textarea rows="2" value="Leave it at the front desk." /></Field></Item>
+      <Item name="Input group" href="/ui/input-group" fill><Field label="Price"><InputGroup start="$" end="USD"><TextField value="1,250" /></InputGroup></Field></Item>
+      <Item name="Password field" href="/ui/password-field" fill><Field label="Password"><PasswordField value="correct horse" /></Field></Item>
+      <Item name="Number field" href="/ui/number-field" fill><Field label="Seats"><NumberField value={12} min={1} /></Field></Item>
+      <Item name="Checkbox" href="/ui/checkbox"><CheckboxGroup label="Email me about" value={["billing"]}><Checkbox value="billing">Billing</Checkbox><Checkbox value="news">News</Checkbox></CheckboxGroup></Item>
+      <Item name="Radio group" href="/ui/radio-group"><RadioGroup label="Plan" value="team"><Radio value="solo">Solo</Radio><Radio value="team">Team</Radio></RadioGroup></Item>
+      <Item name="Switch" href="/ui/switch"><Switch checked>Email alerts</Switch></Item>
+      <Item name="Select" href="/ui/select" fill><Field label="Role"><Select value="editor"><option value="editor">Editor</option><option value="viewer">Viewer</option></Select></Field></Item>
+      <Item name="Combobox" href="/ui/combobox" fill><Field label="Country"><Combobox defaultValue="India" options={["India", "Indonesia", "Ireland"]} /></Field></Item>
+      <Item name="Multi-select" href="/ui/multi-select" fill><Field label="Skills"><MultiSelect defaultValue={["CSS", "Rust"]} options={["CSS", "HTML", "Rust"]} /></Field></Item>
+      <Item name="Slider" href="/ui/slider" fill><Field label="Volume"><Slider value={60} /></Field></Item>
+      <Item name="Range slider" href="/ui/range-slider" fill><Field label="Price per night"><RangeSlider value={[80, 240]} max={400} format={(n) => `$${n}`} /></Field></Item>
+      <Item name="Date picker" href="/ui/date-picker" fill><Field label="Due"><DatePicker defaultValue="2026-12-23" /></Field></Item>
+      <Item name="Calendar" href="/ui/calendar"><div class="ui-card-small" data-tiny=""><Calendar value="2026-12-23" /></div></Item>
+      <Item name="File upload" href="/ui/file-upload" fill><Field label="Receipts"><FileUpload multiple accept="image/*,.pdf" /></Field></Item>
+    </div>
+  );
+}
+
+export function Overlays() {
+  return (
+    <div class="ui-gallery">
+      <Item name="Dialog" href="/ui/dialog" fill>
+        <div class="ui-mini ui-mini-dialog">
+          <strong>Delete this project?</strong><span>Its pages and history are removed.</span>
+          <div><Button size="sm">Cancel</Button><Button size="sm" variant="filled" tone="danger">Delete</Button></div>
+        </div>
+      </Item>
+      <Item name="Drawer" href="/ui/drawer">
+        <div class="ui-mini-page"><div class="ui-mini ui-mini-drawer"><strong>Filters</strong><Checkbox checked>Paid</Checkbox><Checkbox>Overdue</Checkbox></div></div>
+      </Item>
+      <Item name="Popover" href="/ui/popover" fill><div class="ui-mini ui-mini-dialog"><strong>Share</strong><span>Anyone with the link can view.</span></div></Item>
+      <Item name="Tooltip" href="/ui/tooltip"><div class="ui-mini-stack"><div class="ui-mini ui-mini-tip">Copy the link</div><Button variant="outline">Share</Button></div></Item>
+      <Item name="Toast" href="/ui/toast" fill><div class="ui-mini ui-mini-toast"><strong>Project saved</strong><span>Everyone on the team can see it.</span></div></Item>
+    </div>
+  );
+}
+
+const PEOPLE = [
+  { id: 1, name: "Ada", role: "Editor", tasks: 12 },
+  { id: 2, name: "Lin", role: "Viewer", tasks: 4 },
+];
+const PEOPLE_COLUMNS = [
+  { key: "name", label: "Name", sortable: true },
+  { key: "tasks", label: "Tasks", type: "number", sortable: true },
+];
+
+export function DataAndStatus() {
+  return (
+    <div class="ui-gallery">
+      <Item name="Data table" href="/ui/data-table" fill><DataTable caption="People" hideCaption columns={PEOPLE_COLUMNS} rows={PEOPLE} defaultSort={{ key: "name", direction: "ascending" }} selectable selected={[1]} /></Item>
+      <Item name="Table" href="/ui/table" fill>
+        <Table caption="Plans" hideCaption>
+          <thead><tr><th scope="col">Plan</th><th scope="col" data-align="end">Price</th></tr></thead>
+          <tbody><tr><th scope="row">Solo</th><td data-align="end">$9</td></tr><tr><th scope="row">Team</th><td data-align="end">$29</td></tr></tbody>
+        </Table>
+      </Item>
+      <Item name="Badge" href="/ui/badge"><Badge tone="success" dot>Active</Badge><Badge tone="warning">Due soon</Badge><Badge tone="danger">Overdue</Badge></Item>
+      <Item name="Avatar" href="/ui/avatar"><Avatar name="Ada Lovelace" /><Avatar name="Lin Chen" tone="success" /><Avatar name="Northwind" shape="square" tone="accent" /></Item>
+      <Item name="Alert" href="/ui/alert" fill><Alert tone="danger" role="note" title="Payment failed">Try another card.</Alert></Item>
+      <Item name="Spinner" href="/ui/spinner"><Spinner size="lg" label="" /></Item>
+      <Item name="Progress" href="/ui/progress" fill><Progress label="Uploading" value={64} /></Item>
+      <Item name="Meter" href="/ui/meter" fill><Meter label="Storage" value={72} high={80} optimum={20} /></Item>
+      <Item name="Skeleton" href="/ui/skeleton" fill><Skeleton lines={3} /></Item>
+      <Item name="Empty state" href="/ui/empty-state" fill><div class="ui-card-small"><EmptyState level={4} icon={<Icon d={INBOX} />} title="No invoices yet" description="Invoices you send show up here." /></div></Item>
+    </div>
+  );
+}
+
+export function NavigationParts() {
+  return (
+    <div class="ui-gallery">
+      <Item name="Tabs" href="/ui/tabs" fill>
+        <Tabs defaultValue="a"><TabList aria-label="Project"><Tab value="a">Overview</Tab><Tab value="b">Activity</Tab></TabList><TabPanel value="a"><p>12 changes today.</p></TabPanel><TabPanel value="b"><p>Quiet.</p></TabPanel></Tabs>
+      </Item>
+      <Item name="Accordion" href="/ui/accordion" fill><Accordion><AccordionItem summary="Shipping" open>Two to three days.</AccordionItem><AccordionItem summary="Returns">Within 30 days.</AccordionItem></Accordion></Item>
+      <Item name="Breadcrumbs" href="/ui/breadcrumbs"><Breadcrumbs items={[{ label: "Projects", href: "/ui" }, { label: "Website" }]} /></Item>
+      <Item name="Pagination" href="/ui/pagination"><div class="ui-card-small"><Pagination page={2} pageCount={3} onPageChange={() => {}} /></div></Item>
+    </div>
+  );
+}
+
+export function Layout() {
+  return (
+    <div class="ui-gallery">
+      <Item name="Card" href="/ui/card" fill><Card><h4>Usage</h4><p>4,210 requests today.</p></Card></Item>
+      <Item name="App shell" href="/ui/app-shell"><div class="ui-mini-shell"><i></i><i></i><i></i></div></Item>
+      <Item name="Stack, Inline and Grid" href="/ui/stack"><div class="ui-mini-grid"><i></i><i></i><i></i><i></i><i></i><i></i></div></Item>
+      <Item name="Divider" href="/ui/divider"><div class="ui-mini-stack" data-wide=""><Text>Account</Text><Divider /><Text>Billing</Text></div></Item>
+    </div>
+  );
+}
+
+export function Type() {
+  return (
+    <div class="ui-gallery">
+      <Item name="Heading and Text" href="/ui/text"><div class="ui-mini-stack" data-wide=""><Heading level={4} size="xl">Usage report</Heading><Text tone="muted">Updated every hour.</Text></div></Item>
+      <Item name="Text link" href="/ui/text-link"><Text>Read the <TextLink href="/ui">release notes</TextLink>.</Text></Item>
+      <Item name="Code and Kbd" href="/ui/code"><Code>pnpm add</Code><Kbd keys={["Ctrl", "K"]} /></Item>
+    </div>
+  );
+}

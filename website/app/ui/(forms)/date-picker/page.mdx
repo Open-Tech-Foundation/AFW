@@ -1,0 +1,60 @@
+---
+title: Date picker
+description: Type a date or pick it from a calendar, for one day or a range.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import RangeDemo, { source as rangeSource } from "./range.demo.jsx";
+import LimitsDemo, { source as limitsSource } from "./limits.demo.jsx";
+
+# Date picker
+
+The browser's own date input, with the kit's calendar beside it.
+
+<Demo source={basicSource} label="Date picker example" align="form"><BasicDemo /></Demo>
+
+## A range
+
+<Demo source={rangeSource} label="Date range picker" align="stretch"><RangeDemo /></Demo>
+
+## Limits
+
+A blocked date that is typed anyway stops the form from submitting.
+
+<Demo source={limitsSource} label="Date picker limits" align="form"><LimitsDemo /></Demo>
+
+## Props
+
+### DatePicker
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `string` `null` |  | A day as text, `"2026-12-23"` |
+| `defaultValue` | `string` |  | Where it starts, if you don't pass `value` |
+| `onValueChange` | `(value) => void` |  | `null` when empty |
+| `min` | `string` |  | The first day allowed |
+| `max` | `string` |  | The last day allowed |
+| `isDateDisabled` | `(date) => boolean` |  | Block some days |
+| `disabled` | `boolean` | `false` |  |
+| `readonly` | `boolean` | `false` |  |
+| `variant` | `"outline"` `"filled"` | `"outline"` |  |
+| `locale` | `string` | the router's | For names and formats |
+| `firstDayOfWeek` | `number` | the locale's | 1 is Monday, 7 is Sunday |
+| `labels` | `object` |  | Translates its texts |
+
+`DateRangePicker` takes the same, with these differences:
+
+### DateRangePicker
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `value` | `{ start, end }` | `end` is `null` until its day is picked |
+| `startName` | `string` | Form name of the first day |
+| `endName` | `string` | Form name of the last day |
+
+## Keyboard and accessibility
+
+- Dates are text because a `Date` object can shift by a day between time zones. `Temporal.PlainDate.from(value)` reads one.
+- Type the date in your own format, or press the button for the calendar.
+- In the calendar, the keys are the same as in [Calendar](/ui/calendar).

@@ -1,0 +1,40 @@
+---
+title: Responsive layout
+description: Change a layout by the space it has, not by the size of the window.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+
+# Responsive layout
+
+Layout props take one value, or one for each width.
+
+<Demo source={basicSource} label="Responsive grid" align="stretch"><BasicDemo /></Demo>
+
+- **The widths:** `sm` 40rem, `md` 48rem, `lg` 64rem and `xl` 80rem. `base` is everything below `sm`.
+- **Each value applies from its width up**, until the next one.
+- **It measures the space around the component**, from the nearest `Container`, `Card` or `AppShellMain`. The same grid stays narrow in a sidebar and spreads out in the page.
+- **Outside of those, only `base` applies.** Put your pages in a `Container` or the [App shell](/ui/app-shell).
+- It is plain CSS, so the server's HTML is already right.
+
+## In your code
+
+For what CSS can't do, `viewport` compares the window:
+
+```jsx
+import { viewport } from "@opentf/afw-ui";
+
+{viewport.atLeast("md") ? <FullChart /> : <SmallChart />}
+```
+
+- `viewport.below("md")` is the opposite.
+- Both are `false` on the server, so prefer the props where you can.
+
+## Props
+
+### Container
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `size` | `"sm"` `"md"` `"lg"` `"xl"` `"full"` | `"lg"` | The widest it gets |

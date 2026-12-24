@@ -1,0 +1,30 @@
+---
+title: Input group
+description: Text, an icon or a button inside a field's frame.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import IconDemo, { source as iconSource } from "./icon.demo.jsx";
+
+# Input group
+
+Adds a unit, an icon or a button to a text field.
+
+<Demo source={basicSource} label="Input group example" align="form"><BasicDemo /></Demo>
+
+## With an icon
+
+<Demo source={iconSource} label="Input group with an icon" align="form"><IconDemo /></Demo>
+
+## Props
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `start` | `string` `element` | Before the text |
+| `end` | `string` `element` | After the text |
+
+## Keyboard and accessibility
+
+- Text such as "USD" is read with the field.
+- Mark an icon `aria-hidden="true"`.

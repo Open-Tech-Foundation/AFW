@@ -1,0 +1,43 @@
+---
+title: Multi-select
+description: Pick several options, shown as removable tags in the field.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import CustomDemo, { source as customSource } from "./custom.demo.jsx";
+
+# Multi-select
+
+For several choices from a long list.
+
+<Demo source={basicSource} label="Multi-select example" align="form"><BasicDemo /></Demo>
+
+## Your own tags, and a limit
+
+<Demo source={customSource} label="Multi-select with custom tags" align="form"><CustomDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `options` | `(string \| { value, label, disabled })[]` |  | Required |
+| `value` | `string[]` |  | The chosen values |
+| `defaultValue` | `string[]` |  | Where it starts, if you don't pass `value` |
+| `onValueChange` | `(values) => void` |  |  |
+| `max` | `number` |  | The most that can be chosen |
+| `allowCustomValue` | `boolean` | `false` | Turn typed text into a tag |
+| `onInputChange` | `(text) => void` |  | Each change to the text |
+| `filter` | `boolean` | `true` | Filter `options` by the text |
+| `name` | `string` |  | Submits one entry for each value |
+| `placeholder` | `string` |  |  |
+| `disabled` | `boolean` | `false` |  |
+| `variant` | `"outline"` `"filled"` | `"outline"` |  |
+
+`emptyText`, `resultsText`, `selectedText`, `addedText`, `removedText` and `removeLabel` translate its texts.
+
+## Keyboard and accessibility
+
+- `Enter` switches an option on or off, and the list stays open.
+- `Backspace` in the empty field removes the last tag.
+- What is chosen is read with the field, and each change is announced.

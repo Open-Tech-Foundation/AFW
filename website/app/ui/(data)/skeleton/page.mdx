@@ -1,0 +1,32 @@
+---
+title: Skeleton
+description: Grey shapes that stand in for content while it loads.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import ShapesDemo, { source as shapesSource } from "./shapes.demo.jsx";
+
+# Skeleton
+
+Keeps the page from jumping when the content arrives.
+
+<Demo source={basicSource} label="Skeleton example" align="form"><BasicDemo /></Demo>
+
+## Shapes
+
+<Demo source={shapesSource} label="Skeleton shapes" align="form"><ShapesDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `shape` | `"text"` `"block"` `"circle"` | `"text"` |  |
+| `lines` | `number` | `1` | Rows of text. The last one is shorter |
+| `width` | `number` `string` |  |  |
+| `height` | `number` `string` |  |  |
+
+## Keyboard and accessibility
+
+- Screen readers skip it, so say once that the content is loading, with a [Spinner](/ui/spinner) label or `aria-busy`.
+- For people who prefer less motion, it doesn't pulse.

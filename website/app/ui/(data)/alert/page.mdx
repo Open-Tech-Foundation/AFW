@@ -1,0 +1,34 @@
+---
+title: Alert
+description: A message that stays on the page until the problem is dealt with.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import TonesDemo, { source as tonesSource } from "./tones.demo.jsx";
+
+# Alert
+
+For something people should read or act on. For news that can disappear, use a [Toast](/ui/toast).
+
+<Demo source={basicSource} label="Alert example" align="stretch"><BasicDemo /></Demo>
+
+## Tones and variants
+
+<Demo source={tonesSource} label="Alert tones" align="stretch"><TonesDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `tone` | `"info"` `"success"` `"warning"` `"danger"` `"accent"` `"neutral"` | `"info"` |  |
+| `variant` | `"soft"` `"filled"` `"outline"` | `"soft"` |  |
+| `title` | `string` `element` |  |  |
+| `actions` | `element` |  | Buttons under the message |
+| `onDismiss` | `(event) => void` |  | Adds a close button |
+| `dismissLabel` | `string` | `"Dismiss"` | The close button's name |
+
+## Keyboard and accessibility
+
+- A `danger` or `warning` alert that appears interrupts the screen reader. The others wait for a pause.
+- For one that is always on the page, pass `role="note"`.

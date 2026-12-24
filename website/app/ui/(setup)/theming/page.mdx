@@ -1,0 +1,56 @@
+---
+title: Theming
+description: Light and dark, density, and your own colors for the AFW UI kit.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import ColorsDemo, { source as colorsSource } from "./colors.demo.jsx";
+import ModesDemo, { source as modesSource } from "./modes.demo.jsx";
+import DensityDemo, { source as densitySource } from "./density.demo.jsx";
+
+# Theming
+
+The look comes from CSS variables. Change them, or skip the theme and write your own styles.
+
+## Your colors
+
+Set the variables in your stylesheet for the whole app, or on any element for a part of it.
+
+<Demo source={colorsSource} label="Your own accent color"><ColorsDemo /></Demo>
+
+| Variable | What it colors |
+| --- | --- |
+| `--afw-ui-accent` | Main buttons and other accent fills |
+| `--afw-ui-accent-ink` | Text on them |
+| `--afw-ui-accent-edge` | Selected, current and focused edges |
+| `--afw-ui-accent-text` | Links and accent text |
+| `--afw-ui-ink`, `--afw-ui-muted` | Text and quieter text |
+| `--afw-ui-canvas`, `--afw-ui-surface`, `--afw-ui-raised` | The page, panels, and what floats above |
+| `--afw-ui-line`, `--afw-ui-control-border` | Dividers and field borders |
+| `--afw-ui-danger`, `--afw-ui-success`, `--afw-ui-warning`, `--afw-ui-info` | The tones |
+| `--afw-ui-radius-control`, `--afw-ui-radius-overlay` | Corners |
+| `--afw-ui-font`, `--afw-ui-mono` | Typefaces |
+
+- Set dark values too, under `[data-theme="dark"]` and `prefers-color-scheme: dark`.
+- Check that your colors keep a contrast of 4.5:1 for text.
+
+## Light and dark
+
+The theme follows the system. `data-theme` on any element forces one.
+
+<Demo source={modesSource} label="Light and dark side by side" align="stretch"><ModesDemo /></Demo>
+
+## Density
+
+`data-density` sets how tight controls and spacing are: `compact`, `comfortable` (the default) or `spacious`. On a touch screen, controls grow to at least 44px in all three.
+
+<Demo source={densitySource} label="Three densities" align="stretch"><DensityDemo /></Demo>
+
+## Your own styles
+
+Leave the theme out and style these yourself:
+
+- **Classes:** every part has one, such as `.afw-ui-dialog`, `.afw-ui-menu-item` or `.afw-ui-tab`.
+- **State:** `[aria-expanded]`, `[aria-selected]`, `[aria-invalid]`, `[aria-busy]`, `[open]`, `:popover-open`.
+- **Props as attributes:** `data-variant`, `data-tone`, `data-size`, `data-placement`.
+- With the theme, your own CSS wins without extra specificity, because the theme sits in `afw-ui` cascade layers.

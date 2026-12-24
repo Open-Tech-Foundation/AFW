@@ -1,0 +1,48 @@
+---
+title: Pagination
+description: Moves between the pages of a long list.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import SizeDemo, { source as sizeSource } from "./size.demo.jsx";
+
+# Pagination
+
+As buttons for a list in the page, or as links with an address for each page.
+
+<Demo source={basicSource} label="Pagination example"><BasicDemo /></Demo>
+
+## Rows per page
+
+`onPageSizeChange` also gives you the page that keeps the first row in view.
+
+<Demo source={sizeSource} label="Pagination with rows per page" align="stretch"><SizeDemo /></Demo>
+
+## As links
+
+Search engines can follow these, and each page can be shared:
+
+```jsx
+<Pagination page={page} pageCount={12} href={(p) => `/invoices?page=${p}`} />
+```
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `page` | `number` | `1` | The current page, from 1 |
+| `pageCount` | `number` | `1` |  |
+| `onPageChange` | `(page) => void` |  | Renders buttons |
+| `href` | `(page) => string` |  | Renders links |
+| `siblings` | `number` | `1` | Pages shown on each side of the current one |
+| `pageSize` | `number` |  | Shows a choice of rows per page |
+| `pageSizes` | `number[]` | `[10, 25, 50, 100]` |  |
+| `onPageSizeChange` | `(size, page) => void` |  |  |
+
+`label`, `previousLabel`, `nextLabel`, `pageLabel` and `pageSizeLabel` translate its texts.
+
+## Keyboard and accessibility
+
+- It is a named navigation region, and the current page is marked.
+- Focus stays on the button you pressed.

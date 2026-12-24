@@ -1,0 +1,35 @@
+---
+title: Meter
+description: An amount in a known range, such as storage used.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+
+# Meter
+
+Shows how full or how good something is.
+
+<Demo source={basicSource} label="Meter example" align="form"><BasicDemo /></Demo>
+
+`low` and `high` split the range in three. `optimum` says which part is good: here, a low number is.
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `string` |  | Required |
+| `value` | `number` | `0` |  |
+| `min` | `number` | `0` |  |
+| `max` | `number` | `100` |  |
+| `low` | `number` |  | Where the low part ends |
+| `high` | `number` |  | Where the high part starts |
+| `optimum` | `number` |  | A number in the good part |
+| `valueText` | `string` |  | In place of the percentage |
+| `hideLabel` | `boolean` | `false` | Keep the label for screen readers only |
+| `size` | `"sm"` `"md"` `"lg"` | `"md"` |  |
+
+## Keyboard and accessibility
+
+- It is the browser's own `<meter>`, so its value is announced.
+- Color shows good, fair or poor. If that matters, say it in `valueText` too.

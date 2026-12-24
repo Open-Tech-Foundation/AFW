@@ -1,0 +1,53 @@
+---
+title: Installation
+description: Add the AFW UI kit and its theme to an app.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import FirstDemo, { source as firstSource } from "./first.demo.jsx";
+
+# Installation
+
+Two packages: the components, and a theme that styles them.
+
+## Install
+
+```bash
+pnpm add @opentf/afw-ui @opentf/afw-ui-theme
+```
+
+## Add the theme
+
+```css app/global.css
+@import "@opentf/afw-ui-theme";
+```
+
+- Import it from your stylesheet or the entry file, not from a page. A page also runs on the server, where there is no document to style.
+- With Tailwind, theme 0.2 and older also need their tokens imported first. The next release doesn't:
+
+```css app/global.css
+@import "tailwindcss";
+@import "@opentf/afw-ui-theme/tokens";
+@import "@opentf/afw-ui-theme";
+```
+
+## With Vite
+
+`@opentf/vite-plugin-afw` 0.12 and older also need this. The next release doesn't:
+
+```js vite.config.js
+export default {
+  optimizeDeps: { exclude: ["@opentf/afw-ui"] },
+};
+```
+
+## Use a component
+
+<Demo source={firstSource} label="Your first component"><FirstDemo /></Demo>
+
+## What to expect
+
+- **Native first:** dialogs, popovers and form controls are the browser's own. It handles focus, closing and the keyboard.
+- **Works before the script loads:** a dialog opens straight from the server's HTML.
+- **No theme required:** without it, nothing is drawn, and you style the `.afw-ui-*` classes yourself. See [Theming](/ui/theming).
+- **Attributes pass through:** a component gives any extra attribute, such as `id` or `data-*`, to the element it renders.

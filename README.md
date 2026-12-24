@@ -4,7 +4,7 @@
 
 ***App Framework for the Web: JSX compiled to native DOM, no virtual DOM***
 
-[Website](https://afw.opentechf.org) | [Docs](https://afw.opentechf.org/docs) | [API](https://afw.opentechf.org/api) | [npm](https://www.npmjs.com/package/@opentf/afw)
+[Website](https://afw.opentechf.org) | [Docs](https://afw.opentechf.org/docs) | [UI components](https://afw.opentechf.org/ui) | [npm](https://www.npmjs.com/package/@opentf/afw)
 
 </div>
 
@@ -164,7 +164,8 @@ covers the HTML entry, routes and TypeScript setup.
 | Doc | Purpose |
 | --- | --- |
 | [afw.opentechf.org/docs](https://afw.opentechf.org/docs) | Guides: components, reactivity, routing, data, deployment |
-| [afw.opentechf.org/api](https://afw.opentechf.org/api) | API reference for every package |
+| [afw.opentechf.org/ui](https://afw.opentechf.org/ui) | The UI kit: every component, live |
+| [afw.opentechf.org/packages](https://afw.opentechf.org/packages) | Guides and API reference for the other packages |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Compiler pipeline, IRs and backends |
 | [SPEC.md](SPEC.md) | Language, runtime and output contracts |
 | [docs/HYDRATION.md](docs/HYDRATION.md) | How server markup is adopted on the client |

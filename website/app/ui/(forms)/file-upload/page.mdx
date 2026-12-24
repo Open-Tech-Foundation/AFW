@@ -1,0 +1,42 @@
+---
+title: File upload
+description: Choose or drop files, with limits, previews and upload progress.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import UploadingDemo, { source as uploadingSource } from "./uploading.demo.jsx";
+
+# File upload
+
+The browser's own file input with a drop area and a list of the chosen files.
+
+<Demo source={basicSource} label="File upload example" align="form"><BasicDemo /></Demo>
+
+## Uploading
+
+Your app sends the files and passes back how each one is doing. In this example nothing leaves the page, and each file fails once so you can try again.
+
+<Demo source={uploadingSource} label="Upload progress" align="form"><UploadingDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `File[]` |  |  |
+| `onValueChange` | `(files) => void` |  |  |
+| `multiple` | `boolean` | `false` | Several files. Choosing again adds to them |
+| `accept` | `string` |  | As on a file input: `"image/*,.pdf"` |
+| `maxSize` | `number` |  | In bytes, for each file |
+| `maxFiles` | `number` |  |  |
+| `onReject` | `(rejected) => void` |  | Files that didn't pass, each with a `reason` |
+| `status` | `(file) => object` |  | Returns `{ progress }`, `{ error }`, `{ done }` or nothing |
+| `onRetry` | `(file) => void` |  | Adds a "Try again" button to a failed file |
+| `disabled` | `boolean` | `false` |  |
+| `labels` | `object` |  | Translates its texts |
+
+## Keyboard and accessibility
+
+- The area is a Tab stop, and `Enter` or `Space` opens the file window.
+- Files that don't pass are listed with the reason. Errors and finished uploads are announced.
+- The limits also apply to dropped files, but always check files again on your server.

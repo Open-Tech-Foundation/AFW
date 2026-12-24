@@ -1,0 +1,53 @@
+---
+title: Checkbox
+description: One yes-or-no choice, or several choices under one label.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import GroupDemo, { source as groupSource } from "./group.demo.jsx";
+import StatesDemo, { source as statesSource } from "./states.demo.jsx";
+
+# Checkbox
+
+One checkbox for a yes or no. Several under one label for a list of choices.
+
+<Demo source={basicSource} label="Checkbox example"><BasicDemo /></Demo>
+
+## Several choices
+
+`CheckboxGroup` puts them under one label and keeps the list of chosen values.
+
+<Demo source={groupSource} label="Checkbox group" align="form"><GroupDemo /></Demo>
+
+## States
+
+<Demo source={statesSource} label="Checkbox states"><StatesDemo /></Demo>
+
+## Props
+
+### Checkbox
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `checked` | `boolean` |  |  |
+| `onCheckedChange` | `(checked) => void` |  |  |
+| `indeterminate` | `boolean` | `false` | Shows a dash, for "some of them" |
+| `value` | `string` |  | Its value in a group or a form |
+
+### CheckboxGroup
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `label` | `string` `element` | Required |
+| `value` | `string[]` | The chosen values |
+| `onValueChange` | `(values) => void` |  |
+| `name` | `string` | Submits one entry for each chosen value |
+| `description` | `string` `element` |  |
+| `error` | `string` `element` | Shows a message and marks the boxes invalid |
+
+## Keyboard and accessibility
+
+- `Space` switches it.
+- The group's label is read with its boxes.
+- For something that takes effect at once, use a [Switch](/ui/switch).

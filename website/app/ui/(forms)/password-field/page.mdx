@@ -1,0 +1,28 @@
+---
+title: Password field
+description: A password input with a button that shows what was typed.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+
+# Password field
+
+A password input with a button to check what you typed.
+
+<Demo source={basicSource} label="Password field example" align="form"><BasicDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `string` |  |  |
+| `onValueChange` | `(value) => void` |  |  |
+| `variant` | `"outline"` `"filled"` | `"outline"` |  |
+| `showLabel` | `string` | `"Show password"` | The button's name |
+| `hideLabel` | `string` | `"Hide password"` | The button's name while it shows |
+
+## Keyboard and accessibility
+
+- Use `autocomplete="current-password"` to sign in and `"new-password"` to sign up, so password managers can help.
+- Submitting the form hides the password again.

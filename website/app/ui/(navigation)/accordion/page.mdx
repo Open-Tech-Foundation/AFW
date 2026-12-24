@@ -1,0 +1,42 @@
+---
+title: Accordion
+description: Sections that open and close under their headings.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import BoxedDemo, { source as boxedSource } from "./boxed.demo.jsx";
+
+# Accordion
+
+For questions and answers, or settings most people skip.
+
+<Demo source={basicSource} label="Accordion example" align="stretch"><BasicDemo /></Demo>
+
+## Boxed
+
+Here several can be open at once.
+
+<Demo source={boxedSource} label="Boxed accordion" align="stretch"><BoxedDemo /></Demo>
+
+## Props
+
+### Accordion
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `type` | `"multiple"` `"single"` | `"multiple"` | `"single"` keeps at most one open |
+| `variant` | `"line"` `"boxed"` | `"line"` |  |
+
+### AccordionItem
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `summary` | `string` `element` |  | Required. The heading that opens it |
+| `open` | `boolean` | `false` |  |
+| `onOpenChange` | `(open) => void` |  |  |
+
+## Keyboard and accessibility
+
+- `Enter` or `Space` opens and closes a section.
+- It is the browser's own `<details>`, so it works without JavaScript.

@@ -1,0 +1,25 @@
+---
+title: Breadcrumbs
+description: Shows where a page sits, with links back up.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+
+# Breadcrumbs
+
+For sites with several levels.
+
+<Demo source={basicSource} label="Breadcrumbs example"><BasicDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `items` | `{ label, href }[]` |  | Required. The last one is the current page |
+| `label` | `string` | `"Breadcrumbs"` | Its name for screen readers |
+
+## Keyboard and accessibility
+
+- It is a named navigation region with an ordered list.
+- The last item is marked as the current page.

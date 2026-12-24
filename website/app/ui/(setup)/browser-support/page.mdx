@@ -1,0 +1,26 @@
+---
+title: Browser support
+description: What the AFW UI kit uses from the browser, and what happens where a feature is missing.
+---
+
+# Browser support
+
+Each component uses the browser's own feature where it exists, and a small built-in fallback where it doesn't. There are no polyfill packages to install.
+
+| Feature | Without it |
+| --- | --- |
+| Invoker commands | The trigger's click opens the dialog or popover |
+| Anchor positioning | A script places it and keeps it on screen |
+| `focusgroup` | A script moves focus with the arrow keys |
+| `interestfor`, `popover="hint"` | Hover or keyboard focus opens the tooltip |
+| `<dialog closedby>` | A press outside closes it |
+| `<input switch>` | A checkbox with `role="switch"` |
+| `ariaNotify()` | A live region announces the message |
+| Customizable `<select>` | The system's own list |
+| `Temporal` | Dates are worked out with `Intl` |
+
+## Accessibility
+
+- The kit aims for WCAG 2.2 level AA.
+- Every component is checked with axe in Chrome, in light and dark.
+- It also follows forced colors, reduced motion and right-to-left pages.

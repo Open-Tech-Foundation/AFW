@@ -1,0 +1,39 @@
+---
+title: Calendar
+description: A month to pick a day or a range from, placed directly on the page.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import RangeDemo, { source as rangeSource } from "./range.demo.jsx";
+
+# Calendar
+
+The date picker's calendar, on the page itself.
+
+<Demo source={basicSource} label="Calendar example"><BasicDemo /></Demo>
+
+## A range over two months
+
+<Demo source={rangeSource} label="Calendar with a range"><RangeDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `string` `{ start, end }` |  | A day, or a range with `range` |
+| `onValueChange` | `(value) => void` |  |  |
+| `range` | `boolean` | `false` | Pick a first and a last day |
+| `months` | `number` | `1` | How many months to show |
+| `min` | `string` |  | The first day allowed |
+| `max` | `string` |  | The last day allowed |
+| `isDateDisabled` | `(date) => boolean` |  | Block some days |
+| `locale` | `string` | the router's | For names and the first day of the week |
+| `firstDayOfWeek` | `number` | the locale's | 1 is Monday, 7 is Sunday |
+| `labels` | `object` |  | Translates its texts |
+
+## Keyboard and accessibility
+
+- The arrow keys move by day and week, and `Home` and `End` to the ends of the week.
+- `Page Up` and `Page Down` move by month, and with `Shift` by year.
+- `Enter` or `Space` picks the day.

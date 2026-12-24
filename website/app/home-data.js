@@ -179,6 +179,6 @@ export const workflows = [
     tagline: "The tools your team already runs, with server code on Node.",
     points: ["Any npm package on the server, native addons included", "Vitest for component and page tests", "Deploy dist/server to any Node host"],
     command: "npm create @opentf/afw@latest",
-    href: "/docs/getting-started/installation#vite-and-node",
+    href: "/docs/getting-started/installation#create-a-project",
   },
 ];

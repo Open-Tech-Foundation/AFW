@@ -1,0 +1,80 @@
+---
+title: Button
+description: A button for actions, in five variants and six tones, with sizes, a loading state and a link form.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import Basic, { source as basic } from "./basic.demo.jsx";
+import Variants, { source as variants } from "./variants.demo.jsx";
+import Tones, { source as tones } from "./tones.demo.jsx";
+import Sizes, { source as sizes } from "./sizes.demo.jsx";
+import WithIcon, { source as icon } from "./icon.demo.jsx";
+import Loading, { source as loading } from "./loading.demo.jsx";
+import Disabled, { source as disabled } from "./disabled.demo.jsx";
+import AsLink, { source as link } from "./link.demo.jsx";
+
+# Button
+
+Does something when pressed. To go somewhere, give it an `href` and it becomes a link.
+
+<Demo source={basic} label="Button example"><Basic /></Demo>
+
+## Variants
+
+`variant` says how loud a button is. Use one filled button for the main action on a screen.
+
+<Demo source={variants} label="Button variants"><Variants /></Demo>
+
+## Tones
+
+`tone` says what the action means. Every variant takes every tone.
+
+<Demo source={tones} label="Button tones"><Tones /></Demo>
+
+## Sizes
+
+<Demo source={sizes} label="Button sizes"><Sizes /></Demo>
+
+## With an icon
+
+Put the icon next to the text and hide it from screen readers.
+
+<Demo source={icon} label="Button with an icon"><WithIcon /></Demo>
+
+## Loading
+
+`loading` shows a spinner and ignores clicks. The button stays focusable, so keyboard users keep
+their place.
+
+<Demo source={loading} label="Loading button"><Loading /></Demo>
+
+## Disabled
+
+<Demo source={disabled} label="Disabled buttons"><Disabled /></Demo>
+
+## As a link
+
+With `href` it is a real link: it opens in a new tab and works without JavaScript.
+
+<Demo source={link} label="Buttons that are links"><AsLink /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `variant` | `"filled"` `"soft"` `"outline"` `"ghost"` `"link"` | `"outline"` | How loud it is |
+| `tone` | `"neutral"` `"accent"` `"info"` `"success"` `"warning"` `"danger"` | by variant | What it means |
+| `size` | `"sm"` `"md"` `"lg"` | `"md"` | |
+| `loading` | `boolean` | `false` | Busy: shows a spinner and ignores clicks |
+| `disabled` | `boolean` | `false` | |
+| `href` | `string` | | Makes it a link |
+| `type` | `"button"` `"submit"` `"reset"` | `"button"` | Use `"submit"` in a form |
+
+Any other attribute, such as `onclick`, `name` or `aria-label`, goes to the button itself.
+
+## Keyboard and accessibility
+
+- `Enter` and `Space` press it. As a link, only `Enter` does.
+- It is the browser's own `<button>`, so screen readers announce it without extra attributes.
+- While loading it is marked busy with `aria-busy`.
+- Every variant and tone meets WCAG AA contrast in light and dark.

@@ -1,0 +1,60 @@
+---
+title: Stack, Inline and Grid
+description: Space things out in a column, a row or a grid.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import StackDemo, { source as stackSource } from "./stack.demo.jsx";
+import InlineDemo, { source as inlineSource } from "./inline.demo.jsx";
+import GridDemo, { source as gridSource } from "./grid.demo.jsx";
+
+# Stack, Inline and Grid
+
+Three ways to lay things out, with spacing from one scale.
+
+## Stack
+
+One under the other.
+
+<Demo source={stackSource} label="Stack example" align="form"><StackDemo /></Demo>
+
+## Inline
+
+In a row that wraps.
+
+<Demo source={inlineSource} label="Inline example" align="stretch"><InlineDemo /></Demo>
+
+## Grid
+
+As many columns as fit, each at least `min` wide.
+
+<Demo source={gridSource} label="Grid example" align="stretch"><GridDemo /></Demo>
+
+`gap`, `align`, `justify`, `direction` and `columns` also take one value for each width. See [Responsive layout](/ui/responsive).
+
+## Props
+
+### Stack
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `gap` | `"xs"` `"sm"` `"md"` `"lg"` `"xl"` | `"md"` |  |
+| `align` | `"start"` `"center"` `"end"` |  |  |
+| `direction` | `"column"` `"row"` | `"column"` |  |
+
+### Inline
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `gap` | `"xs"` `"sm"` `"md"` `"lg"` `"xl"` | `"sm"` |  |
+| `align` | `"start"` `"center"` `"end"` `"baseline"` | `"center"` |  |
+| `justify` | `"start"` `"center"` `"end"` `"between"` |  |  |
+| `wrap` | `boolean` | `true` |  |
+
+### Grid
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `min` | `CSS length` | `"16rem"` | The narrowest a column can be |
+| `gap` | `"xs"` `"sm"` `"md"` `"lg"` `"xl"` | `"md"` |  |
+| `columns` | `number` |  | A fixed count, instead of what fits |

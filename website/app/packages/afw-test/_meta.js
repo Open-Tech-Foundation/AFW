@@ -6,4 +6,5 @@ export default {
   "user-events": "User Events",
   hydration: "Testing Hydration",
   strategies: "Testing Strategies",
+  api: "API Reference",
 };

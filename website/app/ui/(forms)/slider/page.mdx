@@ -1,0 +1,37 @@
+---
+title: Slider
+description: Pick a value by dragging, where the exact number matters less.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import StepsDemo, { source as stepsSource } from "./steps.demo.jsx";
+
+# Slider
+
+For a value like volume or opacity. If people know the number they want, use a [Number field](/ui/number-field).
+
+<Demo source={basicSource} label="Slider example" align="form"><BasicDemo /></Demo>
+
+## Range and steps
+
+<Demo source={stepsSource} label="Slider steps" align="form"><StepsDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `number` |  |  |
+| `onValueChange` | `(value) => void` |  | All along a drag |
+| `onValueCommit` | `(value) => void` |  | Once, when a drag or key press ends |
+| `min` | `number` | `0` |  |
+| `max` | `number` | `100` |  |
+| `step` | `number` | `1` |  |
+| `format` | `(value) => string` |  | The text beside it, also read by screen readers |
+| `showValue` | `boolean` | `true` | Show that text |
+| `disabled` | `boolean` | `false` |  |
+
+## Keyboard and accessibility
+
+- The arrow keys move one step, `Page Up` and `Page Down` a bigger one, and `Home` and `End` go to the ends.
+- Save in `onValueCommit`, so a drag saves once.

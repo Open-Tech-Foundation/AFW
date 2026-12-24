@@ -116,7 +116,7 @@ framework-agnostic core; AFW needs a thin adapter or a tested guide for each.
 | --- | --- | --- | --- |
 | Server-state cache, retries, optimistic updates | TanStack Query, SWR | `@tanstack/query-core` by hand | Signals adapter |
 | Tables and virtual lists | TanStack Table, TanStack Virtual | Their core packages by hand | Signals adapters |
-| Accessible UI primitives: dialog, menu, combobox | Radix, Headless UI, Ark, Bits UI | [`@opentf/afw-ui`](/packages/afw-ui): dialog, popover, tooltip, menu, tabs, accordion, form controls, combobox, date pickers, data table, toasts | Listbox, tree, command palette |
+| Accessible UI primitives: dialog, menu, combobox | Radix, Headless UI, Ark, Bits UI | [`@opentf/afw-ui`](/ui): dialog, popover, tooltip, menu, tabs, accordion, form controls, combobox, date pickers, data table, toasts | Listbox, tree, command palette |
 | Persisted state | Zustand `persist`, Pinia plugins | Module-level `signal()` with your own `localStorage` code | Helper for persisted and cross-tab state |
 | Authentication | Auth.js, Better Auth | Fetch-based libraries through [middleware](/docs/routing/middleware) and [cookies](/docs/routing/cookies) | Guide and example |
 | Real-time updates | Socket.IO, server-sent events helpers | Browser `WebSocket` and `EventSource` on the client | Server guide for both toolchains |
@@ -126,7 +126,7 @@ framework-agnostic core; AFW needs a thin adapter or a tested guide for each.
 
 ## Already covered
 
-- **First-party packages:** [forms](/packages/afw-form), [i18n](/packages/afw-i18n), [component testing](/packages/afw-test), a [UI kit](/packages/afw-ui) and the [docs theme](/packages/afw-docs).
+- **First-party packages:** [forms](/packages/afw-form), [i18n](/packages/afw-i18n), [component testing](/packages/afw-test), a [UI kit](/ui) and the [docs theme](/packages/afw-docs).
 - **Components:** context, portals, error boundaries, CSS Modules and Tailwind.
 - **Server:** middleware, cookies, API routes, and typed server functions with schema validation and same-origin checks on actions.
 - **Content:** page metadata, sitemap, MDX.

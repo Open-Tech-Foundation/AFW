@@ -1,0 +1,43 @@
+---
+title: Tabs
+description: Switch between views in the same place.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import SegmentedDemo, { source as segmentedSource } from "./segmented.demo.jsx";
+
+# Tabs
+
+Shows one of several panels at a time.
+
+<Demo source={basicSource} label="Tabs example" align="stretch"><BasicDemo /></Demo>
+
+## Segmented
+
+<Demo source={segmentedSource} label="Segmented tabs" align="stretch"><SegmentedDemo /></Demo>
+
+## Props
+
+### Tabs
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `string` |  | The selected tab, if you control it |
+| `defaultValue` | `string` |  | The tab it starts on |
+| `onValueChange` | `(value) => void` |  |  |
+| `activation` | `"automatic"` `"manual"` | `"automatic"` | `"manual"` waits for `Enter` or `Space` |
+| `variant` | `"line"` `"segmented"` | `"line"` |  |
+
+### Tab
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `string` |  | Required. The same as its panel's |
+| `disabled` | `boolean` | `false` |  |
+
+## Keyboard and accessibility
+
+- `Tab` goes to the selected tab, and the arrow keys, `Home` and `End` move between them.
+- Give `TabList` an `aria-label`.
+- Searching in the page finds text in hidden panels and opens the right one.

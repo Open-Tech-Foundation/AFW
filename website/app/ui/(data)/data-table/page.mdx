@@ -1,0 +1,100 @@
+---
+title: Data table
+description: Rows with sorting, selection, resizable columns, bulk actions and loading states.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import SortingDemo, { source as sortingSource } from "./sorting.demo.jsx";
+import StatesDemo, { source as statesSource } from "./states.demo.jsx";
+
+# Data table
+
+Give it rows and a list of columns. It does the sorting and the selection.
+
+<Demo source={basicSource} label="Data table example" align="stretch"><BasicDemo /></Demo>
+
+## Letting the table sort
+
+Without `sort`, the table sorts the rows itself. A column sorts by its real value, whatever `cell` shows.
+
+<Demo source={sortingSource} label="Data table that sorts itself" align="stretch"><SortingDemo /></Demo>
+
+## Loading, empty and error
+
+<Demo source={statesSource} label="Data table states" align="stretch"><StatesDemo /></Demo>
+
+## Sorting on a server
+
+Put the sort in the address, and let your loader do it:
+
+```jsx
+<DataTable
+  caption="Invoices"
+  rows={router.data.invoices}
+  columns={columns}
+  sort={{ key: router.query.sort, direction: router.query.dir }}
+  onSortChange={({ key, direction }) => router.push(`/invoices?sort=${key}&dir=${direction}`)}
+/>
+```
+
+To page in the browser instead, sort all the rows before you slice them, as in the first example.
+
+## Column widths
+
+- People can drag the line after a header, or Tab to it and use the arrow keys.
+- Pressing the line shows − and + buttons, for people who can't drag. A double-click fits the content.
+- To remember a width, save what `onColumnResize` gives you and pass it back as the column's `width`.
+
+## Props
+
+### DataTable
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `caption` | `string` `element` |  | Required. The table's name |
+| `columns` | `column[]` |  | Required. See below |
+| `rows` | `object[]` |  |  |
+| `rowKey` | `string` `(row) => key` | `"id"` | What identifies a row |
+| `defaultSort` | `{ key, direction }` |  | The table sorts, starting from this |
+| `sort` | `{ key, direction }` |  | The rows are already in this order |
+| `onSortChange` | `(sort) => void` |  |  |
+| `selectable` | `boolean` | `false` | A checkbox for each row |
+| `selected` | `key[]` |  | The selected rows' keys, from other pages too |
+| `onSelectedChange` | `(keys) => void` |  |  |
+| `actions` | `(keys) => element` |  | Buttons for the selected rows |
+| `columnMenu` | `boolean` | `false` | A button to show and hide columns |
+| `hiddenColumns` | `string[]` |  |  |
+| `onHiddenColumnsChange` | `(keys) => void` |  |  |
+| `loading` | `boolean` | `false` | Placeholders while there are no rows |
+| `loadingRows` | `number` | `5` |  |
+| `empty` | `element` |  | Shown when there are no rows |
+| `error` | `string` `element` |  | Shown in place of the rows |
+| `onRetry` | `() => void` |  | Adds a "Try again" button to the error |
+| `resizable` | `boolean` | `true` | Columns can be resized |
+| `onColumnResize` | `(key, width) => void` |  |  |
+| `variant` | `"line"` `"striped"` `"grid"` | `"line"` |  |
+| `maxHeight` | `number` `string` |  | Scrolls the rows under the header |
+| `labels` | `object` |  | Translates its texts |
+
+### A column
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `key` | `string` |  | Required |
+| `label` | `string` |  | Required. The header |
+| `type` | `"text"` `"number"` `"date"` | `"text"` | How it sorts. Numbers line up at the end |
+| `sortable` | `boolean` | `false` |  |
+| `value` | `(row) => any` | ``row[key]`` | What it sorts by, and shows without `cell` |
+| `cell` | `(row) => element` |  | What it shows |
+| `align` | `"start"` `"center"` `"end"` |  |  |
+| `width` | `number` | by content | In pixels |
+| `minWidth` | `number` | `64` | In pixels |
+| `resizable` | `boolean` | `true` |  |
+| `hideable` | `boolean` | `true` | Can be hidden in the column menu |
+
+## Keyboard and accessibility
+
+- The headers are real buttons, and each sort is announced once.
+- The first column names its row, so its checkbox is read as "Select INV-1042".
+- When a button disappears as you press it, focus moves to the table.

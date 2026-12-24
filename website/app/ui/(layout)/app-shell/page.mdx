@@ -1,0 +1,98 @@
+---
+title: App shell
+description: The frame of an app: a header, a sidebar and the page.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import SidenavDemo, { source as sidenavSource } from "./sidenav.demo.jsx";
+
+# App shell
+
+A header, a sidebar and the main area. On a narrow screen the sidebar becomes a drawer. It fills a whole page, so here is the code and not a live example:
+
+```jsx app/layout.jsx
+import {
+  AppShell, AppShellHeader, AppShellMain, AppShellMenuButton, AppShellSidebar,
+  Button, PageHeader, SideNav, SideNavGroup, SideNavItem,
+} from "@opentf/afw-ui";
+
+export default function Layout({ children }) {
+  return (
+    <AppShell>
+      <AppShellHeader>
+        <AppShellMenuButton />
+        <strong>Acme Console</strong>
+      </AppShellHeader>
+      <AppShellSidebar label="Main navigation">
+        <SideNav label="Main">
+          <SideNavItem href="/" exact>Overview</SideNavItem>
+          <SideNavGroup label="Projects">
+            <SideNavItem href="/projects">All projects</SideNavItem>
+          </SideNavGroup>
+        </SideNav>
+      </AppShellSidebar>
+      <AppShellMain>
+        <PageHeader title="Projects" description="Everything your team runs.">
+          <Button variant="filled">New project</Button>
+        </PageHeader>
+        {children}
+      </AppShellMain>
+    </AppShell>
+  );
+}
+```
+
+- `AppShell` brings its own `<main>`, so don't put it inside another one.
+
+## The sidebar's links
+
+The link to the current page is marked by itself, and a group that holds it opens.
+
+<Demo source={sidenavSource} label="Side navigation" align="form"><SidenavDemo /></Demo>
+
+## Props
+
+### AppShell
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `drawerBelow` | `"sm"` `"md"` `"lg"` `"xl"` `CSS length` | `"lg"` | Below this width the sidebar is a drawer |
+| `skipLabel` | `string` | `"Skip to content"` | The first Tab stop |
+
+### AppShellMenuButton
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `string` | `"Menu"` | The button that opens the drawer |
+
+### AppShellSidebar
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `string` | `"Navigation"` | Its name for screen readers |
+
+### SideNavItem
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `href` | `string` |  | Required |
+| `exact` | `boolean` | `false` | Mark it only for this page, not the pages below it |
+
+### SideNavGroup
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `string` `element` |  | Required |
+| `open` | `boolean` | `false` | Starts open |
+
+### PageHeader
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `title` | `string` `element` | Required. The page's main heading |
+| `description` | `string` `element` |  |
+
+## Keyboard and accessibility
+
+- "Skip to content" is the first Tab stop.
+- `Esc`, a press outside or choosing a link closes the drawer, and focus returns to the menu button.

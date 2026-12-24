@@ -1,0 +1,34 @@
+---
+title: Field
+description: A label, a description and an error message, connected to any form control.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import ErrorDemo, { source as errorSource } from "./error.demo.jsx";
+
+# Field
+
+Wrap each control in a `Field`. It connects the label, the help text and the error for you.
+
+<Demo source={basicSource} label="Field example" align="form"><BasicDemo /></Demo>
+
+## Errors
+
+While `error` has text, the control is marked invalid and the message is read with it.
+
+<Demo source={errorSource} label="Field with an error" align="form"><ErrorDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `string` `element` |  | Required |
+| `description` | `string` `element` |  | Help text under the label |
+| `error` | `string` `element` |  | Shows the message and marks the control invalid |
+| `required` | `boolean` | `false` | Marks the label, and makes the control required |
+
+## Keyboard and accessibility
+
+- Pressing the label focuses the control.
+- Works with every control on these pages. A group of checkboxes or radios has its own `label`.

@@ -1,0 +1,61 @@
+---
+title: Toast
+description: A short message that shows what just happened.
+---
+
+import { Toaster } from "@opentf/afw-ui";
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import TonesDemo, { source as tonesSource } from "./tones.demo.jsx";
+
+# Toast
+
+Call `toast()` from anywhere, such as an event handler or a form action.
+
+Put one `Toaster` in your root layout first:
+
+```jsx app/layout.jsx
+import { Toaster } from "@opentf/afw-ui";
+
+export default function Layout({ children }) {
+  return (
+    <>
+      {children}
+      <Toaster />
+    </>
+  );
+}
+```
+
+<Demo source={basicSource} label="Toast example"><BasicDemo /></Demo>
+
+## Tones
+
+<Demo source={tonesSource} label="Toast tones"><TonesDemo /></Demo>
+
+## Props
+
+### toast(message, options)
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `title` | `string` | A line above the message |
+| `tone` | `"info"` `"success"` `"warning"` `"danger"` |  |
+| `duration` | `number` | Milliseconds until it goes. Without one it stays until closed |
+
+### Toaster
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `string` | `"Notifications"` | The region's name for screen readers |
+| `closeLabel` | `string` | `"Close"` | The close button's name |
+
+`toast()` returns an id for `dismissToast(id)`. `clearToasts()` removes them all.
+
+## Keyboard and accessibility
+
+- It is announced to screen readers and doesn't move focus.
+- The timer stops while the pointer or focus is on it.
+- For something people must act on, use an [Alert](/ui/alert) or a [Dialog](/ui/dialog).
+
+<Toaster />

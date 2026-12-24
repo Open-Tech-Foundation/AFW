@@ -23,6 +23,8 @@ import { env, exit } from "runtime:process";
 import { realPath } from "runtime:fs";
 import { basename, dirname, fromFileURL, join, toFileURL } from "runtime:path";
 
+import { demoSourcePlugin } from "./demo-source.js";
+
 const t0 = performance.now();
 
 // The dev loop (`esdev start`) builds this bundle too — but it must never run
@@ -120,7 +122,8 @@ if (pages.length === 0) {
 }
 await assertNoRouteConflicts(appDir, exclude);
 
-const docsPlugins = await loadDocsPlugins(root, appDir, config, exclude);
+// The site's own plugin runs in the prerender too, so both builds see the same demos.
+const docsPlugins = [demoSourcePlugin(), ...(await loadDocsPlugins(root, appDir, config, exclude))];
 
 // The site target composed this shell (bundle + stylesheet + assets); stamp the
 // `#app` sentinel so the client adopts the server markup instead of rebuilding it.

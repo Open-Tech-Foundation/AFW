@@ -1,0 +1,42 @@
+---
+title: Radio group
+description: Pick one of a few options that are all visible.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import ErrorDemo, { source as errorSource } from "./error.demo.jsx";
+
+# Radio group
+
+For one choice from a few. With more than about six, use a [Select](/ui/select).
+
+<Demo source={basicSource} label="Radio group example" align="form"><BasicDemo /></Demo>
+
+## With an error
+
+<Demo source={errorSource} label="Radio group with an error" align="form"><ErrorDemo /></Demo>
+
+## Props
+
+### RadioGroup
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `label` | `string` `element` | Required |
+| `value` | `string` | The chosen radio's `value` |
+| `onValueChange` | `(value) => void` |  |
+| `name` | `string` | For form submission |
+| `description` | `string` `element` |  |
+| `error` | `string` `element` |  |
+
+### Radio
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `value` | `string` | Required |
+
+## Keyboard and accessibility
+
+- `Tab` goes to the chosen radio, and the arrow keys change the choice.
+- The label is read with the group.

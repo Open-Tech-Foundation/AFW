@@ -1,0 +1,41 @@
+---
+title: Icon button
+description: A square button with only an icon, and a name for screen readers.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import VariantsDemo, { source as variantsSource } from "./variants.demo.jsx";
+import SizesDemo, { source as sizesSource } from "./sizes.demo.jsx";
+
+# Icon button
+
+For a well-known action where there's no room for text.
+
+<Demo source={basicSource} label="Icon button example"><BasicDemo /></Demo>
+
+## Variants and tones
+
+<Demo source={variantsSource} label="Icon button variants"><VariantsDemo /></Demo>
+
+## Sizes and loading
+
+<Demo source={sizesSource} label="Icon button sizes"><SizesDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `string` |  | Required. Its name for screen readers |
+| `variant` | `"filled"` `"soft"` `"outline"` `"ghost"` | `"outline"` | How loud it is |
+| `tone` | `"neutral"` `"accent"` `"info"` `"success"` `"warning"` `"danger"` |  | What it means |
+| `size` | `"sm"` `"md"` `"lg"` | `"md"` |  |
+| `loading` | `boolean` | `false` | Shows a spinner in place of the icon |
+| `disabled` | `boolean` | `false` |  |
+| `href` | `string` |  | Makes it a link |
+
+## Keyboard and accessibility
+
+- `label` is the only text a screen reader has, so say what it does: "Delete invoice", not "Trash".
+- Mark the icon `aria-hidden="true"`.
+- Add a [Tooltip](/ui/tooltip) if the icon isn't obvious to everyone.

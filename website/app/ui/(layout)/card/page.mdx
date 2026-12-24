@@ -1,0 +1,30 @@
+---
+title: Card
+description: A framed group of related things.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import VariantsDemo, { source as variantsSource } from "./variants.demo.jsx";
+
+# Card
+
+Holds a heading, some content and its actions.
+
+<Demo source={basicSource} label="Card example" align="form"><BasicDemo /></Demo>
+
+- Put its parts directly inside: a picture, a heading, content, and a `<footer>` for the buttons.
+
+## Variants
+
+<Demo source={variantsSource} label="Card variants" align="stretch"><VariantsDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `variant` | `"outline"` `"raised"` `"filled"` `"plain"` | `"outline"` |  |
+
+## Keyboard and accessibility
+
+- It is an `<article>`, so start it with a heading.

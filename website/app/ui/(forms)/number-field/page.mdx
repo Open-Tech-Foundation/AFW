@@ -1,0 +1,41 @@
+---
+title: Number field
+description: A quantity to type or step, with limits and units.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import UnitsDemo, { source as unitsSource } from "./units.demo.jsx";
+
+# Number field
+
+For a quantity, such as seats, a price or a weight.
+
+<Demo source={basicSource} label="Number field example" align="form"><BasicDemo /></Demo>
+
+## Units and steps
+
+<Demo source={unitsSource} label="Number fields with units" align="form"><UnitsDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `number` `null` |  |  |
+| `onValueChange` | `(value) => void` |  | Gets a number, or `null` while there is none |
+| `min` | `number` |  |  |
+| `max` | `number` |  |  |
+| `step` | `number` `"any"` | `1` | `"any"` takes any number |
+| `start` | `string` `element` |  | A unit or icon before it |
+| `end` | `string` `element` |  | A unit or icon after it |
+| `disabled` | `boolean` | `false` |  |
+| `readonly` | `boolean` | `false` |  |
+| `variant` | `"outline"` `"filled"` | `"outline"` |  |
+| `decreaseLabel` | `string` | `"Decrease"` | The − button's name |
+| `increaseLabel` | `string` | `"Increase"` | The + button's name |
+
+## Keyboard and accessibility
+
+- `ArrowUp` and `ArrowDown` change it by one step. Holding a button repeats.
+- A typed number past the limits isn't changed. The browser stops the form from submitting it.
+- For a ZIP code, a card or a one-time code, use [Text field](/ui/text-field) with `inputmode="numeric"`.

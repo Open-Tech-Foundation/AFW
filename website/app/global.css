@@ -1,5 +1,11 @@
+/* `site-demo` sits between the docs theme and the UI kit: it keeps the docs' text styles out
+ * of the live examples, and the kit still wins over it. */
+@layer theme, base, components, utilities, afw-docs, site-demo, afw-ui;
 @import "tailwindcss";
 @import "@opentf/afw-docs/theme";
+/* The tokens on their own: 0.2.0 loses them under Tailwind. Drop this line with the next release. */
+@import "@opentf/afw-ui-theme/tokens";
+@import "@opentf/afw-ui-theme";
 @import "@opentf/syntax-highlighter/themes/shared.css";
 
 @theme {
@@ -1407,4 +1413,295 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .demo-skeleton span { animation: none; }
+}
+
+/* ── UI kit: live examples (components/ui/Demo.jsx) and the gallery ─────────────── */
+.ui-demo {
+  margin: 1.25rem 0 1.75rem;
+  border: 1px solid var(--afw-border);
+  border-radius: var(--afw-radius);
+  overflow: hidden;
+}
+.ui-demo .afw-ui-tabs:not(.ui-demo-stage *) {
+  display: block;
+}
+.ui-demo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 0.5rem;
+  border-block-end: 1px solid var(--afw-border);
+  background: var(--afw-bg-surface);
+}
+/* The frame is the site's: its tabs take the site's colors, not the kit's. */
+.ui-demo-bar .afw-ui-tab-list {
+  border: 0;
+  gap: 0;
+}
+.ui-demo-bar .afw-ui-tab {
+  padding: 0.6rem 0.75rem;
+  color: var(--afw-text-muted);
+  font-size: 0.85rem;
+}
+.ui-demo-bar .afw-ui-tab[aria-selected="true"] {
+  color: var(--afw-text);
+}
+.ui-demo-bar .afw-ui-tab[aria-selected="true"]::after {
+  border-color: var(--afw-accent);
+}
+.ui-demo-copy {
+  padding: 0.3rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  background: none;
+  color: var(--afw-text-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.ui-demo-copy:hover {
+  border-color: var(--afw-border);
+  color: var(--afw-text);
+}
+.ui-demo-code.ui-demo-code {
+  margin: 0;
+  padding: 1rem 1.15rem;
+  border: 0;
+  border-radius: 0;
+  max-block-size: 30rem;
+  overflow: auto;
+  background: var(--afw-code-block-bg);
+  color: var(--afw-code-block-text);
+  font-size: 0.85rem;
+  line-height: 1.65;
+}
+.ui-demo-stage {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2.5rem 1.5rem;
+  background: var(--afw-ui-canvas);
+  color: var(--afw-ui-ink);
+  font-family: var(--afw-ui-font);
+  font-size: var(--afw-ui-text-md);
+  line-height: var(--afw-ui-leading);
+}
+.ui-demo-stage > [class^="afw-"]:not([class^="afw-ui-"]) {
+  display: contents;
+}
+.ui-demo-stage[data-align="form"] {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem);
+}
+.ui-demo-stage[data-align="stretch"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+/* On a phone a table scrolls sideways, and its last column would keep one word a line. */
+@media (width < 40rem) {
+  .afwd-prose :is(th, td):nth-child(n + 3):last-child {
+    min-inline-size: 12rem;
+  }
+}
+@layer site-demo {
+  .ui-demo-stage :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6, table, blockquote, pre, hr) {
+    margin: 0;
+  }
+  .ui-demo-stage :is(p, ul, ol, li, table, pre) {
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+  }
+  .ui-demo-stage :is(h1, h2, h3, h4, h5, h6) {
+    padding: 0;
+    border: 0;
+    color: inherit;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  .ui-demo-stage :is(img, pre, code) {
+    border-radius: 0;
+  }
+  .ui-demo-stage :is(ul, ol) {
+    padding: 0;
+    list-style: none;
+  }
+  .ui-demo-stage :is(a, a:hover) {
+    color: inherit;
+    font-weight: inherit;
+    text-decoration: none;
+  }
+  .ui-demo-stage :is(th, td) {
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: start;
+  }
+  .ui-demo-stage :is(pre, code) {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+  }
+}
+
+.ui-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr));
+  gap: 1rem;
+  margin: 1rem 0 2.5rem;
+}
+.ui-card {
+  position: relative;
+  display: grid;
+  grid-template-rows: 12rem auto;
+  border: 1px solid var(--afw-border);
+  border-radius: var(--afw-radius);
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+.ui-card:has(a:hover) {
+  border-color: var(--afw-accent);
+}
+.ui-card:focus-within {
+  outline: 2px solid var(--afw-accent);
+  outline-offset: 2px;
+}
+.ui-card-stage {
+  min-inline-size: 0;
+  padding: 1rem;
+  overflow: hidden;
+  user-select: none;
+}
+.ui-card-stage[data-fill] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ui-card-small {
+  zoom: 0.75;
+}
+.ui-card-small[data-tiny] {
+  zoom: 0.56;
+}
+.ui-card-name.ui-card-name {
+  margin: 0;
+  padding: 0.7rem 1rem;
+  border-block-start: 1px solid var(--afw-border);
+  background: var(--afw-bg);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.ui-card-name a {
+  color: var(--afw-text);
+  font-weight: inherit;
+  outline: none;
+}
+.ui-card-name a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+/* Overlays can't be open in a gallery, so these stand in for them, in the kit's tokens. */
+.ui-mini {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.85rem;
+  border: 1px solid var(--afw-ui-line);
+  border-radius: var(--afw-ui-radius-overlay);
+  background: var(--afw-ui-raised);
+  box-shadow: var(--afw-ui-shadow);
+}
+.ui-mini > span {
+  color: var(--afw-ui-muted);
+}
+.ui-mini-dialog > div {
+  display: flex;
+  justify-content: end;
+  gap: 0.4rem;
+  margin-block-start: 0.4rem;
+}
+.ui-mini-menu {
+  gap: 0;
+  inline-size: 9rem;
+  padding: 0.3rem;
+}
+.ui-mini-menu > span {
+  padding: 0.3rem 0.6rem;
+  border-radius: var(--afw-ui-radius-control);
+  color: var(--afw-ui-ink);
+}
+.ui-mini-menu > [data-on] {
+  background: var(--afw-ui-subtle);
+}
+.ui-mini-menu > [data-danger] {
+  color: var(--afw-ui-danger);
+}
+.ui-mini-menu > hr {
+  margin: 0.25rem 0;
+  border: 0;
+  border-block-start: 1px solid var(--afw-ui-line);
+}
+.ui-mini-tip {
+  padding: 0.25rem 0.55rem;
+  border-radius: var(--afw-ui-radius-control);
+}
+.ui-mini-toast {
+  border-inline-start: 3px solid var(--afw-ui-success);
+}
+.ui-mini-stack {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+}
+.ui-mini-stack[data-wide] {
+  justify-items: stretch;
+  inline-size: 11rem;
+}
+.ui-mini-page,
+.ui-mini-shell {
+  inline-size: 12rem;
+  block-size: 8.5rem;
+  border: 1px solid var(--afw-ui-line);
+  border-radius: var(--afw-ui-radius-overlay);
+  background: var(--afw-ui-surface);
+  overflow: hidden;
+}
+.ui-mini-drawer {
+  align-content: start;
+  block-size: 100%;
+  margin-inline-start: auto;
+  inline-size: 7rem;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+}
+.ui-mini-shell {
+  display: grid;
+  grid-template: 1.4rem 1fr / 3.2rem 1fr;
+  gap: 1px;
+  background: var(--afw-ui-line);
+}
+.ui-mini-shell > i {
+  background: var(--afw-ui-surface);
+}
+.ui-mini-shell > i:first-child {
+  grid-column: 1 / -1;
+}
+.ui-mini-shell > i:nth-child(2) {
+  background: var(--afw-ui-subtle);
+}
+.ui-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 2.75rem);
+  gap: 0.5rem;
+}
+.ui-mini-grid > i {
+  block-size: 2.25rem;
+  border-radius: var(--afw-ui-radius-control);
+  background: var(--afw-ui-accent-wash);
+  border: 1px solid var(--afw-ui-accent-edge);
 }

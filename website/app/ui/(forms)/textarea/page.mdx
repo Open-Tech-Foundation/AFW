@@ -1,0 +1,33 @@
+---
+title: Text area
+description: A text input with several lines, for notes and messages.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import VariantsDemo, { source as variantsSource } from "./variants.demo.jsx";
+
+# Text area
+
+For text that needs more than one line.
+
+<Demo source={basicSource} label="Text area example" align="form"><BasicDemo /></Demo>
+
+## Variants
+
+<Demo source={variantsSource} label="Text area variants" align="form"><VariantsDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `string` |  |  |
+| `onValueChange` | `(value) => void` |  | Runs on each change |
+| `variant` | `"outline"` `"filled"` | `"outline"` |  |
+
+It takes every attribute of a `<textarea>`, such as `rows` and `maxlength`.
+
+## Keyboard and accessibility
+
+- `Enter` adds a line, so it doesn't submit the form.
+- People can drag the corner to make it taller.

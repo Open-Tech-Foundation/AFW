@@ -1,0 +1,41 @@
+---
+title: Table
+description: A styled table that scrolls inside its own space.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import VariantsDemo, { source as variantsSource } from "./variants.demo.jsx";
+import StickyDemo, { source as stickySource } from "./sticky.demo.jsx";
+
+# Table
+
+A plain HTML table with the kit's look. For sorting and selection, use a [Data table](/ui/data-table).
+
+<Demo source={basicSource} label="Table example" align="stretch"><BasicDemo /></Demo>
+
+## Variants
+
+<Demo source={variantsSource} label="Table variants" align="stretch"><VariantsDemo /></Demo>
+
+## A header that stays
+
+`maxHeight` scrolls the rows under the header.
+
+<Demo source={stickySource} label="Table with a header that stays" align="stretch"><StickyDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `caption` | `string` `element` |  | Required. The table's name |
+| `hideCaption` | `boolean` | `false` | Keep the name for screen readers only |
+| `variant` | `"line"` `"striped"` `"grid"` | `"line"` |  |
+| `maxHeight` | `number` `string` |  | Scrolls the rows under the header |
+| `loading` | `boolean` | `false` | Marks it busy for screen readers |
+
+## Keyboard and accessibility
+
+- Use `scope="col"` on the headers and `scope="row"` on the cell that names a row.
+- `data-align="end"` lines up numbers.
+- A wide table scrolls inside its own space, by keyboard too.

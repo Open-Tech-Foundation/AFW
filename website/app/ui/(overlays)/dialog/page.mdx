@@ -1,0 +1,58 @@
+---
+title: Dialog
+description: A modal window for a question or a short form.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import ConfirmDemo, { source as confirmSource } from "./confirm.demo.jsx";
+import ControlledDemo, { source as controlledSource } from "./controlled.demo.jsx";
+
+# Dialog
+
+A window over the page. The page behind can't be used until it closes.
+
+<Demo source={basicSource} label="Dialog example"><BasicDemo /></Demo>
+
+## Asking first
+
+For a question that needs an answer, use `role="alertdialog"` and `closedby="none"`, so only its buttons close it. `onOpenChange` gets the `value` of the button.
+
+<Demo source={confirmSource} label="Dialog that asks first"><ConfirmDemo /></Demo>
+
+## Opening it yourself
+
+Pass `open`, and update it in `onOpenChange`.
+
+<Demo source={controlledSource} label="Controlled dialog"><ControlledDemo /></Demo>
+
+## Props
+
+### Dialog
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `open` | `boolean` |  | Whether it is open, if you control it |
+| `defaultOpen` | `boolean` | `false` |  |
+| `onOpenChange` | `(open, returnValue) => void` |  | `returnValue` is the closing button's `value`, or `""` |
+
+### DialogContent
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `closedby` | `"closerequest"` `"any"` `"none"` | `"closerequest"` | `Esc`; `Esc` or a press outside; only its buttons |
+
+### DialogClose
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `value` | `string` | Given to `onOpenChange` |
+
+To make it look like a [Button](/ui/button), add `class="afw-ui-button"` with `data-variant` and `data-tone`.
+
+## Keyboard and accessibility
+
+- Focus moves into it, stays there, and returns to the trigger.
+- `Esc` closes it, unless `closedby` is `"none"`.
+- `DialogTitle` names it and `DialogDescription` describes it.
+- For a dangerous action, put `autofocus` on the safe button.

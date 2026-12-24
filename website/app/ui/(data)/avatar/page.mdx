@@ -1,0 +1,33 @@
+---
+title: Avatar
+description: A person's or a team's picture, or their initials.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import SizesDemo, { source as sizesSource } from "./sizes.demo.jsx";
+
+# Avatar
+
+Shows a picture, or initials when there is none or it fails to load.
+
+<Demo source={basicSource} label="Avatar example"><BasicDemo /></Demo>
+
+## Sizes and shapes
+
+<Demo source={sizesSource} label="Avatar sizes"><SizesDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `name` | `string` |  | Required. The person or team |
+| `src` | `string` |  | The picture |
+| `size` | `"xs"` `"sm"` `"md"` `"lg"` `"xl"` | `"md"` |  |
+| `shape` | `"circle"` `"square"` | `"circle"` |  |
+| `tone` | `"neutral"` `"accent"` `"info"` `"success"` `"warning"` `"danger"` | `"neutral"` | The color behind initials |
+| `decorative` | `boolean` | `false` | Hides it from screen readers |
+
+## Keyboard and accessibility
+
+- Screen readers say `name`. Beside the same name in text, add `decorative` so it isn't read twice.

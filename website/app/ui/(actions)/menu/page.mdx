@@ -1,0 +1,68 @@
+---
+title: Menu
+description: A dropdown menu of actions, with submenus, checkable items and typeahead.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import ChoicesDemo, { source as choicesSource } from "./choices.demo.jsx";
+import SubmenusDemo, { source as submenusSource } from "./submenus.demo.jsx";
+
+# Menu
+
+A list of actions that opens from a button.
+
+<Demo source={basicSource} label="Menu example"><BasicDemo /></Demo>
+
+## Choices
+
+A checkbox item switches one thing. A radio group picks one of several.
+
+<Demo source={choicesSource} label="Menu with choices"><ChoicesDemo /></Demo>
+
+## Submenus
+
+Put a `MenuSubTrigger` and a `MenuContent` in a `MenuSub`, to any depth.
+
+<Demo source={submenusSource} label="Menu with a submenu"><SubmenusDemo /></Demo>
+
+## Props
+
+### MenuContent
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `placement` | `"bottom-start"` `"bottom-end"` `"top-start"` `"right-start"` | `"bottom-start"` | Where it opens. It flips when it doesn't fit |
+
+### MenuItem
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `onSelect` | `(event) => void` |  | Runs when chosen. `event.preventDefault()` keeps the menu open |
+| `href` | `string` |  | Makes the item a link |
+| `tone` | `"danger"` |  | For a destructive action |
+| `disabled` | `boolean` | `false` |  |
+
+### MenuCheckboxItem
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `checked` | `boolean` | `false` |  |
+| `onCheckedChange` | `(checked) => void` |  |  |
+| `disabled` | `boolean` | `false` |  |
+
+### MenuRadioGroup
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `label` | `string` | Required. Shown above the choices |
+| `value` | `string` | The chosen item's `value` |
+| `onValueChange` | `(value) => void` |  |
+
+## Keyboard and accessibility
+
+- `Enter`, `Space` or `ArrowDown` opens it on the first item, and `ArrowUp` on the last.
+- The arrow keys, `Home` and `End` move. Typing the start of a label jumps to it.
+- `ArrowRight` opens a submenu and `ArrowLeft` closes it. On right-to-left pages they swap.
+- `Esc` closes one level, and focus returns to the trigger.
+- `Space` on a checkbox item switches it and keeps the menu open.

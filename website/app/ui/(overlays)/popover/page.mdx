@@ -1,0 +1,43 @@
+---
+title: Popover
+description: A small panel that opens beside a button.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import PlacementDemo, { source as placementSource } from "./placement.demo.jsx";
+
+# Popover
+
+For a few extra controls or details, next to what they belong to.
+
+<Demo source={basicSource} label="Popover example"><BasicDemo /></Demo>
+
+## Placement
+
+It flips to the other side when it doesn't fit.
+
+<Demo source={placementSource} label="Popover placement"><PlacementDemo /></Demo>
+
+## Props
+
+### Popover
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `open` | `boolean` |  | Whether it is open, if you control it |
+| `defaultOpen` | `boolean` | `false` |  |
+| `onOpenChange` | `(open) => void` |  |  |
+
+### PopoverContent
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `placement` | `"top"` `"right"` `"bottom"` `"left"` | `"bottom-start"` | Also with `-start` and `-end` for top and bottom, and `-start` for left and right |
+| `mode` | `"auto"` `"manual"` | `"auto"` | `"manual"` stays open until you close it |
+
+## Keyboard and accessibility
+
+- `Esc` or a press outside closes it, and focus returns to the trigger.
+- Give it an `aria-label`, or a heading with `aria-labelledby`.
+- For a list of actions, use a [Menu](/ui/menu).

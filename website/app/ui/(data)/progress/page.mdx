@@ -1,0 +1,35 @@
+---
+title: Progress
+description: How far along a task is.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import StatesDemo, { source as statesSource } from "./states.demo.jsx";
+
+# Progress
+
+For an upload, an export or a task with steps.
+
+<Demo source={basicSource} label="Progress example" align="form"><BasicDemo /></Demo>
+
+## Your own text, and unknown length
+
+<Demo source={statesSource} label="Progress states" align="form"><StatesDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `string` |  | Required |
+| `value` | `number` |  | Leave it out while it is unknown |
+| `max` | `number` | `100` |  |
+| `valueText` | `string` |  | In place of the percentage |
+| `hideLabel` | `boolean` | `false` | Keep the label for screen readers only |
+| `size` | `"sm"` `"md"` `"lg"` | `"md"` |  |
+| `tone` | `"neutral"` `"accent"` `"info"` `"success"` `"warning"` `"danger"` |  |  |
+
+## Keyboard and accessibility
+
+- The label and the value are read together: "Uploading report.pdf, 35%".
+- For an amount that isn't a task, such as storage used, use a [Meter](/ui/meter).

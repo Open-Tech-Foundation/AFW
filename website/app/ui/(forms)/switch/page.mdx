@@ -1,0 +1,34 @@
+---
+title: Switch
+description: Turns a setting on or off, with a word that shows its state.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import StatesDemo, { source as statesSource } from "./states.demo.jsx";
+
+# Switch
+
+For a setting that takes effect at once, without a Save button.
+
+<Demo source={basicSource} label="Switch example"><BasicDemo /></Demo>
+
+## Words and states
+
+The word in the track means the state isn't shown by color alone.
+
+<Demo source={statesSource} label="Switch states"><StatesDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `checked` | `boolean` |  |  |
+| `onCheckedChange` | `(checked) => void` |  |  |
+| `onLabel` | `string` | `"On"` | The word while it is on |
+| `offLabel` | `string` | `"Off"` | The word while it is off |
+
+## Keyboard and accessibility
+
+- `Space` switches it.
+- Screen readers announce "on" or "off" from the switch itself, so the word isn't read twice.

@@ -1,0 +1,50 @@
+---
+title: Heading and Text
+description: Headings and text in the kit's type scale.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import SizesDemo, { source as sizesSource } from "./sizes.demo.jsx";
+import LongDemo, { source as longSource } from "./long.demo.jsx";
+
+# Heading and Text
+
+The element gives the meaning, and the props only the look.
+
+<Demo source={basicSource} label="Heading and text example" align="stretch"><BasicDemo /></Demo>
+
+## Sizes
+
+<Demo source={sizesSource} label="Heading sizes" align="stretch"><SizesDemo /></Demo>
+
+## Long text
+
+Cut to one line with `truncate`, or to a few with `lines`.
+
+<Demo source={longSource} label="Text cut to fit" align="form"><LongDemo /></Demo>
+
+## Props
+
+### Heading
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `level` | `1` `2` `3` `4` `5` `6` | `2` | The element, `h1` to `h6` |
+| `size` | `"xs"` `"sm"` `"md"` `"lg"` `"xl"` `"2xl"` `"3xl"` `"display"` | by level | Only the look |
+
+### Text
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `as` | `"p"` `"span"` `"div"` | `"p"` | Use `"div"` around other blocks |
+| `size` | `"xs"` `"sm"` `"md"` `"lg"` |  |  |
+| `tone` | `"muted"` `"success"` `"warning"` `"danger"` |  |  |
+| `weight` | `"regular"` `"medium"` `"semibold"` `"bold"` |  |  |
+| `truncate` | `boolean` | `false` | One line, then "…" |
+| `lines` | `number` |  | At most this many lines, then "…" |
+
+## Keyboard and accessibility
+
+- Choose `level` by the page's outline and `size` by how it should look.
+- Screen readers and search in the page still get the whole text of a cut line. Give everyone else a way to read it too.

@@ -14,13 +14,12 @@ export default defineDocsConfig({
     lastUpdated: true,
     github: "https://github.com/Open-Tech-Foundation/afw",
     // Source repo root — with lastUpdated, enables per-page "Edit this page" links
-    // (`<repoUrl>/edit/main/<path>`) on every DocsLayout section (/docs, /api, …).
+    // (`<repoUrl>/edit/main/<path>`) on every DocsLayout section (/docs, /ui, …).
     repoUrl: "https://github.com/Open-Tech-Foundation/afw",
     nav: [
-      { label: "Home", href: "/" },
       { label: "Docs", href: "/docs" },
+      { label: "UI", href: "/ui" },
       { label: "Packages", href: "/packages" },
-      { label: "API", href: "/api" },
     ],
     // Static search is indexed after SSG into dist/_search/.
     search: { provider: "afw" },

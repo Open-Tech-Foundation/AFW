@@ -4,4 +4,5 @@ export default {
   components: "Components",
   configuration: "Docs Configuration",
   blog: "Blog",
+  api: "API Reference",
 };

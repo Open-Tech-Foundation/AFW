@@ -1,0 +1,38 @@
+---
+title: Code and Kbd
+description: Code in text, blocks of code, and keys to press.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import BlockDemo, { source as blockSource } from "./block.demo.jsx";
+
+# Code and Kbd
+
+For names in code, commands and keyboard shortcuts.
+
+<Demo source={basicSource} label="Code and keys example" align="form"><BasicDemo /></Demo>
+
+## A block of code
+
+<Demo source={blockSource} label="Block of code" align="stretch"><BlockDemo /></Demo>
+
+## Props
+
+### Kbd
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `keys` | `string[]` |  | A combination, one key each. For one key, put it inside |
+| `separator` | `string` | `"+"` | Between the keys |
+
+### CodeBlock
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `string` | `"Code sample"` | Its name for screen readers |
+| `language` | `string` |  | Adds a `language-` class, for a highlighter |
+
+## Keyboard and accessibility
+
+- A block that scrolls sideways can be reached and scrolled with the keyboard.

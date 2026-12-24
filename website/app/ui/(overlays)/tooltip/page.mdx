@@ -1,0 +1,32 @@
+---
+title: Tooltip
+description: A short hint that shows on hover or keyboard focus.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import PlacementDemo, { source as placementSource } from "./placement.demo.jsx";
+
+# Tooltip
+
+A few words about a control, shown when you point at it or Tab to it.
+
+<Demo source={basicSource} label="Tooltip example"><BasicDemo /></Demo>
+
+## Placement
+
+<Demo source={placementSource} label="Tooltip placement"><PlacementDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `content` | `string` `element` |  | Required |
+| `placement` | `"top"` `"right"` `"bottom"` `"left"` | `"top"` | It flips when it doesn't fit |
+| `delay` | `number` | `400` | Milliseconds to wait before it opens on hover |
+
+## Keyboard and accessibility
+
+- It opens on hover, on keyboard focus and on a long press. `Esc` closes it.
+- It stays open while the pointer is on it, so its text can be read and selected.
+- Never put something people must know only in a tooltip.

@@ -1,0 +1,26 @@
+---
+title: Text link
+description: A link in text, always underlined.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+
+# Text link
+
+A link inside a sentence.
+
+<Demo source={basicSource} label="Text link example" align="form"><BasicDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `href` | `string` |  | Required. A path in your app follows the current locale |
+| `external` | `boolean` | `false` | Opens a new tab |
+| `newTabLabel` | `string` | `"(opens in a new tab)"` | Said by screen readers for an external link |
+
+## Keyboard and accessibility
+
+- The underline means color isn't the only sign of a link.
+- For a link that looks like a button, use a [Button](/ui/button) with `href`.

@@ -1,0 +1,42 @@
+---
+title: Combobox
+description: A text field that filters a list of options as you type.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import ServerDemo, { source as serverSource } from "./server.demo.jsx";
+
+# Combobox
+
+For one choice from a long list.
+
+<Demo source={basicSource} label="Combobox example" align="form"><BasicDemo /></Demo>
+
+## Search on a server
+
+With `filter={false}` it shows `options` as given. Fetch new ones in `onInputChange`.
+
+<Demo source={serverSource} label="Combobox with server search" align="form"><ServerDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `options` | `(string \| { value, label, disabled })[]` |  | Required |
+| `value` | `string` |  | The chosen option's value |
+| `defaultValue` | `string` |  | Where it starts, if you don't pass `value` |
+| `onValueChange` | `(value) => void` |  |  |
+| `onInputChange` | `(text) => void` |  | Each change to the text |
+| `filter` | `boolean` | `true` | Filter `options` by the text |
+| `allowCustomValue` | `boolean` | `false` | Keep text that matches no option |
+| `name` | `string` |  | Submits the option's value |
+| `placeholder` | `string` |  |  |
+| `emptyText` | `string` | `"No results"` |  |
+| `resultsText` | `(count) => string` |  | Announced after typing |
+
+## Keyboard and accessibility
+
+- `ArrowDown` and `ArrowUp` move, `Enter` chooses, and `Esc` closes the list, then clears the text.
+- Focus stays in the field, and the highlighted option is announced.
+- Leaving with text that matches nothing puts the chosen option back.

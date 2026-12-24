@@ -1,0 +1,33 @@
+---
+title: Select
+description: Pick one option from a list.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import GroupsDemo, { source as groupsSource } from "./groups.demo.jsx";
+
+# Select
+
+The browser's own `<select>`, styled. The list itself is styled where the browser supports it.
+
+<Demo source={basicSource} label="Select example" align="form"><BasicDemo /></Demo>
+
+## Groups and variants
+
+<Demo source={groupsSource} label="Select with groups" align="form"><GroupsDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `string` |  | The chosen option's `value` |
+| `onValueChange` | `(value) => void` |  |  |
+| `variant` | `"outline"` `"filled"` | `"outline"` |  |
+
+Put `<option>` and `<optgroup>` elements inside it.
+
+## Keyboard and accessibility
+
+- The arrow keys move, and typing jumps to an option.
+- To search a long list, use a [Combobox](/ui/combobox).

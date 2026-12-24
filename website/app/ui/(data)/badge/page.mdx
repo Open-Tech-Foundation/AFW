@@ -1,0 +1,31 @@
+---
+title: Badge
+description: A small label for a status or a count.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import VariantsDemo, { source as variantsSource } from "./variants.demo.jsx";
+
+# Badge
+
+Shows a status or a count beside something.
+
+<Demo source={basicSource} label="Badge example"><BasicDemo /></Demo>
+
+## Variants and tones
+
+<Demo source={variantsSource} label="Badge variants" align="stretch"><VariantsDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `tone` | `"neutral"` `"accent"` `"info"` `"success"` `"warning"` `"danger"` | `"neutral"` |  |
+| `variant` | `"soft"` `"filled"` `"outline"` | `"soft"` |  |
+| `size` | `"sm"` `"md"` | `"md"` |  |
+| `dot` | `boolean` | `false` | A dot before the text |
+
+## Keyboard and accessibility
+
+- Say the status in words. Color alone doesn't reach everyone.

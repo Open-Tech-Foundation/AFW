@@ -1,0 +1,35 @@
+---
+title: Text field
+description: A single-line text input for names, emails, search and dates.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import VariantsDemo, { source as variantsSource } from "./variants.demo.jsx";
+
+# Text field
+
+The browser's own text input, with the kit's look.
+
+<Demo source={basicSource} label="Text field example" align="form"><BasicDemo /></Demo>
+
+## Variants and states
+
+<Demo source={variantsSource} label="Text field variants" align="form"><VariantsDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `string` |  |  |
+| `onValueChange` | `(value) => void` |  | Runs on each change |
+| `type` | `string` | `"text"` | Any text type, such as `email`, `search` or `url` |
+| `variant` | `"outline"` `"filled"` | `"outline"` |  |
+
+It takes every attribute of an `<input>`, such as `name`, `placeholder`, `maxlength` and `autocomplete`.
+
+## Keyboard and accessibility
+
+- Set `autocomplete` for names, emails and addresses, so the browser can fill them in.
+- For a code or a card number, use `inputmode="numeric"`. For a quantity, use [Number field](/ui/number-field).
+- A placeholder isn't a label. It disappears as you type.

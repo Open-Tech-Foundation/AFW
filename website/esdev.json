@@ -1,6 +1,10 @@
 {
   "plugins": [
     {
+      "module": "./demo-source.js",
+      "export": "demoSourcePlugin"
+    },
+    {
       "module": "@opentf/esdev-plugin-afw",
       "options": {
         "appDir": "app"

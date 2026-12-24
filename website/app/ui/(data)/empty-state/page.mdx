@@ -1,0 +1,27 @@
+---
+title: Empty state
+description: What to show when there is nothing yet.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+
+# Empty state
+
+Says why a list is empty, and what to do next.
+
+<Demo source={basicSource} label="Empty state example" align="stretch"><BasicDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `title` | `string` `element` |  | Required |
+| `description` | `string` `element` |  |  |
+| `icon` | `element` |  |  |
+| `level` | `1` `2` `3` `4` `5` `6` | `3` | The title's heading level |
+
+## Keyboard and accessibility
+
+- Set `level` so it fits the headings around it.
+- Put the action people most likely want inside it.
