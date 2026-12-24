@@ -1,6 +1,6 @@
 {
   "name": "@opentf/afw-ui",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Accessible, headless UI components for AFW, built on the platform's native dialog, popover and form controls.",
   "type": "module",
   "scripts": {

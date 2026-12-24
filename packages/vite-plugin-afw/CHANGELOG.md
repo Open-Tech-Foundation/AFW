@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-24
+
 ### Fixed
 
 - The dev server loads pages that use an installed `@opentf/afw-ui`. It pre-bundled the kit as React
