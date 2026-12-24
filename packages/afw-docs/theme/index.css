@@ -1415,6 +1415,7 @@
   }
   .afwd-toc-link {
     display: block;
+    min-block-size: 24px; /* WCAG 2.5.8, whatever font is used */
     padding: 0.25rem 0 0.25rem 0.85rem;
     margin-left: -1px;
     border-left: 2px solid transparent;

@@ -140,6 +140,14 @@ try {
     await clean(`${path} fits a 320px screen`, await audit.reflow());
     await clean(`${path} meets WCAG AA at 320px`, await audit());
   }
+  // A fallback font can be shorter than ours, so the size must not come from the text.
+  await open("/docs/guides/advanced", 1280);
+  const short = await evaluate(`(() => {
+    const links = [...document.querySelectorAll('.afwd-toc-link')];
+    for (const link of links) link.style.lineHeight = '1';
+    return links.length ? links.map((link) => link.getBoundingClientRect().height).filter((h) => h < 24) : ['no links'];
+  })()`);
+  check(short.length === 0, `outline links are at least 24px tall in any font (${JSON.stringify(short)})`);
   await open("/docs/guides/advanced", 1280);
   await evaluate("document.querySelector('.afwd-search-trigger').click()");
   await until("document.activeElement?.classList.contains('afwd-search-input-field')");

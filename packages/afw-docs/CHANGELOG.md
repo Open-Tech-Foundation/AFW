@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Links in "On this page" are at least 24px tall in any font (WCAG 2.5.8). In a fallback font they
+  could be 23px.
+
 ## [0.43.0] - 2026-12-24
 
 ### Changed
