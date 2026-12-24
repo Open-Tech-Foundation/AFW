@@ -69,8 +69,10 @@ export function PopoverContent({ placement = "bottom-start", mode = "auto", chil
   const popover = $context(PopoverContext);
   const el = $ref();
 
+  // Not before it is in the document, where `showPopover()` throws.
+  let mounted = $state(false);
   $effect(() => {
-    if (!el || !popover) return;
+    if (!mounted || !popover) return;
     const want = popover.isOpen();
     const shown = el.matches(":popover-open");
     if (want && !shown) {
@@ -91,6 +93,7 @@ export function PopoverContent({ placement = "bottom-start", mode = "auto", chil
       if (popover && next !== popover.isOpen()) popover.setOpen(next);
     };
     el.addEventListener("toggle", onToggle);
+    mounted = true;
     return () => {
       stopTether?.();
       el.removeEventListener("toggle", onToggle);

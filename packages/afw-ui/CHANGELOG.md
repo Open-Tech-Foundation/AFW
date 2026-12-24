@@ -11,6 +11,17 @@
 - `variant`, `tone` and `size` on `DialogTrigger`, `DialogClose`, `PopoverTrigger`, `PopoverClose` and
   `MenuTrigger`, for the look of a `Button`. They needed its class and `data-*` attributes before.
 
+### Changed
+
+- `DialogContent` and `DrawerContent` have a close button (×) in the corner. If you added your own,
+  remove it or set `closeButton={false}`. `closeLabel` names it ("Close"). A question has none:
+  `role="alertdialog"`, `closedby="none"` and `confirm()`.
+
+### Fixed
+
+- A `Dialog` or `Popover` with `defaultOpen` (or `open`) that is added to a page already loaded opens.
+  It threw, and its content was not rendered.
+
 ## [0.3.0] - 2026-12-24
 
 ### Added

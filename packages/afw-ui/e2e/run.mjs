@@ -198,7 +198,7 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `window.__afwDataReady === true`
         : path === "/status/"
         ? `window.__afwStatusReady === true`
-        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/"].includes(path)
+        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/"].includes(path)
         ? `window.__afwReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
@@ -1248,6 +1248,85 @@ try {
     await viewport(1100);
   }
 
+  {
+    console.log("\n▶ a dialog's close button");
+    const isOpen = (name) => `!!document.querySelector(".${name}")?.matches(":modal")`;
+    const closed = (name, value) => until(`!document.querySelector(".${name}").open && document.querySelector("#closed").textContent === "${value}"`);
+    const open = async (name) => {
+      await click(`#${name}`);
+      await until(isOpen(name));
+      await sleep(250);
+    };
+    // Distances from the dialog's top and end edges, and what the button covers.
+    const place = (name) => js(`(() => {
+      const d = document.querySelector(".${name}"), x = d.querySelector(".afw-ui-dialog-x").getBoundingClientRect(), r = d.getBoundingClientRect(), t = d.querySelector(".afw-ui-dialog-title");
+      const range = document.createRange(); range.selectNodeContents(t);
+      const lines = [...range.getClientRects()].filter((l) => l.width), rtl = getComputedStyle(d).direction === "rtl";
+      return { top: Math.round(x.top - r.top), end: Math.round(rtl ? x.left - r.left : r.right - x.right), size: [x.width, x.height], lines: new Set(lines.map((l) => Math.round(l.top))).size,
+        level: Math.abs((lines[0].top + lines[0].bottom) / 2 - (x.top + x.bottom) / 2), covered: lines.some((l) => l.right > x.left && l.left < x.right && l.bottom > x.top && l.top < x.bottom), titleTop: Math.round(t.getBoundingClientRect().top - r.top) };
+    })()`);
+    await viewport(1100);
+    await load({ scripts: false, path: "/dialogs/" });
+    await click("#form");
+    await until(isOpen("form"));
+    await click(".form .afw-ui-dialog-x");
+    check(await until(`!document.querySelector(".form").open`), "it closes the dialog with no script");
+    await load({ path: "/dialogs/" });
+    check((await js(`window.__removed.length + window.__errors.length`)) === 0, "the page is adopted, not rebuilt");
+    await open("form");
+    check(await js(`document.activeElement.name === "name"`), "the dialog opens on its own field, not on it");
+    const corner = await place("form");
+    check(corner.top > 0 && corner.top < 28 && corner.end > 0 && corner.end < 28 && corner.level < 1.5, "it sits in the top corner, level with the title", corner);
+    check(corner.titleTop === 21 && corner.lines === 2 && !corner.covered, "it takes no room, and a long title wraps before it", corner);
+    for (let i = 0; i < 3; i++) await press("Tab");
+    check(await js(`document.activeElement.className === "afw-ui-dialog-x"`), "it is last in the Tab order");
+    await press("Enter");
+    check(await closed("form", "form:"), "Enter on it closes, with no value");
+    check((await active()) === "form", "focus returns to the trigger", await active());
+
+    await open("long");
+    const before = await place("long");
+    const kept = await js(`(() => { const d = document.querySelector(".long"); return { area: d.querySelector("textarea").offsetHeight, table: d.querySelector(".afw-ui-table-region").offsetHeight >= d.querySelector("table").offsetHeight, scrolls: d.scrollHeight > d.clientHeight, sideways: d.scrollWidth > d.clientWidth }; })()`);
+    check(kept.area > 60 && kept.table && kept.scrolls && !kept.sideways, "a tall dialog scrolls, and nothing in it is squeezed", kept);
+    await js(`document.querySelector(".long").scrollTo({ top: 1e6, behavior: "instant" })`);
+    await sleep(80);
+    const after = await place("long");
+    check(after.top > 0 && after.top <= before.top && after.end === before.end, "it stays in the corner while the dialog scrolls", { before, after });
+    await click(".long .afw-ui-dialog-x");
+    check(await closed("long", "long:"), "and still closes it from there");
+
+    await open("question");
+    check((await js(`document.querySelectorAll(".question .afw-ui-dialog-x").length`)) === 0, "a question has none");
+    await press("Escape");
+    await open("guarded");
+    await click(".guarded .afw-ui-dialog-x");
+    check(await js(`${isOpen("guarded")} && document.querySelector(".guarded p").textContent.startsWith("Not saved")`), "a cancel guard can keep the dialog open");
+    await click(".guarded .afw-ui-dialog-x");
+    check(await until(`!document.querySelector(".guarded").open`), "and let it go the second time");
+
+    await click("#add");
+    check(await until(isOpen("added")) && (await js(`window.__errors.length`)) === 0, "a dialog added with defaultOpen opens", await js(`window.__errors`));
+    await click(".added .afw-ui-dialog-x");
+    await until(`!document.querySelector(".added").open`);
+    await click("#tip");
+    check(await until(`!!document.querySelector(".tipped")?.matches(":popover-open")`) && (await js(`window.__errors.length`)) === 0, "and so does a popover", await js(`window.__errors`));
+
+    await js(`document.documentElement.dir = "rtl"`);
+    await open("drawer");
+    const mirrored = await place("drawer");
+    check(mirrored.end > 0 && mirrored.end < 28 && !mirrored.covered, "right to left, it is in the other corner", mirrored);
+    await click(".drawer .afw-ui-dialog-x");
+    check(await closed("drawer", "drawer:"), "it closes a drawer too");
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+    await viewport(360);
+    await load({ path: "/dialogs/" });
+    await open("form");
+    const finger = await place("form");
+    check(finger.size[0] === 44 && finger.size[1] === 44 && finger.top >= 0 && finger.end >= 0 && !finger.covered, "on touch it is 44px, inside the dialog and clear of the title", finger);
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+    await viewport(1100);
+  }
+
   console.log("\n▶ confirm");
   const askingFor = (title) => `(() => { const d = document.querySelector(".afw-ui-confirm"); return d.matches(":modal") && d.querySelector("h2").textContent === ${JSON.stringify(title)}; })()`;
   const answered = (list) => until(`document.querySelector("#answers").textContent === "${list}" && !document.querySelector(".afw-ui-confirm").open`);
@@ -1558,7 +1637,7 @@ try {
 
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());
@@ -1573,6 +1652,8 @@ try {
     clean(`${label} passes`, await audit());
   };
   await auditOpen("/", 1100, ".afw-ui-dialog-trigger", `document.querySelector("dialog.afw-ui-dialog").matches(":modal")`, "the dialog");
+  await auditOpen("/dialogs/", 1100, "#form", `document.querySelector(".form").matches(":modal")`, "a form in a dialog");
+  await auditOpen("/dialogs/", 320, "#long", `document.querySelector(".long").matches(":modal")`, "a long dialog on a phone");
   await auditOpen("/toggles/", 1100, "#looks .afw-ui-dialog-trigger", `document.querySelector(".edit").matches(":modal")`, "a dialog with styled buttons");
   await auditOpen("/confirm/", 1100, "#danger", askingFor("Delete this project?"), "a question");
   await auditOpen("/confirm/", 320, "#slow", askingFor("Delete this project?"), "a question on a phone");

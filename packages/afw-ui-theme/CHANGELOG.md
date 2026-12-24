@@ -4,7 +4,12 @@
 
 ### Added
 
-- Styles for `ToggleGroup`, `Chip` and `ChipGroup`.
+- Styles for `ToggleGroup`, `Chip` and `ChipGroup`, and for a dialog's close button.
+
+### Changed
+
+- An open dialog is a flex column, not a one-column grid. `justify-self` on something directly in it has
+  no effect now: use `align-self`.
 
 ### Fixed
 

@@ -53,13 +53,19 @@ interface ButtonLook {
   size?: "sm" | "md" | "lg";
 }
 export const DialogTrigger: Component<ButtonLook & { children?: Child }>;
-export const DialogContent: Component<{
+interface DialogCloseButton {
+  /** The × in the corner. On, except for a question (`role="alertdialog"` or `closedby="none"`). */
+  closeButton?: boolean;
+  /** Its name for screen readers. Default "Close". */
+  closeLabel?: string;
+}
+export const DialogContent: Component<DialogCloseButton & {
   /** How it may be dismissed: "any" adds click outside; "none" only by its buttons. */
   closedby?: "any" | "closerequest" | "none";
   children?: Child;
 }>;
 /** In a `Dialog`, in place of `DialogContent`: a modal panel along one edge. */
-export const DrawerContent: Component<{
+export const DrawerContent: Component<DialogCloseButton & {
   side?: "start" | "end" | "top" | "bottom";
   /** Default "any": a press outside closes it too. */
   closedby?: "any" | "closerequest" | "none";

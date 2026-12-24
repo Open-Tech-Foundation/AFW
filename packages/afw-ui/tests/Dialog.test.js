@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "runtime:test";
 import { render } from "@opentf/afw-test";
-import { Basic, ConsumerAttrs, Controlled, NoDescription } from "./fixtures/DialogDemo.jsx";
+import { Basic, CloseButtons, ConsumerAttrs, Controlled, NoDescription } from "./fixtures/DialogDemo.jsx";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -92,5 +92,24 @@ describe("Dialog", () => {
     expect(dialog.className).toBe("afw-ui-dialog wide");
     trigger.click();
     expect(dialog.open).toBe(true);
+  });
+
+  test("a close button ends it, except for a question", async () => {
+    const closes = [];
+    const view = render(CloseButtons, { log: (open, value) => closes.push([open, value]) });
+    await tick();
+    const x = (id) => view.getByTestId(id).querySelector(".afw-ui-dialog-x");
+    const label = (id) => x(id)?.getAttribute("aria-label") ?? null;
+    expect(["on", "off", "question", "none", "forced", "drawer", "drawer-off"].map(label)).toEqual(["Close", null, null, null, "Schließen", "Close", null]);
+    const dialog = view.getByTestId("on");
+    expect(dialog.lastElementChild).toBe(x("on"));
+    expect([x("on").type, x("on").getAttribute("command"), x("on").getAttribute("commandfor")]).toEqual(["button", "close", dialog.id]);
+    expect(dialog.hasAttribute("closebutton") || dialog.hasAttribute("closelabel")).toBe(false);
+    dialog.showModal();
+    await tick();
+    x("on").click();
+    await tick();
+    expect(dialog.open).toBe(false);
+    expect(closes).toEqual([[true, ""], [false, ""]]);
   });
 });

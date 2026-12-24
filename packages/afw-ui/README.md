@@ -50,7 +50,7 @@ export default function DeleteProject() {
 | Component | Built on |
 | --- | --- |
 | `Button`, `VisuallyHidden` | `<button>` |
-| `Dialog` (+ `Trigger`, `Content`, `Title`, `Description`, `Close`) | `<dialog>` + `showModal()` |
+| `Dialog` (+ `Trigger`, `Content`, `Title`, `Description`, `Close`) | `<dialog>` + `showModal()`; a close button (×) in the corner, except for a question (`closeButton`, `closeLabel`) |
 | `Confirmer`, `confirm()` | a `Dialog` with `role="alertdialog"` |
 | `Popover` (+ `Trigger`, `Content`, `Close`) | `popover="auto"` |
 | `Tooltip` | `popover="hint"` + `interestfor` |

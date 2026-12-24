@@ -19,6 +19,11 @@
 // trap here. The trigger is an invoker (`commandfor` + `command="show-modal"`), so it
 // opens from the server HTML before hydration where invoker commands exist.
 //
+// `DialogContent` and `DrawerContent` end with a close button (×), which a theme puts in the top
+// corner: last in the Tab order, so the dialog still opens on its own first control. It does
+// what Esc does. A question has none, since it wants an answer: `role="alertdialog"` or
+// `closedby="none"`. `closeButton` decides otherwise, and `closeLabel` names it.
+//
 // State: uncontrolled by default (`defaultOpen`), or controlled with `open` +
 // `onOpenChange(open, returnValue)`. `returnValue` is the closing button's `value`
 // ("" when dismissed with Esc, light dismiss, or no value).
@@ -97,14 +102,29 @@ function lightDismiss(dialog) {
   };
 }
 
-export function DialogContent({ closedby = "closerequest", children, ...rest }) {
+export function DialogContent({ closedby = "closerequest", closeButton, closeLabel = "Close", children, ...rest }) {
   const dialog = $context(DialogContext);
   const el = $ref();
+  const closer = $ref();
+  const hasCloser = $derived(closeButton ?? (closedby !== "none" && rest.role !== "alertdialog"));
+
+  // Like Esc: a `cancel` listener (unsaved changes) can keep it open. Without script, or
+  // `requestClose()`, the button's own command closes it.
+  const onCloser = (e) => {
+    if (closedby === "none" || typeof el.requestClose !== "function") return;
+    e.preventDefault();
+    el.requestClose();
+  };
+  $effect(() => {
+    if (closer) return invoker(closer);
+  });
 
   // Controlled/uncontrolled state → the element. Opening always goes through
   // `showModal()` (never `show()` or the `open` attribute), so it is a true modal.
+  // Not before it is in the document, where `showModal()` throws.
+  let mounted = $state(false);
   $effect(() => {
-    if (!el || !dialog) return;
+    if (!mounted || !dialog) return;
     const want = dialog.isOpen();
     if (want && !el.open) el.showModal();
     else if (!want && el.open) el.close();
@@ -131,6 +151,7 @@ export function DialogContent({ closedby = "closerequest", children, ...rest }) 
     if (dialog && el.querySelector(`[id="${dialog.descriptionId}"]`)) {
       el.setAttribute("aria-describedby", dialog.descriptionId);
     }
+    mounted = true;
     return () => {
       sync.disconnect();
       el.removeEventListener("cancel", onCancel);
@@ -148,15 +169,22 @@ export function DialogContent({ closedby = "closerequest", children, ...rest }) 
       closedby={closedby}
     >
       {children}
+      {hasCloser ? (
+        <button ref={closer} type="button" class="afw-ui-dialog-x" aria-label={closeLabel} commandfor={dialog?.contentId} command="close" onclick={onCloser}>
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+          </svg>
+        </button>
+      ) : null}
     </dialog>
   );
 }
 
 // A modal panel along one edge: "start", "end", "top" or "bottom" (start and end follow the
 // writing direction). A press outside closes it, unless `closedby` says otherwise.
-export function DrawerContent({ side = "end", closedby = "any", children, ...rest }) {
+export function DrawerContent({ side = "end", closedby = "any", closeButton, closeLabel = "Close", children, ...rest }) {
   return (
-    <DialogContent {...rest} closedby={closedby} class={["afw-ui-drawer", rest.class]} data-side={side}>
+    <DialogContent {...rest} closedby={closedby} closeButton={closeButton} closeLabel={closeLabel} class={["afw-ui-drawer", rest.class]} data-side={side}>
       {children}
     </DialogContent>
   );

@@ -1,5 +1,5 @@
 // Test fixtures for <Dialog>: uncontrolled, controlled, and the close variants.
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "../../components/Dialog.jsx";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger, DrawerContent } from "../../components/Dialog.jsx";
 
 export function Basic() {
   return (
@@ -52,5 +52,19 @@ export function ConsumerAttrs() {
         <DialogTitle>Named</DialogTitle>
       </DialogContent>
     </Dialog>
+  );
+}
+
+export function CloseButtons(props) {
+  return (
+    <div>
+      <Dialog onOpenChange={props.log}><DialogContent data-testid="on"><DialogTitle>On</DialogTitle><DialogClose>Done</DialogClose></DialogContent></Dialog>
+      <Dialog><DialogContent data-testid="off" closeButton={false}><DialogTitle>Off</DialogTitle></DialogContent></Dialog>
+      <Dialog><DialogContent data-testid="question" role="alertdialog"><DialogTitle>Question</DialogTitle></DialogContent></Dialog>
+      <Dialog><DialogContent data-testid="none" closedby="none"><DialogTitle>None</DialogTitle></DialogContent></Dialog>
+      <Dialog><DialogContent data-testid="forced" role="alertdialog" closeButton closeLabel="Schließen"><DialogTitle>Forced</DialogTitle></DialogContent></Dialog>
+      <Dialog><DrawerContent data-testid="drawer"><DialogTitle>Drawer</DialogTitle></DrawerContent></Dialog>
+      <Dialog><DrawerContent data-testid="drawer-off" closeButton={false}><DialogTitle>Drawer</DialogTitle></DrawerContent></Dialog>
+    </div>
   );
 }
