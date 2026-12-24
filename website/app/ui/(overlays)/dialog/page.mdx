@@ -5,7 +5,7 @@ description: A modal window for a question or a short form.
 
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
-import ConfirmDemo, { source as confirmSource } from "./confirm.demo.jsx";
+import AnswersDemo, { source as answersSource } from "./answers.demo.jsx";
 import ControlledDemo, { source as controlledSource } from "./controlled.demo.jsx";
 
 # Dialog
@@ -14,11 +14,13 @@ A window over the page. The page behind can't be used until it closes.
 
 <Demo source={basicSource} label="Dialog example"><BasicDemo /></Demo>
 
-## Asking first
+## Several answers
 
-For a yes or no question, [`confirm()`](/ui/confirm) is shorter. For more than that, use `role="alertdialog"` and `closedby="none"`, so only its buttons close it. `onOpenChange` gets the `value` of the button.
+- `onOpenChange` gets the `value` of the button that closed it, or `""` for `Esc`.
+- `role="alertdialog"` tells screen readers it is a question.
+- For a plain yes or no, use [`confirm()`](/ui/confirm).
 
-<Demo source={confirmSource} label="Dialog that asks first"><ConfirmDemo /></Demo>
+<Demo source={answersSource} label="Dialog with several answers"><AnswersDemo /></Demo>
 
 ## Opening it yourself
 
