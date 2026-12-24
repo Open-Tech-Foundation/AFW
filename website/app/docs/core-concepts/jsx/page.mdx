@@ -179,9 +179,16 @@ Spread works on both host elements and components. Rest props on components
 (`function Card({ title, ...rest })`) collect what the caller passed that the component
 does not name:
 
-- **Client:** a static snapshot of the host's attributes, taken at connect. They move
-  to the element you spread them on: the host no longer has them, so a forwarded
-  `role`, `id` or `aria-*` is not on two elements.
+- **It follows the caller:** when a value changes, so does the element you spread it on. A
+  value that becomes `undefined` is removed.
+- **Order counts:** an attribute written after `{...rest}` wins. One written before it is the
+  default, which shows when the caller passes nothing.
+- **Values are attributes:** strings with lowercase names. `rest.disabled` is `""` when on.
+  Name a prop to get its value as it was passed.
+- **They move:** the component's host element does not keep them, so a forwarded `role`,
+  `id` or `aria-*` is not on two elements.
+- **Read them in place:** `{rest.title}` and `$derived(rest.title)` update. A plain
+  `const title = rest.title` keeps the first value, as with any prop.
 - **Server:** the unnamed props, rendered into the HTML like any attribute.
 - **Not forwarded:** event handlers on the server (they attach on the client), the
   host's own styling hook (`afw-card`), and the framework's host markers (`data-h`,
