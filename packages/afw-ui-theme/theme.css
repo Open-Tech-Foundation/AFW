@@ -1852,6 +1852,7 @@
   }
   .afw-ui-divider[data-orientation="vertical"] {
     align-self: stretch;
+    block-size: auto; /* Tailwind's `height: 0` for `hr` would keep it from stretching */
     min-block-size: 1em;
     border-block-start: 0;
     border-inline-start: 1px solid var(--afw-ui-line);

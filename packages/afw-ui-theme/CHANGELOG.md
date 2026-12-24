@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- A vertical `Divider` fills its row in apps that use Tailwind. It was one line of text high, at the
+  top of the row.
+
 ## [0.3.0] - 2026-12-24
 
 ### Added

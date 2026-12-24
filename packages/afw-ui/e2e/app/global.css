@@ -1,4 +1,13 @@
+@layer base, afw-ui;
 @import "@opentf/afw-ui-theme";
+
+/* From Tailwind's preflight, which many apps have under the kit. */
+@layer base {
+  hr {
+    height: 0;
+    border-top-width: 1px;
+  }
+}
 
 /* The page is the app's to paint; the kit's colors are made for its canvas. */
 body {
