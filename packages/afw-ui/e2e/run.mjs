@@ -1279,6 +1279,7 @@ try {
     const kept = await js(`[window.__removed, window.__errors]`);
     check(kept.flat().length === 0, "it hydrates in place, components in cells too", kept);
     check(await js(`[...document.querySelectorAll("#own .afw-ui-badge, #own button, #own input, #own tr")].every((e) => e.__server)`), "every row, badge, button and checkbox is the server's");
+    check(await js(`document.querySelectorAll("#plain .afw-ui-badge").length === 4 && [...document.querySelectorAll("#plain td, #plain .afw-ui-badge")].every((e) => e.__server)`), "also with cells but no handlers", await js(`[document.querySelectorAll("#plain .afw-ui-badge").length, ...[...document.querySelectorAll("#plain td, #plain .afw-ui-badge")].filter((e) => !e.__server).map((e) => e.outerHTML.slice(0, 90))].slice(0, 5)`));
 
     await js(`(() => { window.__said = []; document.ariaNotify = (text) => window.__said.push(text); window.__rows = [...document.querySelectorAll("#own tbody tr")]; })()`);
     const header = (id, n) => `#${id} thead th:nth-of-type(${n}) button`;

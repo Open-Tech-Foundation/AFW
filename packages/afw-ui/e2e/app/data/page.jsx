@@ -38,6 +38,7 @@ export default function DataPage() {
       <DataTable id="broken" caption="Broken" columns={COLUMNS} rows={[]} error="Couldn't load invoices." loading={retried} loadingRows={1} onRetry={() => (retried = true)} />
       <Pagination id="sizes" page={2} pageCount={9} pageSize={25} />
       <DataTable id="loading" caption="Loading invoices" columns={COLUMNS} rows={[]} loading loadingRows={2} />
+      <DataTable id="plain" caption="No handlers" columns={COLUMNS} rows={ROWS} />
     </main>
   );
 }
