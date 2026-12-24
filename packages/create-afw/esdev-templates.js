@@ -12,7 +12,7 @@
 // has to remove anything: a file appears only in the combinations that have it.
 // Placeholders: {{name}}, {{pm}}, {{registry:<package>}} (esdev writes the release).
 
-import { RENDERINGS, STYLINGS, TEMPLATES, projectFiles } from "./templates.js";
+import { RENDERINGS, STYLINGS, STYLING_HINTS, TEMPLATES, projectFiles, stylingsOf } from "./templates.js";
 
 const LANGUAGES_LABELS = { ts: "TypeScript: .tsx sources and a tsconfig.json", js: "JavaScript: .jsx sources" };
 
@@ -24,10 +24,10 @@ const language = {
   name: "language", question: "Select a language:", kind: "choice", default: "ts",
   choices: [choice("ts", "TypeScript", LANGUAGES_LABELS.ts), choice("js", "JavaScript", LANGUAGES_LABELS.js)],
 };
-const styling = {
+const styling = (template) => ({
   name: "styling", question: "Select a styling:", kind: "choice", unattended: "css",
-  choices: Object.entries(STYLINGS).map(([value, label]) => choice(value, label, label)),
-};
+  choices: stylingsOf(template).map((value) => choice(value, STYLINGS[value], STYLING_HINTS[value])),
+});
 
 /** The questions of each template, in the order both scaffolders ask them. */
 export const ESDEV_TEMPLATES = {
@@ -45,7 +45,7 @@ export const ESDEV_TEMPLATES = {
         kind: "confirm", default: "no", when: { render: ["client", "static"] }, otherwise: "yes",
         choices: [choice("yes", "Yes", "API routes, middleware, loaders and server functions"), choice("no", "No", "Pages only")],
       },
-      styling,
+      styling("app"),
       language,
     ],
     files: (o) => ({ template: "app", render: o.render, server: o.server === "yes", styling: o.styling, typescript: o.language === "ts" }),
@@ -64,7 +64,7 @@ export const ESDEV_TEMPLATES = {
   library: {
     label: "Component Library",
     run: "test",
-    options: [styling, language],
+    options: [styling("library"), language],
     files: (o) => ({ template: "library", styling: o.styling, typescript: o.language === "ts" }),
   },
 };

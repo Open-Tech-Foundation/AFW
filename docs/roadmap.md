@@ -50,6 +50,7 @@ Both workflows compile the same `app/` through `@opentf/afw-build` (ARCHITECTURE
 * [x] Vite: dev with in-place refresh, SPA/SSR/SSG builds, server routes on Node in dev and `dist/server`.
 * [x] Vitest support (`@opentf/afw-test/vitest`, happy-dom and jsdom).
 * [x] `npm create @opentf/afw` starters (app, docs, library; TS or JS).
+* [x] A UI kit option in the app starters (`--ui`).
 * [x] `@opentf/afw-docs/vite`: navigation, posts, last-updated, search index, feeds, `llms.txt`.
 * [x] Vite's Node server: compression, `ETag`/`304`, graceful shutdown, request body limit, `ORIGIN`/`TRUST_PROXY`.
 * [ ] The same compression and `304`s in the esdev starter's server.

@@ -223,6 +223,12 @@ importers:
       '@opentf/afw-test':
         specifier: workspace:*
         version: link:../afw-test
+      '@opentf/afw-ui':
+        specifier: workspace:*
+        version: link:../afw-ui
+      '@opentf/afw-ui-theme':
+        specifier: workspace:*
+        version: link:../afw-ui-theme
       '@opentf/vite-plugin-afw':
         specifier: workspace:*
         version: link:../vite-plugin-afw

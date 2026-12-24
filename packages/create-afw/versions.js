@@ -14,6 +14,8 @@ export const AFW_PACKAGES = {
   "@opentf/afw": "afw",
   "@opentf/afw-docs": "afw-docs",
   "@opentf/afw-test": "afw-test",
+  "@opentf/afw-ui": "afw-ui",
+  "@opentf/afw-ui-theme": "afw-ui-theme",
   "@opentf/vite-plugin-afw": "vite-plugin-afw",
 };
 

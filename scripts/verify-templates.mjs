@@ -1,7 +1,7 @@
 #!/usr/bin/env esdev
 // Verify every esdev starter end to end (`tsr verify-templates`).
 //
-//   esdev scripts/verify-templates.mjs [--only=app,docs] [--browser] [--dir=<path>]
+//   esdev scripts/verify-templates.mjs [--only=app,docs] [--with=styling=ui,server=no] [--browser] [--dir=<path>]
 //
 // For every option combination of every template in packages/create-afw (`esdev create
 // --from`): scaffold, install, put this checkout's packages over the published ones (what
@@ -46,6 +46,8 @@ if (!(await run("test", ["-x", afwc])).ok) {
   exit(1);
 }
 const only = option("only", "").split(",").filter(Boolean);
+// Only the combinations with these answers: `--with=styling=ui,language=ts`.
+const having = option("with", "").split(",").filter(Boolean).map((pair) => pair.split("="));
 const browser = flag("browser");
 const verbose = flag("verbose");
 
@@ -67,7 +69,7 @@ async function combinations() {
       }
       combos = next;
     }
-    for (const combo of combos) out.push({ template: entry, options: combo });
+    for (const combo of combos) if (having.every(([k, v]) => combo[k] === v)) out.push({ template: entry, options: combo });
   }
   return out;
 }
@@ -305,11 +307,12 @@ async function browserCheck(origin, phase) {
     await send("Runtime.enable");
     await send("Network.enable");
     await send("Page.enable");
+    // Nodes that were moved (a component placing its children) are still in the page.
     // The body only: a client-rendered route replacing the shell's <title> is expected.
-    await send("Page.addScriptToEvaluateOnNewDocument", { source: "window.__removed=[];new MutationObserver(rs=>{for(const r of rs){if(r.target.closest&&r.target.closest('head'))continue;for(const n of r.removedNodes)if(n.nodeType===1&&document.readyState!=='loading')window.__removed.push(n.localName+'.'+(n.className||''))}}).observe(document,{childList:true,subtree:true});" });
+    await send("Page.addScriptToEvaluateOnNewDocument", { source: "window.__removed=[];new MutationObserver(rs=>{for(const r of rs){if(r.target.closest&&r.target.closest('head'))continue;for(const n of r.removedNodes)if(n.nodeType===1&&document.readyState!=='loading')window.__removed.push(n)}}).observe(document,{childList:true,subtree:true});" });
     await send("Page.navigate", { url: `${origin}/` });
     await delay(2500);
-    const removed = await evaluate("JSON.stringify(window.__removed)");
+    const removed = await evaluate("JSON.stringify(window.__removed.filter((n) => !n.isConnected).map((n) => n.localName + '.' + (n.className || '')))");
     if (removed && removed !== "[]") problems.push(`server DOM rebuilt: ${removed.slice(0, 200)}`);
     // Client navigation to the env probe through a link, when the page has one; else load it.
     await evaluate("window.__kept = 1");
@@ -336,7 +339,7 @@ const seen = new Set();
 for (const combo of combos) {
   if (!seen.has(combo.template)) { combo.browserCheck = true; seen.add(combo.template); }
   // One server-rendered and one client-rendered app get the browser pass too.
-  if (combo.template === "app" && ["server", "mixed"].includes(combo.options.render) && combo.options.styling === "css" && combo.options.language === "ts") combo.browserCheck = true;
+  if (combo.template === "app" && ["server", "mixed"].includes(combo.options.render) && ["css", "ui"].includes(combo.options.styling) && combo.options.language === "ts") combo.browserCheck = true;
 }
 console.log(`verify-templates — ${combos.length} combinations${browser ? ", with a browser pass" : ""}\n`);
 let failed = 0;

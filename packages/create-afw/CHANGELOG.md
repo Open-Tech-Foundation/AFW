@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Added
+
+- `--styling ui` (or `--ui`): an app on the UI kit, `@opentf/afw-ui` with its theme. It has a header, a
+  sidebar that becomes a drawer on small screens, and its pages use the kit's components. Also a choice
+  in `esdev create`.
+
+### Fixed
+
+- The command to enter the new folder is its full path when it is outside the current one, not a row of
+  `../`.
+
 ## [0.11.0] - 2026-12-23
 
 ### Security

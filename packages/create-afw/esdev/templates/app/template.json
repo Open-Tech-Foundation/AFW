@@ -65,12 +65,17 @@
         {
           "value": "css",
           "label": "CSS",
-          "description": "CSS"
+          "description": "A small stylesheet of your own"
         },
         {
           "value": "tailwind",
           "label": "Tailwind CSS",
-          "description": "Tailwind CSS"
+          "description": "Utility classes"
+        },
+        {
+          "value": "ui",
+          "label": "UI kit",
+          "description": "Accessible components, a theme and an app layout (@opentf/afw-ui)"
         }
       ]
     },

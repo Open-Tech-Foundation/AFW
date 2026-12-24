@@ -60,6 +60,9 @@ const CASES = [
   { template: "app", render: "static", server: false, styling: "css" },
   { template: "app", render: "static", server: true, styling: "tailwind" },
   { template: "app", render: "mixed", server: true, styling: "css" },
+  { template: "app", render: "client", server: false, styling: "ui" },
+  { template: "app", render: "static", server: false, styling: "ui" },
+  { template: "app", render: "mixed", server: true, styling: "ui" },
   { template: "docs" },
   { template: "docs", blog: true },
   { template: "library", styling: "css" },
@@ -93,6 +96,10 @@ for (const language of ["ts", "js"]) {
         assert.equal(files.includes(`app/api/hello/route.${language}`), !!server);
         assert.equal(files.includes(`app/todos/todos.server.${language}`), !!server);
         assert.equal("tailwindcss" in manifest.devDependencies, styling === "tailwind");
+        for (const name of ["@opentf/afw-ui", "@opentf/afw-ui-theme"]) {
+          if (styling === "ui") assert.match(manifest.dependencies[name], /^\^\d+\.\d+\.\d+/);
+          else assert.ok(!(name in (manifest.dependencies ?? {})), `${name} only with the UI kit`);
+        }
         if (template === "docs") {
           assert.ok(manifest.dependencies["@opentf/afw-docs"]);
           // The blog only when asked for: its pages, its config and its nav link.
@@ -147,6 +154,7 @@ for (const language of ["ts", "js"]) {
         const dist = join(root, "dist");
         const client = server ? join(dist, "client") : dist;
         if (styling === "tailwind") assert.match(await builtCss(client), /\.bg-sky-600/, "Tailwind generated the classes the components use");
+        if (styling === "ui") assert.match(await builtCss(client), /\.afw-ui-shell[^-]/, "the theme is in the stylesheet");
         if (template === "docs") {
           assert.match(await readFile(join(dist, "docs", "index.html"), "utf8"), /Introduction/);
           assert.match(await readFile(join(dist, "docs", "guides", "writing-pages", "index.html"), "utf8"), /Writing Pages/);
@@ -191,7 +199,7 @@ for (const language of ["ts", "js"]) {
             const dashboard = await fetch(`${url}/dashboard`, { headers: html });
             assert.equal(dashboard.headers.get("x-afw-render"), "client");
             const body = await dashboard.text();
-            assert.match(body, /<main><!--\[--><!--\]--><\/main>/, "the layout, around an empty region");
+            assert.match(body, /<main[^>]*>(?:<!--[^>]*-->)+<\/main>/, "the layout, around an empty region");
             assert.match(body, /\{"visits":42\}/, "its loader data");
             assert.doesNotMatch(body, /Browser-only code is safe here/);
           }
@@ -219,6 +227,9 @@ describe("command line", () => {
       overwrite: true, install: true, interactive: false, help: false,
     });
     assert.deepEqual(parseArgs(["-t", "library", "-s", "css"]).styling, "css");
+    assert.equal(parseArgs(["-t", "app", "--ui"]).styling, "ui");
+    assert.equal(parseArgs(["--styling=ui"]).styling, "ui");
+    assert.throws(() => parseArgs(["-t", "library", "--ui"]), /applies to the app template, not library/);
     // Only the current names: the old ones (spa, ssr, ssg, fullstack) are refused.
     for (const old of ["spa", "fullstack", "ssr", "ssg"]) assert.throws(() => parseArgs(["-t", old]), /Unknown template/);
     for (const old of ["spa", "ssr", "ssg"]) assert.throws(() => parseArgs(["--render", old]), /Unknown rendering/);
@@ -275,6 +286,13 @@ describe("command line", () => {
     assert.match(stdout, /Scaffolding app \(client, server, Tailwind CSS, JavaScript\)/);
     assert.match(stdout, /pnpm install\s+pnpm dev/);
     assert.ok(await exists(join(dir, "app", "api", "hello", "route.js")));
+  });
+
+  test("a project outside the current folder is named by its full path", async () => {
+    const dir = join(scratch, "elsewhere");
+    const { stdout } = await promisify(execFile)(process.execPath, [join(pkg, "index.js"), dir, "--template", "app", "--ui", "--no-interactive", "--no-install"], { cwd: join(repo, "docs") });
+    assert.match(stdout, /Scaffolding app \(client, UI kit, TypeScript\)/);
+    assert.ok(stdout.includes(`cd ${dir}\u001b`) || stdout.includes(`cd ${dir}\n`), stdout);
   });
 
   test("a non-interactive docs site has no blog unless --blog is given", async () => {

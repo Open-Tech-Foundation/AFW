@@ -15,7 +15,7 @@ dev server is shown. Nothing is started for you.
 | Template | every project | `app`, `docs`, `library` |
 | Rendering | `app` | `client` (in the browser), `server` (per request, hydrated), `static` (prerendered), `mixed` (server, with a static page and a client section); written to `app/_config.js` |
 | Server | `app`, for `client` and `static` | API routes, middleware, loaders and server functions on Node: yes or no |
-| Styling | `app`, `library` | CSS, or Tailwind CSS |
+| Styling | `app`, `library` | CSS, Tailwind CSS, or for `app` the [UI kit](https://afw.opentechf.org/ui) with its theme and an app layout |
 | Blog | `docs` | Posts with RSS and Atom feeds: yes or no (default) |
 | Language | every project | TypeScript (default), JavaScript |
 
@@ -31,7 +31,7 @@ npm create @opentf/afw@latest my-docs -- --template docs-js --blog
 | `-t`, `--template` | `app`, `docs`, `library`; add `-ts` or `-js` for the language (`app-js`) |
 | `-r`, `--render` | `client` (default), `server`, `static`, `mixed` — `app` only |
 | `--server`, `--no-server` | Add a Node server, or not (default) — `app` only; `server` and `mixed` always have one |
-| `-s`, `--styling` | `css` (default) or `tailwind`; `--tailwind` for short — `app` and `library` |
+| `-s`, `--styling` | `css` (default), `tailwind`, or `ui` for the UI kit — `app` and `library` (`ui`: `app` only); `--tailwind` and `--ui` for short |
 | `--blog`, `--no-blog` | Add a blog, or not (default) — `docs` only |
 | `-l`, `--language` | `ts` (default) or `js` |
 | `--overwrite` | Remove the files in a non-empty target directory first |

@@ -31,6 +31,8 @@
     "@opentf/afw-docs": "workspace:*",
     "@opentf/afw-form": "workspace:*",
     "@opentf/afw-test": "workspace:*",
+    "@opentf/afw-ui": "workspace:*",
+    "@opentf/afw-ui-theme": "workspace:*",
     "@opentf/vite-plugin-afw": "workspace:*",
     "@tailwindcss/vite": "4.3.3",
     "happy-dom": "21.0.4",

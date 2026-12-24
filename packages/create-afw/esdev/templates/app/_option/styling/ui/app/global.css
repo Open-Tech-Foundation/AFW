@@ -1,0 +1,11 @@
+@import "@opentf/afw-ui-theme";
+
+/* Your brand: every color, radius and size is a token. See https://afw.opentechf.org/ui/theming
+:root {
+  --afw-ui-accent: #4f46e5;
+}
+*/
+
+body {
+  margin: 0;
+}

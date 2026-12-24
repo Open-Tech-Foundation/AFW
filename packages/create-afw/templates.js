@@ -8,7 +8,7 @@
 // Choices are independent where the framework allows it:
 //   app      — default rendering (server / static / client / mixed, set in
 //              app/_config.js) × server (API routes, middleware, loaders, server
-//              functions) × styling (css / tailwind). Server and mixed always have one.
+//              functions) × styling (css / tailwind / ui, the afw-ui kit). Server and mixed always have one.
 //   docs     — an afw-docs site: MDX docs, prerendered, with search; a blog with feeds
 //              only when asked for.
 //   library  — a package of components published as JSX source, with a dev preview.
@@ -36,7 +36,17 @@ export const SERVER_RENDERINGS = new Set(["server", "mixed"]);
 
 export const TOOLCHAINS = { vite: "Vite + Node", esdev: "esdev + ES-Runtime" };
 
-export const STYLINGS = { css: "CSS", tailwind: "Tailwind CSS" };
+export const STYLINGS = { css: "CSS", tailwind: "Tailwind CSS", ui: "UI kit" };
+
+/** What each styling gives, shown beside its name. */
+export const STYLING_HINTS = {
+  css: "A small stylesheet of your own",
+  tailwind: "Utility classes",
+  ui: "Accessible components, a theme and an app layout (@opentf/afw-ui)",
+};
+
+/** The stylings a template offers. A library's components bring their own look. */
+export const stylingsOf = (template) => (template === "app" ? ["css", "tailwind", "ui"] : template === "library" ? ["css", "tailwind"] : []);
 
 
 // The third-party tools a new project starts on. AFW's own packages take the
@@ -68,10 +78,11 @@ export function projectFiles({
   if (!TEMPLATES[template]) throw new Error(`Unknown template "${template}". Choose one of: ${Object.keys(TEMPLATES).join(", ")}`);
   if (!RENDERINGS[render]) throw new Error(`Unknown rendering "${render}". Choose one of: ${Object.keys(RENDERINGS).join(", ")}`);
   if (!STYLINGS[styling]) throw new Error(`Unknown styling "${styling}". Choose one of: ${Object.keys(STYLINGS).join(", ")}`);
+  if (template === "library" && styling === "ui") throw new Error("The UI kit styling applies to the app template, not library");
   if (!TOOLCHAINS[toolchain]) throw new Error(`Unknown toolchain "${toolchain}". Choose one of: ${Object.keys(TOOLCHAINS).join(", ")}`);
   const ctx = {
     name, versions, ts: typescript, js: typescript ? "ts" : "js", jsx: typescript ? "tsx" : "jsx",
-    tailwind: styling === "tailwind", toolchain, esdev: toolchain === "esdev", pm,
+    tailwind: styling === "tailwind", ui: styling === "ui", toolchain, esdev: toolchain === "esdev", pm,
   };
   if (template === "docs") return docsFiles({ ...ctx, blog });
   if (template === "library") return libraryFiles(ctx);
@@ -234,6 +245,20 @@ function globalCss(ctx) {
 }
 `;
   }
+  if (ctx.ui) {
+    return `@import "@opentf/afw-ui-theme";
+
+/* Your brand: every color, radius and size is a token. See https://afw.opentechf.org/ui/theming
+:root {
+  --afw-ui-accent: #4f46e5;
+}
+*/
+
+body {
+  margin: 0;
+}
+`;
+  }
   return `:root {
   font-family: system-ui, sans-serif;
   color-scheme: light dark;
@@ -254,6 +279,22 @@ nav {
 }
 
 function counter(ctx) {
+  if (ctx.ui) {
+    return `import { Button, Inline, Text } from "@opentf/afw-ui";
+
+export default function Counter({ start = 0 }${ctx.ts ? ": { start?: number }" : ""}) {
+  let count = $state(start);
+  const doubled = $derived(count * 2);
+
+  return (
+    <Inline gap="sm">
+      <Button variant="filled" onclick={() => count++}>Count: {count}</Button>
+      <Text>Doubled: {doubled}</Text>
+    </Inline>
+  );
+}
+`;
+  }
   return `export default function Counter({ start = 0 }${ctx.ts ? ": { start?: number }" : ""}) {
   let count = $state(start);
   const doubled = $derived(count * 2);
@@ -366,7 +407,10 @@ function appFiles(ctx) {
   const files = {};
   files["package.json"] = json({
     name: ctx.name, private: true, type: "module", scripts: scripts(ctx, { server, client: render === "client" }),
-    dependencies: { "@opentf/afw": version(ctx, "@opentf/afw") },
+    dependencies: {
+      "@opentf/afw": version(ctx, "@opentf/afw"),
+      ...(ctx.ui ? { "@opentf/afw-ui": version(ctx, "@opentf/afw-ui"), "@opentf/afw-ui-theme": version(ctx, "@opentf/afw-ui-theme") } : {}),
+    },
     devDependencies: devDependencies(ctx),
   });
   if (ctx.esdev) {
@@ -388,7 +432,7 @@ function appFiles(ctx) {
 // the folders below it; the nearest one wins.`);
 
   const navLinks = [["/", "Home"], ["/about", "About"], ...(server ? [["/todos", "Todos"]] : []), ...(mixed ? [["/dashboard", "Dashboard"]] : [])];
-  files[`app/layout.${jsx}`] = `import { Link } from "@opentf/afw";
+  files[`app/layout.${jsx}`] = ctx.ui ? uiLayout(ctx, navLinks) : `import { Link } from "@opentf/afw";
 
 export default function Layout({ children }${ts ? ": { children: unknown }" : ""}) {
   return (
@@ -401,7 +445,7 @@ ${navLinks.map(([href, label]) => `        <Link href="${href}">${label}</Link>`
   );
 }
 `;
-  files[`app/page.${jsx}`] = `import Counter from "./Counter.${jsx}";
+  files[`app/page.${jsx}`] = ctx.ui ? uiHome(ctx) : `import Counter from "./Counter.${jsx}";
 
 export const metadata = { title: "${escapeJs(ctx.name)}" };
 
@@ -447,9 +491,127 @@ This page is Markdown. The AFW compiler turns it into a page like any other.
         `On the server: API routes (\`app/api/hello/route.${js}\`), middleware (\`app/_middleware.${js}\`), a loader (\`app/todos/loader.${js}\`) and server functions (\`app/todos/todos.server.${js}\`), which components call like async functions.`,
       ] : []),
       ...(ctx.tailwind ? ["Styled with Tailwind CSS: utility classes go straight into `class`."] : []),
+      ...(ctx.ui ? ["Built with the [UI kit](https://afw.opentechf.org/ui): `app/layout." + jsx + "` holds the app's frame and navigation, and `app/global.css` its theme."] : []),
     ],
   });
   return files;
+}
+
+// The app's pages built with the UI kit (`--styling ui`). Same routes, same behavior.
+const props = (ctx) => (ctx.ts ? ": { children: unknown }" : "");
+
+function uiLayout(ctx, navLinks) {
+  return `import {
+  AppShell, AppShellHeader, AppShellMain, AppShellMenuButton, AppShellSidebar, SideNav, SideNavItem,
+} from "@opentf/afw-ui";
+
+// The frame around every page. On a narrow screen the sidebar becomes a drawer.
+export default function Layout({ children }${props(ctx)}) {
+  return (
+    <AppShell>
+      <AppShellHeader>
+        <AppShellMenuButton />
+        <strong>${escapeHTML(ctx.name)}</strong>
+      </AppShellHeader>
+      <AppShellSidebar label="Main navigation">
+        <SideNav label="Main">
+${navLinks.map(([href, label]) => `          <SideNavItem href="${href}"${href === "/" ? " exact" : ""}>${label}</SideNavItem>`).join("\n")}
+        </SideNav>
+      </AppShellSidebar>
+      <AppShellMain>{children}</AppShellMain>
+    </AppShell>
+  );
+}
+`;
+}
+
+function uiHome(ctx) {
+  return `import { Card, Code, PageHeader, Stack, Text } from "@opentf/afw-ui";
+import Counter from "./Counter.${ctx.jsx}";
+
+export const metadata = { title: "${escapeJs(ctx.name)}" };
+
+export default function Home() {
+  return (
+    <Stack gap="lg">
+      <PageHeader title="${escapeHTML(ctx.name)}" description="An AFW app, built with the UI kit." />
+      <Card>
+        <Stack gap="md">
+          <Text>Edit <Code>app/page.${ctx.jsx}</Code> and save: the page updates in place.</Text>
+          <Counter start={0} />
+        </Stack>
+      </Card>
+    </Stack>
+  );
+}
+`;
+}
+
+function uiDashboard(ctx) {
+  return `import { router } from "@opentf/afw";
+import { Card, PageHeader, Stack, Text } from "@opentf/afw-ui";
+
+export const metadata = { title: "Dashboard" };
+
+export default function Dashboard() {
+  const visits = $derived(${ctx.ts ? "(router.data as { visits?: number } | undefined)" : "router.data"}?.visits ?? 0);
+  return (
+    <Stack gap="lg">
+      <PageHeader title="Dashboard" />
+      <Card>
+        <Text>Rendered in your browser, {visits} visits. Browser-only code is safe here.</Text>
+      </Card>
+    </Stack>
+  );
+}
+`;
+}
+
+function uiTodos(ctx) {
+  return `import { invalidate, router } from "@opentf/afw";
+import { Button, Card, Field, Inline, PageHeader, Stack, TextField } from "@opentf/afw-ui";
+import { addTodo } from "./todos.server.${ctx.js}";
+
+export const metadata = { title: "Todos" };
+
+export default function Todos() {
+  let title = $state("");
+  let saving = $state(false);
+  const todos = $derived(${ctx.ts ? "(router.data as { todos?: string[] } | undefined)" : "router.data"}?.todos ?? []);
+
+  async function add(event${ctx.ts ? ": SubmitEvent" : ""}) {
+    event.preventDefault();
+    if (!title.trim()) return;
+    saving = true;
+    try {
+      await addTodo({ title });
+      title = "";
+      await invalidate(); // reload this page's loader data
+    } finally {
+      saving = false;
+    }
+  }
+
+  return (
+    <Stack gap="lg">
+      <PageHeader title="Todos" />
+      <Card>
+        <ul>
+          {todos.map((todo${ctx.ts ? ": string" : ""}) => <li>{todo}</li>)}
+        </ul>
+      </Card>
+      <form onsubmit={add}>
+        <Inline gap="sm" align="end">
+          <Field label="New todo">
+            <TextField value={title} onValueChange={(value${ctx.ts ? ": string" : ""}) => (title = value)} />
+          </Field>
+          <Button type="submit" variant="filled" loading={saving}>Add</Button>
+        </Inline>
+      </form>
+    </Stack>
+  );
+}
+`;
 }
 
 /** The mixed app's examples: a prebuilt page and a section rendered in the browser. */
@@ -464,7 +626,7 @@ export default function loader() {
   return { visits: 42 };
 }
 `;
-  files[`app/dashboard/page.${jsx}`] = `import { router } from "@opentf/afw";
+  files[`app/dashboard/page.${jsx}`] = ctx.ui ? uiDashboard(ctx) : `import { router } from "@opentf/afw";
 
 export const metadata = { title: "Dashboard" };
 
@@ -534,7 +696,7 @@ export default async function loader({ locals }${ts ? ": { locals: Record<string
   return { todos: await listTodos(undefined, { locals }) };
 }
 `;
-  files[`app/todos/page.${jsx}`] = `import { invalidate, router } from "@opentf/afw";
+  files[`app/todos/page.${jsx}`] = ctx.ui ? uiTodos(ctx) : `import { invalidate, router } from "@opentf/afw";
 import { addTodo } from "./todos.server.${js}";
 
 export const metadata = { title: "Todos" };

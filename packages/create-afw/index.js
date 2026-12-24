@@ -16,7 +16,7 @@ import { styleText } from "node:util";
 import * as prompts from "@clack/prompts";
 import { slugify } from "@opentf/std";
 
-import { RENDERINGS, SERVER_RENDERINGS, STYLINGS, TEMPLATES, projectFiles } from "./templates.js";
+import { RENDERINGS, SERVER_RENDERINGS, STYLINGS, STYLING_HINTS, TEMPLATES, projectFiles, stylingsOf } from "./templates.js";
 import { afwVersions } from "./versions.js";
 
 const DEFAULT_DIRECTORY = "afw-app";
@@ -34,7 +34,7 @@ Options:
   -r, --render <mode>     app: how pages render by default: ${Object.keys(RENDERINGS).join(", ")}
       --server            app: add ${SERVER_HINT}
       --no-server         app: no server (not with --render server or mixed, which always have one)
-  -s, --styling <name>    app and library: ${Object.keys(STYLINGS).join(", ")} (--tailwind for short)
+  -s, --styling <name>    app: ${stylingsOf("app").join(", ")}; library: ${stylingsOf("library").join(", ")} (--tailwind and --ui for short)
       --blog              docs: add a blog, with RSS and Atom feeds
       --no-blog           docs: no blog (the default)
   -l, --language <lang>   ts or js
@@ -49,6 +49,8 @@ ${TEMPLATE_NAMES.map((t) => `  ${t.padEnd(10)} ${TEMPLATES[t]}`).join("\n")}
 Renderings (app), set in app/_config.js; any folder can change it with its own:
 ${Object.entries(RENDERINGS).map(([r, label]) => `  ${r.padEnd(10)} ${label}`).join("\n")}
 
+Stylings:
+${Object.entries(STYLING_HINTS).map(([s, label]) => `  ${s.padEnd(10)} ${label}`).join("\n")}
 
 For the esdev + ES-Runtime workflow, use \`esdev create\`.`;
 
@@ -73,6 +75,7 @@ export function parseArgs(args) {
     else if (flag === "--no-server") options.server = false;
     else if (flag === "-s" || flag === "--styling") options.styling = inline ?? value(i++, flag);
     else if (flag === "--tailwind") options.styling = "tailwind";
+    else if (flag === "--ui") options.styling = "ui";
     else if (flag === "--blog") options.blog = true;
     else if (flag === "--no-blog") options.blog = false;
     else if (flag === "-l" || flag === "--language") options.language = inline ?? value(i++, flag);
@@ -116,6 +119,9 @@ export function parseArgs(args) {
   }
   if (options.template === "docs" && options.styling !== undefined) {
     throw new Error("--styling applies to the app and library templates; the docs template uses the afw-docs theme");
+  }
+  if (options.template === "library" && options.styling === "ui") {
+    throw new Error("--styling ui applies to the app template, not library");
   }
   return options;
 }
@@ -280,7 +286,7 @@ export async function main(args = argv.slice(2)) {
     ? await ask(prompts.confirm({ message: "Add a blog? (posts with RSS and Atom feeds)", initialValue: false }))
     : false));
   const styling = template === "docs" ? undefined : (options.styling ?? (interactive
-    ? await ask(prompts.select({ message: "Select a styling:", options: Object.entries(STYLINGS).map(([value, label]) => ({ value, label })) }))
+    ? await ask(prompts.select({ message: "Select a styling:", options: stylingsOf(template).map((value) => ({ value, label: STYLINGS[value], hint: STYLING_HINTS[value] })) }))
     : "css"));
   const language = options.language ?? (interactive
     ? await ask(prompts.select({
@@ -289,7 +295,9 @@ export async function main(args = argv.slice(2)) {
     }))
     : "ts");
 
-  const where = relative(cwd(), target) || ".";
+  // From here when it is below here; the full path reads better than `../../../tmp/app`.
+  const below = relative(cwd(), target);
+  const where = below.startsWith("..") && !options.directory?.startsWith("..") ? target : below || ".";
   const summary = [isApp && render, server && "server", blog && "blog", styling && STYLINGS[styling], LANGUAGES[language]].filter(Boolean).join(", ");
   prompts.log.step(`Scaffolding ${template} (${summary}) in ${styleText("cyan", target)}`);
   try {
