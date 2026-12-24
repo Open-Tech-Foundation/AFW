@@ -1272,12 +1272,15 @@
   }
   .afw-ui-calendar-title {
     flex: 1;
+    min-inline-size: 0;
     display: flex;
     justify-content: center;
     gap: 0.25rem;
     font-weight: 600;
   }
   .afw-ui-calendar-select {
+    min-inline-size: 0; /* a long month gives way in a narrow place */
+    text-overflow: ellipsis;
     min-block-size: max(1.75rem, var(--afw-ui-target));
     padding-inline: 0.25rem;
     border: 0;
@@ -1286,6 +1289,9 @@
     color: inherit;
     font: inherit;
     cursor: pointer;
+  }
+  .afw-ui-calendar-select:last-child {
+    flex: none; /* the year stays whole */
   }
   .afw-ui-calendar-select option {
     background: var(--afw-ui-raised);

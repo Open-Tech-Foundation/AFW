@@ -16,6 +16,7 @@
 
 ### Fixed
 
+- In a very narrow place a `Calendar` shortens the month's name; its next button stuck out.
 - Pressing − or + in a `NumberField` shows in dark mode.
 - The two dates of a `DateRangePicker` wrap in a narrow column instead of running out of it.
 - A vertical `Divider` fills its row in apps that use Tailwind. It was one line of text high, at the
