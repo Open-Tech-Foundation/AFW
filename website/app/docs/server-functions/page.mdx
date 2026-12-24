@@ -242,6 +242,35 @@ export const deleteTodo = action(async ({ id }, { locals }) => {
 - Server functions in the app root answer under `/__fn/…`, governed by root middleware
   only.
 
+### Sign in from an action
+
+An action can set a cookie by throwing a redirect that carries it:
+
+```js
+// app/login/auth.server.js
+import { action, redirect, setCookie } from "@opentf/afw/server";
+
+export const signIn = action(async ({ email, password }) => {
+  const token = await createSession(email, password); // throws when they don't match
+  const response = redirect("/dashboard");
+  setCookie(response, "session", token, { httpOnly: true, path: "/" });
+  throw response;
+});
+```
+
+```js
+try {
+  await signIn({ email, password });
+} catch (error) {
+  if (error.redirected) location.assign("/dashboard"); // the cookie is set
+  else throw error;
+}
+```
+
+- **The browser stores the cookie**, and scripts can't read it with `httpOnly`.
+- **The redirect isn't followed.** Go to the page yourself, with a full load so that middleware and
+  layouts see the new session.
+
 ## Call from server code
 
 A server function is also a plain async function on the server: loaders, API routes,
