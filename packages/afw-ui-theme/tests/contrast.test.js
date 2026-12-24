@@ -31,6 +31,7 @@ const PAIRS = [
   ["--afw-ui-ink", "--afw-ui-canvas", 4.5],
   ["--afw-ui-ink", "--afw-ui-raised", 4.5],
   ["--afw-ui-ink", "--afw-ui-subtle", 4.5], // also a switch's "Off"
+  ["--afw-ui-ink", "--afw-ui-pressed", 4.5], // a pressed button or row
   ["--afw-ui-muted", "--afw-ui-surface", 4.5],
   ["--afw-ui-muted", "--afw-ui-canvas", 4.5],
   ["--afw-ui-muted", "--afw-ui-raised", 4.5],
@@ -75,23 +76,24 @@ describe("theme contrast", () => {
 
   // Buttons, badges and alerts pick their colors from a tone: read the tones the theme
   // declares, so a new one is checked too.
-  test("every tone is readable in every variant, hovered too", async () => {
+  test("every tone is readable in every variant, hovered and pressed too", async () => {
     const css = await file(TOKENS).text();
     const theme = await file(join(dirname(TOKENS), "theme.css")).text();
     const tones = [...theme.matchAll(/--afw-ui-t-fill: ([^;]+);\s*--afw-ui-t-on: ([^;]+);\s*--afw-ui-t-text: ([^;]+);\s*--afw-ui-t-wash: ([^;]+);\s*--afw-ui-t-line: ([^;]+);\s*--afw-ui-t-shade: ([^;]+);/g)].map((m) => m.slice(1));
     expect(tones.length).toBe(6);
-    const share = Number(/var\(--afw-ui-t-fill\) (\d+)%, var\(--afw-ui-t-shade\)/.exec(theme)[1]) / 100;
+    const shares = [...theme.matchAll(/var\(--afw-ui-t-fill\) (\d+)%, var\(--afw-ui-t-shade\)/g)].map((m) => Number(m[1]) / 100);
+    expect(shares.length).toBe(2); // hovered, pressed
+    const mix = (a, b, share) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * share + parseInt(b.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, "0")).join("");
     const light = tokens(css, ":root");
     const failures = [];
     for (const [mode, t] of [["light", light], ["dark", { ...light, ...tokens(css, '[data-theme="dark"]') }]]) {
       const hex = (v) => (v === "black" ? "#000000" : t[/var\((.+)\)/.exec(v)[1]]);
       for (const tone of tones) {
         const [fill, on, text, wash, line, shade] = tone.map(hex);
-        const hover = "#" + [1, 3, 5].map((i) => Math.round(parseInt(fill.slice(i, i + 2), 16) * share + parseInt(shade.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, "0")).join("");
         const surface = t["--afw-ui-surface"];
         const canvas = t["--afw-ui-canvas"];
         for (const [what, a, b, min] of [
-          ["filled", on, fill, 4.5], ["filled hover", on, hover, 4.5], ["soft", text, wash, 4.5],
+          ["filled", on, fill, 4.5], ["filled hover", on, mix(fill, shade, shares[0]), 4.5], ["filled pressed", on, mix(fill, shade, shares[1]), 4.5], ["soft", text, wash, 4.5],
           ["on surface", text, surface, 4.5], ["on canvas", text, canvas, 4.5], ["edge", line, surface, 3],
         ]) {
           const ratio = contrast(a, b);
@@ -100,6 +102,15 @@ describe("theme contrast", () => {
       }
     }
     expect(failures).toEqual([]);
+  });
+
+  // The dark divider and hover fill are one color: a press on either would not show.
+  test("a press is another color than hover, in both modes", async () => {
+    const css = await file(TOKENS).text();
+    for (const selector of [":root", '[data-theme="dark"]']) {
+      const t = tokens(css, selector);
+      expect(contrast(t["--afw-ui-pressed"], t["--afw-ui-subtle"])).toBeGreaterThan(1.15);
+    }
   });
 
   test("the system-preference dark block matches the data-theme one", async () => {

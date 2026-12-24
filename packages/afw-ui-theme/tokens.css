@@ -19,7 +19,8 @@
     --afw-ui-canvas: #f8fafc;
     --afw-ui-surface: #ffffff;
     --afw-ui-raised: #ffffff; /* overlays: dialogs, menus, popovers, toasts */
-    --afw-ui-subtle: #f1f5f9; /* hover and pressed fills */
+    --afw-ui-subtle: #f1f5f9; /* hover fills */
+    --afw-ui-pressed: #dbe3ed; /* the same, while pressed */
     --afw-ui-line: #e2e8f0; /* dividers (decorative) */
     --afw-ui-control-border: #7b8799; /* 3.6:1: a control's boundary must be seen */
     --afw-ui-accent: #0a6cff; /* primary fill: macOS blue, a shade deeper so white text is 4.6:1 */
@@ -61,7 +62,7 @@
     --afw-ui-offset: 4px; /* trigger → overlay gap (read by the positioning fallback too) */
     --afw-ui-focus-width: 2px;
 
-    /* Motion: only for what changed (open, close). */
+    /* Motion: only for what changed (open, close, press). */
     --afw-ui-ease: cubic-bezier(0.2, 0, 0, 1);
     --afw-ui-fast: 120ms;
 
@@ -119,6 +120,7 @@
       --afw-ui-surface: #0f172a;
       --afw-ui-raised: #162033;
       --afw-ui-subtle: #1e293b;
+      --afw-ui-pressed: #334155;
       --afw-ui-line: #1e293b;
       --afw-ui-control-border: #6b7a90;
       --afw-ui-accent: #0a6fe0;
@@ -147,6 +149,7 @@
     --afw-ui-surface: #0f172a;
     --afw-ui-raised: #162033;
     --afw-ui-subtle: #1e293b;
+    --afw-ui-pressed: #334155;
     --afw-ui-line: #1e293b;
     --afw-ui-control-border: #6b7a90;
     --afw-ui-accent: #0a6fe0;
@@ -181,6 +184,7 @@
       --afw-ui-surface: Canvas;
       --afw-ui-raised: Canvas;
       --afw-ui-subtle: Canvas;
+      --afw-ui-pressed: Canvas;
       --afw-ui-line: CanvasText;
       --afw-ui-control-border: ButtonText;
       --afw-ui-accent: ButtonFace;

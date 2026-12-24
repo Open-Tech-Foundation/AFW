@@ -1,6 +1,6 @@
 import {
   Button, Chip, ChipGroup, Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger, Field, Inline, Menu, MenuContent, MenuItem, MenuTrigger,
-  Popover, PopoverClose, PopoverContent, PopoverTrigger, ToggleGroup, ToggleItem,
+  IconButton, Popover, PopoverClose, PopoverContent, PopoverTrigger, ToggleGroup, ToggleItem, Tooltip,
 } from "@opentf/afw-ui";
 
 const Rows = () => <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" /></svg>;
@@ -70,6 +70,7 @@ export default function TogglesPage() {
           <MenuTrigger tone="danger">More</MenuTrigger>
           <MenuContent><MenuItem>Archive</MenuItem></MenuContent>
         </Menu>
+        <Tooltip content="Show as rows"><IconButton id="tipped" label="Rows"><Rows /></IconButton></Tooltip>
         <Dialog><DialogTrigger id="bare">Plain</DialogTrigger><DialogContent><DialogTitle>Plain</DialogTitle><DialogClose>Close</DialogClose></DialogContent></Dialog>
       </Inline>
     </main>

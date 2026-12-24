@@ -1391,7 +1391,7 @@ try {
   await js(`(() => {
     const d = document.querySelector(".afw-ui-confirm");
     const parts = [d.querySelector("h2"), ...d.querySelectorAll("button")];
-    const box = () => parts.map((el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((n) => Math.round(n * 2) / 2).join(); }).join(" ");
+    const box = () => parts.map((el) => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight].join()).join(" "); // a pressed button only looks smaller
     window.__boxes = new Set([box()]);
     const watch = () => { if (!d.open) return; window.__boxes.add(box()); requestAnimationFrame(watch); };
     watch();
@@ -1748,6 +1748,170 @@ try {
     check(phone.every((p) => p.below && p.at.every((x) => x === p.row)), "on a phone every value goes below, the second too", phone);
     check(new Set((await pairs("columns")).map((p) => p.row)).size === 1, "and columns become one");
     await viewport(1100);
+  }
+
+  {
+    console.log("\n▶ pressing");
+    const down = (x, y) => cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
+    const up = (x, y) => cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
+    const over = (x, y) => cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    const settle = () => js(`Promise.allSettled(document.getAnimations().filter((a) => a.transitionProperty).map((a) => a.finished)).then(() => 1)`);
+    const motion = (value) => cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value }] });
+    // What a part looks like: its paint, its own scale, and how readable its text is.
+    const LOOK = `(el) => {
+      const rgb = (c, under) => { const x = document.createElement("canvas").getContext("2d", { willReadFrequently: true }); x.fillStyle = under ?? "#fff"; x.fillRect(0, 0, 1, 1); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+      const css = (c) => "rgb(" + c.join() + ")";
+      const behind = (e) => { const chain = []; for (let n = e; n; n = n.parentElement) chain.unshift(getComputedStyle(n).backgroundColor); return chain.reduce((under, c) => css(rgb(c, under)), "#fff"); };
+      const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const s = getComputedStyle(el), bg = behind(el), fg = rgb(s.color, bg), [hi, lo] = [lum(fg), lum(rgb(bg))].sort((a, b) => b - a);
+      return { bg, color: s.color, paint: [bg, s.color, s.borderColor, s.boxShadow, s.textDecorationThickness].join("|"), scale: s.scale, contrast: (hi + 0.05) / (lo + 0.05) };
+    }`;
+    const pressed = async (selector) => {
+      // Marked: a press can change what the selector finds (a tab is selected at once).
+      await js(`(() => { document.querySelector("[data-held]")?.removeAttribute("data-held"); const el = document.querySelector(${JSON.stringify(selector)}); el.dataset.held = ""; el.scrollIntoView({ block: "center", behavior: "instant" }); })()`);
+      const { x, y } = await center("[data-held]");
+      const look = () => js(`(${LOOK})(document.querySelector("[data-held]"))`);
+      await over(x, y);
+      await settle();
+      const hover = await look();
+      await down(x, y);
+      const held = await look();
+      await over(2, 2);
+      await up(2, 2); // released elsewhere: no click
+      await settle();
+      return { hover, held };
+    };
+    await viewport(1100);
+    for (const mode of ["light", "dark"]) {
+      await load({ path: "/status/" });
+      await js(`document.documentElement.dataset.theme = "${mode}"`);
+      await settle();
+      const names = await js(`[...document.querySelectorAll("[data-pair]")].map((b) => b.dataset.pair)`);
+      const flat = [], faint = [], other = [];
+      for (const name of names) {
+        const { hover, held } = await pressed(`[data-pair="${name}"]`);
+        if (held.paint === hover.paint || held.scale !== "0.97") flat.push([name, held.scale]);
+        if (held.contrast < 4.5) faint.push([name, held.contrast.toFixed(2)]);
+        // It stays the variant it is: a filled one filled, a link without a box.
+        if (name.startsWith("link") ? held.bg !== hover.bg : held.color !== hover.color) other.push(name);
+      }
+      check(names.length === 30 && flat.length === 0, `${mode}: every button shows a press`, flat);
+      check(faint.length === 0, `${mode}: and stays readable`, faint);
+      check(other.length === 0, `${mode}: and stays the variant it is`, other);
+      await motion("reduce");
+      const calm = [];
+      for (const name of ["filled-accent", "soft-danger", "outline-neutral", "ghost-info", "link-accent"]) {
+        const { hover, held } = await pressed(`[data-pair="${name}"]`);
+        if (held.paint === hover.paint || held.scale !== "none") calm.push([name, held]);
+      }
+      check(calm.length === 0, `${mode}: with less motion only the color changes`, calm);
+      await motion("no-preference");
+    }
+    const idle = [];
+    for (const selector of ["#gone", "[aria-busy=true]"]) {
+      const { held } = await pressed(selector);
+      if (held.scale !== "none") idle.push([selector, held.scale]);
+    }
+    check(idle.length === 0, "a disabled or loading button does not", idle);
+
+    // The button shrinks away from a press on its very edge; that press is a click all the same.
+    await load({ path: "/status/" });
+    await js(`(() => { window.__clicks = 0; for (const s of ["[data-pair=filled-accent]", "#plus"]) document.querySelector(s).addEventListener("click", () => window.__clicks++); document.querySelector("[data-pair=filled-accent]").scrollIntoView({ block: "center", behavior: "instant" }); })()`);
+    let edges = 0;
+    for (const selector of ["[data-pair=filled-accent]", "#plus"]) {
+      await js(`document.querySelector("${selector}").scrollIntoView({ block: "center", behavior: "instant" })`);
+      const r = await js(`(() => { const r = document.querySelector("${selector}").getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })()`);
+      const midX = (r[0] + r[2]) / 2, midY = (r[1] + r[3]) / 2;
+      for (const [x, y] of [[r[0] + 0.5, midY], [r[2] - 0.5, midY], [midX, r[1] + 0.5], [midX, r[3] - 0.5]]) {
+        await over(x, y);
+        await down(x, y);
+        await sleep(40);
+        await up(x, y);
+        await settle();
+        edges++;
+      }
+    }
+    check((await js(`window.__clicks`)) === edges, "a press on the edge is a click", [await js(`window.__clicks`), edges]);
+
+    // Down at once, back over a few frames, and nothing around it moves.
+    await js(`document.querySelector("[data-pair=filled-accent]").scrollIntoView({ block: "center", behavior: "instant" })`);
+    const at = await center("[data-pair=filled-accent]");
+    const around = () => js(`[...document.querySelectorAll("[data-pair]")].filter((b) => b.dataset.pair !== "filled-accent").map((b) => { const r = b.getBoundingClientRect(); return r.x + "," + r.y; }).join("|") + document.documentElement.scrollWidth`);
+    const still = await around();
+    await over(at.x, at.y);
+    await down(at.x, at.y);
+    check((await around()) === still, "nothing around a pressed button moves");
+    await js(`(() => { const b = document.querySelector("[data-pair=filled-accent]"); window.__scales = []; b.addEventListener("pointerup", () => { const end = performance.now() + 400; const frame = () => { window.__scales.push(getComputedStyle(b).scale); if (performance.now() < end) requestAnimationFrame(frame); }; requestAnimationFrame(frame); }); })()`);
+    await up(at.x, at.y);
+    await sleep(500);
+    const scales = (await js(`window.__scales`)).map((v) => (v === "none" ? 1 : Number(v)));
+    check(scales.at(-1) === 1 && scales.some((v) => v > 0.97 && v < 1) && scales.every((v, i) => i === 0 || v >= scales[i - 1]), "it eases back", scales.slice(0, 12));
+    await js(`document.querySelector("[data-pair=filled-accent]").focus()`);
+    await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: " ", code: "Space", windowsVirtualKeyCode: 32, text: " " });
+    check((await js(`getComputedStyle(document.activeElement).scale`)) === "0.97", "the space bar presses it too");
+    await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: " ", code: "Space", windowsVirtualKeyCode: 32 });
+
+    // The smaller parts and the rows, each where the fixtures have one.
+    for (const mode of ["light", "dark"]) {
+      const flat = [];
+      const each = async (path, parts, before) => {
+        await load({ path });
+        await js(`document.documentElement.dataset.theme = "${mode}"`);
+        if (before) await before();
+        await settle();
+        for (const [selector, scale] of parts) {
+          if (!(await js(`!!document.querySelector(${JSON.stringify(selector)})`))) { flat.push([selector, "missing"]); continue; }
+          const { hover, held } = await pressed(selector);
+          if (held.paint === hover.paint || held.scale !== scale) flat.push([selector, held.scale, held.paint === hover.paint ? "same paint" : "", held.contrast.toFixed(1)]);
+          else if (held.contrast < 3) flat.push([selector, "faint", held.contrast.toFixed(2)]);
+        }
+      };
+      await each("/status/", [["#plus", "0.9"], ["#failed .afw-ui-alert-close", "0.9"], ["#sign-in .afw-ui-password-toggle", "0.9"], [".afw-ui-tab:not([aria-selected=true])", "none"], [".afw-ui-accordion-summary", "none"]]);
+      await each("/toggles/", [["#filters .afw-ui-chip-remove", "0.9"], ["#bare", "0.97"], ["#looks .afw-ui-dialog-trigger", "0.97"], ["#looks .afw-ui-popover-trigger", "none"], ["#looks .afw-ui-menu-trigger", "none"], ["#tipped", "none"]]);
+      await each("/data/", [[".afw-ui-table-sort", "none"]]);
+      await each("/dates/", [[".afw-ui-calendar-turn:not([aria-disabled=true])", "0.9"], [".afw-ui-calendar-day:not([hidden], [aria-disabled=true], [aria-pressed=true])", "none"], [".afw-ui-date-button", "0.9"]]);
+      check(flat.length === 0, `${mode}: the smaller parts and the rows show a press`, flat);
+    }
+    const chips = [];
+    for (const mode of ["light", "dark"]) {
+      await load({ path: "/toggles/" });
+      await js(`document.documentElement.dataset.theme = "${mode}"; document.querySelectorAll("#chips .afw-ui-chip-remove").forEach((b, i) => (b.id = "x" + i))`);
+      for (let i = 0; i < 18; i++) {
+        const { held } = await pressed(`#x${i}`);
+        if (held.contrast < 3) chips.push([mode, i, held.contrast.toFixed(2)]);
+      }
+    }
+    check(chips.length === 0, "the × of every chip stays visible", chips);
+    // An opener is still easing back when its popover opens: the popover must not follow it.
+    await load({ path: "/toggles/" });
+    await js(`(() => { const pop = document.querySelector("#looks .afw-ui-popover"); window.__at = []; pop.addEventListener("toggle", () => { const end = performance.now() + 400; const frame = () => { window.__at.push(pop.offsetLeft + "," + pop.offsetTop); if (performance.now() < end) requestAnimationFrame(frame); }; frame(); }); })()`);
+    await click("#looks .afw-ui-popover-trigger");
+    await sleep(500);
+    const places = await js(`[...new Set(window.__at)]`);
+    check(places.length === 1, "a popover opens in its place", places);
+    const tip = await center("#tipped");
+    await over(tip.x, tip.y);
+    await until(`!!document.querySelector(".afw-ui-tooltip:popover-open")`);
+    await settle();
+    const hint = () => js(`(() => { const r = document.querySelector(".afw-ui-tooltip:popover-open").getBoundingClientRect(); return [r.x, r.y].join(); })()`);
+    const before = await hint();
+    await down(tip.x, tip.y);
+    check((await hint()) === before && (await js(`getComputedStyle(document.querySelector("#tipped svg")).scale`)) === "0.85", "a tooltip stays put while its button is pressed, and the icon shrinks", [before, await hint()]);
+    await up(tip.x, tip.y);
+    // A tap: the same press, held by a finger.
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+    await load({ path: "/toggles/" });
+    const finger = await center("#beside");
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [finger] });
+    await js(`(() => { window.__tap = new Set(); const end = performance.now() + 600; const frame = () => { window.__tap.add(getComputedStyle(document.querySelector("#beside")).scale); if (performance.now() < end) requestAnimationFrame(frame); }; frame(); })()`);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    check(await until(`window.__tap.has("0.97") && getComputedStyle(document.querySelector("#beside")).scale === "none"`, 1500), "a tap presses it, and lets go", await js(`[...window.__tap].slice(0, 6)`));
+    const face = await center('#view input[value="grid"]');
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+    await over(face.x, face.y);
+    await down(face.x, face.y);
+    check((await js(`getComputedStyle(document.querySelector('#view input[value="grid"] + span')).scale`)) === "0.95", "a toggle's face gives way, its target does not");
+    await up(face.x, face.y);
   }
 
   console.log("\n▶ status, variants and table");

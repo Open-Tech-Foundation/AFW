@@ -79,7 +79,7 @@
     line-height: 1;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color var(--afw-ui-fast) var(--afw-ui-ease), border-color var(--afw-ui-fast) var(--afw-ui-ease);
+    transition: background-color var(--afw-ui-fast) var(--afw-ui-ease), border-color var(--afw-ui-fast) var(--afw-ui-ease), scale var(--afw-ui-fast) var(--afw-ui-ease);
   }
   :is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger, .afw-ui-dialog-close, .afw-ui-popover-close):hover {
     background: var(--afw-ui-subtle);
@@ -493,7 +493,7 @@
     background: var(--afw-ui-subtle);
   }
   .afw-ui-number-steps button:active {
-    background: var(--afw-ui-line);
+    background: var(--afw-ui-pressed);
   }
   .afw-ui-number-steps button:is(:disabled, [aria-disabled="true"]) {
     background: transparent;
@@ -3349,6 +3349,77 @@
         opacity: 0;
         translate: 0 0.5rem;
       }
+    }
+  }
+
+  /* Pressing ------------------------------------------------------------------------ */
+  /* What a press looks like, for every part: a stronger color, and buttons shrink a little.
+     Down at once, so a quick tap shows, and back at the speed of the rest. Last, so it wins
+     over each part's hover. Wide rows only change color: shrinking one moves its ends a lot.
+     Colored text needs its wash light, so there the edge doubles instead. */
+  :is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger, .afw-ui-dialog-close, .afw-ui-popover-close, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-chip-remove, .afw-ui-tag-remove, .afw-ui-menu-item:not([data-tone="danger"]), .afw-ui-combobox-option, .afw-ui-tab, .afw-ui-accordion-summary, .afw-ui-sidenav-item:not([aria-current="page"]), .afw-ui-sidenav-group-label, .afw-ui-pagination-link:not([aria-current="page"]), .afw-ui-calendar-day:not([aria-pressed="true"]), .afw-ui-table-sort, .afw-ui-table-steps button, .afw-ui-upload-retry, .afw-ui-toggle-input) {
+    -webkit-tap-highlight-color: transparent; /* a phone's gray flash would cover it */
+  }
+  :is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger, .afw-ui-dialog-close, .afw-ui-popover-close, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-menu-item:not([data-tone="danger"]), .afw-ui-combobox-option, .afw-ui-tab, .afw-ui-accordion-summary, .afw-ui-sidenav-item:not([aria-current="page"]), .afw-ui-sidenav-group-label, .afw-ui-pagination-link:not([aria-current="page"]), .afw-ui-calendar-day:not([aria-pressed="true"]), .afw-ui-table-sort, .afw-ui-table-steps button, .afw-ui-upload-retry):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+    background: var(--afw-ui-pressed);
+    color: var(--afw-ui-ink);
+    transition-duration: 0s;
+  }
+  :is(.afw-ui-chip-remove, .afw-ui-tag-remove):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+    background: color-mix(in srgb, currentColor 24%, transparent);
+    transition-duration: 0s;
+  }
+  .afw-ui-button:is([data-variant="soft"], [data-tone]:not(:where([data-tone="neutral"]))):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+    background: var(--afw-ui-t-wash);
+    border-color: var(--afw-ui-t-line);
+    color: var(--afw-ui-t-text);
+    box-shadow: inset 0 0 0 1px var(--afw-ui-t-line);
+  }
+  .afw-ui-button:is([data-variant="filled"], [data-variant="primary"], [data-variant="danger"]):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+    background: color-mix(in srgb, var(--afw-ui-t-fill) 74%, var(--afw-ui-t-shade));
+    border-color: transparent;
+    color: var(--afw-ui-t-on);
+    box-shadow: none;
+  }
+  .afw-ui-button[data-variant="link"]:active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+    background: transparent;
+    border-color: transparent;
+    color: color-mix(in srgb, var(--afw-ui-t-text) 60%, var(--afw-ui-ink));
+    text-decoration-thickness: 2px;
+    box-shadow: none;
+  }
+  .afw-ui-toggle-input:active:not(:disabled, :checked) + .afw-ui-toggle-face {
+    background: var(--afw-ui-pressed);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-chip-remove, .afw-ui-tag-remove, .afw-ui-toggle-face) {
+      transition: scale var(--afw-ui-fast) var(--afw-ui-ease);
+    }
+    :is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger, .afw-ui-dialog-close, .afw-ui-popover-close, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-chip-remove, .afw-ui-tag-remove):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [style*="anchor-name"]) {
+      --afw-ui-press: 0.97;
+      scale: var(--afw-ui-press);
+    }
+    :is(.afw-ui-icon-button, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-chip-remove, .afw-ui-tag-remove):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [style*="anchor-name"]) {
+      --afw-ui-press: 0.9;
+    }
+    /* A menu, popover or tooltip hangs on this button and would move with it: only its icon
+       shrinks. (The components name such a button as an anchor.) */
+    [style*="anchor-name"]:is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger) svg {
+      transition: scale var(--afw-ui-fast) var(--afw-ui-ease);
+    }
+    [style*="anchor-name"]:is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) svg {
+      scale: 0.85;
+      transition-duration: 0s;
+    }
+    .afw-ui-toggle-input:active:not(:disabled) + .afw-ui-toggle-face {
+      scale: 0.95;
+      transition-duration: 0s;
+    }
+    /* The size it had, to press on: released on an edge that moved away, a press is no click. */
+    :is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger, .afw-ui-dialog-close, .afw-ui-popover-close, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-chip-remove, .afw-ui-tag-remove):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [style*="anchor-name"])::after {
+      content: "";
+      position: absolute;
+      inset: calc((1 - 1 / var(--afw-ui-press)) * 50% - 1px);
     }
   }
 }
