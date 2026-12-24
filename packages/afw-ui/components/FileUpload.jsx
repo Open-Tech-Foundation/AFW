@@ -18,6 +18,7 @@
 // - A file dropped beside the area is ignored; the browser would leave the page to open it.
 
 import { router } from "@opentf/afw";
+import { given, inputHandler, left, problemOf } from "../internal/binding.js";
 import { announce } from "../internal/announce.js";
 import { accepts, formatSize } from "../internal/files.js";
 import { describe, FieldContext } from "./Field.jsx";
@@ -79,9 +80,16 @@ export function FileUpload({
   onRetry,
   disabled = false,
   labels,
+  oninput,
+  onblur,
+  error,
+  isTouched,
+  checked,
   ...rest
 }) {
   const field = $context(FieldContext);
+  const problem = $derived(problemOf(error, isTouched));
+  onMount(() => field?.report(() => problem));
   const ownId = $id();
   const hintId = $id();
   const root = $ref();
@@ -90,7 +98,7 @@ export function FileUpload({
   let internal = $state([]);
   let rejected = $state([]);
   let dragging = $state(false);
-  const files = $derived(value ?? internal);
+  const files = $derived(given(value, isTouched) ?? (isTouched ? [] : internal));
   const most = $derived(multiple ? (maxFiles ?? Infinity) : 1);
   const hint = $derived(text.limits({ maxSize: maxSize ? formatSize(maxSize, locale()) : null, maxFiles: multiple ? maxFiles : null }));
   const stateOf = (file) => status?.(file) ?? {};
@@ -225,8 +233,13 @@ export function FileUpload({
           multiple={multiple}
           disabled={disabled}
           aria-describedby={[hint ? hintId : null, describe(field, null, rest["aria-describedby"])].filter(Boolean).join(" ") || undefined}
-          aria-invalid={field?.invalid() ? "true" : rest["aria-invalid"]}
+          aria-invalid={field?.invalid() || problem ? "true" : rest["aria-invalid"]}
           required={field?.required() || "required" in rest || undefined}
+          oninput={(e) => inputHandler(oninput, isTouched, onValueChange)?.(e)}
+          onblur={(e) => {
+            // The file dialog takes the window's focus, not the input's: nobody has left yet.
+            if (document.activeElement !== e.currentTarget) left(onblur, isTouched)(e);
+          }}
           onchange={(e) => {
             if (e.currentTarget.files?.length) add([...e.currentTarget.files]);
             else sync(files);

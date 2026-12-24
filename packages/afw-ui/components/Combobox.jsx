@@ -22,6 +22,7 @@
 // `options` are strings or `{ value, label, disabled }`.
 
 import { FieldContext } from "./Field.jsx";
+import { given, inputHandler, left, problemOf } from "../internal/binding.js";
 import { announce } from "../internal/announce.js";
 import { tether } from "../internal/position.js";
 
@@ -40,9 +41,16 @@ export function Combobox({
   placeholder,
   emptyText = "No results",
   resultsText = (n) => (n === 1 ? "1 result" : `${n} results`),
+  oninput,
+  onblur,
+  error,
+  isTouched,
+  checked,
   ...rest
 }) {
   const field = $context(FieldContext);
+  const problem = $derived(problemOf(error, isTouched));
+  onMount(() => field?.report(() => problem));
   const ownId = $id();
   const listId = $id();
   const popupId = $id();
@@ -51,7 +59,7 @@ export function Combobox({
 
   // Controlled with `value`, or uncontrolled from `defaultValue`.
   let internal = $state(defaultValue);
-  const current = $derived(value == null ? internal : value); // an unset prop reads null
+  const current = $derived(isTouched ? given(value, isTouched) : (value ?? internal)); // an unset prop reads null
   const setValue = (v) => {
     internal = v;
     onValueChange?.(v);
@@ -71,11 +79,12 @@ export function Combobox({
   const optionId = (o) => `${listId}-${slug(o.value)}`;
   const activeOption = $derived(open && active >= 0 ? shown[active] : undefined);
 
-  // The chosen option's label is the text, whenever the choice changes from outside.
+  // The chosen option's label (or the free text) shows, whenever the choice changes from outside.
   $effect(() => {
     const label = selected?.label;
     if (label !== undefined) query = label;
-    else if (!allowCustomValue && current == null) query = "";
+    else if (current == null) query = "";
+    else if (allowCustomValue) query = String(current);
   });
 
   // Show or hide the popup; size it to the input.
@@ -139,6 +148,7 @@ export function Combobox({
   };
 
   const onInput = (e) => {
+    inputHandler(oninput, isTouched, onValueChange)?.(e);
     query = e.currentTarget.value;
     typed = true;
     open = true;
@@ -187,10 +197,11 @@ export function Combobox({
         break;
     }
   };
-  const onBlur = () => {
+  const onBlur = (e) => {
     open = false;
     active = -1;
     revert();
+    left(onblur, isTouched)(e);
   };
 
   return (
@@ -210,7 +221,7 @@ export function Combobox({
         aria-controls={listId}
         aria-activedescendant={activeOption ? optionId(activeOption) : undefined}
         aria-describedby={field?.describedBy() ?? rest["aria-describedby"]}
-        aria-invalid={field?.invalid() ? "true" : rest["aria-invalid"]}
+        aria-invalid={field?.invalid() || problem ? "true" : rest["aria-invalid"]}
         required={field?.required() || "required" in rest || undefined}
         oninput={onInput}
         onkeydown={onKeyDown}

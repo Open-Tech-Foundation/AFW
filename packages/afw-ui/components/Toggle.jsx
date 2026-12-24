@@ -12,21 +12,25 @@
 // To show another panel of content use Tabs, and for a choice in a long form RadioGroup.
 
 import { ContextProvider, createContext } from "@opentf/afw";
+import { given, leftAll, problemOf } from "../internal/binding.js";
 import { FieldContext } from "./Field.jsx";
 
 const ToggleContext = createContext(null);
 
-export function ToggleGroup({ label, name, value, multiple = false, size = "md", disabled = false, onValueChange, children, ...rest }) {
+export function ToggleGroup({ label, name, value, multiple = false, size = "md", disabled = false, onValueChange, oninput, onblur, error, isTouched, checked, children, ...rest }) {
   const field = $context(FieldContext);
+  const problem = $derived(problemOf(error, isTouched));
+  onMount(() => field?.report(() => problem));
+  const chosen = $derived(given(value, isTouched));
   const ownName = $id();
   const api = {
     type: () => (multiple ? "checkbox" : "radio"),
     name: () => name ?? (multiple ? undefined : ownName),
     disabled: () => disabled,
-    has: (v) => (multiple ? (value ?? []).includes(v) : value === v),
+    has: (v) => (multiple ? (chosen ?? []).includes(v) : chosen === v),
     choose: (v, on) => {
       if (!multiple) return onValueChange?.(v);
-      const others = (value ?? []).filter((x) => x !== v);
+      const others = (chosen ?? []).filter((x) => x !== v);
       onValueChange?.(on ? [...others, v] : others);
     },
   };
@@ -39,7 +43,9 @@ export function ToggleGroup({ label, name, value, multiple = false, size = "md",
         aria-label={label}
         aria-labelledby={label ? undefined : (field?.labelId ?? rest["aria-labelledby"])}
         aria-describedby={field?.describedBy() ?? rest["aria-describedby"]}
+        aria-invalid={problem && !multiple ? "true" : undefined}
         data-size={size}
+        onfocusout={leftAll(onblur, isTouched)}
       >
         {children}
       </div>

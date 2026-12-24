@@ -45,6 +45,13 @@ export default function DeleteProject() {
 }
 ```
 
+With [`@opentf/afw-form`](https://www.npmjs.com/package/@opentf/afw-form), spread a field onto its control.
+`Field` shows the error once the person has left it or tried to submit:
+
+```jsx
+<Field label="Seats"><NumberField {...form.register("seats")} min={1} /></Field>
+```
+
 ## Components
 
 | Component | Built on |

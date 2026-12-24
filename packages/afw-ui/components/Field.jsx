@@ -12,10 +12,15 @@
 //   <Field label="Amount"><InputGroup start="$" end="USD"><TextField inputmode="decimal" /></InputGroup></Field>
 //   <Field label="Password"><PasswordField autocomplete="current-password" /></Field>
 //
-// Show errors after the user has interacted with the control, not on page load (pair
-// with @opentf/afw-form's touched state).
+// With @opentf/afw-form, spread the field onto the control. `Field` shows its error once the
+// person has left the control or tried to submit:
+//
+//   <Field label="Email"><TextField {...form.register("email")} type="email" /></Field>
+//
+// Leave out `label` for a control that has its own, such as a Checkbox.
 
 import { ContextProvider, createContext } from "@opentf/afw";
+import { inputHandler, left, problemOf } from "../internal/binding.js";
 
 export const FieldContext = createContext(null);
 export const GroupContext = createContext(null);
@@ -28,29 +33,37 @@ export function Field({ label, description, error, required = false, children, .
   const descriptionId = $id();
   const errorId = $id();
   const labelId = $id();
+  let reported = $state(null); // reads the control's own error
+  const message = $derived(error || reported?.());
   const api = {
     controlId,
-    labelId,
+    labelId: label ? labelId : undefined,
     required: () => Boolean(required),
-    invalid: () => Boolean(error),
+    invalid: () => Boolean(message),
+    report: (read) => {
+      reported = read;
+      return () => (reported = null);
+    },
     describedBy: () =>
-      [description ? descriptionId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined,
+      [description ? descriptionId : null, message ? errorId : null].filter(Boolean).join(" ") || undefined,
   };
   return (
     <ContextProvider context={FieldContext} value={api}>
-      <div {...rest} class={["afw-ui-field", rest.class]} data-invalid={error ? "" : undefined}>
-        <label id={labelId} for={controlId} class="afw-ui-field-label">
-          {label}
-        </label>
+      <div {...rest} class={["afw-ui-field", rest.class]} data-invalid={message ? "" : undefined}>
+        {label ? (
+          <label id={labelId} for={controlId} class="afw-ui-field-label">
+            {label}
+          </label>
+        ) : null}
         {children}
         {description ? (
           <p id={descriptionId} class="afw-ui-field-description">
             {description}
           </p>
         ) : null}
-        {error ? (
+        {message ? (
           <p id={errorId} class="afw-ui-field-error">
-            {error}
+            {message}
           </p>
         ) : null}
       </div>
@@ -85,7 +98,7 @@ export function InputGroup({ start, end, children, ...rest }) {
 
 // A password with a button that shows it. It is hidden again when its form is submitted, so
 // browsers still offer to save it. Set `autocomplete` ("current-password", "new-password").
-export function PasswordField({ showLabel = "Show password", hideLabel = "Hide password", ...rest }) {
+export function PasswordField({ showLabel = "Show password", hideLabel = "Hide password", value, onValueChange, oninput, onblur, error, isTouched, checked, ...rest }) {
   let shown = $state(false);
   const button = $ref();
   onMount(() => {
@@ -106,15 +119,28 @@ export function PasswordField({ showLabel = "Show password", hideLabel = "Hide p
         </button>
       }
     >
-      <TextField {...rest} type={shown ? "text" : "password"} spellcheck="false" autocapitalize="none" />
+      <TextField
+        {...rest}
+        value={value}
+        onValueChange={onValueChange}
+        oninput={oninput}
+        onblur={onblur}
+        error={error}
+        isTouched={isTouched}
+        type={shown ? "text" : "password"}
+        spellcheck="false"
+        autocapitalize="none"
+      />
     </InputGroup>
   );
 }
 
-export function TextField({ value, type = "text", variant, onValueChange, ...rest }) {
+export function TextField({ value, type = "text", variant, onValueChange, oninput, onblur, error, isTouched, checked, ...rest }) {
   const field = $context(FieldContext);
   const group = $context(GroupContext);
   const ownId = $id();
+  const problem = $derived(problemOf(error, isTouched));
+  onMount(() => field?.report(() => problem));
   return (
     <input
       {...rest}
@@ -124,16 +150,22 @@ export function TextField({ value, type = "text", variant, onValueChange, ...res
       data-variant={variant}
       value={value}
       aria-describedby={describe(field, group, rest["aria-describedby"])}
-      aria-invalid={field?.invalid() ? "true" : rest["aria-invalid"]}
+      aria-invalid={field?.invalid() || problem ? "true" : rest["aria-invalid"]}
       required={field?.required() || "required" in rest || undefined}
-      oninput={(e) => onValueChange?.(e.currentTarget.value)}
+      oninput={(e) => {
+        inputHandler(oninput, isTouched, onValueChange)?.(e);
+        onValueChange?.(e.currentTarget.value);
+      }}
+      onblur={left(onblur, isTouched)}
     />
   );
 }
 
-export function Textarea({ value, variant, onValueChange, ...rest }) {
+export function Textarea({ value, variant, onValueChange, oninput, onblur, error, isTouched, checked, ...rest }) {
   const field = $context(FieldContext);
   const ownId = $id();
+  const problem = $derived(problemOf(error, isTouched));
+  onMount(() => field?.report(() => problem));
   return (
     <textarea
       {...rest}
@@ -142,9 +174,13 @@ export function Textarea({ value, variant, onValueChange, ...rest }) {
       data-variant={variant}
       value={value}
       aria-describedby={field?.describedBy() ?? rest["aria-describedby"]}
-      aria-invalid={field?.invalid() ? "true" : rest["aria-invalid"]}
+      aria-invalid={field?.invalid() || problem ? "true" : rest["aria-invalid"]}
       required={field?.required() || "required" in rest || undefined}
-      oninput={(e) => onValueChange?.(e.currentTarget.value)}
+      oninput={(e) => {
+        inputHandler(oninput, isTouched, onValueChange)?.(e);
+        onValueChange?.(e.currentTarget.value);
+      }}
+      onblur={left(onblur, isTouched)}
     ></textarea>
   );
 }

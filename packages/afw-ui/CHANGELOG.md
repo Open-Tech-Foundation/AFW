@@ -9,6 +9,10 @@
 - `Chip` and `ChipGroup`: a filter or tag with an optional remove button. Focus moves to the next chip
   when one is removed.
 - `DescriptionList`: labels and values on a native `<dl>`, side by side, stacked or in columns.
+- Every field takes `{...form.register("name")}` of `@opentf/afw-form`: numbers, lists, ranges, dates and
+  files arrive as what they are, and the field shows its error once the person has left it or tried to
+  submit. Needs the `@opentf/afw-form` released with this version.
+- `Field` works without a `label`, for a control that has its own, such as a `Checkbox`.
 - `variant`, `tone` and `size` on `DialogTrigger`, `DialogClose`, `PopoverTrigger`, `PopoverClose` and
   `MenuTrigger`, for the look of a `Button`. They needed its class and `data-*` attributes before.
 
@@ -20,6 +24,10 @@
 
 ### Fixed
 
+- `onblur` on a field is called. It was attached to a wrapper that blur events never reach, so a form
+  that validates on blur (the default of `@opentf/afw-form`) did not.
+- `Switch` is marked invalid when its `Field` has an error.
+- `Combobox` with `allowCustomValue` shows a value that is not one of its options.
 - A `Dialog` or `Popover` with `defaultOpen` (or `open`) that is added to a page already loaded opens.
   It threw, and its content was not rendered.
 

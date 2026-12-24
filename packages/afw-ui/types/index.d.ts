@@ -135,7 +135,8 @@ export const TabPanel: Component<{ value: string; children?: Child }>;
 export const Accordion: Component<{ type?: "single" | "multiple"; variant?: "line" | "boxed" | (string & {}); children?: Child }>;
 export const AccordionItem: Component<{ summary: Child; open?: boolean; onOpenChange?: (open: boolean) => void; children?: Child }>;
 
-export const Field: Component<{ label: Child; description?: Child; error?: Child; required?: boolean; children?: Child }>;
+/** A label, a description and an error for one control. Leave out `label` for a control that has its own. */
+export const Field: Component<{ label?: Child; description?: Child; error?: Child; required?: boolean; children?: Child }>;
 type ControlVariant = "outline" | "filled" | (string & {});
 export const TextField: Component<{ value?: string; type?: string; variant?: ControlVariant; onValueChange?: (value: string) => void }>;
 /** A unit, icon or button inside a control's frame. Text is read with the control. */

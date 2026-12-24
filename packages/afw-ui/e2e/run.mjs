@@ -198,7 +198,7 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `window.__afwDataReady === true`
         : path === "/status/"
         ? `window.__afwStatusReady === true`
-        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/"].includes(path)
+        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/"].includes(path)
         ? `window.__afwReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
@@ -1573,6 +1573,152 @@ try {
   }
 
   {
+    console.log("\n▶ a form of @opentf/afw-form");
+    await viewport(1100);
+    await load({ path: "/form/" });
+    check((await js(`window.__removed.length + window.__errors.length`)) === 0, "the page is adopted, not rebuilt", await js(`[window.__removed, window.__errors]`));
+    const values = () => js(`JSON.stringify(window.__form.values)`).then(JSON.parse);
+    const errors = () => js(`[...document.querySelectorAll("form .afw-ui-field-error")].map((e) => e.textContent.trim())`);
+    const type = async (selector, text) => {
+      await click(selector);
+      for (const key of text) await press(key);
+    };
+    check((await errors()).length === 0, "no error before anyone did anything");
+
+    // Leaving a field empty validates it (the form's default mode).
+    await click('input[name="email"]');
+    check((await errors()).length === 0, "nor while in the first field");
+    await press("Tab");
+    const first = await js(`(() => { const i = document.querySelector('input[name="email"]'); return { shown: [...document.querySelectorAll(".afw-ui-field-error")].map((e) => e.textContent.trim()), invalid: i.getAttribute("aria-invalid"), described: i.getAttribute("aria-describedby").split(" ").map((id) => document.getElementById(id).textContent.trim()) }; })()`);
+    check(first.shown.join() === "email is required" && first.invalid === "true" && first.described.join("|") === "For receipts|email is required", "leaving a field empty shows its error, joined to it", first);
+    await type('input[name="email"]', "ada");
+    check(!(await errors()).includes("email is required") && (await values()).email === "ada", "typing clears it", await errors());
+
+    // An error that appears on leaving moves the page. A press that is under way must not miss.
+    await js(`window.__form.reset({})`);
+    await js(`document.querySelector('input[name="email"]').focus()`);
+    await js(`document.querySelector('input[name="terms"]').scrollIntoView({ block: "center", behavior: "instant" })`);
+    const at = await center('input[name="terms"]');
+    for (const type of ["mousePressed", "mouseReleased"]) {
+      await cdp.send("Input.dispatchMouseEvent", { type, ...at, button: "left", clickCount: 1 });
+      if (type === "mousePressed") {
+        await sleep(100);
+        const held = await center('input[name="terms"]');
+        check(held.y === at.y && (await errors()).length === 0, "nothing moves while the mouse is down", [at, held]);
+      }
+    }
+    await sleep(80);
+    check((await values()).terms === true && (await errors()).includes("email is required"), "the click arrives, then the error shows", [await values(), await errors()]);
+    await click('input[name="terms"]');
+
+    // A refused submit shows the rest.
+    await click('button[type="submit"]');
+    const all = await errors();
+    check(all.length === 16 && (await js(`document.querySelector("#sent").textContent`)) === "", "a refused submit shows the error of every field", all);
+    check((await js(`document.activeElement.name + document.activeElement.type`)) === "emailemail", "and moves the focus to the first", await js(`document.activeElement.outerHTML.slice(0, 80)`));
+    check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
+
+    await type('input[name="email"]', "ada");
+    await type('input[name="password"]', "abc");
+    await click(".afw-ui-password-toggle");
+    check((await js(`document.querySelector('input[name="password"]').value`)) === "abc", "showing a password keeps it");
+    await type("textarea", "hi");
+    await js(`document.querySelector("select").focus()`);
+    await press("i");
+    check((await values()).country === "in", "a select", (await values()).country);
+    await type('input[name="seats"]', "4");
+    check((await values()).seats === 4, "a number is a number", (await values()).seats);
+    await click('.afw-ui-number-steps button:last-child');
+    check((await values()).seats === 5, "also from its buttons", (await values()).seats);
+    await js(`document.querySelector('input[name="volume"]').focus()`);
+    await press("ArrowRight");
+    check((await values()).volume === 51, "a slider's too", (await values()).volume);
+    await js(`document.querySelector('[data-thumb="start"]').focus()`);
+    await press("ArrowRight");
+    check(JSON.stringify((await values()).price) === "[1,500]", "a range is a pair", (await values()).price);
+    await type(".afw-ui-combobox-input", "par");
+    check((await values()).city === undefined, "search text is not the value", (await values()).city);
+    await press("ArrowDown");
+    await press("Enter");
+    check((await values()).city === "par", "the chosen option is", (await values()).city);
+    await click(".afw-ui-multiselect-input");
+    for (const key of ["ArrowDown", "Enter", "ArrowDown", "Enter", "Escape"]) await press(key);
+    check(JSON.stringify((await values()).skills) === '["maa","par"]', "several are a list", (await values()).skills);
+    await press("Tab");
+
+    // The calendar is part of its field: going there is not leaving.
+    await js(`window.__form.reset({ ...window.__form.values, due: "" })`);
+    await click('input[name="due"]');
+    await click(".afw-ui-date-button");
+    await sleep(200);
+    check((await js(`window.__form.touched.due || false`)) === false && (await errors()).length === 0, "opening the calendar does not count as leaving the field", await errors());
+    await press("Enter");
+    await sleep(250);
+    check(/^\d{4}-\d\d-\d\d$/.test((await values()).due), "a date is its text", (await values()).due);
+    await click(".afw-ui-date-range .afw-ui-date-button");
+    await sleep(200);
+    for (const key of ["Enter", "ArrowRight", "Enter"]) await press(key);
+    await sleep(250);
+    const stay = (await values()).stay;
+    check(stay?.start < stay?.end, "a stay has two", stay);
+
+    await click('.afw-ui-toggle:has([value="grid"])');
+    await click('input[name="plan"][value="team"]');
+    await click('input[name="topics"][value="security"]');
+    await click('input[name="topics"][value="billing"]');
+    await click('input[name="alerts"]');
+    await click('input[name="terms"]');
+    const { root } = await cdp.send("DOM.getDocument");
+    const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector: 'input[type="file"]' });
+    await cdp.send("DOM.setFileInputFiles", { nodeId, files: [join(HERE, "run.mjs")] });
+    await sleep(150);
+    const chosen = await js(`(() => { const v = window.__form.values; return JSON.stringify([v.view, v.plan, v.topics, v.alerts, v.terms, v.files.map((f) => f instanceof File && f.name)]); })()`);
+    check(chosen === '["grid","team",["security","billing"],true,true,["run.mjs"]]', "choices, switches and files", chosen);
+    await click('button[type="submit"]');
+    const sent = await js(`document.querySelector("#sent").textContent`);
+    check((await errors()).length === 0 && JSON.parse(sent || "{}").seats === 5, "then it is sent", [await errors(), sent]);
+
+    // Whatever the first wrong field is, it gets the focus, and nothing pops up.
+    const wrong = [];
+    for (const name of ["password", "country", "seats", "volume", "price", "city", "skills", "due", "stay", "view", "files", "plan", "topics", "terms"]) {
+      await js(`window.__was ??= { ...window.__form.values }; window.__form.reset({ ...window.__was, ${name}: null }); document.activeElement.blur()`);
+      await click('button[type="submit"]');
+      await sleep(30);
+      const got = await js(`(() => { const a = document.activeElement, f = a.closest(".afw-ui-field, fieldset, [role=radiogroup], [role=group]"); return { tag: a.tagName, error: document.querySelector(".afw-ui-field-error")?.textContent.trim(), inside: !!a.closest("form") && a.type !== "submit" && [...document.querySelectorAll(".afw-ui-field-error")].some((e) => { let p = a; while (p && !p.contains(e)) p = p.parentElement; return p && p.tagName !== "FORM"; }), open: document.querySelectorAll(":popover-open").length }; })()`);
+      if (!got.inside || got.open || got.error !== name + " is required") wrong.push([name, got]);
+    }
+    check(!wrong.length, "each field can be the first with an error", wrong);
+
+    // Two dates in a phone's column are whole, one under the other.
+    await viewport(320);
+    await sleep(100);
+    const dates = await js(`(() => {
+      const box = document.querySelector(".afw-ui-date-range .afw-ui-input-group, .afw-ui-date-range .afw-ui-date").getBoundingClientRect();
+      return [...document.querySelectorAll(".afw-ui-date-range input[type=date]")].map((i) => {
+        const r = i.getBoundingClientRect(), style = i.getAttribute("style");
+        i.style.cssText = "flex: none; inline-size: max-content";
+        const needs = i.getBoundingClientRect().width;
+        style === null ? i.removeAttribute("style") : i.setAttribute("style", style);
+        return { width: r.width, needs, y: r.y, inside: r.left >= box.left && r.right <= box.right && r.bottom <= box.bottom + 0.5 };
+      });
+    })()`);
+    check(dates.length === 2 && dates.every((d) => d.width >= d.needs - 0.5 && d.inside) && dates[1].y > dates[0].y, "two dates in a narrow column are not cut off", dates);
+    await viewport(1100);
+
+    // Reset, to no values and to some.
+    const shown = () => js(`JSON.stringify([...document.querySelectorAll("form input:not([type=hidden]):not([type=file]), form select, form textarea")].filter((e) => !e.closest(".afw-ui-calendar")).map((e) => /radio|checkbox/.test(e.type) ? e.checked : e.value).concat(document.querySelectorAll(".afw-ui-tag, .afw-ui-upload-file").length))`);
+    await js(`window.__form.reset({})`);
+    await sleep(100);
+    const none = await shown();
+    check(none === '["","","","","","50","0","500","","","","","",false,false,false,false,false,false,false,false,0]', "a reset to nothing empties every field", none);
+    await js(`window.__form.reset({ email: "a@b.c", password: "x", about: "hi", country: "fr", seats: 3, volume: 20, price: [50, 200], city: "tyo", skills: ["maa"], due: "2026-12-24", stay: { start: "2026-12-24", end: "2026-12-26" }, view: "list", files: [], plan: "free", topics: ["billing"], alerts: true, terms: true })`);
+    await sleep(100);
+    const some = await shown();
+    check(some === '["a@b.c","x","hi","fr","3","20","50","200","Tokyo","","2026-12-24","2026-12-24","2026-12-26",true,false,true,false,true,false,true,true,1]', "a reset to values shows them", some);
+    check((await js(`window.__errors.length`)) === 0, "nothing logged at the end", await js(`window.__errors`));
+  }
+
+  {
     console.log("\n▶ description list");
     // Each pair's first value against its label (below, or beside and level), and where values start.
     const pairs = (id) => js(`[...document.querySelectorAll("#${id} > div")].map((row) => {
@@ -1669,7 +1815,7 @@ try {
 
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());

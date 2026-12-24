@@ -13,6 +13,7 @@
 
 
 import { untracked } from "@opentf/afw";
+import { inputHandler, leftAll, problemOf } from "../internal/binding.js";
 import { validDate } from "../internal/dates.js";
 import { invoker } from "../internal/invoke.js";
 import { tether } from "../internal/position.js";
@@ -28,7 +29,7 @@ const LABELS = {
   unavailable: "This date isn't available",
 };
 
-function DateInput({ value, min, max, blocked, disabled, readonly, required, invalid, variant, message, onValueChange, ...rest }) {
+function DateInput({ value, min, max, blocked, disabled, readonly, required, invalid, variant, message, onValueChange, oninput, ...rest }) {
   const input = $ref();
   const initial = value ?? "";
   // Written only when it differs: half a typed date reads as "", and assigning would erase it.
@@ -59,7 +60,10 @@ function DateInput({ value, min, max, blocked, disabled, readonly, required, inv
       readonly={readonly}
       required={required || undefined}
       aria-invalid={invalid ? "true" : undefined}
-      oninput={(e) => onValueChange(e.currentTarget.value || null)}
+      oninput={(e) => {
+        oninput?.(e);
+        onValueChange(e.currentTarget.value || null);
+      }}
       onclick={(e) => {
         // Where a click opens the browser's own calendar (Firefox, Safari), there would be two.
         if (matchMedia("(pointer: fine)").matches) e.preventDefault();
@@ -69,7 +73,7 @@ function DateInput({ value, min, max, blocked, disabled, readonly, required, inv
 }
 
 // The frame, the button and the popup. `children` are the inputs.
-function DateFrame({ label, disabled, range, months, calendar, value, onPick, children }) {
+function DateFrame({ label, disabled, range, months, calendar, value, onPick, onLeave, children }) {
   const popupId = $id();
   const box = $ref();
   const button = $ref();
@@ -97,7 +101,7 @@ function DateFrame({ label, disabled, range, months, calendar, value, onPick, ch
   };
 
   return (
-    <div ref={box} class="afw-ui-input-group afw-ui-date" data-range={range ? "" : undefined}>
+    <div ref={box} class="afw-ui-input-group afw-ui-date" data-range={range ? "" : undefined} onfocusout={onLeave}>
       <span
         class="afw-ui-date-inputs"
         onkeydown={(e) => {
@@ -161,9 +165,16 @@ export function DatePicker({
   locale,
   firstDayOfWeek,
   labels,
+  oninput,
+  onblur,
+  error,
+  isTouched,
+  checked,
   ...rest
 }) {
   const field = $context(FieldContext);
+  const problem = $derived(problemOf(error, isTouched));
+  onMount(() => field?.report(() => problem));
   const ownId = $id();
   const text = $derived({ ...LABELS, ...labels });
   let current = $state(value ?? defaultValue ?? null);
@@ -181,7 +192,7 @@ export function DatePicker({
     onValueChange?.(next);
   };
   return (
-    <DateFrame label={text.choose} disabled={disabled || readonly} range={false} months={1} value={current} onPick={set} calendar={{ min, max, isDateDisabled, locale, firstDayOfWeek, labels }}>
+    <DateFrame label={text.choose} disabled={disabled || readonly} range={false} months={1} value={current} onPick={set} onLeave={leftAll(onblur, isTouched)} calendar={{ min, max, isDateDisabled, locale, firstDayOfWeek, labels }}>
       <DateInput
         {...rest}
         id={field?.controlId ?? rest.id ?? ownId}
@@ -194,8 +205,9 @@ export function DatePicker({
         readonly={readonly}
         variant={variant}
         required={field?.required() || "required" in rest}
-        invalid={field?.invalid() || rest["aria-invalid"] === "true"}
+        invalid={field?.invalid() || problem || rest["aria-invalid"] === "true"}
         aria-describedby={describe(field, null, rest["aria-describedby"])}
+        oninput={inputHandler(oninput, isTouched, onValueChange)}
         onValueChange={set}
       />
     </DateFrame>
@@ -219,19 +231,26 @@ export function DateRangePicker({
   locale,
   firstDayOfWeek,
   labels,
+  oninput,
+  onblur,
+  error,
+  isTouched,
+  checked,
   ...rest
 }) {
   const field = $context(FieldContext);
+  const problem = $derived(problemOf(error, isTouched));
+  onMount(() => field?.report(() => problem));
   const ownId = $id();
   const text = $derived({ ...LABELS, ...labels });
-  let current = $state(value ?? defaultValue ?? NONE);
+  let current = $state(value || defaultValue || NONE);
   let given = value;
   $effect(() => {
     const next = value; // null is a value too, so the picker's own state follows it
     untracked(() => {
       if (next === given) return;
       given = next;
-      current = next ?? NONE;
+      current = next || NONE;
     });
   });
   const isBlocked = (date) => Boolean(validDate(date) && isDateDisabled?.(date));
@@ -241,10 +260,10 @@ export function DateRangePicker({
   };
   const describedBy = $derived(describe(field, null, rest["aria-describedby"]));
   const required = $derived(field?.required() || "required" in rest);
-  const invalid = $derived(field?.invalid() || rest["aria-invalid"] === "true");
+  const invalid = $derived(field?.invalid() || problem || rest["aria-invalid"] === "true");
   return (
     <div {...rest} class={["afw-ui-date-range", rest.class]} role="group" aria-labelledby={field?.labelId ?? rest["aria-labelledby"]} aria-describedby={describedBy}>
-      <DateFrame label={text.chooseRange} disabled={disabled || readonly} range={true} months={viewport.atLeast("sm") ? 2 : 1} value={current} onPick={set} calendar={{ min, max, isDateDisabled, locale, firstDayOfWeek, labels }}>
+      <DateFrame label={text.chooseRange} disabled={disabled || readonly} range={true} months={viewport.atLeast("sm") ? 2 : 1} value={current} onPick={set} onLeave={leftAll(onblur, isTouched)} calendar={{ min, max, isDateDisabled, locale, firstDayOfWeek, labels }}>
         <DateInput
           id={field?.controlId ?? ownId}
           aria-label={text.start}

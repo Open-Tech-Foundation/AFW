@@ -31,6 +31,7 @@
 // - A thumb stops at the other. Thumbs on the same value come apart whichever way you drag.
 
 import { describe, FieldContext, GroupContext, InputGroup } from "./Field.jsx";
+import { given, inputHandler, left, leftAll, problemOf } from "../internal/binding.js";
 
 const numberOf = (text) => (text === "" ? null : Number(text));
 const HOLD = 400; // ms before a held button repeats
@@ -58,6 +59,11 @@ export function NumberField({
   decreaseLabel = "Decrease",
   increaseLabel = "Increase",
   onValueChange,
+  oninput,
+  onblur,
+  error,
+  isTouched,
+  checked,
   ...rest
 }) {
   return (
@@ -74,27 +80,34 @@ export function NumberField({
         decreaseLabel={decreaseLabel}
         increaseLabel={increaseLabel}
         onValueChange={onValueChange}
+        oninput={oninput}
+        onblur={onblur}
+        error={error}
+        isTouched={isTouched}
       />
     </InputGroup>
   );
 }
 
 // Inside the group, to be described by the text around it.
-function NumberInput({ value, min, max, step, disabled, readonly, variant, decreaseLabel, increaseLabel, onValueChange, ...rest }) {
+function NumberInput({ value, min, max, step, disabled, readonly, variant, decreaseLabel, increaseLabel, onValueChange, oninput, onblur, error, isTouched, ...rest }) {
   const field = $context(FieldContext);
+  const problem = $derived(problemOf(error, isTouched));
+  onMount(() => field?.report(() => problem));
   const group = $context(GroupContext);
   const ownId = $id();
   const id = field?.controlId ?? rest.id ?? ownId;
   const input = $ref();
-  let now = $state(value ?? null);
-  const first = value ?? "";
+  const number = $derived(given(value, isTouched));
+  let now = $state(number ?? null);
+  const first = number ?? "";
 
   // Written only when the number differs: "1.", "1.0" and "-" are on their way to a number, and
   // assigning the value would take away what was typed.
   $effect(() => {
-    if (value === undefined || !input) return;
-    if (numberOf(input.value) !== (value ?? null)) input.value = String(value ?? "");
-    now = value ?? null;
+    if (number === undefined || !input) return;
+    if (numberOf(input.value) !== number) input.value = String(number ?? "");
+    now = number;
   });
 
   // The wheel must scroll the page, not change a number that has the focus.
@@ -107,7 +120,8 @@ function NumberInput({ value, min, max, step, disabled, readonly, variant, decre
     };
   });
 
-  const change = () => {
+  const change = (e) => {
+    inputHandler(oninput, isTouched, onValueChange)?.(e);
     now = numberOf(input.value);
     onValueChange?.(now);
   };
@@ -167,9 +181,10 @@ function NumberInput({ value, min, max, step, disabled, readonly, variant, decre
         disabled={disabled}
         readonly={readonly}
         aria-describedby={describe(field, group, rest["aria-describedby"])}
-        aria-invalid={field?.invalid() ? "true" : rest["aria-invalid"]}
+        aria-invalid={field?.invalid() || problem ? "true" : rest["aria-invalid"]}
         required={field?.required() || "required" in rest || undefined}
         oninput={change}
+        onblur={left(onblur, isTouched)}
       />
       {/* Not Tab stops: the arrow keys do the same in the input. */}
       <span class="afw-ui-number-steps" onmousedown={(e) => e.preventDefault()} oncontextmenu={(e) => e.preventDefault()}>
@@ -186,21 +201,26 @@ function NumberInput({ value, min, max, step, disabled, readonly, variant, decre
   );
 }
 
-export function Slider({ value, min = 0, max = 100, step = 1, disabled = false, format, showValue = true, onValueChange, onValueCommit, ...rest }) {
+export function Slider({ value, min = 0, max = 100, step = 1, disabled = false, format, showValue = true, onValueChange, onValueCommit, oninput, onblur, error, isTouched, checked, ...rest }) {
   const field = $context(FieldContext);
+  const problem = $derived(problemOf(error, isTouched));
+  onMount(() => field?.report(() => problem));
+  const number = $derived(given(value, isTouched));
   const ownId = $id();
   const input = $ref();
   // Where the thumb is: the app's value, then wherever it was moved, so the fill and the text
   // follow it even when the app keeps passing the same value. Without one it starts in the
   // middle, as the browser does.
-  let own = $state(value ?? min + (max - min) / 2);
+  const middle = () => min + (max - min) / 2;
+  let own = $state(number ?? middle());
   const now = $derived(Math.min(Math.max(own, min), Math.max(min, max)));
   const say = (n) => String(format ? format(n) : n);
   const text = $derived(say(now));
   const filled = $derived(max > min ? (now - min) / (max - min) : 0);
 
   $effect(() => {
-    if (value !== undefined && value !== null) own = value;
+    if (number !== undefined && number !== null) own = number;
+    else if (isTouched) own = middle(); // the form was reset to no value
   });
   // After `min` and `max`: the browser clamps a value to the limits it has at that moment.
   $effect(() => {
@@ -232,12 +252,14 @@ export function Slider({ value, min = 0, max = 100, step = 1, disabled = false, 
         disabled={disabled}
         aria-valuetext={format ? text : undefined}
         aria-describedby={describe(field, null, rest["aria-describedby"])}
-        aria-invalid={field?.invalid() ? "true" : rest["aria-invalid"]}
+        aria-invalid={field?.invalid() || problem ? "true" : rest["aria-invalid"]}
         oninput={(e) => {
+          inputHandler(oninput, isTouched, onValueChange)?.(e);
           own = Number(e.currentTarget.value);
           onValueChange?.(own);
         }}
         onchange={(e) => onValueCommit?.(Number(e.currentTarget.value))}
+        onblur={left(onblur, isTouched)}
       />
       {showValue ? (
         // The texts of both ends hold its width, so the track keeps its length during a drag.
@@ -260,15 +282,23 @@ export function RangeSlider({
   labels,
   onValueChange,
   onValueCommit,
+  oninput,
+  onblur,
+  error,
+  isTouched,
+  checked,
   ...rest
 }) {
   const field = $context(FieldContext);
+  const problem = $derived(problemOf(error, isTouched));
+  onMount(() => field?.report(() => problem));
+  const range = $derived(given(value, isTouched));
   const ownId = $id();
   const lowInput = $ref();
   const highInput = $ref();
   const names = $derived({ ...RANGE_LABELS, ...labels });
   // Its own state, which follows `value`. `null` is the whole range, also when the limits change.
-  let own = $state(value ?? null);
+  let own = $state(range ?? null);
   const pair = $derived(
     (own ?? [min, max]).map((n) => Math.min(Math.max(n, min), Math.max(min, max))).sort((a, b) => a - b),
   );
@@ -277,15 +307,16 @@ export function RangeSlider({
   const say = (n) => String(format ? format(n) : n);
   const both = (a, b) => `${say(a)} – ${say(b)}`;
   const part = (n) => (max > min ? (n - min) / (max - min) : 0);
-  const invalid = $derived(field?.invalid() || rest["aria-invalid"] === "true");
-  const first = value ?? null;
+  const invalid = $derived(field?.invalid() || problem || rest["aria-invalid"] === "true");
+  const first = range ?? null;
 
   let held = $state(null); // the thumb a drag is moving: 0 or 1
   let together = null; // where both thumbs were when a press began
   let before = null; // the value until the change that isn't committed yet
 
   $effect(() => {
-    if (value !== undefined && value !== null) own = value;
+    if (range !== undefined && range !== null) own = range;
+    else if (isTouched) own = null;
   });
   const write = (a, b) => {
     if (lowInput.value !== String(a)) lowInput.value = String(a);
@@ -353,6 +384,7 @@ export function RangeSlider({
       {...rest}
       class={["afw-ui-slider", rest.class]}
       role="group"
+      onfocusout={leftAll(onblur, isTouched)}
       aria-labelledby={field?.labelId ?? rest["aria-labelledby"]}
       aria-describedby={describe(field, null, rest["aria-describedby"])}
       data-disabled={disabled ? "" : undefined}

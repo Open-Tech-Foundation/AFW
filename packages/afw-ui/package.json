@@ -47,6 +47,7 @@
   },
   "devDependencies": {
     "@opentf/afw": "workspace:*",
+    "@opentf/afw-form": "workspace:*",
     "@opentf/afw-test": "workspace:*"
   }
 }

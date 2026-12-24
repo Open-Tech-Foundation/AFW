@@ -189,6 +189,9 @@ importers:
       '@opentf/afw':
         specifier: workspace:*
         version: link:../afw
+      '@opentf/afw-form':
+        specifier: workspace:*
+        version: link:../afw-form
       '@opentf/afw-test':
         specifier: workspace:*
         version: link:../afw-test

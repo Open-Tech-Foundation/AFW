@@ -18,6 +18,7 @@
 // - With `filter={false}` the options come from your query; tags keep the label of an option
 //   that is no longer in the results.
 
+import { given, inputHandler, left, problemOf } from "../internal/binding.js";
 import { announce } from "../internal/announce.js";
 import { tether } from "../internal/position.js";
 import { VisuallyHidden } from "./Button.jsx";
@@ -43,9 +44,16 @@ export function MultiSelect({
   addedText = (label) => `${label} added`,
   removedText = (label) => `${label} removed`,
   removeLabel = (label) => `Remove ${label}`,
+  oninput,
+  onblur,
+  error,
+  isTouched,
+  checked,
   ...rest
 }) {
   const field = $context(FieldContext);
+  const problem = $derived(problemOf(error, isTouched));
+  onMount(() => field?.report(() => problem));
   const ownId = $id();
   const listId = $id();
   const chosenId = $id();
@@ -54,7 +62,7 @@ export function MultiSelect({
   const popup = $ref();
 
   let internal = $state(defaultValue ?? []);
-  const current = $derived(value ?? internal);
+  const current = $derived(given(value, isTouched) ?? (isTouched ? [] : internal));
   const labels = new Map(); // of every option seen, for tags whose option left the results
   const all = $derived(
     (options ?? []).map(normalize).map((o) => {
@@ -189,10 +197,11 @@ export function MultiSelect({
         break;
     }
   };
-  const onBlur = () => {
+  const onBlur = (e) => {
     close();
     if (allowCustomValue) addTyped();
     else setQuery("");
+    left(onblur, isTouched)(e);
   };
   // A press beside the input must not take the focus from it. (A block body: a handler that
   // returns `false` cancels the press, and the input would never get the focus.)
@@ -244,10 +253,11 @@ export function MultiSelect({
           aria-controls={listId}
           aria-activedescendant={highlighted ? optionId(highlighted.value) : undefined}
           aria-describedby={[tags.length ? chosenId : null, describe(field, null, rest["aria-describedby"])].filter(Boolean).join(" ") || undefined}
-          aria-invalid={field?.invalid() ? "true" : rest["aria-invalid"]}
+          aria-invalid={field?.invalid() || problem ? "true" : rest["aria-invalid"]}
           aria-required={field?.required() || "required" in rest ? "true" : undefined}
           required={((field?.required() || "required" in rest) && !tags.length) || undefined}
           oninput={(e) => {
+            inputHandler(oninput, isTouched, onValueChange)?.(e);
             setQuery(e.currentTarget.value);
             open = true;
             active = null;
