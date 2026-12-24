@@ -105,7 +105,7 @@ export function DataTable({
   resizable = true,
   onColumnResize,
   labels,
-  // Table's own: named here, since what `...rest` passes on is read once.
+  // Table's own: named here, since `...rest` holds attributes, whose names are lowercase.
   caption,
   hideCaption,
   variant,

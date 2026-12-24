@@ -1756,6 +1756,8 @@ try {
     await click("#to-ar");
     check(await until(`document.querySelector(".afw-ui-pagination-size label").textContent === "عدد الصفوف في الصفحة"`), "switching the language changes them on the page", await seen());
     check((await words(".afw-ui-table-selection [role=status]")) === "صفان محددان", "with that language's own plural, for two", await seen());
+    const passed = await js(`(() => { const f = document.querySelector("input[name=q]"), b = document.querySelector("#own-name"); return [f.placeholder, f.title, f.value, b.getAttribute("aria-label"), b.className].join(" | "); })()`);
+    check(passed === "الاسم | الفريق | Zo | دعوة شخص | afw-ui-button is-other", "a placeholder, a title, a label and a class passed to the kit change too", passed);
     check((await words(".afw-ui-table-caption")) === "الفريق", "the table's caption changes too", await words(".afw-ui-table-caption"));
     check((await spills()).length === 0, "a calendar's Arabic day and month names fit", await spills());
     check((await name(".afw-ui-pagination")) === "Pagination des résultats", "what Arabic lacks shows in the app's default language", await name(".afw-ui-pagination"));

@@ -97,7 +97,7 @@ function NumberInput({ value, min, max, step, disabled, readonly, variant, decre
   onMount(() => field?.report(() => problem));
   const group = $context(GroupContext);
   const ownId = $id();
-  const id = field?.controlId ?? rest.id ?? ownId;
+  const id = $derived(field?.controlId ?? rest.id ?? ownId);
   const input = $ref();
   const number = $derived(given(value, isTouched));
   let now = $state(number ?? null);

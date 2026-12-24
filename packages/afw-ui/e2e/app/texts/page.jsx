@@ -1,7 +1,7 @@
 import "./texts.js";
 import { setLocale } from "@opentf/afw";
 import { t } from "@opentf/afw-i18n";
-import { Button, Calendar, Combobox, Confirmer, confirm, Container, DataTable, DatePicker, Field, FileUpload, Inline, Pagination, Stack } from "@opentf/afw-ui";
+import { Button, Calendar, Combobox, Confirmer, confirm, Container, DataTable, DatePicker, Field, FileUpload, Inline, Pagination, Stack, TextField } from "@opentf/afw-ui";
 import { InviteButton } from "./InviteButton.jsx";
 
 const ROWS = [{ id: 1, name: "Zoé", city: "Lyon" }, { id: 2, name: "Ada", city: "Tunis" }, { id: 3, name: "Bo", city: "Genève" }];
@@ -30,6 +30,8 @@ export default function TextsPage() {
           <Pagination page={2} pageCount={4} pageSize={10} />
           <div id="calendars"><Calendar months={1} /><div style="inline-size: 13.5rem"><Calendar /></div></div>
           <Field label="1"><Combobox options={["Lyon", "Tunis"]} /></Field>
+          <Field label="4"><TextField id="search" name="q" value="Zo" placeholder={t("team.name")} title={t("team.title")} /></Field>
+          <Button id="own-name" aria-label={t("team.invite")} class={t("team.title") === "Team" ? "is-en" : "is-other"}>+</Button>
           <Field label="2"><DatePicker defaultValue="2026-12-24" /></Field>
           <Field label="3"><FileUpload multiple maxFiles={3} maxSize={2000000} /></Field>
         </Stack>
