@@ -290,6 +290,14 @@ export default function Variants() {
               </Inline>
             </DialogContent>
           </Dialog>
+          <Dialog>
+            <DialogTrigger>Long dialog</DialogTrigger>
+            <DialogContent>
+              <DialogTitle>Terms of service</DialogTitle>
+              {Array.from({ length: 24 }, (_, i) => <Text key={i}>{`${i + 1}. You keep your work, we keep it safe, and either of us can end this with a month's notice.`}</Text>)}
+              <DialogClose variant="filled" tone="accent">Agree</DialogClose>
+            </DialogContent>
+          </Dialog>
           <Popover>
             <PopoverTrigger variant="soft">Share</PopoverTrigger>
             <PopoverContent aria-label="Share" role="group"><Text>Anyone with the link can view.</Text><PopoverClose variant="soft" size="sm">Done</PopoverClose></PopoverContent>
