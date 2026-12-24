@@ -1414,9 +1414,14 @@
   .afw-ui-date-inputs {
     flex: 1;
     display: flex;
+    flex-wrap: wrap; /* two dates in a narrow column */
     align-items: center;
-    gap: 0.5rem;
+    column-gap: 0.5rem;
     min-inline-size: 0;
+  }
+  .afw-ui-date-range .afw-ui-date-input {
+    flex: 1 0 auto; /* as wide as a date, so the second one wraps before either is cut off */
+    inline-size: auto;
   }
   .afw-ui-date-input::-webkit-calendar-picker-indicator {
     display: none; /* the button opens the calendar */

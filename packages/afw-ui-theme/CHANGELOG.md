@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- The two dates of a `DateRangePicker` wrap in a narrow column instead of running out of it.
 - A vertical `Divider` fills its row in apps that use Tailwind. It was one line of text high, at the
   top of the row.
 
