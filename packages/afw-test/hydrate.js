@@ -7,7 +7,7 @@ import {
 } from '@opentf/afw/runtime';
 import { collectRenderFailures, hasServerRenderer, ssgComponent } from '@opentf/afw/server';
 
-import { track } from './mounted.js';
+import { assignProps, track } from './mounted.js';
 
 const NEEDS_TARGET = 'compile the tests with the AFW plugin option `target: "test"` (and an @opentf/afw-compiler that has it)';
 
@@ -52,7 +52,7 @@ export function hydrate(target, props = {}, { layouts = [] } = {}) {
   beginHydration();
   try {
     if (host) {
-      Object.assign(host, props);
+      assignProps(host, props);
       document.body.appendChild(container);
     } else {
       connect(container, () => adopt(views, props, container, nodes));

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `render()`, `rerender()` and `hydrate()` set props as a parent's JSX does: `rerender({ title })` reaches a
+  component that passes `...rest` on, and `"data-*"` props are no longer lost.
+
 ## [1.40.0] - 2026-12-24
 
 ### Changed

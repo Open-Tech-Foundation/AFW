@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 
 import { mount, runCleanup } from '@opentf/afw/runtime';
 
-import { track, unmountAll } from './mounted.js';
+import { assignProps, track, unmountAll } from './mounted.js';
 
 /** Mount a registered component, page factory, or tag and bind DOM queries to it. */
 export function render(Component, props = {}) {
@@ -21,7 +21,7 @@ export function render(Component, props = {}) {
       const tag = typeof Component === 'string' ? Component : Component.tag;
       if (!tag) throw new Error('render(): custom element must expose its registered .tag');
       const element = document.createElement(tag);
-      Object.assign(element, props);
+      assignProps(element, props);
       host = element;
       container.appendChild(element);
       document.body.appendChild(container);
