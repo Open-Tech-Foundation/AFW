@@ -79,6 +79,16 @@ describe("ssgComponent + hydration collector", () => {
     expect(JSON.parse(endHydrationCollect())).toEqual([{ label: "hi", __afwFn: ["onClick"] }]);
   });
 
+  test("names a prop with a function inside, and sends no copy that lacks it", () => {
+    const tag = register("afw-cols", () => "x");
+    beginHydrationCollect();
+    const columns = [{ key: "id" }, { key: "size", cell: (row) => `${row.size} KB` }];
+    ssgComponent(tag, { rows: [{ id: 1 }], columns, labels: { sorted: () => "" }, due: new Date(0) }, "");
+    expect(JSON.parse(endHydrationCollect())).toEqual([
+      { rows: [{ id: 1 }], due: "1970-01-01T00:00:00.000Z", __afwFn: ["columns", "labels"] },
+    ]);
+  });
+
   test("a component without function props gets no __afwFn", () => {
     const tag = register("afw-plain", () => "x");
     beginHydrationCollect();

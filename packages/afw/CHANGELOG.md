@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- A server-rendered component whose prop has functions inside, like a table's
+  `columns={[{ cell: (row) => … }]}`, waits for that prop before it hydrates, as it did for a
+  prop that is a function. It started with a copy that lacked them: the page showed the raw
+  values for a moment and logged a mismatch.
+- Such a component also waits for its other object props (`rows`), so what they render, like a
+  badge in a cell, is adopted instead of rendered again when the parent sets them.
+- The same for a function prop with a default (`format = String`): it hydrated with the default
+  before its parent's function arrived.
+
 ## [0.43.0] - 2026-12-23
 
 ### Security

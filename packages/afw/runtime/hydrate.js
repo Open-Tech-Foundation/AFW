@@ -17,7 +17,7 @@
 
 import { DEV } from "../core/dev.js";
 import { reportError } from "../core/errors.js";
-import { parseProps } from "../core/html.js";
+import { isTrustedHtml, parseProps } from "../core/html.js";
 import { untracked } from "../core/signals.js";
 
 /** Comment markers bounding a dynamic text hole in server HTML. */
@@ -282,6 +282,14 @@ function reportLostProps(el, id, reason) {
  * its prop signals, falling back to attributes/defaults when it returns `null`.
  */
 export function hydrationProps(el) {
+  const sent = readHydrationProps(el);
+  // A component's constructor asks before it has any props: from here on its setters cross
+  // off what the payload only names (`awaitHydrationProps`), also those set before it connects.
+  if (sent?.__afwFn && !el._props && el.__afwAwait === undefined) el.__afwAwait = namedProps(sent);
+  return sent;
+}
+
+function readHydrationProps(el) {
   if (!el || typeof el.getAttribute !== "function") return null;
   const data = hydrationPayload();
   const id = el.getAttribute("data-h");
@@ -302,25 +310,49 @@ export function hydrationProps(el) {
 }
 
 /**
- * The function props a parent passes to a server-rendered component (`onSave={…}`,
- * `render={(x) => …}`) cannot travel in the payload, which names them instead
- * (`__afwFn`). The component upgrades and would adopt as soon as its module loads, before
- * the parent's hydrate pass sets them, so its adopt walk would bind `undefined` handlers
- * and call missing functions. When any is still unset, this defers the adoption: the
- * parent's assignment of the last one resumes it, still inside the pass. Returns whether
- * the caller (the component's `connectedCallback`) must stop for now. The component's
- * property setters report each assignment through {@link hydrationPropSet}.
+ * The props a parent passes to a server-rendered component that are, or hold, a function
+ * (`onSave={…}`, `columns={[{ cell: (row) => … }]}`) cannot travel in the payload, which
+ * names them instead (`__afwFn`). The component upgrades and would adopt as soon as its
+ * module loads, before the parent's hydrate pass sets them, so its adopt walk would bind
+ * `undefined` handlers and call missing functions. When any is still unset, this defers the
+ * adoption: the parent's assignment of the last one resumes it, still inside the pass.
+ * Returns whether the caller (the component's `connectedCallback`) must stop for now. The
+ * component's property setters report each assignment through {@link hydrationPropSet}.
  */
 export function awaitHydrationProps(host) {
-  if (!_hydrating || host.__afwAwait) return !!host.__afwAwait;
-  if (awaitProvider(host)) return true;
-  const names = hydrationProps(host)?.__afwFn;
-  if (!Array.isArray(names)) return false;
+  if (host.__afwAwait?.held) return true;
+  if (!_hydrating) {
+    host.__afwAwait = null;
+    return false;
+  }
+  return awaitProvider(host) || awaitNamedProps(host);
+}
+
+/**
+ * The props to wait for: those the payload names, then its other objects too, whatever
+ * their order. The parent's are equal to the ones sent but not the same, so one set after
+ * adopting would render again what it is used in. Tracked as assignments, not by value: an
+ * unset prop can have a default (`columns = []`).
+ */
+function namedProps(sent) {
+  const isData = (value) => value !== null && typeof value === "object" && !isTrustedHtml(value);
+  return new Set([...sent.__afwFn, ...Object.keys(sent).filter((name) => name !== "__afwFn" && name !== "children" && isData(sent[name]))]);
+}
+
+function awaitNamedProps(host) {
+  const sent = hydrationProps(host);
+  // Constructed before it had attributes (the parser, once the component is defined): what
+  // was set since is not known, so go by the value.
+  const unseen = host.__afwAwait === undefined;
+  const missing = unseen && sent?.__afwFn ? namedProps(sent) : host.__afwAwait;
+  host.__afwAwait = null;
   // Only declared props: their setters report the assignment (an undeclared one never would).
   const declared = host._props ?? {};
-  const missing = names.filter((name) => name in declared && host[name] == null);
-  if (missing.length === 0) return false;
-  host.__afwAwait = new Set(missing);
+  if (!missing || !sent.__afwFn.some((name) => name in declared)) return false;
+  for (const name of missing) if (!(name in declared) || (unseen && host[name] != null)) missing.delete(name);
+  if (missing.size === 0) return false;
+  missing.held = true;
+  host.__afwAwait = missing;
   // A parent that never sets one: build from scratch once the pass is over.
   afterHydration(() => {
     if (!host.__afwAwait) return;
@@ -365,7 +397,7 @@ export function hydrationPropSet(host, name) {
   const waiting = host.__afwAwait;
   if (!waiting) return;
   waiting.delete(name);
-  if (waiting.size) return;
+  if (waiting.size || !waiting.held) return;
   host.__afwAwait = null;
   // Untracked: the parent calls this from its prop effect, which must not subscribe to
   // what the child's adopt walk reads.

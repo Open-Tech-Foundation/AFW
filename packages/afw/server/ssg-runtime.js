@@ -107,6 +107,14 @@ function collectHydrationProps(props) {
   return id;
 }
 
+/** Is `value` a function, or data with one inside? Call it on what has serialized: it has no
+ * cycles. What brings its own JSON form (a Date) crosses in that form. */
+function holdsFunction(value) {
+  if (typeof value === "function") return true;
+  if (value === null || typeof value !== "object" || isTrustedHtml(value) || typeof value.toJSON === "function") return false;
+  return Object.values(value).some(holdsFunction);
+}
+
 /** A component's props with everything the payload can't carry dropped, or `null` when
  * nothing is left to send. A JSON round-trip drops functions, `undefined`, and anything
  * cyclic/DOM/signal-shaped. */
@@ -119,9 +127,14 @@ function jsonSafeProps(props) {
     return null; // cyclic / non-serializable → client falls back to attributes/defaults
   }
   // Function props (callbacks, render props) are named instead: the client component
-  // waits for its parent to set them before it adopts (`awaitHydrationProps`).
-  const fns = Object.keys(props).filter((key) => typeof props[key] === "function");
-  if (fns.length) safe = { ...(safe && typeof safe === "object" ? safe : {}), __afwFn: fns };
+  // waits for its parent to set them before it adopts (`awaitHydrationProps`). So is a prop
+  // with a function inside (`columns={[{ cell: (row) => … }]}`): the copy sent would lack it.
+  const fns = Object.keys(props).filter((key) => holdsFunction(props[key]));
+  if (fns.length) {
+    safe = { ...(safe && typeof safe === "object" ? safe : {}) };
+    for (const name of fns) delete safe[name];
+    safe.__afwFn = fns;
+  }
   if (!safe || typeof safe !== "object" || Object.keys(safe).length === 0) return null;
   return safe;
 }

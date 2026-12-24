@@ -1380,6 +1380,53 @@ describe.skipIf(!hasBin)("function props on a server-rendered component (ssg →
     "export default function P(){ let n = $state(0);" +
     ' return <main><Btn label="press" onPress={() => n++} /><p class="count">{n}</p><List items={["a", "b"]} render={(x) => <b>{x}</b>} /></main>; }';
 
+  test("a list with functions inside is waited for, so its cells are adopted as served", async () => {
+    const table =
+      "function Table({ columns, row }) { return <ul>{columns.map((c) => <li>{c.cell ? c.cell(row) : row[c.key]}</li>)}</ul>; }\n" +
+      "const COLUMNS = [{ key: \"name\" }, { key: \"size\", cell: (row) => `${row.size / 1000} KB` }];\n" +
+      'export default function P(){ return <main><Table columns={COLUMNS} row={{ name: "a.zip", size: 88000 }} /></main>; }';
+    const ssg = loadModule(await compile(table, "ssg"), { signal, ssgText, ssgComponent, ssgList, defineSSG });
+    beginHydrationCollect();
+    const html = ssg.default();
+    const payload = endHydrationCollect();
+
+    const container = document.createElement("div");
+    const script = document.createElement("script");
+    script.type = "application/json";
+    script.id = "__afw_h";
+    script.textContent = payload;
+    document.body.append(script);
+    __resetHydrationPayload();
+    beginHydration();
+    try {
+      container.innerHTML = html;
+      document.body.append(container);
+      const cells = [...container.querySelectorAll("li")];
+      expect(cells.map((c) => c.textContent)).toEqual(["a.zip", "88 KB"]);
+      const replaced = [];
+      const note = (records) => replaced.push(...records.map((r) => r.oldValue));
+      const watch = new MutationObserver(note);
+      watch.observe(container, { subtree: true, characterData: true, characterDataOldValue: true });
+      const mod = loadModule(await compile(table, "hydrate"), {
+        effect, signal, bindText, bindChild, bindList, hydrateList, setProp, cursor, claimElement, claimText, claimRegionStart, claimRegionEnd,
+        skipNode, hydrateSlot, hydrateChild, isHydrating, runBuild, HydrationMismatch, reportError, handleError, hydrationProps, template, enterHost, exitHost,
+      });
+      mod.hydrate(container);
+      endHydration();
+      await tick();
+      expect([...container.querySelectorAll("li")]).toEqual(cells);
+      expect(cells.map((c) => c.textContent)).toEqual(["a.zip", "88 KB"]);
+      note(watch.takeRecords());
+      expect(replaced.filter((text) => text !== "a.zip" && text !== "88 KB")).toEqual([]); // no raw 88000
+      watch.disconnect();
+    } finally {
+      endHydration();
+      container.remove();
+      script.remove();
+      __resetHydrationPayload();
+    }
+  });
+
   test("a callback prop works after hydration, and a render prop renders without errors", async () => {
     const ssg = loadModule(await compile(source, "ssg"), { signal, ssgText, ssgComponent, ssgList, defineSSG });
     beginHydrationCollect();
@@ -1430,6 +1477,7 @@ describe("awaitHydrationProps", () => {
   function host(payloadProps, declared) {
     const el = document.createElement("div");
     el.setAttribute("data-hp", JSON.stringify(payloadProps));
+    hydrationProps(el); // as a compiled constructor does, before it has props
     el._props = Object.fromEntries(declared.map((name) => [name, { value: null }]));
     for (const name of declared) {
       Object.defineProperty(el, name, {
@@ -1455,6 +1503,67 @@ describe("awaitHydrationProps", () => {
       expect(el.connects).toBe(0);
       el.onSave = () => {};
       expect(el.connects).toBe(0); // one still missing
+      el.onCancel = () => {};
+      expect([el.connects, el.mode]).toEqual([1, "adopt"]);
+      el.remove();
+    } finally {
+      endHydration();
+    }
+  });
+
+  test("then for its other objects, which the parent sets anew, but not for plain values", () => {
+    beginHydration();
+    try {
+      const el = host({ rows: [1], label: "x", __afwFn: ["columns"] }, ["columns", "rows", "label"]);
+      el.connectedCallback();
+      el.columns = [];
+      expect(el.connects).toBe(0);
+      el.rows = [1];
+      expect([el.connects, el.mode]).toEqual([1, "adopt"]);
+      el.remove();
+    } finally {
+      endHydration();
+    }
+  });
+
+  test("a default is not mistaken for the parent's value", () => {
+    beginHydration();
+    try {
+      const el = host({ __afwFn: ["format"] }, ["format"]);
+      el._props.format.value = () => "default";
+      el.connectedCallback();
+      expect(el.connects).toBe(0);
+      el.format = () => "given";
+      expect([el.connects, el.mode, el.format()]).toEqual([1, "adopt", "given"]);
+      el.connectedCallback(); // moved within the pass: nothing to wait for again
+      expect(el.connects).toBe(2);
+      el.remove();
+    } finally {
+      endHydration();
+    }
+  });
+
+  test("props set before it connects are not waited for", () => {
+    beginHydration();
+    try {
+      const el = host({ rows: [1], __afwFn: ["onSave"] }, ["rows", "onSave"]);
+      Object.assign(el, { rows: [1], onSave: () => {} });
+      el.connectedCallback();
+      expect([el.connects, el.mode]).toEqual([1, "adopt"]);
+      el.remove();
+    } finally {
+      endHydration();
+    }
+  });
+
+  test("constructed without its attributes, it goes by which props are still empty", () => {
+    beginHydration();
+    try {
+      const el = host({ __afwFn: ["onSave", "onCancel"] }, ["onSave", "onCancel"]);
+      delete el.__afwAwait; // its constructor saw no payload
+      el.onSave = () => {};
+      el.connectedCallback();
+      expect(el.connects).toBe(0);
       el.onCancel = () => {};
       expect([el.connects, el.mode]).toEqual([1, "adopt"]);
       el.remove();
