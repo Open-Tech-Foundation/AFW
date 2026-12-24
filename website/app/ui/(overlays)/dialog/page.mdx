@@ -16,7 +16,7 @@ A window over the page. The page behind can't be used until it closes.
 
 ## Asking first
 
-For a question that needs an answer, use `role="alertdialog"` and `closedby="none"`, so only its buttons close it. `onOpenChange` gets the `value` of the button.
+For a yes or no question, [`confirm()`](/ui/confirm) is shorter. For more than that, use `role="alertdialog"` and `closedby="none"`, so only its buttons close it. `onOpenChange` gets the `value` of the button.
 
 <Demo source={confirmSource} label="Dialog that asks first"><ConfirmDemo /></Demo>
 

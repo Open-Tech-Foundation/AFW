@@ -23,23 +23,7 @@ pnpm add @opentf/afw-ui @opentf/afw-ui-theme
 ```
 
 - Import it from your stylesheet or the entry file, not from a page. A page also runs on the server, where there is no document to style.
-- With Tailwind, theme 0.2 and older also need their tokens imported first. The next release doesn't:
-
-```css app/global.css
-@import "tailwindcss";
-@import "@opentf/afw-ui-theme/tokens";
-@import "@opentf/afw-ui-theme";
-```
-
-## With Vite
-
-`@opentf/vite-plugin-afw` 0.12 and older also need this. The next release doesn't:
-
-```js vite.config.js
-export default {
-  optimizeDeps: { exclude: ["@opentf/afw-ui"] },
-};
-```
+- With Tailwind, import it after `tailwindcss`.
 
 ## Use a component
 

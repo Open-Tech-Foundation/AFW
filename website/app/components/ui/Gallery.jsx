@@ -77,6 +77,12 @@ export function Overlays() {
     <div class="ui-gallery">
       <Item name="Dialog" href="/ui/dialog" fill>
         <div class="ui-mini ui-mini-dialog">
+          <strong>Rename project</strong><span>Everyone on the team sees the new name.</span>
+          <div><Button size="sm">Cancel</Button><Button size="sm" variant="filled" tone="accent">Save</Button></div>
+        </div>
+      </Item>
+      <Item name="Confirm" href="/ui/confirm" fill>
+        <div class="ui-mini ui-mini-dialog">
           <strong>Delete this project?</strong><span>Its pages and history are removed.</span>
           <div><Button size="sm">Cancel</Button><Button size="sm" variant="filled" tone="danger">Delete</Button></div>
         </div>

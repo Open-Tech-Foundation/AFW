@@ -3,8 +3,6 @@
 @layer theme, base, components, utilities, afw-docs, site-demo, afw-ui;
 @import "tailwindcss";
 @import "@opentf/afw-docs/theme";
-/* The tokens on their own: 0.2.0 loses them under Tailwind. Drop this line with the next release. */
-@import "@opentf/afw-ui-theme/tokens";
 @import "@opentf/afw-ui-theme";
 @import "@opentf/syntax-highlighter/themes/shared.css";
 
@@ -1510,6 +1508,10 @@ body {
 @layer site-demo {
   .ui-demo-stage :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6, table, blockquote, pre, hr) {
     margin: 0;
+  }
+  /* Theme 0.3.0 leaves Tailwind's `height: 0` on a vertical divider. Drop this with the next release. */
+  .ui-demo-stage hr {
+    block-size: auto;
   }
   .ui-demo-stage :is(p, ul, ol, li, table, pre) {
     color: inherit;

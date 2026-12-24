@@ -5,12 +5,23 @@ description: A line between two groups of content.
 
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import VerticalDemo, { source as verticalSource } from "./vertical.demo.jsx";
 
 # Divider
 
 A thin line between things that don't belong together.
 
 <Demo source={basicSource} label="Divider example" align="form"><BasicDemo /></Demo>
+
+## Between things in a row
+
+<Demo source={verticalSource} label="Vertical divider"><VerticalDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `orientation` | `"horizontal"` `"vertical"` | `"horizontal"` |
 
 ## Keyboard and accessibility
 

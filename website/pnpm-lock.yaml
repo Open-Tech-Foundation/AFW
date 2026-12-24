@@ -9,33 +9,33 @@ importers:
   .:
     dependencies:
       '@opentf/afw':
-        specifier: 0.43.0
-        version: 0.43.0
+        specifier: 0.44.0
+        version: 0.44.0
       '@opentf/afw-docs':
-        specifier: 0.42.0
-        version: 0.42.0(@opentf/afw@0.43.0)
+        specifier: 0.43.0
+        version: 0.43.0(@opentf/afw@0.44.0)
       '@opentf/afw-form':
-        specifier: 1.38.0
-        version: 1.38.0(@opentf/afw@0.43.0)
+        specifier: 1.39.0
+        version: 1.39.0(@opentf/afw@0.44.0)
       '@opentf/afw-i18n':
-        specifier: 1.38.0
-        version: 1.38.0(@opentf/afw@0.43.0)
+        specifier: 1.39.0
+        version: 1.39.0(@opentf/afw@0.44.0)
       '@opentf/afw-ui':
-        specifier: 0.2.0
-        version: 0.2.0(@opentf/afw@0.43.0)
+        specifier: 0.3.0
+        version: 0.3.0(@opentf/afw@0.44.0)
       '@opentf/afw-ui-theme':
-        specifier: 0.2.0
-        version: 0.2.0(@opentf/afw-ui@0.2.0(@opentf/afw@0.43.0))
+        specifier: 0.3.0
+        version: 0.3.0(@opentf/afw-ui@0.3.0(@opentf/afw@0.44.0))
       '@opentf/syntax-highlighter':
         specifier: 0.5.0
         version: 0.5.0
     devDependencies:
       '@opentf/afw-cli':
-        specifier: 1.42.0
-        version: 1.42.0(@opentf/afw@0.43.0)
+        specifier: 1.43.0
+        version: 1.43.0(@opentf/afw@0.44.0)
       '@opentf/esdev-plugin-afw':
-        specifier: 0.14.0
-        version: 0.14.0(@opentf/afw@0.43.0)
+        specifier: 0.15.0
+        version: 0.15.0(@opentf/afw@0.44.0)
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
@@ -60,49 +60,49 @@ packages:
   '@opentf/afw-build@0.10.0':
     resolution: {integrity: sha512-zf4KhqfEDaX2+X3R3mFRUXYqRDzhHgrTZLOB1FEAJDW3GIjP1QyvA2IASOuYquOQIR0RSkXf53u4G6RRy2ulYA==}
 
-  '@opentf/afw-cli@1.42.0':
-    resolution: {integrity: sha512-LUUerOEQEdIGD68v/SzVr5J0HCr3S3ThrS3+qJUYhC71c6dnHz84cawGAXwt0IRDmdicV5AmpzUshpVXyEjP0w==}
+  '@opentf/afw-cli@1.43.0':
+    resolution: {integrity: sha512-YIn4c9JvwrlyGr4YH/1aTgTQ3vOc3bCVTuuZcpHFCuJ2a8mHSz0c/Wqad2m1aV3gOXxdXygG/mcmL9SnQtExbQ==}
     engines: {esdev: '>=0.16.0'}
     peerDependencies:
-      '@opentf/afw': 0.43.0
+      '@opentf/afw': 0.44.0
 
   '@opentf/afw-compiler@0.30.0':
     resolution: {integrity: sha512-HNz1qvXknJ17g1BvBoHxjPuWBXd4vJweIKraKliHQRbSH7vQP6No/akcUHQMkkHsx8iw61tlL15VBlZefqmGmg==}
     engines: {esdev: '>=0.16.0', node: '>=22'}
 
-  '@opentf/afw-docs@0.42.0':
-    resolution: {integrity: sha512-Wtk/Hy+t9NBPr+H++lq1kNX+IpTPSKJ5nTaK1vig3mjjrFZHGg+YAhkxVm+MPlBZFz8LnlNjQnldwtOA1HHuZw==}
+  '@opentf/afw-docs@0.43.0':
+    resolution: {integrity: sha512-arB3oOsASjMdLXgqNr2entwPRb3WY/9ad7Kkf5tnKIUkPjusXspZI10A56EbNW1kyhV9ZDk1Id94YYsstAK1+g==}
     peerDependencies:
-      '@opentf/afw': ^0.43.0
+      '@opentf/afw': ^0.44.0
 
-  '@opentf/afw-form@1.38.0':
-    resolution: {integrity: sha512-/aL3tfLvqzig4hzvnLOsgrzo+OL43ET+h3VRCBGHjMvOQMZT7XmoE8TeNKvHOr1s6eWhP8thu1pgLA5UrlaZAg==}
+  '@opentf/afw-form@1.39.0':
+    resolution: {integrity: sha512-ppshsHPWrVHh1hu7Qv6CIq9902BwARP8332cF5pdGOAgei/wHmO5HrShyDV3qaY5iB+q0HLn+HyhJsZFT8916w==}
     peerDependencies:
-      '@opentf/afw': ^0.43.0
+      '@opentf/afw': ^0.44.0
 
-  '@opentf/afw-i18n@1.38.0':
-    resolution: {integrity: sha512-kAYZoMC3vAGttFQGAS/pWF1e7MWbKTvcwhOvBKyGAE+11HKK0M6u7P5DM1WPYvGzYMdaE0j9yIr9U5FaD+8eQQ==}
+  '@opentf/afw-i18n@1.39.0':
+    resolution: {integrity: sha512-J75jTbsypHEe53lmPgQ/5rD6Xc47kxCSUOgIMqNtV9Z7To1v3U1l03xVoj1v7taH4W7YpvNeNBQwkaawymg2BQ==}
     peerDependencies:
-      '@opentf/afw': ^0.43.0
+      '@opentf/afw': ^0.44.0
 
-  '@opentf/afw-ui-theme@0.2.0':
-    resolution: {integrity: sha512-+0iw12VTbdKRlD+Mtc+xx+LCj/nUJWAqOF6A4jNSCqAsM6VnnOvTZ06vA7LaBiselSCW+48E8Rl9xOm9fEqjTQ==}
+  '@opentf/afw-ui-theme@0.3.0':
+    resolution: {integrity: sha512-g3TpzTS3I9A6AT5PMDUIYWfPhmTwlXcPKXY/psBZTlrFgM/02JCPJ61bXBDf9prIvg9KlCY4JvUyoJyEL/bkZA==}
     peerDependencies:
-      '@opentf/afw-ui': ^0.2.0
+      '@opentf/afw-ui': ^0.3.0
 
-  '@opentf/afw-ui@0.2.0':
-    resolution: {integrity: sha512-no/SHMnRF7JDSuc1iaPuMvNsBOGAHaZ0uVI4PllT67mcm5q+FUCvzDF/6rvUQQicRJhggVtJ1yJ17ty1b5q3iA==}
+  '@opentf/afw-ui@0.3.0':
+    resolution: {integrity: sha512-Q5VnjQdzXovS+5kpVuHWzwRwHYNKnE1hrVzm+MsTpP31VR3S5OjTkGzjr64TAGLteWdaKZJtLCx3j4Vl/juv7A==}
     peerDependencies:
-      '@opentf/afw': ^0.43.0
+      '@opentf/afw': ^0.44.0
 
-  '@opentf/afw@0.43.0':
-    resolution: {integrity: sha512-0Hq8g4hE6Pu+vB/hor1D4Zai0+yInb9tQg+kOzcgK8FtUFWcxe+priCLJDsauUBHxPbYeoNegkiT3B1nCGf2Ag==}
+  '@opentf/afw@0.44.0':
+    resolution: {integrity: sha512-cFuWXLW63v9a6ijK6KhjgIvVo67MyW28313yK+3ZAyg/TH+eOlrhJj9td43bjhP1sJfwiXWnikR8ySOxUiWOGw==}
 
-  '@opentf/esdev-plugin-afw@0.14.0':
-    resolution: {integrity: sha512-n7sWRZfKCtKn6KWyJh0E9IMEO/1qjLE+xvB6g9I4PMAkpbzY/EJ6wEadX03dB+Kfg7NgTyjjZvcG9DRK+Gs4/w==}
+  '@opentf/esdev-plugin-afw@0.15.0':
+    resolution: {integrity: sha512-kKcAQ/Dhu9CEC7qEGBmZo2BKeFZPO6FKjkWnUCo95dZcd08ijHKOO2xv4pV7FrUpPJ1Oh8RJQtfdmjs81wIxPA==}
     engines: {esdev: '>=0.16.0'}
     peerDependencies:
-      '@opentf/afw': 0.43.0
+      '@opentf/afw': 0.44.0
 
   '@opentf/serialize@0.1.0':
     resolution: {integrity: sha512-kRyYKuQHahHpVMfX1QtxohJuEd/iUkp9VYYUT3w/Oo64K+ONmvx3JB/nFJALHwfDsWKfmDIBMHBUULBWdltaog==}
@@ -156,46 +156,46 @@ snapshots:
 
   '@opentf/afw-build@0.10.0': {}
 
-  '@opentf/afw-cli@1.42.0(@opentf/afw@0.43.0)':
+  '@opentf/afw-cli@1.43.0(@opentf/afw@0.44.0)':
     dependencies:
-      '@opentf/afw': 0.43.0
+      '@opentf/afw': 0.44.0
       '@opentf/afw-build': 0.10.0
-      '@opentf/esdev-plugin-afw': 0.14.0(@opentf/afw@0.43.0)
+      '@opentf/esdev-plugin-afw': 0.15.0(@opentf/afw@0.44.0)
 
   '@opentf/afw-compiler@0.30.0': {}
 
-  '@opentf/afw-docs@0.42.0(@opentf/afw@0.43.0)':
+  '@opentf/afw-docs@0.43.0(@opentf/afw@0.44.0)':
     dependencies:
-      '@opentf/afw': 0.43.0
+      '@opentf/afw': 0.44.0
       '@opentf/afw-compiler': 0.30.0
       '@opentf/syntax-highlighter': 0.5.0
 
-  '@opentf/afw-form@1.38.0(@opentf/afw@0.43.0)':
+  '@opentf/afw-form@1.39.0(@opentf/afw@0.44.0)':
     dependencies:
-      '@opentf/afw': 0.43.0
+      '@opentf/afw': 0.44.0
       '@opentf/std': 0.21.0
 
-  '@opentf/afw-i18n@1.38.0(@opentf/afw@0.43.0)':
+  '@opentf/afw-i18n@1.39.0(@opentf/afw@0.44.0)':
     dependencies:
-      '@opentf/afw': 0.43.0
+      '@opentf/afw': 0.44.0
       intl-messageformat: 10.7.18
 
-  '@opentf/afw-ui-theme@0.2.0(@opentf/afw-ui@0.2.0(@opentf/afw@0.43.0))':
+  '@opentf/afw-ui-theme@0.3.0(@opentf/afw-ui@0.3.0(@opentf/afw@0.44.0))':
     dependencies:
-      '@opentf/afw-ui': 0.2.0(@opentf/afw@0.43.0)
+      '@opentf/afw-ui': 0.3.0(@opentf/afw@0.44.0)
 
-  '@opentf/afw-ui@0.2.0(@opentf/afw@0.43.0)':
+  '@opentf/afw-ui@0.3.0(@opentf/afw@0.44.0)':
     dependencies:
-      '@opentf/afw': 0.43.0
+      '@opentf/afw': 0.44.0
       '@opentf/std': 0.21.0
 
-  '@opentf/afw@0.43.0':
+  '@opentf/afw@0.44.0':
     dependencies:
       '@opentf/serialize': 0.1.0
 
-  '@opentf/esdev-plugin-afw@0.14.0(@opentf/afw@0.43.0)':
+  '@opentf/esdev-plugin-afw@0.15.0(@opentf/afw@0.44.0)':
     dependencies:
-      '@opentf/afw': 0.43.0
+      '@opentf/afw': 0.44.0
       '@opentf/afw-build': 0.10.0
       '@opentf/afw-compiler': 0.30.0
 

@@ -9,17 +9,17 @@
     "preview": "esdev preview"
   },
   "dependencies": {
-    "@opentf/afw": "0.43.0",
-    "@opentf/afw-docs": "0.42.0",
-    "@opentf/afw-form": "1.38.0",
-    "@opentf/afw-i18n": "1.38.0",
-    "@opentf/afw-ui": "0.2.0",
-    "@opentf/afw-ui-theme": "0.2.0",
+    "@opentf/afw": "0.44.0",
+    "@opentf/afw-docs": "0.43.0",
+    "@opentf/afw-form": "1.39.0",
+    "@opentf/afw-i18n": "1.39.0",
+    "@opentf/afw-ui": "0.3.0",
+    "@opentf/afw-ui-theme": "0.3.0",
     "@opentf/syntax-highlighter": "0.5.0"
   },
   "devDependencies": {
-    "@opentf/afw-cli": "1.42.0",
-    "@opentf/esdev-plugin-afw": "0.14.0",
+    "@opentf/afw-cli": "1.43.0",
+    "@opentf/esdev-plugin-afw": "0.15.0",
     "tailwindcss": "4.3.5"
   }
 }
