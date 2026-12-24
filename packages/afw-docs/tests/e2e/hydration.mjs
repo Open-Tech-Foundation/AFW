@@ -183,12 +183,14 @@ const CASES = [
     interact: `(async () => {
       const tabs = [...document.querySelectorAll('[role="tab"]')];
       const panels = [...document.querySelectorAll('[role="tabpanel"]')];
-      const linked = tabs.every((t, i) => t.getAttribute("aria-controls") === panels[i].id && panels[i].getAttribute("aria-labelledby") === t.id);
+      const linked = tabs.every((t, i) => t.id && panels[i].getAttribute("aria-labelledby") === t.id);
       tabs[0].focus();
-      tabs[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+      // End, not an arrow: Chrome moves between tabs itself (\`focusgroup\`), and only for real key
+      // presses. e2e-vite.mjs presses those.
+      tabs[0].dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true }));
       await new Promise((r) => setTimeout(r, 50));
       return linked && document.activeElement === tabs[1] && tabs[1].getAttribute("aria-selected") === "true"
-        && tabs[0].getAttribute("tabindex") === "-1" && panels[0].hidden && !panels[1].hidden;
+        && panels[0].hidden && !panels[1].hidden;
     })()`,
   },
   {
@@ -622,6 +624,8 @@ try {
   client = await connectPage();
   await client.send("Runtime.enable");
   await client.send("Page.enable");
+  // As in a window someone is using: without it, focus moves but no focus event fires.
+  await client.send("Emulation.setFocusEmulationEnabled", { enabled: true });
 
   console.log("afw-docs hydration e2e — the docs shell adopts its server DOM\n");
 

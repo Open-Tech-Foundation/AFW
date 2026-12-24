@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The theme switcher, tooltip, tabs, small-screen menu and search now use `@opentf/afw-ui` for how they
+  work, and keep this theme's look. Their names and props are the same. Readers get:
+  - Theme switcher: arrow keys, Home, End and typing a letter.
+  - Tooltip: Escape closes it, it flips when there is no room, and the pointer can move onto it.
+  - Search: a screen reader reads each result as the arrow keys reach it, and hears how many there are.
+    A close button. A result opens in a new tab with Ctrl or ⌘.
+  - Small-screen menu: a press outside closes it, and it opens before scripts have loaded.
+- **If you style these parts:** some class names changed.
+  - `.afwd-tooltip-bubble` is `.afwd-tooltip .afw-ui-tooltip`.
+  - `.afwd-tab.afwd-active` is `.afwd-tab[aria-selected="true"]`.
+  - `.afwd-theme-item.is-active` is `.afwd-theme-item[aria-checked="true"]`.
+  - `.afwd-search-result.is-active` is `.afwd-search-result[aria-selected="true"]`.
+  - `.afwd-search-panel` is gone: `.afwd-search-modal` is the panel itself.
+  - `.afwd-search-empty` is `.afwd-search-status`.
+- **If you also use `@opentf/afw-ui-theme`:** import it before `@opentf/afw-docs/theme`. The parts above
+  are styled in a new cascade layer, `afw-docs-parts`, which has to come after `afw-ui`.
+
 ### Fixed
 
 - Links in "On this page" are at least 24px tall in any font (WCAG 2.5.8). In a fallback font they

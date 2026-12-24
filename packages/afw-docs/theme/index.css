@@ -428,46 +428,10 @@
     .afwd-navbar-nav {
       display: none;
     }
-    :root:not([data-afw-has-sidebar]) .afwd-navbar-menu-toggle {
-      display: inline-flex;
-    }
-    .afwd-navbar-menu {
-      position: absolute;
-      top: var(--afw-navbar-height);
-      left: 0;
-      right: 0;
-      display: flex;
-      flex-direction: column;
-      padding: 0.5rem 1rem 1rem;
-      background: var(--afw-bg);
-      border-bottom: 1px solid var(--afw-border);
-      box-shadow: 0 12px 24px -16px rgb(0 0 0 / 0.35);
-    }
-    .afwd-navbar-menu .afwd-navbar-link {
-      padding: 0.7rem 0.25rem;
-      font-size: 1rem;
-    }
-    .afwd-navbar-menu .afwd-navbar-link::after {
-      display: none;
-    }
-    .afwd-navbar-menu .afwd-navbar-link + .afwd-navbar-link {
-      border-top: 1px solid var(--afw-border);
-    }
   }
-  /* Hidden unless the mobile rule above shows it; the menu never shows on wide screens. */
-  .afwd-navbar-menu-toggle {
-    display: none;
-  }
-  @media (min-width: 768px) {
-    .afwd-navbar-menu {
-      display: none;
-    }
-  }
-
   /* Theme switcher: trigger reuses `.afwd-navbar-icon` so it matches the GitHub button;
-   * it just grows a little to fit the System-mode pair of icons, and anchors the menu. */
-  .afwd-theme {
-    position: relative;
+   * it just grows a little to fit the System-mode pair of icons. */
+  :is(.afwd-theme, .afwd-tooltip) {
     display: inline-flex;
   }
   .afwd-theme-trigger {
@@ -487,80 +451,6 @@
     border-left: 1px solid var(--afw-border);
     opacity: 0.85;
   }
-  .afwd-theme-menu {
-    position: absolute;
-    top: calc(100% + 0.4rem);
-    right: 0;
-    z-index: 60;
-    min-width: 9rem;
-    padding: 0.3rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
-    background: var(--afw-bg-elevated);
-    border: 1px solid var(--afw-border);
-    border-radius: 0.6rem;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
-  }
-  .afwd-theme-item {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 0.45rem 0.6rem;
-    border: none;
-    background: none;
-    border-radius: 0.4rem;
-    color: var(--afw-text-muted);
-    font: inherit;
-    font-size: 0.85rem;
-    text-align: left;
-    cursor: pointer;
-  }
-  .afwd-theme-item:hover {
-    background: var(--afw-bg-surface);
-    color: var(--afw-text);
-  }
-  .afwd-theme-item.is-active {
-    color: var(--afw-accent-text);
-    font-weight: 600;
-  }
-
-  /* Tooltip (hover/focus) — a small contrasting bubble. */
-  .afwd-tooltip {
-    position: relative;
-    display: inline-flex;
-  }
-  .afwd-tooltip-bubble {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%) translateY(3px);
-    white-space: nowrap;
-    padding: 0.28rem 0.5rem;
-    border-radius: 0.4rem;
-    background: var(--afw-text);
-    color: var(--afw-bg);
-    font-size: 0.72rem;
-    font-weight: 500;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.12s ease, transform 0.12s ease;
-    z-index: 70;
-  }
-  .afwd-tooltip-bottom .afwd-tooltip-bubble {
-    top: 100%;
-    margin-top: 0.45rem;
-  }
-  .afwd-tooltip-top .afwd-tooltip-bubble {
-    bottom: 100%;
-    margin-bottom: 0.45rem;
-  }
-  .afwd-tooltip:hover .afwd-tooltip-bubble,
-  .afwd-tooltip:focus-within .afwd-tooltip-bubble {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-
   .afwd-search-trigger {
     display: inline-flex;
     align-items: center;
@@ -615,49 +505,11 @@
   .afw-search {
     display: contents;
   }
-  /* A modal <dialog> that fills the viewport; the panel sits inside it, and a click on
-     the dialog around the panel closes it. */
-  .afwd-search-modal {
-    width: 100%;
-    max-width: none;
-    height: 100%;
-    max-height: none;
-    margin: 0;
-    border: none;
-    padding: 12vh 1rem 1rem;
-    background: transparent;
-    color: inherit;
-    /* Scroll gestures inside the dialog, or over its backdrop, stay out of the page. */
-    overscroll-behavior: contain;
-  }
-  .afwd-search-modal[open] {
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-  }
-  .afwd-search-modal::backdrop {
-    background: color-mix(in srgb, #000 45%, transparent);
-    backdrop-filter: blur(2px);
-    overflow: hidden;
-    overscroll-behavior: contain;
-  }
-  .afwd-search-panel {
-    width: 100%;
-    max-width: 36rem;
-    max-height: 70vh;
-    display: flex;
-    flex-direction: column;
-    background: var(--afw-bg-elevated);
-    border: 1px solid var(--afw-border);
-    border-radius: 0.9rem;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
-    overflow: hidden;
-  }
   .afwd-search-field {
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    padding: 0.85rem 1rem;
+    padding: 0.85rem 3.25rem 0.85rem 1rem;
     border-bottom: 1px solid var(--afw-border);
     color: var(--afw-text-muted);
   }
@@ -670,6 +522,10 @@
     font: inherit;
     font-size: 1rem;
     color: var(--afw-text);
+  }
+  /* The browser's own × (clear) would sit beside the one that closes; Escape clears too. */
+  .afwd-search-input-field::-webkit-search-cancel-button {
+    display: none;
   }
   /* Keyboard hint row beneath the input / results. */
   .afwd-search-hint {
@@ -703,10 +559,11 @@
     line-height: 1;
   }
   .afwd-search-results {
-    list-style: none;
-    margin: 0;
+    min-height: 0;
     padding: 0.4rem;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding: 0.4rem;
   }
   .afwd-search-result {
     display: block;
@@ -715,7 +572,7 @@
     text-decoration: none;
     color: var(--afw-text);
   }
-  .afwd-search-result.is-active {
+  .afwd-search-result[aria-selected="true"] {
     background: var(--afw-accent-soft);
   }
   .afwd-search-result-crumb {
@@ -758,14 +615,23 @@
     padding: 0 0.1rem;
   }
   /* The highlighted row's tint takes the muted and accent colors below 4.5:1. */
-  .afwd-search-result.is-active :is(.afwd-search-result-crumb, .afwd-search-result-section, .afwd-search-result-excerpt) {
+  .afwd-search-result[aria-selected="true"] :is(.afwd-search-result-crumb, .afwd-search-result-section, .afwd-search-result-excerpt) {
     color: var(--afw-text);
   }
-  .afwd-search-result.is-active mark {
+  .afwd-search-result[aria-selected="true"] mark {
     background: none;
     font-weight: 600;
   }
-  .afwd-search-empty {
+  /* Shown when there is nothing to list; with results, the count is for screen readers. */
+  .afwd-search-status[data-found] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .afwd-search-status:not(:empty, [data-found]) {
     padding: 1.5rem 1rem;
     text-align: center;
     color: var(--afw-text-muted);
@@ -1634,29 +1500,6 @@
     border-radius: var(--afw-radius);
     overflow: hidden;
   }
-  .afwd-tabs-list {
-    display: flex;
-    gap: 0.25rem;
-    padding: 0.4rem;
-    background: var(--afw-bg-surface);
-    border-bottom: 1px solid var(--afw-border);
-  }
-  .afwd-tab {
-    padding: 0.35rem 0.85rem;
-    border: none;
-    border-radius: 0.4rem;
-    background: transparent;
-    color: var(--afw-text-muted);
-    font-family: inherit;
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .afwd-tab.afwd-active {
-    background: var(--afw-bg);
-    color: var(--afw-accent-text);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-  }
   .afwd-tabs-panels {
     padding: 1rem 1.1rem;
   }
@@ -1666,7 +1509,8 @@
   }
   /* A CodeBlock filling a panel shouldn't add its own trailing margin on top of the
    * panel's padding. */
-  .afwd-tab-panel > .afw-code {
+  .afwd-tab-panel > .afw-code,
+  .afwd-tab-panel > :only-child > .afw-code {
     margin: 0;
   }
   .afwd-hidden {
@@ -2043,6 +1887,290 @@
     .afwd-post-rows .afwd-post-card.afwd-has-cover {
       grid-template-columns: minmax(0, 1fr) 11rem;
       gap: 1.5rem;
+    }
+  }
+}
+
+/* The parts that are `@opentf/afw-ui` components: this theme's own look for them. A layer of
+ * their own, so a site that also uses `@opentf/afw-ui-theme` keeps this look here: import that
+ * theme first, or name the layers in order (`@layer afw-ui, afw-docs, afw-docs-parts;`). */
+@layer afw-docs-parts {
+  :is(.afwd-tabs, .afwd-theme, .afwd-tooltip, .afwd-navbar-menu-wrap) [class^="afw-ui-"],
+  .afwd-search-modal {
+    box-sizing: border-box;
+    font-variant-numeric: normal;
+  }
+
+  /* ── The navbar's buttons that open something ──────────────────────────────── */
+  .afwd-navbar-icon:is(.afw-ui-menu-trigger, .afw-ui-popover-trigger) {
+    gap: 0;
+    height: 2rem;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0.5rem;
+    background: none;
+    box-shadow: none;
+    color: var(--afw-text-muted);
+    font: inherit;
+    line-height: 0;
+    transition: none;
+  }
+  .afwd-navbar-icon:is(.afw-ui-menu-trigger, .afw-ui-popover-trigger):focus-visible {
+    outline: 2px solid var(--afw-accent-text);
+    outline-offset: 0;
+  }
+  .afwd-navbar-icon.afwd-theme-trigger {
+    padding: 0 0.3rem;
+  }
+  /* Only on a small screen, on a page without a sidebar drawer. */
+  .afwd-navbar-icon.afwd-navbar-menu-toggle {
+    display: none;
+  }
+  @media (max-width: 767px) {
+    :root:not([data-afw-has-sidebar]) .afwd-navbar-icon.afwd-navbar-menu-toggle {
+      display: inline-flex;
+    }
+  }
+  .afwd-navbar-icon:is(.afw-ui-menu-trigger, .afw-ui-popover-trigger):is(:hover, [aria-expanded="true"]) {
+    border: 0;
+    background: var(--afw-bg-surface);
+    color: var(--afw-text);
+  }
+
+  /* ── Tabs ──────────────────────────────────────────────────────────────────── */
+  .afwd-tabs-list {
+    display: flex;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0.4rem;
+    background: var(--afw-bg-surface);
+    border: 0;
+    border-bottom: 1px solid var(--afw-border);
+    overflow: auto hidden;
+  }
+  .afwd-tab {
+    flex: none;
+    min-height: 0;
+    margin: 0;
+    padding: 0.35rem 0.85rem;
+    border: none;
+    border-radius: 0.4rem;
+    background: transparent;
+    color: var(--afw-text-muted);
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.5;
+    cursor: pointer;
+  }
+  .afwd-tab::after {
+    content: none;
+  }
+  .afwd-tab:hover {
+    color: var(--afw-text);
+  }
+  .afwd-tab[aria-selected="true"] {
+    background: var(--afw-bg);
+    color: var(--afw-accent-text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+  .afwd-tab-panel {
+    padding: 0;
+  }
+  :is(.afwd-tab, .afwd-tab-panel, .afwd-theme-item):focus-visible {
+    outline: 2px solid var(--afw-accent-text);
+    outline-offset: -2px;
+  }
+
+  /* ── Tooltip ───────────────────────────────────────────────────────────────── */
+  .afwd-tooltip .afw-ui-tooltip {
+    --afw-ui-offset: 7px;
+    max-width: min(18rem, calc(100vw - 1rem));
+    padding: 0.28rem 0.5rem;
+    border: 0;
+    border-radius: 0.4rem;
+    background: var(--afw-text);
+    color: var(--afw-bg);
+    box-shadow: none;
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+  .afwd-tooltip [interestfor] {
+    interest-delay: 300ms 100ms;
+  }
+
+  /* ── Theme menu ────────────────────────────────────────────────────────────── */
+  .afwd-theme .afw-ui-menu {
+    --afw-ui-offset: 6px;
+    min-width: 9rem;
+    padding: 0.3rem;
+    background: var(--afw-bg-elevated);
+    color: var(--afw-text);
+    border: 1px solid var(--afw-border);
+    border-radius: 0.6rem;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+    font-size: 0.85rem;
+  }
+  .afwd-theme .afw-ui-menu-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+  .afwd-theme-item {
+    display: flex;
+    width: 100%;
+    min-height: 0;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.45rem 0.6rem;
+    border: none;
+    border-radius: 0.4rem;
+    background: none;
+    color: var(--afw-text-muted);
+    font: inherit;
+    line-height: 1.5;
+    text-align: start;
+    cursor: pointer;
+  }
+  .afwd-theme-item::before {
+    content: none;
+  }
+  .afwd-theme-item svg {
+    display: block;
+  }
+  /* Hover moves focus, so this is both. */
+  .afwd-theme-item:focus {
+    background: var(--afw-bg-surface);
+    color: var(--afw-text);
+  }
+  .afwd-theme-item[aria-checked="true"] {
+    color: var(--afw-accent-text);
+    font-weight: 600;
+  }
+
+  /* ── Navbar menu ───────────────────────────────────────────────────────────── */
+  /* A sheet across the screen, under the bar. The component places a popover beside its
+   * button with inline styles, hence `!important`. */
+  .afwd-navbar-menu {
+    position: fixed;
+    inset: var(--afw-navbar-height) 0 auto !important;
+    position-area: none !important;
+    margin: 0 !important;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - var(--afw-navbar-height));
+    padding: 0.5rem 1rem 1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--afw-bg);
+    color: var(--afw-text);
+    border: 0;
+    border-bottom: 1px solid var(--afw-border);
+    border-radius: 0;
+    box-shadow: 0 12px 24px -16px rgb(0 0 0 / 0.35);
+    font-size: 1rem;
+  }
+  .afwd-navbar-menu-links {
+    display: flex;
+    flex-direction: column;
+  }
+  .afwd-navbar-menu .afwd-navbar-link {
+    padding: 0.7rem 0.25rem;
+    font-size: 1rem;
+  }
+  .afwd-navbar-menu .afwd-navbar-link::after {
+    display: none;
+  }
+  .afwd-navbar-menu .afwd-navbar-link + .afwd-navbar-link {
+    border-top: 1px solid var(--afw-border);
+  }
+  @media (min-width: 768px) {
+    .afwd-navbar-menu {
+      display: none;
+    }
+  }
+
+  /* ── Search ────────────────────────────────────────────────────────────────── */
+  .afwd-search-modal {
+    position: fixed;
+    inset: 12vh 0 auto;
+    width: min(36rem, calc(100vw - 2rem));
+    max-width: none;
+    height: fit-content;
+    max-height: min(70vh, calc(88vh - 1rem));
+    margin: 0 auto;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: var(--afw-bg-elevated);
+    color: inherit;
+    border: 1px solid var(--afw-border);
+    border-radius: 0.9rem;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+    font-size: 1rem;
+    line-height: 1.5;
+    flex-direction: column;
+    gap: 0;
+  }
+  .afwd-search-modal[open] {
+    display: flex;
+  }
+  /* Only the results give way: the field and the hints stay. */
+  .afwd-search-modal > * {
+    flex: none;
+  }
+  .afwd-search-modal > .afwd-search-results {
+    flex: 0 1 auto;
+  }
+  .afwd-search-modal::backdrop {
+    background: color-mix(in srgb, #000 45%, transparent);
+    backdrop-filter: blur(2px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+  .afwd-search-modal .afw-ui-dialog-x {
+    position: absolute;
+    inset: 0.65rem 0.6rem auto auto;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0.5rem;
+    background: none;
+    color: var(--afw-text-muted);
+    cursor: pointer;
+  }
+  .afwd-search-modal .afw-ui-dialog-x:hover {
+    background: var(--afw-bg-surface);
+    color: var(--afw-text);
+  }
+  .afwd-search-modal .afw-ui-dialog-x:focus-visible {
+    outline: 2px solid var(--afw-accent-text);
+    outline-offset: -2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.afwd-tooltip .afw-ui-tooltip, .afwd-theme .afw-ui-menu, .afwd-navbar-menu, .afwd-search-modal) {
+      opacity: 0;
+      translate: 0 -3px;
+      transition: opacity 0.12s ease, translate 0.12s ease, display 0.12s allow-discrete, overlay 0.12s allow-discrete;
+    }
+    :is(.afwd-tooltip .afw-ui-tooltip, .afwd-theme .afw-ui-menu, .afwd-navbar-menu):popover-open,
+    .afwd-search-modal[open] {
+      opacity: 1;
+      translate: none;
+    }
+    @starting-style {
+      :is(.afwd-tooltip .afw-ui-tooltip, .afwd-theme .afw-ui-menu, .afwd-navbar-menu):popover-open,
+      .afwd-search-modal[open] {
+        opacity: 0;
+        translate: 0 -3px;
+      }
     }
   }
 }

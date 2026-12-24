@@ -180,6 +180,10 @@ and its colours come from `--afw-*` variables that switch on `[data-theme='dark'
 All theme rules sit in the `afw-docs` cascade layer, so any rule in your own
 stylesheet overrides them without raising specificity.
 
+Tabs, the tooltip, the theme menu, the small-screen menu and search run on `@opentf/afw-ui`.
+If your site also imports `@opentf/afw-ui-theme`, import it before this theme, so these parts
+keep the docs look.
+
 ## License
 
 MIT — see [LICENSE](https://github.com/Open-Tech-Foundation/afw/blob/main/LICENSE).

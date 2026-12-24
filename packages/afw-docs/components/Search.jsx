@@ -6,7 +6,12 @@
 //
 // Note: results only exist against a built site (`dist/`). In dev there is no index,
 // so the modal opens but reports no results — expected.
+//
+// The modal is `@opentf/afw-ui`'s Dialog: the page behind is inert, and Escape, a press
+// outside and the × close it. Focus stays in the field while the arrow keys move through the
+// results (a combobox and its listbox), so a screen reader reads each one as it is reached.
 import { onCleanup, onMount, router } from "@opentf/afw";
+import { Dialog, DialogContent } from "@opentf/afw-ui";
 import { createSearch, excerptParts } from "../search.js";
 
 const search = createSearch({ base: "/_search/" });
@@ -19,8 +24,8 @@ export default function Search() {
   let loading = $state(false);
   let error = $state("");
   let controller;
-  const inputRef = $ref();
-  const dialogRef = $ref();
+  const listId = $id();
+  const optionId = (i) => `${listId}-${i}`;
 
   let timer;
   let token = 0;
@@ -57,56 +62,48 @@ export default function Search() {
     timer = setTimeout(() => runSearch(q), 150);
   });
 
-  // A native modal <dialog>: the browser makes the page behind it inert, keeps focus
-  // inside, closes it on Escape (and other platform close requests) and returns focus to
-  // whatever opened it. `autofocus` on the field puts the cursor there on open.
-  const openModal = () => {
-    const dialog = dialogRef;
-    if (!dialog || dialog.open) return;
-    open = true;
-    dialog.showModal();
-  };
-  // Every way the dialog closes (Escape, a result, the backdrop) ends here, via `close`.
+  // Every way the dialog closes (Escape, a result, a press outside, the ×) ends here.
   const reset = () => {
     ++token;
     controller?.abort();
     clearTimeout(timer);
     loading = false;
     error = "";
-    open = false;
     query = "";
     results = [];
     active = 0;
   };
-  const close = () => {
-    if (dialogRef?.open) dialogRef.close();
-    else reset();
+  const onOpenChange = (next) => {
+    open = next;
+    if (!next) reset();
   };
   const go = (url) => {
-    close();
+    open = false;
     router.push(url);
+  };
+
+  const move = (by) => {
+    if (!results.length) return;
+    active = (active + by + results.length) % results.length;
+    document.getElementById(optionId(active))?.scrollIntoView({ block: "nearest" });
+  };
+  const onKeyDown = (e) => {
+    if (e.isComposing) return;
+    if (e.key === "ArrowDown") move(1);
+    else if (e.key === "ArrowUp") move(-1);
+    else if (e.key === "Enter" && results[active]) go(results[active].url);
+    else return;
+    e.preventDefault();
   };
 
   onMount(() => {
     if (typeof window === "undefined") return;
+    const openModal = () => (open = true);
     window.__afwOpenSearch = openModal;
     const onKey = (e) => {
-      const k = e.key;
-      if ((e.metaKey || e.ctrlKey) && k.toLowerCase() === "k") {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         openModal();
-        return;
-      }
-      if (!open) return;
-      if (k === "ArrowDown") {
-        e.preventDefault();
-        active = results.length ? (active + 1) % results.length : 0;
-      } else if (k === "ArrowUp") {
-        e.preventDefault();
-        active = results.length ? (active - 1 + results.length) % results.length : 0;
-      } else if (k === "Enter" && results[active]) {
-        e.preventDefault();
-        go(results[active].url);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -122,62 +119,63 @@ export default function Search() {
     controller?.abort();
   });
 
-  // A modal <dialog> renders in the top layer, above the navbar's `backdrop-filter`
-  // containing block, so it needs no portal. A click outside the panel lands on the
-  // dialog itself (it fills the viewport) and closes it.
+  const status = $derived(
+    error || (!query.trim() || loading ? "" : results.length ? `${results.length} result${results.length === 1 ? "" : "s"}` : `No results for “${query}”.`),
+  );
+
   return (
-    <dialog
-      ref={dialogRef}
-      class="afwd-search-modal"
-      aria-label="Search docs"
-      onclose={reset}
-      onclick={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
-    >
-      <div class="afwd-search-panel">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent class="afwd-search-modal" aria-label="Search docs" closedby="any" closeLabel="Close search">
         <div class="afwd-search-field">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="11" cy="11" r="7" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" stroke-linecap="round" />
           </svg>
           <input
-            ref={inputRef}
             class="afwd-search-input-field"
             type="search"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={results.length ? "true" : "false"}
+            aria-controls={listId}
+            aria-activedescendant={results.length ? optionId(active) : undefined}
             placeholder="Search docs…"
             aria-label="Search docs"
+            autocomplete="off"
             autofocus
             value={query}
             oninput={(e) => (query = e.target.value)}
+            onkeydown={onKeyDown}
           />
         </div>
-        <ul class="afwd-search-results">
+        {/* A result is a real link (it opens in a new tab as usual), out of the Tab order: the
+            arrow keys reach it from the field. */}
+        <div id={listId} class="afwd-search-results" role="listbox" aria-label="Results" hidden={results.length ? undefined : true}>
           {results.map((r, i) => (
-            <li>
-              <a
-                href={r.url}
-                class={i === active ? "afwd-search-result is-active" : "afwd-search-result"}
-                onclick={(e) => {
-                  e.preventDefault();
-                  go(r.url);
-                }}
-                onmouseenter={() => (active = i)}
-              >
-                {r.meta?.breadcrumb ? <span class="afwd-search-result-crumb">{r.meta.breadcrumb}</span> : null}
-                <span class="afwd-search-result-title">{r.title}</span>
-                {r.section ? <span class="afwd-search-result-section">{r.section}</span> : null}
-                <span class="afwd-search-result-excerpt">
-                  {excerptParts(r.excerpt, r.highlights).map((part) => <span>{part.match ? <mark>{part.text}</mark> : part.text}</span>)}
-                </span>
-              </a>
-            </li>
+            <a
+              id={optionId(i)}
+              href={r.url}
+              role="option"
+              tabindex="-1"
+              aria-selected={i === active ? "true" : "false"}
+              class="afwd-search-result"
+              onclick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                go(r.url);
+              }}
+              onpointermove={() => (active = i)}
+            >
+              {r.meta?.breadcrumb ? <span class="afwd-search-result-crumb">{r.meta.breadcrumb}</span> : null}
+              <span class="afwd-search-result-title">{r.title}</span>
+              {r.section ? <span class="afwd-search-result-section">{r.section}</span> : null}
+              <span class="afwd-search-result-excerpt">
+                {excerptParts(r.excerpt, r.highlights).map((part) => <span>{part.match ? <mark>{part.text}</mark> : part.text}</span>)}
+              </span>
+            </a>
           ))}
-        </ul>
-        {error ? <div class="afwd-search-empty" role="status">{error}</div> : null}
-        {query.trim() && !loading && !error && results.length === 0 ? (
-          <div class="afwd-search-empty">No results for “{query}”.</div>
-        ) : null}
+        </div>
+        <div class="afwd-search-status" role="status" data-found={results.length ? "" : undefined}>{status}</div>
         <div class="afwd-search-hint">
           <span class="afwd-search-hint-item">
             <kbd>↑</kbd>
@@ -193,7 +191,7 @@ export default function Search() {
             close
           </span>
         </div>
-      </div>
-    </dialog>
+      </DialogContent>
+    </Dialog>
   );
 }

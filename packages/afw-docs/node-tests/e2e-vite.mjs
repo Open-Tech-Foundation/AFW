@@ -124,6 +124,87 @@ try {
   await escape();
   check(await until("document.querySelector('.afwd-search-modal')?.open === false && !document.querySelector('.afwd-search-result')"), "the next Escape closes the search and clears its results");
 
+  // The search field's combobox: focus stays in the field, the arrow keys move the selection.
+  const press = async (key, code = key, vk = 0, text) => {
+    await send("Input.dispatchKeyEvent", { type: "keyDown", key, code, windowsVirtualKeyCode: vk, ...(text ? { text } : {}) });
+    await send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: vk });
+  };
+  const mouse = (type, x, y) => send("Input.dispatchMouseEvent", { type, x, y, ...(type === "mouseMoved" ? {} : { button: "left", clickCount: 1 }) });
+  const middle = (selector) => evaluate(`(() => { const b = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
+  const clickOn = async (selector) => {
+    const [x, y] = await middle(selector);
+    for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await mouse(type, x, y);
+  };
+  const searchState = `(() => {
+    const input = document.querySelector('.afwd-search-input-field'), options = [...document.querySelectorAll('.afwd-search-results [role=option]')];
+    return { focused: document.activeElement === input, options: options.length, selected: options.findIndex((o) => o.getAttribute('aria-selected') === 'true'),
+      points: options.findIndex((o) => o.id === input.getAttribute('aria-activedescendant')), controls: document.getElementById(input.getAttribute('aria-controls'))?.getAttribute('role'),
+      expanded: input.getAttribute('aria-expanded'), status: document.querySelector('.afwd-search-modal [role=status]').textContent };
+  })()`;
+  await clickOn(".afwd-search-trigger");
+  await until("document.activeElement?.classList.contains('afwd-search-input-field')");
+  await send("Input.insertText", { text: "guide" });
+  await until("document.querySelectorAll('.afwd-search-result').length > 1", 3000);
+  let found = await evaluate(searchState);
+  check(found.options > 1 && found.selected === 0 && found.points === 0 && found.controls === "listbox" && found.expanded === "true" && found.status === `${found.options} results`, `the field names its selected result, and the count is announced (${JSON.stringify(found)})`);
+  await press("ArrowDown", "ArrowDown", 40);
+  found = await evaluate(searchState);
+  check(found.focused && found.selected === 1 && found.points === 1, `ArrowDown selects the next one, with focus still in the field (${JSON.stringify(found)})`);
+  await press("ArrowUp", "ArrowUp", 38);
+  await press("ArrowUp", "ArrowUp", 38);
+  found = await evaluate(searchState);
+  check(found.selected === found.options - 1 && found.points === found.selected, "ArrowUp wraps to the last");
+  const target = await evaluate("document.querySelector('.afwd-search-result[aria-selected=true]').getAttribute('href')");
+  await press("Enter", "Enter", 13, "\r");
+  const samePage = (href) => `location.pathname.replace(/\\/$/, '') === new URL(${JSON.stringify(href)}, location.href).pathname.replace(/\\/$/, '')`;
+  check(await until(`${samePage(target)} && !document.querySelector('.afwd-search-modal').open`), `Enter goes to it and closes the search (${target})`);
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "k", code: "KeyK", windowsVirtualKeyCode: 75, modifiers: 2 });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "k", code: "KeyK", windowsVirtualKeyCode: 75, modifiers: 2 });
+  check(await until("document.querySelector('.afwd-search-modal').matches(':modal') && document.activeElement?.classList.contains('afwd-search-input-field')"), "Ctrl+K opens it again");
+  await send("Input.insertText", { text: "zzzz" });
+  check(await until("document.querySelector('.afwd-search-status').textContent.startsWith('No results')"), "no match says so");
+  await clickOn(".afwd-search-modal .afw-ui-dialog-x");
+  check(await until("!document.querySelector('.afwd-search-modal').open && document.querySelector('.afwd-search-input-field').value === ''"), "the close button closes and clears it");
+  await clickOn(".afwd-search-trigger");
+  await until("document.querySelector('.afwd-search-modal').matches(':modal')");
+  await delay(200);
+  for (const type of ["mousePressed", "mouseReleased"]) await mouse(type, 20, 500);
+  check(await until("!document.querySelector('.afwd-search-modal').open"), "and so does a press outside");
+
+  // The theme menu, from the keyboard, and its hint.
+  const themeMenu = "document.querySelector('.afwd-theme [popover=auto]').matches(':popover-open')";
+  const hint = "document.querySelector('.afwd-theme [popover=hint]').matches(':popover-open')";
+  const item = "document.activeElement.textContent.trim()";
+  await mouse("mouseMoved", ...(await middle(".afwd-theme-trigger")));
+  check(await until(hint), "hovering the theme button shows its hint");
+  await press("Escape", "Escape", 27);
+  check(await until(`!${hint}`), "Escape closes the hint");
+  await mouse("mouseMoved", 20, 500);
+  await evaluate("document.querySelector('.afwd-theme-trigger').focus()");
+  await press("Enter", "Enter", 13, "\r");
+  check(await until(`${themeMenu} && ${item} === 'Light'`), `Enter opens the theme menu on its first mode (${await evaluate(item)})`);
+  await press("ArrowDown", "ArrowDown", 40);
+  check(await until(`${item} === 'Dark'`), "ArrowDown moves to the next");
+  await press("Enter", "Enter", 13, "\r");
+  check(await until(`!${themeMenu} && document.documentElement.dataset.theme === 'dark' && localStorage.getItem('theme') === 'dark'`), "Enter applies it and closes the menu");
+  check(await evaluate("document.activeElement.classList.contains('afwd-theme-trigger')"), "focus returns to the button");
+  await clickOn(".afwd-theme-trigger");
+  check(await until(`${themeMenu} && document.querySelector('.afwd-theme-item[aria-checked=true]').textContent.trim() === 'Dark'`), "the menu marks the mode in use");
+  await delay(200);
+  const place = await evaluate("(() => { const m = document.querySelector('.afwd-theme [popover=auto]').getBoundingClientRect(), t = document.querySelector('.afwd-theme-trigger').getBoundingClientRect(); return [Math.round(m.right - t.right), Math.round(m.top - t.bottom)]; })()");
+  check(place[0] === 0 && place[1] > 0 && place[1] < 12, `it hangs under the button, end to end (${place})`);
+  await clickOn(".afwd-theme-item:first-child");
+  await until("document.documentElement.dataset.theme !== 'dark'");
+  await evaluate("localStorage.removeItem('theme')");
+
+  // Tabs.
+  await send("Page.navigate", { url: origin + "/docs/guides/advanced" });
+  await until("document.readyState === 'complete' && !!document.querySelector('.afwd-tabs [role=tab]')");
+  await delay(300);
+  await evaluate("document.querySelector('.afwd-tabs [role=tab]').focus()");
+  await press("ArrowRight", "ArrowRight", 39);
+  check(await until("(() => { const t = [...document.querySelectorAll('.afwd-tabs')[0].querySelectorAll('[role=tab]')]; const p = document.querySelector(`[aria-labelledby=${t[1].id}]`); return document.activeElement === t[1] && t[1].getAttribute('aria-selected') === 'true' && !p.hidden && p.querySelector('pre').checkVisibility() && !document.querySelector(`[aria-labelledby=${t[0].id}]`).querySelector('pre').checkVisibility(); })()"), "ArrowRight selects the next tab and shows its panel");
+
   // Accessibility: each kind of page in both themes, wide and at 320px, then what opens.
   const source = await readFile(createRequire(join(pkg, "../../package.json")).resolve("axe-core/axe.min.js"), "utf8");
   const audit = axeAudit({ evaluate, send, source });
@@ -152,13 +233,33 @@ try {
   await evaluate("document.querySelector('.afwd-search-trigger').click()");
   await until("document.activeElement?.classList.contains('afwd-search-input-field')");
   await send("Input.insertText", { text: "quixotic" });
-  check(await until("!!document.querySelector('.afwd-search-result.is-active')"), "the first search result is highlighted");
+  check(await until("!!document.querySelector('.afwd-search-result[aria-selected=true]')"), "the first search result is highlighted");
   await clean("the search dialog meets WCAG AA", await audit());
+  await open("/docs/guides/advanced", 1280);
+  await evaluate("document.querySelector('.afwd-theme-trigger').click()");
+  await until(themeMenu);
+  await delay(200);
+  await clean("the theme menu meets WCAG AA", await audit());
   await open("/docs/guides/advanced", 390);
   await evaluate("document.querySelector('[aria-controls=\"afw-sidebar\"]').click()");
   check(await until("document.querySelector('#afw-sidebar').getAttribute('aria-modal') === 'true' && document.querySelector('#afw-sidebar').contains(document.activeElement)"), "the mobile drawer opens");
   await clean("the mobile drawer meets WCAG AA", await audit());
 
+  // On a site that also loads the UI kit's theme (first), these parts keep the docs look.
+  await open("/docs/guides/advanced", 1280);
+  const kitTheme = (await Promise.all(["tokens.css", "theme.css"].map((f) => readFile(join(pkg, "../afw-ui-theme", f), "utf8")))).join("\n").replace(/@import[^;]*;/g, "");
+  const looks = `(() => {
+    const read = (selector, ...props) => { const c = getComputedStyle(document.querySelector(selector)); return props.map((p) => c.getPropertyValue(p)).join(" "); };
+    const box = ["display", "height", "padding", "border-top-width", "border-radius", "background-color", "color"];
+    return JSON.stringify([read(".afwd-navbar-menu-toggle", "display"), ...[".afwd-tab[aria-selected=true]", ".afwd-theme-item", ".afwd-theme-trigger"].flatMap((s) => ["::before", "::after"].map((p) => getComputedStyle(document.querySelector(s), p).content)), read(".afwd-theme-trigger", ...box), read(".afwd-tab", "height", "padding", "border-top-width", "border-radius", "background-color", "color"),
+      read(".afwd-theme [popover=auto]", "padding", "border-radius", "background-color", "color"), read(".afwd-tooltip [popover=hint]", "padding", "border-top-width", "background-color", "color"),
+      read(".afwd-search-modal", "width", "padding", "border-radius", "background-color"), read(".afwd-search-modal .afw-ui-dialog-x", "position", "width", "height", "background-color")]);
+  })()`;
+  const alone = await evaluate(looks);
+  await evaluate(`(() => { const style = document.createElement("style"); style.textContent = ${JSON.stringify(kitTheme)}; document.head.prepend(style); })()`);
+  await delay(300);
+  const beside = await evaluate(looks);
+  check(alone === beside && alone.startsWith('["none"'), `beside the kit's theme they look the same (${alone === beside ? "same" : `${alone} / ${beside}`})`);
   check(errors.length === 0, `no browser errors: ${JSON.stringify(errors)}`);
 } catch (error) {
   check(false, `unexpected error: ${error?.stack ?? error}`);

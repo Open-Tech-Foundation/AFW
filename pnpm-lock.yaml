@@ -119,6 +119,9 @@ importers:
       '@opentf/afw-compiler':
         specifier: workspace:*
         version: link:../afw-compiler
+      '@opentf/afw-ui':
+        specifier: workspace:^
+        version: link:../afw-ui
       '@opentf/syntax-highlighter':
         specifier: 0.5.0
         version: 0.5.0

@@ -1,6 +1,6 @@
-// The navbar menu for pages without a sidebar: the button opens the top-level links,
-// and navigation or Escape closes them. (Which screens show it is CSS, covered by the
-// browser e2e.)
+// The navbar menu for pages without a sidebar: the button opens the top-level links, and a
+// navigation closes them. (Which screens show it, Escape and a press outside are the
+// browser's, covered by the browser e2e.)
 import { afterEach, beforeEach, expect, test } from "runtime:test";
 import { setRouteState } from "@opentf/afw";
 
@@ -20,9 +20,10 @@ afterEach(() => host.remove());
 
 const button = () => host.querySelector(".afwd-navbar-menu-toggle");
 const menu = () => host.querySelector("#afw-navbar-menu");
+const shown = () => menu().closest("[popover]").matches(":popover-open");
 
 test("the button opens the links and says so", async () => {
-  expect(menu()).toBe(null);
+  expect(shown()).toBe(false);
   expect(button().getAttribute("aria-expanded")).toBe("false");
   button().click();
   await tick();
@@ -30,7 +31,7 @@ test("the button opens the links and says so", async () => {
   expect(button().getAttribute("aria-expanded")).toBe("true");
   button().click();
   await tick();
-  expect(menu()).toBe(null);
+  expect(shown()).toBe(false);
 });
 
 test("a navigation closes it", async () => {
@@ -38,13 +39,5 @@ test("a navigation closes it", async () => {
   await tick();
   setRouteState({ pathname: "/docs" });
   await tick();
-  expect(menu()).toBe(null);
-});
-
-test("Escape closes it", async () => {
-  button().click();
-  await tick();
-  window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-  await tick();
-  expect(menu()).toBe(null);
+  expect(shown()).toBe(false);
 });

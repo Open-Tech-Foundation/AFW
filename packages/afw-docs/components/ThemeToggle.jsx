@@ -6,10 +6,14 @@
 // shows the mode's icon; in System mode it shows the monitor icon plus a small badge of
 // the currently resolved icon (sun/moon), so you can see both the choice and the result.
 //
+// The menu is `@opentf/afw-ui`'s Menu: arrow keys, Home, End and typing a letter move between
+// the modes, and Escape or a press outside closes it.
+//
 // Pair with the no-flash inline script in index.html, which must resolve "system"/none
 // to a concrete theme on first paint.
 
 import { onMount } from "@opentf/afw";
+import { Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@opentf/afw-ui";
 
 import Tooltip from "./Tooltip.jsx";
 
@@ -20,9 +24,6 @@ const prefersDark = () =>
 export default function ThemeToggle() {
   let mode = $state("system"); // "light" | "dark" | "system"
   let resolved = $state("light"); // "light" | "dark"
-  let openMenu = $state(false);
-
-  const rootRef = $ref();
 
   const resolve = (m) => (m === "system" ? (prefersDark() ? "dark" : "light") : m);
 
@@ -35,7 +36,6 @@ export default function ThemeToggle() {
 
   const setMode = (m) => {
     mode = m;
-    openMenu = false;
     try {
       localStorage.setItem(STORAGE_KEY, m);
     } catch {}
@@ -58,36 +58,15 @@ export default function ThemeToggle() {
     const onOS = () => mode === "system" && apply("system");
     mql.addEventListener?.("change", onOS);
 
-    // Close the menu on outside click / Escape.
-    const onDocClick = (e) => {
-      if (openMenu && rootRef && !rootRef.contains(e.target)) openMenu = false;
-    };
-    const onKey = (e) => e.key === "Escape" && (openMenu = false);
-    document.addEventListener("click", onDocClick);
-    document.addEventListener("keydown", onKey);
-
-    return () => {
-      mql.removeEventListener?.("change", onOS);
-      document.removeEventListener("click", onDocClick);
-      document.removeEventListener("keydown", onKey);
-    };
+    return () => mql.removeEventListener?.("change", onOS);
   });
 
   return (
-    <div class="afwd-theme" ref={rootRef}>
-      <Tooltip text="Change theme">
-        <button
-          class="afwd-navbar-icon afwd-theme-trigger"
-          onclick={(e) => {
-            e.stopPropagation();
-            openMenu = !openMenu;
-          }}
-          aria-label="Change theme"
-          aria-haspopup="menu"
-          aria-expanded={openMenu ? "true" : "false"}
-        >
-          {() =>
-            mode === "system" ? (
+    <div class="afwd-theme">
+      <Menu>
+        <Tooltip text="Change theme">
+          <MenuTrigger class="afwd-navbar-icon afwd-theme-trigger" aria-label="Change theme">
+            {mode === "system" ? (
               <span class="afwd-theme-trigger-system">
                 <MonitorIcon />
                 <span class="afwd-theme-trigger-badge">
@@ -98,40 +77,18 @@ export default function ThemeToggle() {
               <MoonIcon />
             ) : (
               <SunIcon />
-            )
-          }
-        </button>
-      </Tooltip>
-
-      {() =>
-        openMenu ? (
-          <div class="afwd-theme-menu" role="menu">
-            <MenuItem active={mode === "light"} onclick={() => setMode("light")}>
-              <SunIcon small /> Light
-            </MenuItem>
-            <MenuItem active={mode === "dark"} onclick={() => setMode("dark")}>
-              <MoonIcon small /> Dark
-            </MenuItem>
-            <MenuItem active={mode === "system"} onclick={() => setMode("system")}>
-              <MonitorIcon small /> System
-            </MenuItem>
-          </div>
-        ) : null
-      }
+            )}
+          </MenuTrigger>
+        </Tooltip>
+        <MenuContent class="afwd-theme-menu" placement="bottom-end">
+          <MenuRadioGroup label="Theme" value={mode} onValueChange={setMode}>
+            <MenuRadioItem value="light" class="afwd-theme-item"><SunIcon small /> Light</MenuRadioItem>
+            <MenuRadioItem value="dark" class="afwd-theme-item"><MoonIcon small /> Dark</MenuRadioItem>
+            <MenuRadioItem value="system" class="afwd-theme-item"><MonitorIcon small /> System</MenuRadioItem>
+          </MenuRadioGroup>
+        </MenuContent>
+      </Menu>
     </div>
-  );
-}
-
-function MenuItem(props) {
-  return (
-    <button
-      class={props.active ? "afwd-theme-item is-active" : "afwd-theme-item"}
-      role="menuitemradio"
-      aria-checked={props.active ? "true" : "false"}
-      onclick={props.onclick}
-    >
-      {props.children}
-    </button>
   );
 }
 

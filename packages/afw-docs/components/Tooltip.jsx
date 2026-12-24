@@ -1,19 +1,20 @@
-// A small hover/focus tooltip. CSS-driven (no JS state) — wrap any element and pass
-// `text`; the bubble shows on hover or keyboard focus of the wrapped content.
+// A small hint shown while a control is hovered or focused. Wrap one button or link and
+// pass `text`:
 //
-//   <Tooltip text="Change theme"><button>…</button></Tooltip>
+//   <Tooltip text="Change theme"><button aria-label="Change theme">…</button></Tooltip>
 //
-// `placement` is "bottom" (default) or "top". The bubble is aria-hidden decorative
-// chrome; give the wrapped control its own `aria-label` for assistive tech.
+// `placement` is "bottom" (default) or "top"; it flips when there is no room. Escape closes
+// it, and the pointer can move onto it (WCAG 1.4.13). Behavior is `@opentf/afw-ui`'s Tooltip:
+// a text that differs from the control's name is announced as its description.
+
+import { Tooltip as Hint } from "@opentf/afw-ui";
 
 export default function Tooltip(props) {
-  const placement = props.placement === "top" ? "afwd-tooltip-top" : "afwd-tooltip-bottom";
   return (
-    <span class={`afwd-tooltip ${placement}`}>
-      {props.children}
-      <span class="afwd-tooltip-bubble" role="tooltip" aria-hidden="true">
-        {props.text}
-      </span>
+    <span class="afwd-tooltip">
+      <Hint content={props.text} placement={props.placement === "top" ? "top" : "bottom"}>
+        {props.children}
+      </Hint>
     </span>
   );
 }

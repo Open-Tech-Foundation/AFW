@@ -99,7 +99,7 @@ Both workflows compile the same `app/` through `@opentf/afw-build` (ARCHITECTURE
 * [x] WCAG 2.2 AA pass over the docs theme and the kit with axe-core (every site page: light, dark, 320px, open search and drawer).
 * [x] Keep it passing: axe-core runs in CI inside the two browser suites (`test-e2e-afw-ui`, `test-e2e-docs-vite`; `scripts/axe.mjs`), over the kit fixture and a docs fixture.
 * [ ] A manual screen reader pass (NVDA, VoiceOver): axe can't judge how a page reads.
-* [ ] Move afw-docs' own Tabs/Tooltip/Search dialog/ThemeToggle onto afw-ui.
+* [x] afw-docs' Tabs, Tooltip, Search, ThemeToggle and small-screen menu run on afw-ui, in the docs theme's own look.
 
 ## Everyday gaps — tracked on the site at /docs/roadmap
 Features React, Vue, Svelte and Solid developers expect, built in or from their ecosystems (surveyed 2026-11).

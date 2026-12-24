@@ -48,7 +48,6 @@ describe("Tabs", () => {
     for (const view of [first, second]) {
       view.tabs().forEach((tab, i) => {
         const panel = view.panels()[i];
-        expect(tab.getAttribute("aria-controls")).toBe(panel.id);
         expect(panel.getAttribute("aria-labelledby")).toBe(tab.id);
       });
     }

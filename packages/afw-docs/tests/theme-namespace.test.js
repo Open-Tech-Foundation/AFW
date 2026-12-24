@@ -77,12 +77,33 @@ describe("afw-docs theme class namespaces", () => {
     const css = (await file(THEME).text()).replace(/\/\*[\s\S]*?\*\//g, "");
     const unknown = new Set();
     for (const m of css.matchAll(/\.(afw-[a-z0-9-]*[a-z0-9])(?![\w-])/g)) {
-      if (!hooks.has(m[1]) && !FRAMEWORK_CLASSES.has(m[1])) unknown.add(m[1]);
+      // `afw-ui-*` are the UI kit's parts, which this theme styles inside its own elements.
+      if (!hooks.has(m[1]) && !FRAMEWORK_CLASSES.has(m[1]) && !m[1].startsWith("afw-ui-")) unknown.add(m[1]);
     }
     expect([...unknown]).toEqual([]);
   });
 
-  test("every theme rule sits inside the afw-docs cascade layer", async () => {
+  test("a rule for a UI kit part stays inside one of this theme's elements", async () => {
+    // Alone it would restyle the kit's own dialogs and menus on a site that uses both.
+    const css = (await file(THEME).text()).replace(/\/\*[\s\S]*?\*\//g, "");
+    const loose = [];
+    for (const [, prelude] of css.matchAll(/([^{};]*\.afw-ui-[^{};]*)\{/g)) {
+      // Each selector of the list on its own: commas inside `:is(…)` do not separate them.
+      let depth = 0;
+      let one = "";
+      for (const c of `${prelude},`) {
+        depth += c === "(" ? 1 : c === ")" ? -1 : 0;
+        if (c !== "," || depth) one += c;
+        else {
+          if (one.includes(".afw-ui-") && !one.includes(".afwd-")) loose.push(one.trim());
+          one = "";
+        }
+      }
+    }
+    expect(loose).toEqual([]);
+  });
+
+  test("every theme rule sits inside one of the theme's cascade layers", async () => {
     // Unlayered site CSS must always win over the theme; a rule left outside the
     // layer would silently outrank site overrides with a more specific selector.
     const source = (await file(THEME).text()).replace(/\/\*[\s\S]*?\*\//g, "").trim();
@@ -90,17 +111,15 @@ describe("afw-docs theme class namespaces", () => {
     const imports = source.match(/^(?:@import[^;]*;\s*)*/)[0];
     for (const rule of imports.match(/@import[^;]*;/g) ?? []) expect(rule.includes("layer(afw-docs)")).toBe(true);
     const css = source.slice(imports.length);
-    expect(css.startsWith("@layer afw-docs {")).toBe(true);
+    const outer = []; // what opens each top-level block
     let depth = 0;
-    let closedAt = -1;
+    let from = 0;
     for (let i = 0; i < css.length; i++) {
-      if (css[i] === "{") depth++;
-      else if (css[i] === "}" && --depth === 0) {
-        closedAt = i;
-        break;
-      }
+      if (css[i] === "{" && depth++ === 0) outer.push(css.slice(from, i).trim());
+      else if (css[i] === "}" && --depth === 0) from = i + 1;
     }
-    expect(closedAt).toBe(css.length - 1);
+    expect(outer).toEqual(["@layer afw-docs", "@layer afw-docs-parts"]);
+    expect(css.slice(from).trim()).toBe("");
   });
 
   test("the callout type modifier matches a themed afwd-callout-* rule", async () => {

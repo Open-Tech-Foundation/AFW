@@ -144,8 +144,8 @@ const PROBE = `(() => {
   return {
     width: innerWidth, scrollWidth: document.documentElement.scrollWidth,
     brand: r(".afwd-navbar-brand"), nav: r(".afwd-navbar-nav"), toggle: r(".afwd-navbar-menu-toggle"), theme: r(".afwd-theme-toggle, .afwd-navbar-actions > :last-child"),
-    menuLinks: menu ? [...menu.querySelectorAll("a")].map((a) => a.textContent) : null,
-    menuBox: menu ? (() => { const b = menu.getBoundingClientRect(); return { left: b.left, right: b.right }; })() : null,
+    menuLinks: menu?.checkVisibility() ? [...menu.querySelectorAll("a")].map((a) => a.textContent) : null,
+    menuBox: menu?.checkVisibility() ? (() => { const b = menu.closest("[popover]").getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bar: document.querySelector(".afwd-navbar").getBoundingClientRect().bottom }; })() : null,
   };
 })()`;
 
@@ -168,9 +168,22 @@ try {
   assert(s.brand.right < s.toggle.left, "mobile: the brand is not overlapped");
 
   await evalJS(client, `document.querySelector(".afwd-navbar-menu-toggle").click()`);
-  s = await waitForProbe(client, (p) => p.menuLinks !== null, "the menu to open");
+  await waitForProbe(client, (p) => p.menuLinks !== null, "the menu to open");
+  await sleep(250); // it slides in
+  s = await evalJS(client, PROBE);
   assert(s.menuLinks.join(",") === "Home,Docs,Packages,API", "mobile: the menu lists the top-level links");
-  assert(s.menuBox.left >= 0 && s.menuBox.right <= s.width, "mobile: the menu fits the viewport");
+  assert(s.menuBox.left === 0 && s.menuBox.right === s.width && Math.abs(s.menuBox.top - s.menuBox.bar) <= 1, `mobile: the menu is a sheet under the bar (${JSON.stringify(s.menuBox)})`);
+  const expanded = () => evalJS(client, `document.querySelector(".afwd-navbar-menu-toggle").getAttribute("aria-expanded")`);
+  assert((await expanded()) === "true", "mobile: the button says it is open");
+  for (const type of ["keyDown", "keyUp"]) await client.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await waitForProbe(client, (p) => p.menuLinks === null, "Escape to close the menu");
+  assert((await expanded()) === "false", "mobile: Escape closes it, and the button says so");
+  await evalJS(client, `document.querySelector(".afwd-navbar-menu-toggle").click()`);
+  await waitForProbe(client, (p) => p.menuLinks !== null, "the menu to open again");
+  await sleep(200);
+  for (const type of ["mousePressed", "mouseReleased"]) await client.send("Input.dispatchMouseEvent", { type, x: 60, y: 600, button: "left", clickCount: 1 });
+  await waitForProbe(client, (p) => p.menuLinks === null, "a press outside to close the menu");
+  ok("mobile: a press outside closes it");
 
   await evalJS(client, `document.documentElement.setAttribute("data-afw-has-sidebar", "")`);
   s = await waitForProbe(client, (p) => !p.toggle.visible, "the menu button to hide when a sidebar exists");

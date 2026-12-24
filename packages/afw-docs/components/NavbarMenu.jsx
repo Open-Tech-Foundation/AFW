@@ -2,9 +2,13 @@
 // home, a landing page): a button that opens the top-level links below the bar. On
 // pages with a sidebar the links live in the drawer instead, so CSS shows this button
 // only below the sidebar breakpoint and only while no <Sidebar> is mounted
-// (`:root:not([data-afw-has-sidebar])`). It closes on navigation and on Escape.
+// (`:root:not([data-afw-has-sidebar])`).
+//
+// It is `@opentf/afw-ui`'s Popover, so it opens before any script has run, and Escape or a
+// press outside closes it. A navigation does too.
 
-import { onMount, router } from "@opentf/afw";
+import { router } from "@opentf/afw";
+import { Popover, PopoverContent, PopoverTrigger } from "@opentf/afw-ui";
 import NavbarLink from "./NavbarLink.jsx";
 
 export default function NavbarMenu(props) {
@@ -17,42 +21,22 @@ export default function NavbarMenu(props) {
     open = false;
   });
 
-  onMount(() => {
-    const onKey = (e) => {
-      if (e.key === "Escape") open = false;
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-
   return (
     <div class="afwd-navbar-menu-wrap">
-      <button
-        class="afwd-navbar-icon afwd-navbar-menu-toggle"
-        onclick={() => (open = !open)}
-        aria-label="Menu"
-        aria-controls="afw-navbar-menu"
-        aria-expanded={open ? "true" : "false"}
-      >
-        {() =>
-          open ? (
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          ) : (
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-          )}
-      </button>
-      {() =>
-        open ? (
-          <nav id="afw-navbar-menu" class="afwd-navbar-menu" aria-label="Menu">
+      <Popover open={open} onOpenChange={(next) => (open = next)}>
+        <PopoverTrigger class="afwd-navbar-icon afwd-navbar-menu-toggle" aria-label="Menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d={open ? "M6 6l12 12M18 6L6 18" : "M4 7h16M4 12h16M4 17h16"} />
+          </svg>
+        </PopoverTrigger>
+        <PopoverContent class="afwd-navbar-menu" placement="bottom-end">
+          <nav id="afw-navbar-menu" class="afwd-navbar-menu-links" aria-label="Menu">
             {links.map((l) => (
               <NavbarLink link={l} />
             ))}
           </nav>
-        ) : null}
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }
