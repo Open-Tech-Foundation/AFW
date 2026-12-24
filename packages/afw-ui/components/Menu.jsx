@@ -39,6 +39,7 @@
 
 import { ContextProvider, createContext } from "@opentf/afw";
 import { focusGroup } from "../internal/focus-group.js";
+import { buttonClass, buttonVariant } from "../internal/button-look.js";
 import { invoker } from "../internal/invoke.js";
 import { tether } from "../internal/position.js";
 import { headingFor } from "../internal/safe-triangle.js";
@@ -110,7 +111,7 @@ export function Menu({ children }) {
   );
 }
 
-export function MenuTrigger({ children, ...rest }) {
+export function MenuTrigger({ variant, tone, size, children, ...rest }) {
   const menu = $context(MenuContext);
   const button = $ref();
 
@@ -150,7 +151,10 @@ export function MenuTrigger({ children, ...rest }) {
       ref={button}
       id={menu?.triggerId}
       type="button"
-      class={["afw-ui-menu-trigger", rest.class]}
+      class={["afw-ui-menu-trigger", buttonClass(variant, tone, size), rest.class]}
+      data-variant={buttonVariant(variant, tone, size) ?? rest["data-variant"]}
+      data-tone={tone ?? rest["data-tone"]}
+      data-size={size ?? rest["data-size"]}
       aria-haspopup="menu"
       aria-expanded={menu?.isOpen() ? "true" : "false"}
       commandfor={menu?.menuId}

@@ -92,7 +92,7 @@
   /* Tones: what a part means, as five colors its variants pick from. --afw-ui-t-fill with
      --afw-ui-t-on on it, --afw-ui-t-text on the page or on --afw-ui-t-wash, and
      --afw-ui-t-line for a boundary. contrast.test.js checks every pair. */
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar) {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip) {
     --afw-ui-t-fill: var(--afw-ui-accent);
     --afw-ui-t-on: var(--afw-ui-accent-ink);
     --afw-ui-t-text: var(--afw-ui-accent-text);
@@ -101,7 +101,7 @@
     --afw-ui-t-shade: black; /* a filled part's hover mixes toward it */
   }
   .afw-ui-button:is([data-variant="outline"], [data-variant="secondary"], [data-variant="ghost"]):not([data-tone]),
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar)[data-tone="neutral"] {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip)[data-tone="neutral"] {
     --afw-ui-t-fill: var(--afw-ui-ink);
     --afw-ui-t-on: var(--afw-ui-surface);
     --afw-ui-t-text: var(--afw-ui-ink);
@@ -109,7 +109,7 @@
     --afw-ui-t-line: var(--afw-ui-control-border);
     --afw-ui-t-shade: var(--afw-ui-surface);
   }
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar)[data-tone="info"] {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip)[data-tone="info"] {
     --afw-ui-t-fill: var(--afw-ui-info);
     --afw-ui-t-on: var(--afw-ui-surface);
     --afw-ui-t-text: var(--afw-ui-info);
@@ -117,7 +117,7 @@
     --afw-ui-t-line: var(--afw-ui-info);
     --afw-ui-t-shade: var(--afw-ui-ink);
   }
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar)[data-tone="success"] {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip)[data-tone="success"] {
     --afw-ui-t-fill: var(--afw-ui-success);
     --afw-ui-t-on: var(--afw-ui-surface);
     --afw-ui-t-text: var(--afw-ui-success);
@@ -125,7 +125,7 @@
     --afw-ui-t-line: var(--afw-ui-success);
     --afw-ui-t-shade: var(--afw-ui-ink);
   }
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar)[data-tone="warning"] {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip)[data-tone="warning"] {
     --afw-ui-t-fill: var(--afw-ui-warning);
     --afw-ui-t-on: var(--afw-ui-surface);
     --afw-ui-t-text: var(--afw-ui-warning);
@@ -134,7 +134,7 @@
     --afw-ui-t-shade: var(--afw-ui-ink);
   }
   .afw-ui-button[data-variant="danger"],
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar)[data-tone="danger"] {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip)[data-tone="danger"] {
     --afw-ui-t-fill: var(--afw-ui-danger);
     --afw-ui-t-on: var(--afw-ui-on-danger);
     --afw-ui-t-text: var(--afw-ui-danger);
@@ -654,6 +654,87 @@
     .afw-ui-slider-input,
     .afw-ui-slider-rail {
       forced-color-adjust: none; /* the tokens are system colors here */
+    }
+  }
+
+  /* Toggle group: a track, and the pressed ones raised on it. The native input lies over each
+     face, unseen, so it takes the press and the focus. */
+  .afw-ui-toggle-group {
+    --afw-ui-toggle-h: max(var(--afw-ui-control-h) - 4px, var(--afw-ui-target));
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    padding: 2px;
+    border-radius: var(--afw-ui-radius-control);
+    background: var(--afw-ui-subtle);
+    color: var(--afw-ui-ink);
+    box-shadow: inset 0 0 0 1px var(--afw-ui-line);
+    font-size: var(--afw-ui-text-md);
+  }
+  .afw-ui-toggle-group[data-size="sm"] {
+    --afw-ui-toggle-h: max(var(--afw-ui-control-h) - 0.25rem - 4px, var(--afw-ui-target));
+    font-size: var(--afw-ui-text-sm);
+  }
+  .afw-ui-toggle-group[data-size="lg"] {
+    --afw-ui-toggle-h: var(--afw-ui-control-h);
+    font-size: var(--afw-ui-text-lg);
+  }
+  .afw-ui-toggle {
+    position: relative;
+    display: inline-flex;
+    max-inline-size: 100%;
+  }
+  .afw-ui-toggle-input {
+    position: absolute;
+    inset: 0;
+    appearance: none;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    border: 0;
+    border-radius: calc(var(--afw-ui-radius-control) - 2px);
+    background: transparent;
+    cursor: pointer;
+  }
+  .afw-ui-toggle-face {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--afw-ui-gap);
+    min-inline-size: var(--afw-ui-toggle-h);
+    min-block-size: var(--afw-ui-toggle-h);
+    padding-inline: calc(var(--afw-ui-pad-x) - 0.125rem);
+    border: 1px solid transparent;
+    border-radius: calc(var(--afw-ui-radius-control) - 2px);
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .afw-ui-toggle-input:hover:not(:disabled, :checked) + .afw-ui-toggle-face {
+    background: color-mix(in srgb, var(--afw-ui-ink) 8%, transparent);
+  }
+  .afw-ui-toggle-input:checked + .afw-ui-toggle-face {
+    border-color: var(--afw-ui-accent-edge);
+    background: var(--afw-ui-surface);
+    color: var(--afw-ui-accent-text);
+  }
+  .afw-ui-toggle-input:disabled {
+    cursor: not-allowed;
+  }
+  .afw-ui-toggle-input:disabled + .afw-ui-toggle-face {
+    opacity: 0.55;
+  }
+  @media (forced-colors: active) {
+    .afw-ui-toggle-group {
+      outline: 1px solid;
+    }
+    .afw-ui-toggle-input:checked + .afw-ui-toggle-face {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
     }
   }
 
@@ -2443,6 +2524,91 @@
     block-size: 0;
     border: 0.1875rem solid currentColor;
     border-radius: 50%;
+  }
+
+  /* Chip ----------------------------------------------------------------------------- */
+  .afw-ui-chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+  .afw-ui-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    max-inline-size: 100%;
+    min-block-size: 1.75rem;
+    padding-inline: 0.625rem;
+    border: 1px solid transparent;
+    border-radius: 0.875rem; /* a pill on one line, a rounded box when the label wraps */
+    background: var(--afw-ui-t-wash);
+    color: var(--afw-ui-t-text);
+    font-size: var(--afw-ui-text-sm);
+    line-height: 1.35;
+  }
+  .afw-ui-chip[data-size="sm"] {
+    min-block-size: 1.5rem;
+    padding-inline: 0.5rem;
+    font-size: var(--afw-ui-text-xs);
+  }
+  .afw-ui-chip[data-variant="filled"] {
+    background: var(--afw-ui-t-fill);
+    color: var(--afw-ui-t-on);
+  }
+  .afw-ui-chip[data-variant="outline"] {
+    border-color: var(--afw-ui-t-line);
+    background: transparent;
+  }
+  .afw-ui-chip-start {
+    display: inline-flex;
+    flex: none;
+  }
+  .afw-ui-chip-start > svg {
+    inline-size: 1em;
+    block-size: 1em;
+  }
+  .afw-ui-chip-label {
+    min-inline-size: 0;
+    padding-block: 0.125rem;
+    overflow-wrap: anywhere;
+  }
+  /* The button reaches the chip's edges, so its target is as large as the chip allows. */
+  .afw-ui-chip:has(> .afw-ui-chip-remove) {
+    padding-inline-end: 0;
+  }
+  .afw-ui-chip-remove {
+    display: grid;
+    flex: none;
+    place-items: center;
+    align-self: stretch;
+    inline-size: calc(var(--afw-ui-target) + 0.125rem);
+    min-block-size: 1.5rem;
+    margin-block: -1px;
+    margin-inline: -0.25rem -1px;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  .afw-ui-chip-remove:hover:not(:disabled) {
+    background: color-mix(in srgb, currentColor 14%, transparent);
+  }
+  .afw-ui-chip-remove:focus-visible {
+    outline-offset: -1px;
+    outline-color: currentColor;
+  }
+  .afw-ui-chip[data-disabled] {
+    opacity: 0.55;
+  }
+  .afw-ui-chip-remove:disabled {
+    cursor: not-allowed;
+  }
+  @media (forced-colors: active) {
+    .afw-ui-chip {
+      border-color: CanvasText;
+    }
   }
 
   /* Avatar --------------------------------------------------------------------------- */

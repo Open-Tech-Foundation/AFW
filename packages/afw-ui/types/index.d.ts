@@ -46,7 +46,13 @@ export const Dialog: Component<{
   onOpenChange?: (open: boolean, returnValue: string) => void;
   children?: Child;
 }>;
-export const DialogTrigger: Component<{ children?: Child }>;
+/** Button's look, for the buttons that open and close things. Without any of these they are plain. */
+interface ButtonLook {
+  variant?: "filled" | "soft" | "outline" | "ghost" | "link" | (string & {});
+  tone?: Tone;
+  size?: "sm" | "md" | "lg";
+}
+export const DialogTrigger: Component<ButtonLook & { children?: Child }>;
 export const DialogContent: Component<{
   /** How it may be dismissed: "any" adds click outside; "none" only by its buttons. */
   closedby?: "any" | "closerequest" | "none";
@@ -61,7 +67,7 @@ export const DrawerContent: Component<{
 }>;
 export const DialogTitle: Component<{ children?: Child }>;
 export const DialogDescription: Component<{ children?: Child }>;
-export const DialogClose: Component<{ value?: string; children?: Child }>;
+export const DialogClose: Component<ButtonLook & { value?: string; children?: Child }>;
 
 export const Popover: Component<{
   open?: boolean;
@@ -69,9 +75,9 @@ export const Popover: Component<{
   onOpenChange?: (open: boolean) => void;
   children?: Child;
 }>;
-export const PopoverTrigger: Component<{ children?: Child }>;
+export const PopoverTrigger: Component<ButtonLook & { children?: Child }>;
 export const PopoverContent: Component<{ placement?: Placement; mode?: "auto" | "manual"; children?: Child }>;
-export const PopoverClose: Component<{ children?: Child }>;
+export const PopoverClose: Component<ButtonLook & { children?: Child }>;
 
 export const Tooltip: Component<{
   content: Child;
@@ -82,7 +88,7 @@ export const Tooltip: Component<{
 }>;
 
 export const Menu: Component<{ children?: Child }>;
-export const MenuTrigger: Component<{ children?: Child }>;
+export const MenuTrigger: Component<ButtonLook & { children?: Child }>;
 export const MenuContent: Component<{ placement?: Placement; children?: Child }>;
 export const MenuItem: Component<{
   /** A destination: renders a link that still opens in a new tab and works without script. */
@@ -191,6 +197,29 @@ export const RangeSlider: Component<{
 }>;
 export const Textarea: Component<{ value?: string; variant?: ControlVariant; onValueChange?: (value: string) => void }>;
 export const Checkbox: Component<{ checked?: boolean; indeterminate?: boolean; onCheckedChange?: (checked: boolean) => void; children?: Child }>;
+interface ToggleGroupProps {
+  /** Names the group. Leave it out inside a `Field`. */
+  label?: string;
+  name?: string;
+  size?: "sm" | "md" | "lg";
+  disabled?: boolean;
+  children?: Child;
+}
+/** Buttons that stay pressed: one of them, or several with `multiple`. */
+export const ToggleGroup: Component<
+  ToggleGroupProps &
+    (
+      | { multiple?: false; value?: string; onValueChange?: (value: string) => void }
+      | { multiple: true; value?: string[]; onValueChange?: (value: string[]) => void }
+    )
+>;
+export const ToggleItem: Component<{
+  value: string;
+  /** Names an item that is only an icon. */
+  label?: string;
+  disabled?: boolean;
+  children?: Child;
+}>;
 /** Several `Checkbox value="…"` under one label. `value` lists the chosen values. */
 export const CheckboxGroup: Component<{
   label: Child;
@@ -415,6 +444,22 @@ export const Badge: Component<{
   dot?: boolean;
   children?: Child;
 }>;
+/** Something the user added and can take away, such as a filter. */
+export const Chip: Component<{
+  tone?: Tone;
+  variant?: "soft" | "filled" | "outline" | (string & {});
+  size?: "sm" | "md";
+  /** Before the label: an icon or an `Avatar`. */
+  start?: Child;
+  /** Adds the remove button. Take the chip out of your state here. */
+  onRemove?: () => unknown;
+  /** Read before the chip's own label. Default "Remove". */
+  removeLabel?: string;
+  disabled?: boolean;
+  children?: Child;
+}>;
+/** Chips under one name. Keeps keyboard focus when one is removed. */
+export const ChipGroup: Component<{ label: string; children?: Child }>;
 export const Alert: Component<{
   tone?: Tone;
   variant?: "soft" | "filled" | "outline" | (string & {});

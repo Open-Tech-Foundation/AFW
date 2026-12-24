@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Styles for `ToggleGroup`, `Chip` and `ChipGroup`.
+
 ### Fixed
 
 - A vertical `Divider` fills its row in apps that use Tailwind. It was one line of text high, at the

@@ -16,6 +16,7 @@
 // `role` when it is more than plain content.
 
 import { ContextProvider, createContext } from "@opentf/afw";
+import { buttonClass, buttonVariant } from "../internal/button-look.js";
 import { invoker } from "../internal/invoke.js";
 import { tether } from "../internal/position.js";
 
@@ -41,7 +42,7 @@ export function Popover({ open, defaultOpen = false, onOpenChange, children }) {
   );
 }
 
-export function PopoverTrigger({ children, ...rest }) {
+export function PopoverTrigger({ variant, tone, size, children, ...rest }) {
   const popover = $context(PopoverContext);
   const button = $ref();
   onMount(() => invoker(button));
@@ -51,7 +52,10 @@ export function PopoverTrigger({ children, ...rest }) {
       ref={button}
       id={popover?.triggerId}
       type="button"
-      class={["afw-ui-popover-trigger", rest.class]}
+      class={["afw-ui-popover-trigger", buttonClass(variant, tone, size), rest.class]}
+      data-variant={buttonVariant(variant, tone, size) ?? rest["data-variant"]}
+      data-tone={tone ?? rest["data-tone"]}
+      data-size={size ?? rest["data-size"]}
       commandfor={popover?.contentId}
       command="toggle-popover"
       aria-expanded={popover?.isOpen() ? "true" : "false"}
@@ -107,7 +111,7 @@ export function PopoverContent({ placement = "bottom-start", mode = "auto", chil
   );
 }
 
-export function PopoverClose({ children, ...rest }) {
+export function PopoverClose({ variant, tone, size, children, ...rest }) {
   const popover = $context(PopoverContext);
   const button = $ref();
   onMount(() => invoker(button));
@@ -116,7 +120,10 @@ export function PopoverClose({ children, ...rest }) {
       {...rest}
       ref={button}
       type="button"
-      class={["afw-ui-popover-close", rest.class]}
+      class={["afw-ui-popover-close", buttonClass(variant, tone, size), rest.class]}
+      data-variant={buttonVariant(variant, tone, size) ?? rest["data-variant"]}
+      data-tone={tone ?? rest["data-tone"]}
+      data-size={size ?? rest["data-size"]}
       commandfor={popover?.contentId}
       command="hide-popover"
     >

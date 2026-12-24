@@ -198,7 +198,7 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `window.__afwDataReady === true`
         : path === "/status/"
         ? `window.__afwStatusReady === true`
-        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/"].includes(path)
+        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/"].includes(path)
         ? `window.__afwReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
@@ -1182,6 +1182,72 @@ try {
   })()`);
   check(corner.seen.length === 1 && !corner.open, "closing toasts leaves the region in its corner", corner);
 
+  {
+    console.log("\n▶ toggles and chips");
+    const state = () => js(`document.querySelector("#state").textContent`);
+    const at = (group, value) => `#${group} input[value="${value}"]`;
+    await viewport(1100);
+    await load({ scripts: false, path: "/toggles/" });
+    check(await js(`document.querySelector('${at("view", "list")}').checked && getComputedStyle(document.querySelector('${at("view", "list")} + span')).borderColor !== getComputedStyle(document.querySelector('${at("view", "grid")} + span')).borderColor`), "the server HTML shows what is pressed");
+    await load({ path: "/toggles/" });
+    check((await js(`window.__removed.length + window.__errors.length`)) === 0, "the page is adopted, not rebuilt");
+    // Pressing must not move anything: weight, border and size stay.
+    const boxes = () => js(`[...document.querySelectorAll("#form .afw-ui-toggle, #beside")].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((n) => Math.round(n * 10) / 10).join(); }).join("|")`);
+    const still = await boxes();
+    await click(at("view", "grid"));
+    check((await state()).startsWith("grid|"), "a press picks one", await state());
+    await click(at("marks", "italic"));
+    check((await state()).startsWith("grid|bold,italic|"), "and with multiple, another", await state());
+    check((await boxes()) === still, "nothing moves when one is pressed");
+    const tall = await js(`(() => { const h = (s) => document.querySelector(s).getBoundingClientRect(); return [h("#view").height, h("#beside").height, h("#view").top - h("#beside").top]; })()`);
+    check(tall[0] === tall[1] && tall[2] === 0, "the group is as tall as a button beside it", tall);
+    await press("ArrowRight");
+    await js(`document.querySelector('${at("view", "grid")}').focus()`);
+    await press("ArrowRight");
+    check((await state()).startsWith("board|"), "an arrow key moves on, past a disabled one", await state());
+    const ring = await js(`(() => { const s = getComputedStyle(document.activeElement); return [s.outlineStyle, parseFloat(s.outlineWidth)]; })()`);
+    check(ring[0] === "solid" && ring[1] >= 2, "the focused one has a focus ring", ring);
+    await press("Tab");
+    check((await active()) === "beside", "the group is one Tab stop", await active());
+    await press("Tab");
+    await press(" ");
+    check((await state()).startsWith("board|italic|"), "Space lifts one of several", await state());
+    await click("#beside");
+    check((await state()).endsWith("view=board&marks=italic"), "a form sends them", await state());
+    check(await js(`(() => { const g = document.querySelector("#density"); return document.getElementById(g.getAttribute("aria-labelledby")).textContent.trim() === "Density"; })()`), "a Field names the group");
+
+    const chip = () => js(`document.activeElement.closest(".afw-ui-chip")?.querySelector(".afw-ui-chip-label").textContent.trim() ?? document.activeElement.id`);
+    const small = await js(`[...document.querySelectorAll(".afw-ui-chip-remove")].map((b) => b.getBoundingClientRect()).filter((r) => r.width < 24 || r.height < 24).length`);
+    check(small === 0, "every remove button is at least 24 by 24", small);
+    await js(`document.querySelector("#filters .afw-ui-chip-remove").focus()`);
+    await press("Enter");
+    await until(`document.querySelectorAll("#filters .afw-ui-chip").length === 2`);
+    await sleep(50);
+    check((await chip()) === "Status: Overdue", "Enter removes a chip, and focus goes to the next", await chip());
+    await press("Tab");
+    await press("Backspace");
+    await until(`document.querySelectorAll("#filters .afw-ui-chip").length === 1`);
+    await sleep(50);
+    check((await chip()) === "Status: Overdue", "after the last one it goes back", await chip());
+    await press(" ");
+    await sleep(100);
+    check((await chip()) === "filters" && (await state()).split("|")[2] === "", "with none left the group has it", await chip());
+
+    const same = await js(`(() => { const s = (q) => { const c = getComputedStyle(document.querySelector(q)); return [c.backgroundColor, c.color, c.borderColor, c.fontWeight, c.height, c.padding].join(); }; return [s("#looks .afw-ui-dialog-trigger"), s("#same")]; })()`);
+    check(same[0] === same[1], "a trigger with a variant looks like a Button", same);
+    await click("#looks .afw-ui-dialog-trigger");
+    await until(`document.querySelector(".edit").matches(":modal")`);
+    await click('.edit [value="saved"]');
+    check(await until(`!document.querySelector(".edit").open && document.querySelector("#state").textContent.split("|")[3] === "saved"`), "a styled close button closes with its value");
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+    await viewport(360);
+    await load({ path: "/toggles/" });
+    const touch = await js(`[matchMedia("(pointer: coarse)").matches, ...[...document.querySelectorAll(".afw-ui-toggle, .afw-ui-chip-remove")].map((e) => e.getBoundingClientRect()).filter((r) => r.width < 44)].length`);
+    check(touch === 1, "on touch the targets are 44px wide", touch);
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+    await viewport(1100);
+  }
+
   console.log("\n▶ confirm");
   const askingFor = (title) => `(() => { const d = document.querySelector(".afw-ui-confirm"); return d.matches(":modal") && d.querySelector("h2").textContent === ${JSON.stringify(title)}; })()`;
   const answered = (list) => until(`document.querySelector("#answers").textContent === "${list}" && !document.querySelector(".afw-ui-confirm").open`);
@@ -1492,7 +1558,7 @@ try {
 
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());
@@ -1507,6 +1573,7 @@ try {
     clean(`${label} passes`, await audit());
   };
   await auditOpen("/", 1100, ".afw-ui-dialog-trigger", `document.querySelector("dialog.afw-ui-dialog").matches(":modal")`, "the dialog");
+  await auditOpen("/toggles/", 1100, "#looks .afw-ui-dialog-trigger", `document.querySelector(".edit").matches(":modal")`, "a dialog with styled buttons");
   await auditOpen("/confirm/", 1100, "#danger", askingFor("Delete this project?"), "a question");
   await auditOpen("/confirm/", 320, "#slow", askingFor("Delete this project?"), "a question on a phone");
   await click(".afw-ui-confirm-accept");

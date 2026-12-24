@@ -38,7 +38,7 @@ export default function DeleteProject() {
       <DialogContent role="alertdialog">
         <DialogTitle>Delete this project?</DialogTitle>
         <DialogClose autofocus>Keep it</DialogClose>
-        <DialogClose value="delete">Delete</DialogClose>
+        <DialogClose value="delete" variant="filled" tone="danger">Delete</DialogClose>
       </DialogContent>
     </Dialog>
   );
@@ -59,6 +59,8 @@ export default function DeleteProject() {
 | `Accordion`, `AccordionItem` | `<details name>` |
 | `Field`, `TextField`, `Textarea` | `<label>`, `<input>`, `<textarea>` |
 | `Checkbox`, `Switch`, `RadioGroup`, `Radio`, `Select` | native inputs, `<fieldset>`, `<select>` |
+| `ToggleGroup`, `ToggleItem` | native radios, or checkboxes with `multiple` |
+| `Chip`, `ChipGroup` | `<span>` with a remove `<button>`, in a named group |
 | `Combobox` | `<input role="combobox">` + `listbox` in a `popover="manual"` |
 | `Heading`, `Text`, `TextLink`, `Code`, `Kbd`, `CodeBlock` | `<h1>`–`<h6>`, `<p>`/`<span>`/`<div>`, `<a>`, `<code>`, nested `<kbd>`, `<pre>` |
 | `Stack`, `Inline`, `Grid`, `Container`, `Card`, `Divider` | flex, auto-fill grid, a centred column, `<article>`, `<hr>`; responsive props by container query |

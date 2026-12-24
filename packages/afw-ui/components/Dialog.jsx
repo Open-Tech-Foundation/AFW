@@ -6,7 +6,7 @@
 //       <DialogTitle>Delete this project?</DialogTitle>
 //       <DialogDescription>Its pages and history are removed.</DialogDescription>
 //       <DialogClose autofocus>Keep it</DialogClose>
-//       <DialogClose value="delete">Delete</DialogClose>
+//       <DialogClose value="delete" variant="filled" tone="danger">Delete</DialogClose>
 //     </DialogContent>
 //   </Dialog>
 //
@@ -24,6 +24,7 @@
 // ("" when dismissed with Esc, light dismiss, or no value).
 
 import { ContextProvider, createContext } from "@opentf/afw";
+import { buttonClass, buttonVariant } from "../internal/button-look.js";
 import { invoker } from "../internal/invoke.js";
 import { supportsClosedBy } from "../internal/support.js";
 
@@ -53,7 +54,7 @@ export function Dialog({ open, defaultOpen = false, onOpenChange, children }) {
   );
 }
 
-export function DialogTrigger({ children, ...rest }) {
+export function DialogTrigger({ variant, tone, size, children, ...rest }) {
   const dialog = $context(DialogContext);
   const button = $ref();
   onMount(() => invoker(button));
@@ -62,7 +63,10 @@ export function DialogTrigger({ children, ...rest }) {
       {...rest}
       ref={button}
       type="button"
-      class={["afw-ui-dialog-trigger", rest.class]}
+      class={["afw-ui-dialog-trigger", buttonClass(variant, tone, size), rest.class]}
+      data-variant={buttonVariant(variant, tone, size) ?? rest["data-variant"]}
+      data-tone={tone ?? rest["data-tone"]}
+      data-size={size ?? rest["data-size"]}
       commandfor={dialog?.contentId}
       command="show-modal"
       aria-haspopup="dialog"
@@ -178,7 +182,7 @@ export function DialogDescription({ children, ...rest }) {
 
 // `value` becomes the dialog's `returnValue`. `command="request-close"` fires `cancel`
 // first (an unsaved-changes guard can keep it open); plain `close` does not.
-export function DialogClose({ children, ...rest }) {
+export function DialogClose({ variant, tone, size, children, ...rest }) {
   const dialog = $context(DialogContext);
   const button = $ref();
   onMount(() => invoker(button));
@@ -187,7 +191,10 @@ export function DialogClose({ children, ...rest }) {
       {...rest}
       ref={button}
       type="button"
-      class={["afw-ui-dialog-close", rest.class]}
+      class={["afw-ui-dialog-close", buttonClass(variant, tone, size), rest.class]}
+      data-variant={buttonVariant(variant, tone, size) ?? rest["data-variant"]}
+      data-tone={tone ?? rest["data-tone"]}
+      data-size={size ?? rest["data-size"]}
       commandfor={dialog?.contentId}
       command="close"
     >

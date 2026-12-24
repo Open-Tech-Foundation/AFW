@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- `ToggleGroup` and `ToggleItem`: buttons that stay pressed, one of them or several (`multiple`), on
+  native radios and checkboxes.
+- `Chip` and `ChipGroup`: a filter or tag with an optional remove button. Focus moves to the next chip
+  when one is removed.
+- `variant`, `tone` and `size` on `DialogTrigger`, `DialogClose`, `PopoverTrigger`, `PopoverClose` and
+  `MenuTrigger`, for the look of a `Button`. They needed its class and `data-*` attributes before.
+
 ## [0.3.0] - 2026-12-24
 
 ### Added
