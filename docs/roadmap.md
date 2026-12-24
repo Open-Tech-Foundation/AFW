@@ -90,7 +90,8 @@ Both workflows compile the same `app/` through `@opentf/afw-build` (ARCHITECTURE
     * [x] NumberField, Slider, RangeSlider, MultiSelect (tags), FileUpload, Calendar, DatePicker, DateRangePicker.
     * [ ] Date picker follow-ups, when asked for: time of day and presets ("Last 7 days") for the date pickers.
     * [x] ToggleGroup, Chip and ChipGroup; Button's `variant`/`tone`/`size` on the buttons that open and close things.
-    * [ ] Then: description list, Stepper, one-time code input, context menu, tree view.
+    * [x] DescriptionList; a close button on Dialog and Drawer.
+    * [ ] Then: Stepper, one-time code input, context menu, tree view.
   * Tier 3, specialised, built when asked for:
     * [ ] Display: Carousel, Timeline, Rating, HoverCard, image viewer, guided tour.
     * [ ] Input and layout: ColorPicker, TimePicker, transfer list, mentions, command palette, Listbox, Toolbar, resizable panels, virtualized grid.

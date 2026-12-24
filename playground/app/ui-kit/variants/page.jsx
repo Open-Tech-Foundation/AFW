@@ -3,7 +3,7 @@ import "@opentf/afw-ui-theme";
 import {
   Chip, ChipGroup, PopoverClose, PopoverContent, PopoverTrigger, Popover, ToggleGroup, ToggleItem,
   Accordion, AccordionItem, Alert, Avatar, Badge, Button, Card, Checkbox, CheckboxGroup, DataTable, EmptyState,
-  Calendar, confirm, Confirmer, DatePicker, DateRangePicker, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger, Divider, DrawerContent,
+  Calendar, confirm, Confirmer, DatePicker, DateRangePicker, DescriptionList, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger, Divider, DrawerContent,
   Field, FileUpload, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Meter, MultiSelect,
   NumberField, Pagination, PasswordField, Progress, Select, RangeSlider, Skeleton, Slider, Spinner, Stack, Switch, Tab, TabList, TabPanel, Table, Tabs, Text,
   Textarea, TextField, TextLink,
@@ -389,6 +389,19 @@ export default function Variants() {
             <Button variant="filled">Create invoice</Button>
           </EmptyState>
         </Grid>
+      </Section>
+
+      <Section title="Description list" note="Beside, in a narrow card, as totals, and in columns.">
+        <DescriptionList variant="line">
+          <div><dt>Customer</dt><dd>Northwind Traders</dd></div>
+          <div><dt>Status</dt><dd><Badge tone="success">Paid</Badge></dd></div>
+          <div><dt>Contacts</dt><dd>ada@example.com</dd><dd>grace@example.com</dd></div>
+        </DescriptionList>
+        <Grid min="15rem">
+          <Card><DescriptionList><div><dt>Plan</dt><dd>Team</dd></div><div><dt>Renews</dt><dd>2 January 2027</dd></div></DescriptionList></Card>
+          <Card><DescriptionList align="end"><div><dt>Subtotal</dt><dd>$1,200.00</dd></div><div><dt>Tax</dt><dd>$216.00</dd></div><div><dt>Total</dt><dd><strong>$1,416.00</strong></dd></div></DescriptionList></Card>
+        </Grid>
+        <Card><DescriptionList columns={{ sm: 3 }}><div><dt>Issued</dt><dd>3 December 2026</dd></div><div><dt>Due</dt><dd>2 January 2027</dd></div><div><dt>Terms</dt><dd>30 days</dd></div></DescriptionList></Card>
       </Section>
 
       <Section title="Tables">
