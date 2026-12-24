@@ -139,10 +139,12 @@ const KEYS = {
   PageUp: { code: "PageUp", keyCode: 33 },
   PageDown: { code: "PageDown", keyCode: 34 },
   Backspace: { code: "Backspace", keyCode: 8 },
+  ContextMenu: { code: "ContextMenu", keyCode: 93 },
 };
 async function press(key) {
   const k = KEYS[key] ?? { code: `Key${key.toUpperCase()}`, keyCode: key.toUpperCase().charCodeAt(0), text: key };
-  await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key, code: k.code, windowsVirtualKeyCode: k.keyCode, text: k.text });
+  // `keyDown` with no text does not bring up a context menu; `rawKeyDown` is what a real key sends.
+  await cdp.send("Input.dispatchKeyEvent", { type: key === "ContextMenu" ? "rawKeyDown" : "keyDown", key, code: k.code, windowsVirtualKeyCode: k.keyCode, text: k.text });
   await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key, code: k.code, windowsVirtualKeyCode: k.keyCode });
   await sleep(60);
 }
@@ -198,7 +200,7 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `window.__afwDataReady === true`
         : path === "/status/"
         ? `window.__afwStatusReady === true`
-        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/"].includes(path)
+        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/"].includes(path)
         ? `window.__afwReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
@@ -2029,9 +2031,154 @@ try {
   await click("a#go, #go a");
   check(await until(`location.pathname.startsWith("/menu") && !!document.querySelector(".afw-ui-menu-trigger")`) && (await js(`window.__kept === true`)), "a link button navigates on the client");
 
+  {
+    console.log("\n▶ stepper, one-time code and context menu");
+    const said = () => js(`document.querySelector("#state").textContent`);
+    const mouse = (type, x, y, button = "left") => cdp.send("Input.dispatchMouseEvent", { type, x, y, button, buttons: type === "mousePressed" ? (button === "right" ? 2 : 1) : 0, clickCount: 1 });
+    const errors = () => js(`window.__removed.length + window.__errors.length`);
+    await viewport(1100);
+    await load({ scripts: false, path: "/steps/" });
+    check(await js(`document.querySelector("#booking [aria-current=step]").textContent.includes("Guests") && document.querySelectorAll(".afw-ui-otp-box").length === 14`), "the step and the boxes are in the HTML");
+    await load({ path: "/steps/" });
+    check((await errors()) === 0, "the page is adopted, not rebuilt", await js(`[window.__removed, window.__errors]`));
+
+    // Stepper
+    check((await js(`document.querySelectorAll("#booking button").length`)) === 2, "finished steps and the current one are buttons");
+    check((await js(`document.querySelector("#booking li").innerText.includes("Completed")`)), "a finished one says so to a screen reader");
+    const line = () => js(`(() => { const m = [...document.querySelectorAll("#booking .afw-ui-step-marker")].map((e) => e.getBoundingClientRect()); return m.map((r) => [r.x, r.y, r.width].map(Math.round).join()).join("|"); })()`);
+    const before = await line();
+    await click("#booking li:first-child button");
+    check((await said()).startsWith("1|"), "a press goes back", await said());
+    check(await js(`document.activeElement.closest("li")?.getAttribute("aria-current") === "step"`), "and the focus stays on it");
+    check((await line()) === before, "the markers stay in place", [before, await line()]);
+    const beside = await js(`[...document.querySelectorAll("#upright .afw-ui-step")].map((li) => { const [m, l] = ["marker", "label"].map((c) => li.querySelector(".afw-ui-step-" + c).getBoundingClientRect()); return [l.left - m.right, l.top + l.height / 2 - m.top - m.height / 2].map(Math.round).join(); })`);
+    check(beside.length === 3 && beside.every((b) => /^12,(-1|0|1)$/.test(b)), "upright, each label is beside its marker, on one line", beside);
+    const under = await js(`[...document.querySelectorAll("#booking .afw-ui-step")].every((li) => { const [m, l] = ["marker", "label"].map((c) => li.querySelector(".afw-ui-step-" + c).getBoundingClientRect()); return Math.round(l.top - m.bottom) === 8 && Math.abs(l.left - m.left) < 1; })`);
+    check(under, "in a row, below it");
+    check((await js(`document.querySelectorAll("#free button").length`)) === 3, "with free every step is a button");
+    await viewport(360);
+    const narrow = await js(`(() => { const w = (e) => e.getBoundingClientRect().width; return { hidden: [...document.querySelectorAll("#booking .afw-ui-step-text")].every((e) => w(e) <= 1), now: document.querySelector("#booking .afw-ui-stepper-now").innerText, upright: w(document.querySelector("#upright [aria-current] .afw-ui-step-text")) > 60, row: new Set([...document.querySelectorAll("#booking .afw-ui-step-marker")].map((e) => Math.round(e.getBoundingClientRect().y))).size }; })()`);
+    check(narrow.hidden && narrow.now.includes("Dates") && narrow.upright && narrow.row === 1, "in a narrow space only the current label shows", narrow);
+    await viewport(1100);
+
+    // One-time code: where each character is drawn, against its box.
+    const type = (text) => cdp.send("Input.insertText", { text });
+    const drift = (id) => js(`(() => {
+      const input = document.querySelector("${id}"), s = getComputedStyle(input), c = document.createElement("canvas").getContext("2d");
+      c.font = s.fontWeight + " " + s.fontSize + " " + s.fontFamily;
+      const ch = c.measureText("0").width, start = input.getBoundingClientRect().left + parseFloat(s.paddingLeft) - input.scrollLeft;
+      const boxes = [...input.parentElement.querySelectorAll(".afw-ui-otp-box")].map((b) => b.getBoundingClientRect());
+      return Math.max(...boxes.map((b, i) => Math.abs(b.left + b.width / 2 - (start + i * (ch + parseFloat(s.letterSpacing)) + ch / 2))));
+    })()`);
+    await click(".code");
+    for (const key of ["0", "1", "x", "2"]) await type(key);
+    check((await said()).split("|")[1] === "012", "a letter is dropped and the zero kept", await said());
+    await type("3-4 5");
+    check((await said()).split("|").slice(1, 3).join() === "012345,012345", "a pasted dash and space are dropped, and it is complete", await said());
+    await type("9");
+    check((await said()).split("|").slice(1, 4).join() === "012345,012345,1", "one key too many changes nothing", await said());
+    check((await drift(".code")) < 1.5 && (await js(`document.querySelector(".code").scrollLeft`)) === 0, "each digit sits in its box, also when full", await drift(".code"));
+    await js(`document.querySelector(".code").setSelectionRange(2, 2)`);
+    await press("Backspace");
+    await type("-7");
+    check((await js(`[document.querySelector(".code").value, document.querySelector(".code").selectionStart].join()`)) === "072345,2", "editing in the middle keeps the caret there", await js(`[document.querySelector(".code").value, document.querySelector(".code").selectionStart].join()`));
+    await click("#backup");
+    await type("a1-b2");
+    check((await js(`document.querySelector("#backup").value`)) === "a1b2", "letters are allowed when asked for");
+    const ring = await js(`(() => { const s = getComputedStyle(document.querySelector("#backup").parentElement); return [s.outlineStyle, parseFloat(s.outlineWidth)]; })()`);
+    check(ring[0] === "solid" && ring[1] >= 2, "the boxes show the focus", ring);
+    check(await js(`!document.querySelector("#code-form").checkValidity() || document.querySelector(".code").value.length === 6`), "a short code is not valid");
+    await js(`document.querySelector(".code").select()`);
+    await type("12");
+    check(await js(`document.querySelector(".code").matches(":invalid")`), "two of six are refused by the browser");
+    await viewport(320);
+    check((await drift(".code")) < 1.5 && (await js(`document.documentElement.scrollWidth`)) <= 320, "on a small phone the boxes shrink and the digits follow", await drift(".code"));
+    await viewport(1100);
+
+    // Context menu
+    const menuOf = (id) => `document.querySelector("${id}").closest("afw-context-menu, .cell").querySelector(".afw-ui-menu")`;
+    const M = menuOf("#file"), isOpen = `${M}.matches(":popover-open")`;
+    const at = async (id) => { await js(`document.querySelector("${id}").scrollIntoView({ block: "center", behavior: "instant" })`); return center(id); };
+    const right = async (x, y) => { await mouse("mouseMoved", x, y, "none"); await mouse("mousePressed", x, y, "right"); await mouse("mouseReleased", x, y, "right"); await sleep(200); };
+    let p = await at("#file");
+    await js(`document.querySelector("#file").focus({ preventScroll: true })`);
+    await right(p.x, p.y);
+    check(await js(isOpen), "a right click opens it, and letting go keeps it open");
+    const near = await js(`(() => { const r = ${M}.getBoundingClientRect(); return [Math.round(r.left - ${p.x}), Math.round(r.top - ${p.y})]; })()`);
+    check(Math.abs(near[0]) <= 1 && near[1] >= 0 && near[1] <= 6, "at the pointer", near);
+    check(await js(`(() => { const l = ${M}.querySelector("[role=menu]"); return l.getAttribute("aria-label") === "Report.pdf" && document.activeElement === l; })()`), "the menu has its name and the focus");
+    await press("ArrowDown");
+    check((await active()) === "Open", "an arrow key goes to the first item", await active());
+    await press("d");
+    check((await active()) === "Delete", "typing finds an item", await active());
+    await press("Escape");
+    check(!(await js(isOpen)) && (await active()) === "file", "Esc closes it and gives the focus back", await active());
+    await right(p.x, p.y);
+    await closesInPlace(M, `document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`, "it stays in place while it closes");
+    await right(p.x, p.y);
+    await right(p.x - 12, p.y - 8);
+    const moved = await js(`(() => { const r = ${M}.getBoundingClientRect(); return [${isOpen}, Math.round(r.left - ${p.x} + 12), Math.round(r.top - ${p.y} + 8)]; })()`);
+    check(moved[0] && Math.abs(moved[1]) <= 1 && moved[2] >= 0 && moved[2] <= 6, "another right click moves it", moved);
+    await click("#outside");
+    check(!(await js(isOpen)), "a press outside closes it");
+    await right(p.x, p.y);
+    await press("ArrowDown");
+    await press("ArrowDown");
+    await press("ArrowRight");
+    await until(`document.activeElement.textContent.trim() === "Name"`);
+    check((await active()) === "Name", "a submenu opens", await active());
+    await press("Escape");
+    check((await js(isOpen)) && (await js(`document.activeElement.textContent.trim()`)) === "Copy as", "Esc closes only the submenu", await active());
+    await press("ArrowRight");
+    await press("Enter");
+    check(!(await js(isOpen)) && (await said()).endsWith("|name"), "a choice in it closes both", await said());
+    await js(`document.querySelector("#file").focus()`);
+    await press("ContextMenu");
+    const keyed = await js(`(() => { const r = ${M}.getBoundingClientRect(), f = document.querySelector("#file").getBoundingClientRect(); return [${isOpen}, document.activeElement.textContent.trim(), Math.round(r.left - f.left)]; })()`);
+    check(keyed[0] && keyed[1] === "Open" && Math.abs(keyed[2]) <= 1, "the menu key opens it under the focused thing, on its first item", keyed);
+    await press("Tab");
+    check(!(await js(isOpen)), "Tab closes it");
+    // The browser keeps its own menu in a text field.
+    p = await at("#inside");
+    await js(`window.__own = null; addEventListener("contextmenu", (e) => { window.__own = !e.defaultPrevented; }, { once: true })`);
+    await right(p.x, p.y);
+    check((await js(`window.__own`)) === true && !(await js(isOpen)), "a text field keeps the browser's menu");
+    // By an edge it turns to the side with room.
+    await viewport(1100, 700);
+    await js(`document.querySelector("#edge").scrollIntoView({ block: "end", behavior: "instant" })`);
+    p = await js(`(() => { const r = document.querySelector("#edge").getBoundingClientRect(); return { x: r.right - 4, y: Math.min(r.bottom, innerHeight) - 4 }; })()`);
+    await right(p.x, p.y);
+    const fit = await js(`(() => { const m = document.querySelector("#edge").closest(".cell").querySelector(".afw-ui-menu"), r = m.getBoundingClientRect(); return [m.matches(":popover-open"), r.left >= 0, r.top >= 0, r.right <= innerWidth, r.bottom <= innerHeight]; })()`);
+    check(fit.every(Boolean), "by a corner of the window all of it shows", fit);
+    await press("Escape");
+    // In a transformed parent.
+    p = await at("#moved");
+    await right(p.x, p.y);
+    const shifted = await js(`(() => { const r = document.querySelector("#moved").closest(".cell").querySelector(".afw-ui-menu").getBoundingClientRect(); return [Math.round(r.left - ${p.x}), Math.round(r.top - ${p.y})]; })()`);
+    check(Math.abs(shifted[0]) <= 1 && shifted[1] >= 0 && shifted[1] <= 6, "and at the pointer in a transformed parent", shifted);
+    await press("Escape");
+    // A finger, held where the browser has no long press of its own.
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+    p = await at("#file");
+    const touch = (kind) => js(`document.querySelector("#file").dispatchEvent(new PointerEvent("${kind}", { bubbles: true, pointerType: "touch", isPrimary: true, clientX: ${p.x}, clientY: ${p.y} }))`);
+    await touch("pointerdown");
+    await sleep(200);
+    await touch("pointerup");
+    await sleep(600);
+    check(!(await js(isOpen)), "a tap does not open it");
+    await touch("pointerdown");
+    check(await until(isOpen), "a held finger does");
+    await touch("pointerup");
+    await js(`document.querySelector("#file").click()`);
+    check((await js(isOpen)) && !(await said()).includes("pressed"), "lifting it neither closes the menu nor presses what is under it", await said());
+    await press("Escape");
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+    check((await js(`window.__errors.length`)) === 0, "nothing is logged", await js(`window.__errors`));
+  }
+
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());

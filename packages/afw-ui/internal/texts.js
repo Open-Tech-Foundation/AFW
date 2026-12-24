@@ -23,6 +23,7 @@ export const TEXTS = {
   removeItem: "Remove {name}",
   retry: "Try again",
   loading: "Loading",
+  actions: "Actions",
   previous: "Previous",
   next: "Next",
   // Overlays and messages
@@ -40,6 +41,7 @@ export const TEXTS = {
   rowsPerPage: "Rows per page",
   opensInNewTab: "(opens in a new tab)",
   codeSample: "Code sample",
+  stepCompleted: "Completed",
   // Fields
   on: "On",
   off: "Off",

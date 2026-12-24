@@ -9,6 +9,11 @@
 - `Chip` and `ChipGroup`: a filter or tag with an optional remove button. Focus moves to the next chip
   when one is removed.
 - `DescriptionList`: labels and values on a native `<dl>`, side by side, stacked or in columns.
+- `Stepper`: where someone is in a task of several steps. Finished steps can be buttons that go back, a step can
+  have an error, and in a narrow space only the current label shows.
+- `OtpField`: a one-time code. One native input drawn as boxes, so the browser can fill it in from a message and
+  pasting works. `onComplete` runs when the last character is in.
+- `ContextMenu` and `ContextMenuTrigger`: `MenuContent` on a right click, a long press or the menu key.
 - Every field takes `{...form.register("name")}` of `@opentf/afw-form`: numbers, lists, ranges, dates and
   files arrive as what they are, and the field shows its error once the person has left it or tried to
   submit. Needs the `@opentf/afw-form` released with this version.

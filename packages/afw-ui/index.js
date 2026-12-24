@@ -23,9 +23,11 @@ export {
   MenuSub,
   MenuSubTrigger,
 } from "./components/Menu.jsx";
+export { ContextMenu, ContextMenuTrigger } from "./components/ContextMenu.jsx";
 export { Tabs, TabList, Tab, TabPanel } from "./components/Tabs.jsx";
 export { Accordion, AccordionItem } from "./components/Accordion.jsx";
 export { Field, TextField, PasswordField, InputGroup, Textarea } from "./components/Field.jsx";
+export { OtpField } from "./components/OtpField.jsx";
 export { NumberField, RangeSlider, Slider } from "./components/Number.jsx";
 export { Checkbox, CheckboxGroup, Switch, RadioGroup, Radio, Select } from "./components/Choice.jsx";
 export { ToggleGroup, ToggleItem } from "./components/Toggle.jsx";
@@ -40,6 +42,7 @@ export { DescriptionList } from "./components/DescriptionList.jsx";
 export { breakpoints, viewport } from "./internal/responsive.js";
 export { AppShell, AppShellHeader, AppShellMenuButton, AppShellSidebar, AppShellMain } from "./components/AppShell.jsx";
 export { SideNav, SideNavItem, SideNavGroup, PageHeader, Breadcrumbs, Pagination, pageRange } from "./components/Navigation.jsx";
+export { Stepper } from "./components/Stepper.jsx";
 export { Spinner, Progress, Meter, Skeleton, Badge, Alert, EmptyState } from "./components/Status.jsx";
 export { Chip, ChipGroup } from "./components/Chip.jsx";
 export { Avatar } from "./components/Avatar.jsx";

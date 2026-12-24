@@ -119,6 +119,10 @@ export const MenuSeparator: Component<{}>;
 export const MenuSub: Component<{ children?: Child }>;
 export const MenuSubTrigger: Component<{ disabled?: boolean; children?: Child }>;
 
+/** The menu of a thing, on a right click, a long press or the menu key: wraps a `ContextMenuTrigger` and a `MenuContent`. */
+export const ContextMenu: Component<{ /** Names the menu. Default "Actions". */ label?: string; children?: Child }>;
+export const ContextMenuTrigger: Component<{ children?: Child }>;
+
 export const Tabs: Component<{
   value?: string;
   defaultValue?: string;
@@ -138,6 +142,17 @@ export const AccordionItem: Component<{ summary: Child; open?: boolean; onOpenCh
 /** A label, a description and an error for one control. Leave out `label` for a control that has its own. */
 export const Field: Component<{ label?: Child; description?: Child; error?: Child; required?: boolean; children?: Child }>;
 type ControlVariant = "outline" | "filled" | (string & {});
+/** A one-time code: one input, drawn as boxes. */
+export const OtpField: Component<{
+  value?: string;
+  /** How many characters. Default 6. */
+  length?: number;
+  /** Allow A–Z as well as digits. */
+  letters?: boolean;
+  onValueChange?: (value: string) => void;
+  /** The last character is in. */
+  onComplete?: (value: string) => void;
+}>;
 export const TextField: Component<{ value?: string; type?: string; variant?: ControlVariant; onValueChange?: (value: string) => void }>;
 /** A unit, icon or button inside a control's frame. Text is read with the control. */
 export const InputGroup: Component<{ start?: Child; end?: Child; children?: Child }>;
@@ -673,6 +688,25 @@ export const SideNav: Component<{ label?: string; children?: Child }>;
 export const SideNavItem: Component<{ href: string; exact?: boolean; children?: Child }>;
 export const SideNavGroup: Component<{ label: Child; open?: boolean; children?: Child }>;
 export const PageHeader: Component<{ title: Child; description?: Child; children?: Child }>;
+export interface StepperStep {
+  label: Child;
+  description?: Child;
+  /** What is wrong with this step. */
+  error?: Child;
+}
+/** Where someone is in a task of several steps. */
+export const Stepper: Component<{
+  steps: StepperStep[];
+  /** Counts from 1; one past the last means all are done. */
+  step?: number;
+  /** Names the list. */
+  label?: string;
+  orientation?: "horizontal" | "vertical";
+  /** Every step is a button, not only the finished ones. */
+  free?: boolean;
+  /** Makes the steps buttons. */
+  onStepChange?: (step: number) => void;
+}>;
 export const Breadcrumbs: Component<{ items: { label: Child; href: string }[]; label?: string }>;
 export const Pagination: Component<{
   page: number;
@@ -745,6 +779,8 @@ export interface UITexts {
   retry?: string;
   /** Loading */
   loading?: string;
+  /** Actions */
+  actions?: string;
   /** Previous */
   previous?: string;
   /** Next */
@@ -775,6 +811,8 @@ export interface UITexts {
   opensInNewTab?: string;
   /** Code sample */
   codeSample?: string;
+  /** Completed */
+  stepCompleted?: string;
   /** On */
   on?: string;
   /** Off */

@@ -74,11 +74,14 @@ connectTexts(t);
 | `Popover` (+ `Trigger`, `Content`, `Close`) | `popover="auto"` |
 | `Tooltip` | `popover="hint"` + `interestfor` |
 | `Menu` (+ `Trigger`, `Content`, `Item`, `CheckboxItem`, `RadioGroup`, `RadioItem`, `Separator`) | `popover` + `focusgroup="menu"` |
+| `ContextMenu`, `ContextMenuTrigger` | the same `MenuContent`, `popover="manual"`, at the pointer |
 | `Tabs` (+ `TabList`, `Tab`, `TabPanel`) | `focusgroup="tablist"` + `hidden="until-found"` |
 | `Accordion`, `AccordionItem` | `<details name>` |
 | `Field`, `TextField`, `Textarea` | `<label>`, `<input>`, `<textarea>` |
+| `OtpField` | one `<input autocomplete="one-time-code">` drawn as boxes |
 | `Checkbox`, `Switch`, `RadioGroup`, `Radio`, `Select` | native inputs, `<fieldset>`, `<select>` |
 | `ToggleGroup`, `ToggleItem` | native radios, or checkboxes with `multiple` |
+| `Stepper` | `<ol>` with `aria-current="step"`; finished steps are `<button>`s with `onStepChange` |
 | `DescriptionList` | `<dl>` with your own `<div><dt><dd>` pairs |
 | `Chip`, `ChipGroup` | `<span>` with a remove `<button>`, in a named group |
 | `Combobox` | `<input role="combobox">` + `listbox` in a `popover="manual"` |

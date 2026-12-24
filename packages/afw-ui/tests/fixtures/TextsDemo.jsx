@@ -8,13 +8,16 @@ import { Combobox } from "../../components/Combobox.jsx";
 import { Confirmer } from "../../components/Confirm.jsx";
 import { DataTable } from "../../components/DataTable.jsx";
 import { DatePicker, DateRangePicker } from "../../components/DatePicker.jsx";
+import { ContextMenu, ContextMenuTrigger } from "../../components/ContextMenu.jsx";
 import { Dialog, DialogContent, DialogTitle, DrawerContent } from "../../components/Dialog.jsx";
 import { PasswordField } from "../../components/Field.jsx";
 import { FileUpload } from "../../components/FileUpload.jsx";
 import { MultiSelect } from "../../components/MultiSelect.jsx";
 import { Breadcrumbs, Pagination, SideNav, SideNavItem } from "../../components/Navigation.jsx";
+import { MenuContent, MenuItem } from "../../components/Menu.jsx";
 import { NumberField, RangeSlider } from "../../components/Number.jsx";
 import { Alert, Spinner } from "../../components/Status.jsx";
+import { Stepper } from "../../components/Stepper.jsx";
 import { Toaster } from "../../components/Toast.jsx";
 import { CodeBlock, TextLink } from "../../components/Typography.jsx";
 
@@ -32,6 +35,8 @@ export function Everything(props) {
         <TextLink href="https://example.com" external>Ω</TextLink>
         <CodeBlock>Ω</CodeBlock>
         <Chip onRemove={() => {}}>Ω</Chip>
+        <Stepper step={2} steps={[{ label: "Α" }, { label: "Β" }]} />
+        <ContextMenu><ContextMenuTrigger>Ω</ContextMenuTrigger><MenuContent><MenuItem>Ω</MenuItem></MenuContent></ContextMenu>
         <Switch>Ω</Switch>
         <PasswordField aria-label="Ω" />
         <NumberField aria-label="Ω" />

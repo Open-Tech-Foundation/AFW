@@ -45,12 +45,12 @@ import { tether } from "../internal/position.js";
 import { headingFor } from "../internal/safe-triangle.js";
 import { typeahead } from "../internal/typeahead.js";
 
-const MenuContext = createContext(null);
+export const MenuContext = createContext(null);
 const RadioContext = createContext(null);
 
-const items = (group) =>
+export const items = (group) =>
   [...group.querySelectorAll("button, a[href]")].filter((i) => i.closest("[focusgroup]") === group);
-const enabled = (i) => !i.disabled && i.getAttribute("aria-disabled") !== "true";
+export const enabled = (i) => !i.disabled && i.getAttribute("aria-disabled") !== "true";
 const isRtl = (el) => getComputedStyle(el).direction === "rtl";
 
 const HOVER_DELAY = 100; // before a hovered trigger opens its submenu: crossing it does not
@@ -293,9 +293,10 @@ export function MenuContent({ placement, children, ...rest }) {
         const where = menu.state.enterOnOpen;
         menu.state.enterOnOpen = null;
         if (where) menu.enter(where);
+        else if (menu.refocus) list.focus({ focusVisible: false }); // no button to stay on
         else trigger?.focus({ focusVisible: false });
       } else if (el.contains(document.activeElement)) {
-        trigger?.focus(); // closed with focus inside (Esc, script): never leave it in hidden content
+        menu.refocus ? menu.refocus() : trigger?.focus(); // closed with focus inside (Esc, script): never leave it in hidden content
       }
     };
     // Tab (or a click) taking focus out of the menu closes it.
@@ -343,8 +344,13 @@ export function MenuContent({ placement, children, ...rest }) {
         // Out of every level: forward from the trigger, or back onto it.
         if (e.shiftKey) e.preventDefault();
         menu.close();
+      } else if (e.target === list && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+        e.preventDefault(); // a context menu a pointer opened: no item has the focus yet
+        menu.enter(e.key === "ArrowUp" ? "last" : "first");
       } else menu.typeahead(e);
     };
+    const onContextMenu = (e) => menu.refocus && e.preventDefault(); // no menu of the menu
+    el.addEventListener("contextmenu", onContextMenu);
     el.addEventListener("toggle", onToggle);
     el.addEventListener("focusout", onFocusOut);
     el.addEventListener("pointermove", onPointerMove);
@@ -353,6 +359,7 @@ export function MenuContent({ placement, children, ...rest }) {
     return () => {
       stopTether?.();
       fg.cleanup();
+      el.removeEventListener("contextmenu", onContextMenu);
       el.removeEventListener("toggle", onToggle);
       el.removeEventListener("focusout", onFocusOut);
       el.removeEventListener("pointermove", onPointerMove);
@@ -363,8 +370,8 @@ export function MenuContent({ placement, children, ...rest }) {
   });
 
   return (
-    <div ref={el} id={menu?.menuId} popover="auto" class="afw-ui-menu" data-placement={side()}>
-      <div {...rest} ref={list} role="menu" class={["afw-ui-menu-list", rest.class]} focusgroup="menu nomemory" aria-labelledby={menu?.triggerId}>
+    <div ref={el} id={menu?.menuId} popover={menu?.refocus ? "manual" : "auto"} class="afw-ui-menu" data-placement={side()}>
+      <div {...rest} ref={list} role="menu" class={["afw-ui-menu-list", rest.class]} focusgroup="menu nomemory" tabindex={menu?.refocus ? "-1" : undefined} aria-label={menu?.label?.() ?? rest["aria-label"]} aria-labelledby={menu?.label ? undefined : menu?.triggerId}>
         {children}
       </div>
     </div>
