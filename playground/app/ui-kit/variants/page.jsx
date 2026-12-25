@@ -14,6 +14,7 @@ export const metadata = { title: "UI Kit variants" };
 const PEOPLE = ["Ada Lovelace", "Alan Turing", "Grace Hopper", "Linus Torvalds"];
 const SAYS = "The invoice is on its way and should reach you by Friday. If it does not, tell us and we will send another one the same day.".split(" ");
 const MESSAGES = Array.from({ length: 10000 }, (_, i) => ({ id: i + 1, from: PEOPLE[i % 4], text: SAYS.slice(0, 4 + ((i * 7) % 21)).join(" ") }));
+const ORDERS = Array.from({ length: 10000 }, (_, i) => ({ id: `ORD-${i + 1}`, customer: PEOPLE[(i * 3) % 4], note: SAYS.slice(0, 3 + ((i * 5) % 14)).join(" "), total: (i * 7919) % 5000, status: i % 3 ? "Paid" : "Due" }));
 const TONES = ["neutral", "accent", "info", "success", "warning", "danger"];
 const VARIANTS = ["filled", "soft", "outline", "ghost", "link"];
 const title = (s) => s[0].toUpperCase() + s.slice(1);
@@ -488,6 +489,16 @@ export default function Variants() {
 
       <Section title="Data table" note="Click a header to sort, and again to reverse it.">
         <DataTableDemo />
+      </Section>
+
+      <Section title="Long data table" note="10,000 orders. Scroll, sort, select all, or resize a column: only the rows near the view are drawn.">
+        <DataTable caption="Orders" hideCaption rows={ORDERS} virtual maxHeight="22rem" variant="striped" selectable columnMenu columns={[
+          { key: "id", label: "Order", sortable: true },
+          { key: "customer", label: "Customer", sortable: true },
+          { key: "note", label: "Note", width: 220 },
+          { key: "total", label: "Total", type: "number", sortable: true, cell: (o) => `$${o.total.toLocaleString("en")}` },
+          { key: "status", label: "Status", sortable: true, cell: (o) => <Badge tone={o.status === "Paid" ? "success" : "warning"}>{o.status}</Badge> },
+        ]} />
       </Section>
 
       <Section title="Badges">
