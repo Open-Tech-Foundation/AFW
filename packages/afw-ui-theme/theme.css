@@ -3553,6 +3553,9 @@
     color: var(--afw-ui-muted);
   }
   .afw-ui-breadcrumbs-link {
+    /* WCAG's 24px target, whatever the font's own line height is. */
+    display: inline-block;
+    line-height: max(1lh, 24px);
     color: var(--afw-ui-accent-text);
     text-decoration: underline;
     text-underline-offset: 0.2em;

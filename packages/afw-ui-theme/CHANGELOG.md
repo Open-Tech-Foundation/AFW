@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Breadcrumb links are at least 24px tall in any font, as WCAG AA asks. In a wrapped trail with a tight font they were 18px.
+
 ## [0.4.0] - 2026-12-25
 
 ### Added
