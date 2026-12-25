@@ -1414,6 +1414,69 @@
     border-radius: var(--afw-ui-radius-overlay);
   }
 
+  /* With an arrow: it sticks out, so the content scrolls inside and not the popover itself. */
+  .afw-ui-popover-body {
+    display: contents;
+  }
+  :is(.afw-ui-popover, .afw-ui-tooltip):has(> .afw-ui-arrow) {
+    --afw-ui-offset: 9px;
+    overflow: visible;
+  }
+  .afw-ui-popover:has(> .afw-ui-arrow) {
+    flex-direction: column;
+    padding: 0;
+  }
+  .afw-ui-popover:has(> .afw-ui-arrow):popover-open {
+    display: flex;
+  }
+  .afw-ui-arrow ~ .afw-ui-popover-body {
+    display: block;
+    min-block-size: 0;
+    max-block-size: calc(100dvh - 2rem);
+    overflow: auto;
+    padding: 0.75rem;
+    border-radius: inherit;
+  }
+  /* A square on its corner, half of it under the overlay's edge. The sides are physical: they
+     are measured. */
+  .afw-ui-arrow {
+    position: absolute;
+    z-index: -1; /* over the overlay's background, under its text */
+    display: none;
+    box-sizing: border-box;
+    inline-size: 10px;
+    block-size: 10px;
+    border: 0 solid var(--afw-ui-line);
+    background: var(--afw-ui-raised);
+    rotate: 45deg;
+    pointer-events: none;
+  }
+  .afw-ui-arrow[data-side] {
+    display: block;
+  }
+  .afw-ui-arrow:is([data-side="top"], [data-side="bottom"]) {
+    left: calc(var(--afw-ui-arrow-at) - 5px);
+  }
+  .afw-ui-arrow:is([data-side="left"], [data-side="right"]) {
+    top: calc(var(--afw-ui-arrow-at) - 5px);
+  }
+  .afw-ui-arrow[data-side="top"] {
+    top: -6px;
+    border-width: 1px 0 0 1px;
+  }
+  .afw-ui-arrow[data-side="right"] {
+    right: -6px;
+    border-width: 1px 1px 0 0;
+  }
+  .afw-ui-arrow[data-side="bottom"] {
+    bottom: -6px;
+    border-width: 0 1px 1px 0;
+  }
+  .afw-ui-arrow[data-side="left"] {
+    left: -6px;
+    border-width: 0 0 1px 1px;
+  }
+
   .afw-ui-menu {
     min-inline-size: 11rem;
     padding: 0.25rem;
@@ -2055,7 +2118,7 @@
       transition-behavior: allow-discrete;
     }
     .afw-ui-dialog[open]::backdrop {
-      opacity: 1;
+      opacity: calc(1 - var(--afw-ui-swiped, 0)); /* a drawer under a finger */
       @starting-style {
         opacity: 0;
       }
@@ -2595,6 +2658,7 @@
   }
   .afw-ui-shell[data-layout="drawer"] .afw-ui-shell-sidebar::backdrop {
     background: var(--afw-ui-backdrop);
+    opacity: calc(1 - var(--afw-ui-swiped, 0));
   }
   @media (prefers-reduced-motion: no-preference) {
     .afw-ui-shell[data-layout="drawer"] .afw-ui-shell-sidebar {
@@ -2913,6 +2977,44 @@
     color: var(--afw-ui-ink);
     font-weight: 600;
     text-decoration: none;
+  }
+  /* The pages of a long trail that are left out, behind "…". */
+  .afw-ui-breadcrumbs-more {
+    min-inline-size: max(1.75rem, var(--afw-ui-target));
+    min-block-size: max(1.5rem, var(--afw-ui-target));
+    padding: 0 0.25rem;
+    border-color: transparent;
+    background: none;
+    color: var(--afw-ui-muted);
+    font-size: inherit;
+    line-height: 1;
+  }
+  .afw-ui-breadcrumbs-more:is(:hover, [aria-expanded="true"]) {
+    background: var(--afw-ui-subtle);
+    color: var(--afw-ui-ink);
+  }
+  .afw-ui-breadcrumbs-hidden {
+    min-inline-size: 9rem;
+    padding: 0.25rem;
+  }
+  .afw-ui-breadcrumbs-hidden-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .afw-ui-breadcrumbs-hidden-link {
+    display: block;
+    padding: calc((var(--afw-ui-row-h) - 1lh) / 2) 0.5rem;
+    border-radius: 4px;
+    color: var(--afw-ui-ink);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .afw-ui-breadcrumbs-hidden-link:hover {
+    background: var(--afw-ui-subtle);
+  }
+  .afw-ui-breadcrumbs-hidden-link:focus-visible {
+    outline-offset: -2px;
   }
   @media (forced-colors: active) {
     .afw-ui-breadcrumbs-link[aria-current="page"] {
