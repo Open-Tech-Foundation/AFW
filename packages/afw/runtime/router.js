@@ -1593,7 +1593,8 @@ async function runNavigation(path, url, { replace = false, isPop = false, hydrat
       if (spa) {
         if (scroll) landScroll(url, isPop, entry);
       } else if (!isPop && scroll && isBrowser) scrollToTarget(url);
-      if (isBrowser) focusRouteContent(rootEl, built.nodes.at(-1));
+      // The first page leaves the focus to the browser: `autofocus`, and Tab from the top.
+      if (isBrowser && committed) focusRouteContent(rootEl, built.nodes.at(-1));
     } else {
       for (const n of currentNodes) runCleanup(n);
       rootEl.innerHTML = "<h1>404 — Not Found</h1>";
@@ -1689,6 +1690,8 @@ function focusRouteContent(container, view) {
   // Headings and main landmarks are not normally in the tab order. A programmatic
   // tabindex lets focus land there without adding another Tab stop.
   if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+  // Nothing to operate here, so no ring around the page's title.
+  if (target.tabIndex < 0) target.style.outline = "none";
   try {
     target.focus({ preventScroll: true });
   } catch {

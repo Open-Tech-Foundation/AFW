@@ -12,6 +12,8 @@
 
 ### Fixed
 
+- No focus ring around the page's heading after a navigation. The focus still moves there, so screen readers
+  announce the page. The first page no longer takes the focus: `autofocus` works, and Tab starts at the top.
 - `<p {...attrs} class="x">` keeps `x` when `attrs` changes, and a key that `attrs` no longer has is removed.
 - A change to one key of a spread leaves the others alone, so it no longer resets text typed into a field.
 - A component taken out of the page and put back later keeps the attributes it passed on.
