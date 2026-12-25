@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.41.0] - 2026-12-25
+
 ### Fixed
 
 - `render()`, `rerender()` and `hydrate()` set props as a parent's JSX does: `rerender({ title })` reaches a

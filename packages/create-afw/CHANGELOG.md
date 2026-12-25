@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-25
+
 ### Added
 
 - `--styling ui` (or `--ui`): an app on the UI kit, `@opentf/afw-ui` with its theme. It has a header, a

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-25
+
 ### Added
 
 - Styles for `ToggleGroup`, `Chip`, `ChipGroup`, `DescriptionList`, `Stepper`, `OtpField`, `ContextMenu` and `TreeView`, and for a dialog's close button.

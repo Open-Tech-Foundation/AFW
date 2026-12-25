@@ -1,6 +1,6 @@
 {
   "name": "@opentf/afw-ui-theme",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "The default theme for @opentf/afw-ui, in macOS blue: plain CSS in cascade layers, light and dark, three densities.",
   "type": "module",
   "scripts": {
