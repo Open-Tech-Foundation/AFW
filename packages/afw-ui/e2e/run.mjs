@@ -2357,6 +2357,7 @@ try {
     await viewport(320);
     await sleep(250);
     check((await trail()) === "Home / … / Orders / Order 1042" && (await lines()) === 1, "in a narrow window its middle folds into one button", [await trail(), await lines()]);
+    check((await trail("same")) === "Home / … / December 2026 / ORD-2041", "items at the same address show once each", await trail("same"));
     check((await js(`document.querySelectorAll("#wraps a").length`)) === 5 && (await lines("wraps")) > 1, "collapse={false} wraps instead");
     check((await js(`[...document.querySelectorAll("#trail [aria-current=page]")].map((a) => a.textContent.trim()).join()`)) === "Order 1042", "the last is still the current page");
     for (const side of ["left", "right"]) {
@@ -2386,6 +2387,7 @@ try {
     await viewport(1100);
     await sleep(250);
     check(!(await trail()).includes("…"), "with room again it is whole", await trail());
+    check((await trail("same")) === "Home / Customers / Northwind Traders / Orders / December 2026 / ORD-2041", "and so is the one with a repeated address", await trail("same"));
     await viewport(320);
     await load({ path: "/extras/" });
     check((await trail()).includes("…") && (await lines()) === 1, "opened narrow, it is folded too", await trail());

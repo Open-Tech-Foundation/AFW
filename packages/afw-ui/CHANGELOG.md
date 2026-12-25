@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `Breadcrumbs` with several items at the same address show each of them once. The trail repeated itself.
+
 ## [0.4.0] - 2026-12-25
 
 ### Added

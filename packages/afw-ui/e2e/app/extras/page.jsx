@@ -21,6 +21,7 @@ export default function ExtrasPage() {
     <main style="padding: 24px">
       <h1>Extras</h1>
       <Breadcrumbs id="trail" items={items} />
+      <Breadcrumbs id="same" label="Same address" items={["Home", "Customers", "Northwind Traders", "Orders", "December 2026", "ORD-2041"].map((label) => ({ label, href: "/" }))} />
       <Breadcrumbs id="wraps" label="Wrapping" items={TRAIL} collapse={false} />
       <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-block: 220px">
         {["bottom-start", "bottom-end", "top", "right", "left"].map((side) => (

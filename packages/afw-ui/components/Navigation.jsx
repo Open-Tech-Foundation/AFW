@@ -174,15 +174,15 @@ export function Breadcrumbs({ items = [], label, collapse = true, ...rest }) {
   return (
     <nav {...rest} class={["afw-ui-breadcrumbs", rest.class]} aria-label={label ?? uiText("breadcrumbs")}>
       <ol ref={list} class="afw-ui-breadcrumbs-list">
-        {shown.map((item, i) => (
-          <li key={item.hidden ? "…" : (item.href ?? i)} class="afw-ui-breadcrumbs-item">
+        {shown.map((item) => (
+          <li key={item.hidden ? "…" : items.indexOf(item)} class="afw-ui-breadcrumbs-item">
             {item.hidden ? (
               <Popover open={open} onOpenChange={(next) => (open = next)}>
                 <PopoverTrigger class="afw-ui-breadcrumbs-more" aria-label={uiText("hiddenPages")}>…</PopoverTrigger>
                 <PopoverContent class="afw-ui-breadcrumbs-hidden">
                   <ol class="afw-ui-breadcrumbs-hidden-list">
                     {item.hidden.map((page) => (
-                      <li key={page.href}>
+                      <li key={items.indexOf(page)}>
                         <a
                           href={localizePath(page.href)}
                           class="afw-ui-breadcrumbs-hidden-link"
