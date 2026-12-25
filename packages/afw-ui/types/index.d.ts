@@ -655,6 +655,43 @@ export const Inline: Component<{
  * columns from the breakpoint given.
  */
 export const Grid: Component<{ min?: string; gap?: Responsive<Space>; columns?: Responsive<number>; children?: Child }>;
+export interface TreeItem {
+  /** Unique in the whole tree, and the same for as long as the item lives. */
+  id: string;
+  label?: Child;
+  /** Makes it a folder, also when empty. */
+  children?: TreeItem[];
+  /** A folder whose `children` are not loaded yet. */
+  hasChildren?: boolean;
+  disabled?: boolean;
+  [key: string]: any;
+}
+interface TreeViewProps {
+  items: TreeItem[];
+  /** Names the tree. */
+  label?: string;
+  /** Ids of the open folders. Leave it out and the tree keeps them itself. */
+  expanded?: string[];
+  defaultExpanded?: string[];
+  onExpandedChange?: (ids: string[]) => void;
+  /** Runs when a folder with `hasChildren` opens. Put its `children` in your data. */
+  loadChildren?: (item: any) => Promise<unknown>;
+  /** What is in a row, instead of the label. No buttons or links. */
+  renderItem?: (item: any, state: { open: boolean; level: number }) => Child;
+}
+/** Things inside things. To change it change `items`, with `reactive()` or `updateTreeItem()`. */
+export const TreeView: Component<
+  TreeViewProps &
+    (
+      | { multiple?: false; selected?: string | null; defaultSelected?: string; onSelectedChange?: (id: string) => void }
+      | { multiple: true; /** Ticked leaves; a folder's id stands for all in it. */ selected?: string[]; defaultSelected?: string[]; onSelectedChange?: (ids: string[]) => void }
+    )
+>;
+/**
+ * The items with one changed, found by its id at any depth. `patch` is its new values, or a
+ * function from the item to them; `null` removes it.
+ */
+export function updateTreeItem<T extends TreeItem>(items: T[], id: string, patch: Partial<T> | ((item: T) => Partial<T>) | null): T[];
 /** Labels and values: `<div><dt>…</dt><dd>…</dd></div>` for each pair. */
 export const DescriptionList: Component<{
   /** "inline" (default): the value beside its label, below it where there is no room. "stacked": always below. */
@@ -879,6 +916,8 @@ export interface UITexts {
   narrower?: string;
   /** Make wider */
   wider?: string;
+  /** Couldn't load these. */
+  treeLoadFailed?: string;
   /** Drop a file here or choose a file */
   dropFile?: string;
   /** Drop files here or choose files */

@@ -79,6 +79,8 @@ export const TEXTS = {
   columnWidth: "{pixels} px",
   narrower: "Make narrower",
   wider: "Make wider",
+  // TreeView
+  treeLoadFailed: "Couldn't load these.",
   // FileUpload
   dropFile: "Drop a file here or choose a file",
   dropFiles: "Drop files here or choose files",

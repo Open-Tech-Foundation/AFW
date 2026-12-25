@@ -19,6 +19,7 @@ import { NumberField, RangeSlider } from "../../components/Number.jsx";
 import { Alert, Spinner } from "../../components/Status.jsx";
 import { Stepper } from "../../components/Stepper.jsx";
 import { Toaster } from "../../components/Toast.jsx";
+import { TreeView } from "../../components/TreeView.jsx";
 import { CodeBlock, TextLink } from "../../components/Typography.jsx";
 
 const COLUMNS = [{ key: "a", label: "Α", sortable: true }, { key: "b", label: "Β" }];
@@ -35,6 +36,7 @@ export function Everything(props) {
         <TextLink href="https://example.com" external>Ω</TextLink>
         <CodeBlock>Ω</CodeBlock>
         <Chip onRemove={() => {}}>Ω</Chip>
+        <TreeView label="Ω" items={[{ id: "1", label: "Α", hasChildren: true }]} defaultExpanded={["1"]} loadChildren={() => Promise.reject(new Error("Ω"))} />
         <Stepper step={2} steps={[{ label: "Α" }, { label: "Β" }]} />
         <ContextMenu><ContextMenuTrigger>Ω</ContextMenuTrigger><MenuContent><MenuItem>Ω</MenuItem></MenuContent></ContextMenu>
         <Switch>Ω</Switch>

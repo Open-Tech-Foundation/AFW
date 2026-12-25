@@ -82,6 +82,7 @@ connectTexts(t);
 | `Checkbox`, `Switch`, `RadioGroup`, `Radio`, `Select` | native inputs, `<fieldset>`, `<select>` |
 | `ToggleGroup`, `ToggleItem` | native radios, or checkboxes with `multiple` |
 | `Stepper` | `<ol>` with `aria-current="step"`; finished steps are `<button>`s with `onStepChange` |
+| `TreeView`, `updateTreeItem()` | `role="tree"` with one Tab stop; rows from an `items` list, matched by `id` |
 | `DescriptionList` | `<dl>` with your own `<div><dt><dd>` pairs |
 | `Chip`, `ChipGroup` | `<span>` with a remove `<button>`, in a named group |
 | `Combobox` | `<input role="combobox">` + `listbox` in a `popover="manual"` |

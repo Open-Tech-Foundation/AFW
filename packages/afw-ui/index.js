@@ -48,6 +48,8 @@ export { Chip, ChipGroup } from "./components/Chip.jsx";
 export { Avatar } from "./components/Avatar.jsx";
 export { DataTable } from "./components/DataTable.jsx";
 export { Table } from "./components/Table.jsx";
+export { TreeView } from "./components/TreeView.jsx";
+export { updateTreeItem } from "./internal/tree.js";
 export { Toaster, toast, dismissToast, clearToasts } from "./components/Toast.jsx";
 export { announce } from "./internal/announce.js";
 export { connectTexts } from "./internal/texts.js";

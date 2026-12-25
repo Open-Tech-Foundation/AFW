@@ -200,7 +200,7 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `window.__afwDataReady === true`
         : path === "/status/"
         ? `window.__afwStatusReady === true`
-        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/"].includes(path)
+        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/"].includes(path)
         ? `window.__afwReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
@@ -2176,9 +2176,119 @@ try {
     check((await js(`window.__errors.length`)) === 0, "nothing is logged", await js(`window.__errors`));
   }
 
+  {
+    console.log("\n▶ tree view");
+    const row = (key, tree = "files") => `[...document.querySelectorAll("#${tree} [role=treeitem]")].find((r) => r.dataset.key === "i:${key}")`;
+    const shown = (tree = "files") => js(`[...document.querySelectorAll("#${tree} [role=treeitem]")].map((r) => r.dataset.key.slice(2)).join()`);
+    const focused = () => js(`document.activeElement.dataset.key ?? document.activeElement.localName`);
+    const state = () => js(`document.querySelector("#state").textContent`);
+    const pressAt = async (expression) => {
+      await js(`${expression}.scrollIntoView({ block: "center", behavior: "instant" })`);
+      const p = await js(`(() => { const r = ${expression}.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+      for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await cdp.send("Input.dispatchMouseEvent", { type, ...p, button: type === "mouseMoved" ? "none" : "left", clickCount: 1 });
+      await sleep(80);
+    };
+    await viewport(1100);
+    await load({ scripts: false, path: "/tree/" });
+    check((await shown()) === "src,ui,app,remote,readme", "the open rows are in the HTML", await shown());
+    await load({ path: "/tree/" });
+    check((await js(`window.__removed.length + window.__errors.length`)) === 0, "the page is adopted, not rebuilt", await js(`[window.__removed, window.__errors]`));
+    check((await js(`[...document.querySelectorAll("#files [tabindex='0']")].map((r) => r.dataset.key).join()`)) === "i:app", "one Tab stop, on the selected row");
+
+    await js(`document.querySelector("#first").focus()`);
+    await press("Tab");
+    check((await focused()) === "i:app", "Tab enters there", await focused());
+    const ring = await js(`(() => { const s = getComputedStyle(document.activeElement); return [s.outlineStyle, parseFloat(s.outlineWidth)]; })()`);
+    check(ring[0] === "solid" && ring[1] >= 2, "with a focus ring", ring);
+    await press("ArrowUp");
+    await press("ArrowRight");
+    check((await shown()) === "src,ui,tree,menu,app,remote,readme" && (await focused()) === "i:ui", "right opens a folder", await shown());
+    await press("ArrowRight");
+    check((await focused()) === "i:tree", "and then goes into it", await focused());
+    await press("ArrowLeft");
+    check((await focused()) === "i:ui", "left goes to the folder", await focused());
+    await press("r");
+    check((await focused()) === "i:remote", "typing finds a row", await focused());
+    await press("End");
+    check((await focused()) === "i:readme", "End goes to the last", await focused());
+    const free = await js(`(() => { const e = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }); document.activeElement.dispatchEvent(e); return !e.defaultPrevented; })()`);
+    check(free, "past the last row the key is the page's, to scroll");
+    await press("Enter");
+    check((await state()).startsWith("readme|"), "Enter selects", await state());
+    await press("Tab");
+    check((await focused()) === "button", "Tab leaves the tree", await focused());
+
+    // The pointer: the row selects, the arrow opens.
+    await pressAt(row("src"));
+    check((await state()).startsWith("src|") && (await shown()).startsWith("src,ui"), "a press on a folder selects it and leaves it open", await state());
+    const arrow = await js(`(() => { const r = ${row("ui")}.querySelector(".afw-ui-tree-arrow").getBoundingClientRect(); return [r.width, r.height]; })()`);
+    check(arrow[0] >= 24 && arrow[1] >= 24, "the arrow is at least 24 by 24", arrow);
+    await pressAt(`${row("ui")}.querySelector(".afw-ui-tree-arrow")`);
+    check((await shown()) === "src,ui,app,remote,readme" && (await state()).startsWith("src|"), "a press on its arrow closes it and selects nothing", await shown());
+
+    await js(`window.unselect()`);
+    await sleep(60);
+    check((await js(`document.querySelectorAll("#files [aria-selected=true]").length`)) === 0, "the app can clear the selection");
+
+    // Changing the data, with the focus on the row that changes.
+    await js(`${row("ui")}.click(); ${row("ui")}.querySelector(".afw-ui-tree-arrow").click()`);
+    await sleep(60);
+    await js(`${row("tree")}.focus(); window.__rows = [...document.querySelectorAll("#files [role=treeitem]")]; window.__drawn = window.__draws`);
+    const call = async (name) => { await js(`window.${name}()`); await sleep(80); };
+    const kept = () => js(`window.__rows.filter((r) => r.isConnected).length`);
+    await call("rename");
+    check((await js(`${row("tree")}.textContent.trim()`)) === "Tree.jsx" && (await focused()) === "i:tree" && (await kept()) === 7, "a renamed leaf keeps its row and the focus", [await kept(), await focused()]);
+    check((await js(`window.__draws - window.__drawn`)) <= 3, "only it and the folders around it are drawn again", await js(`window.__draws - window.__drawn`));
+    await call("add");
+    check((await shown()) === "src,ui,tree,menu,tabs,app,remote,readme" && (await focused()) === "i:tree" && (await kept()) === 7, "an added leaf shows, the rest stays", await shown());
+    await call("removeLeaf");
+    check((await focused()) === "i:menu" && !(await shown()).includes("tree"), "when the focused leaf goes, the next one has the focus", await focused());
+    await call("removeRest");
+    check((await focused()) === "i:ui" && (await js(`${row("ui")}.getAttribute("aria-expanded")`)) === "true", "with none left its folder has it, still open", await focused());
+    await call("closeAll");
+    check((await shown()) === "src,remote,readme" && (await focused()) === "i:src", "closed from outside, the closest folder still there has it", await focused());
+    // With a deep store, changed in place.
+    await call("mutate");
+    check((await js(`[...document.querySelectorAll("#store [role=treeitem]")].map((r) => r.textContent.trim()).join()`)) === "a,b2,c", "a reactive() store can be changed in place", await js(`document.querySelector("#store").innerText`));
+
+    // Loading.
+    await js(`${row("remote")}.focus()`);
+    await press("ArrowRight");
+    check(await js(`${row("remote")}.getAttribute("aria-busy") === "true" && !!${row("remote")}.querySelector(".afw-ui-spinner")`), "a folder that loads says so");
+    check(await until(`!!document.querySelector("#files [data-failed]")`), "a failure shows as a row");
+    await press("ArrowDown");
+    await press("Enter");
+    check((await focused()) === "i:remote", "trying again moves the focus to the folder", await focused());
+    check(await until(`!!${row("far")}`) && !(await js(`!!document.querySelector("#files [data-failed], #files [aria-busy]")`)), "and its children show", await shown());
+    await press("ArrowLeft");
+    await press("ArrowRight");
+    await sleep(80);
+    check((await js(`window.__loads`)) === 2 && (await shown()).includes("far"), "opened again they are there, without another request", await js(`window.__loads`));
+
+    // Boxes.
+    const boxes = () => js(`[...document.querySelectorAll("#boxes [role=treeitem]")].map((r) => r.dataset.key.slice(2) + ":" + r.getAttribute("aria-checked")).join()`);
+    check((await boxes()) === "billing:mixed,see:true,refund:false,plan:false,team:false", "a folder with some ticked is mixed", await boxes());
+    await pressAt(row("billing", "boxes"));
+    check((await boxes()) === "billing:mixed,see:true,refund:true,plan:false,team:false", "ticking it ticks what is in it, not a disabled one", await boxes());
+    await pressAt(row("plan", "boxes"));
+    check((await boxes()).includes("plan:false"), "a disabled one stays");
+    await js(`${row("billing", "boxes")}.focus()`);
+    await press(" ");
+    check((await boxes()).startsWith("billing:false,see:false,refund:false"), "Space lifts them all", await boxes());
+    await pressAt(row("team", "boxes"));
+    check((await state()).endsWith("|invite"), "a closed folder gives the leaves in it", await state());
+
+    await js(`document.documentElement.dir = "rtl"`);
+    await js(`${row("src")}.focus()`);
+    await press("ArrowLeft");
+    check((await shown()).startsWith("src,ui"), "right to left, the left arrow opens", await shown());
+    await js(`document.documentElement.dir = ""`);
+    check((await js(`window.__errors.length`)) === 0, "nothing is logged", await js(`window.__errors`));
+  }
+
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());
