@@ -141,11 +141,12 @@ const KEYS = {
   Backspace: { code: "Backspace", keyCode: 8 },
   ContextMenu: { code: "ContextMenu", keyCode: 93 },
 };
-async function press(key) {
+async function press(key, { shift = false } = {}) {
+  const modifiers = shift ? 8 : 0;
   const k = KEYS[key] ?? { code: `Key${key.toUpperCase()}`, keyCode: key.toUpperCase().charCodeAt(0), text: key };
   // `keyDown` with no text does not bring up a context menu; `rawKeyDown` is what a real key sends.
-  await cdp.send("Input.dispatchKeyEvent", { type: key === "ContextMenu" ? "rawKeyDown" : "keyDown", key, code: k.code, windowsVirtualKeyCode: k.keyCode, text: k.text });
-  await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key, code: k.code, windowsVirtualKeyCode: k.keyCode });
+  await cdp.send("Input.dispatchKeyEvent", { type: key === "ContextMenu" ? "rawKeyDown" : "keyDown", modifiers, key, code: k.code, windowsVirtualKeyCode: k.keyCode, text: k.text });
+  await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", modifiers, key, code: k.code, windowsVirtualKeyCode: k.keyCode });
   await sleep(60);
 }
 async function center(selector) {
@@ -200,7 +201,7 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `window.__afwDataReady === true`
         : path === "/status/"
         ? `window.__afwStatusReady === true`
-        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/"].includes(path)
+        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/"].includes(path)
         ? `window.__afwReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
@@ -2910,9 +2911,150 @@ try {
     check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
   }
 
+  {
+    console.log("\n▶ long data table");
+    const R = `document.querySelector("#long").parentElement`;
+    const view = (id = "long") => js(`(() => {
+      const box = document.querySelector("#${id}").parentElement, b = box.getBoundingClientRect(), head = box.querySelector("thead").getBoundingClientRect();
+      const rows = [...box.querySelectorAll("tbody tr[aria-rowindex]")].map((r) => { const q = r.getBoundingClientRect(); return { n: +r.ariaRowIndex, t: q.top - head.bottom, h: q.height, id: r.querySelector("th").textContent }; });
+      const room = b.top + box.clientTop + box.clientHeight - head.bottom;
+      const shown = rows.filter((r) => r.t + r.h > 0.5 && r.t < room - 0.5);
+      const holes = shown.slice(1).filter((r, k) => Math.abs(shown[k].t + shown[k].h - r.t) > 1).length;
+      const total = +document.querySelector("#${id}").getAttribute("aria-rowcount");
+      return { drawn: rows.length, first: shown[0], last: shown.at(-1)?.n, whole: shown.length > 0 && holes === 0 && shown[0].t <= 1 && (shown.at(-1).t + shown.at(-1).h >= room - 1 || shown.at(-1).n === total), top: box.scrollTop };
+    })()`);
+    const widths = (id = "long") => js(`[...document.querySelectorAll("#${id} thead :is(th, td)")].map((c) => Math.round(c.getBoundingClientRect().width)).join()`);
+    const settle = () => sleep(150);
+    const call = async (code) => { await js(code); await settle(); };
+    const header = (n) => `#long thead th:nth-of-type(${n}) button`;
+    await viewport(1100);
+    await load({ scripts: false, path: "/longtable/" });
+    check((await js(`document.querySelectorAll("#long tbody tr[aria-rowindex]").length`)) === 20, "the server renders the first rows");
+    await load({ path: "/longtable/" });
+    await settle();
+    check((await js(`window.__errors.length`)) === 0 && (await js(`[...document.querySelectorAll("#long tbody tr[aria-rowindex]")].slice(0, 8).every((r) => r.__server)`)), "hydrates in place, nothing logged", await js(`window.__errors`));
+    let v = await view();
+    check(v.whole && v.drawn < 60 && v.first.id === "R-0", "10,000 rows of different heights: a few are drawn, without holes", v);
+    check(await js(`(() => { const t = document.querySelector("#long"); return t.getAttribute("aria-rowcount") === "10001" && t.querySelector("thead tr").ariaRowIndex === "1" && t.querySelector("tbody tr[aria-rowindex]").ariaRowIndex === "2" && [...t.querySelectorAll(".afw-ui-table-gap")].every((g) => g.ariaHidden === "true"); })()`), "the table says how many rows there are, and each row which it is");
+    const cols = await widths();
+    let moved = 0, holes = 0;
+    for (const top of [500, 9000, 120000, 119000, 300000, 1e7]) {
+      await call(`${R}.scrollTop = ${top}`);
+      v = await view();
+      if (!v.whole || v.drawn > 60) holes++;
+      if ((await widths()) !== cols) moved++;
+    }
+    check(holes === 0 && v.last === 10001, "scrolled anywhere, down to the last row, without holes", v);
+    check(await js(`[...document.querySelectorAll("#long tbody th")].every((c) => { const r = document.createRange(); r.selectNodeContents(c); return new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size === 1; })`), "the longest ids, far down, still fit on one line");
+    check(moved === 0, "and no column changes its width", [cols, await widths()]);
+    await call(`${R}.scrollTop = 200000`);
+    const jumps = await js(`(async () => {
+      const box = ${R}, out = [];
+      for (let n = 0; n < 40; n++) {
+        const edge = box.querySelector("thead").getBoundingClientRect().bottom;
+        const row = [...box.querySelectorAll("tbody tr[aria-rowindex]")].find((r) => r.getBoundingClientRect().bottom > edge + 60);
+        const before = row.getBoundingClientRect().top;
+        box.scrollTop -= 60;
+        for (let f = 0; f < 3; f++) await new Promise(requestAnimationFrame);
+        out.push(row.isConnected ? Math.round(row.getBoundingClientRect().top - before - 60) : "gone");
+      }
+      return out;
+    })()`);
+    check(jumps.every((j) => Math.abs(j) <= 1), "scrolling up over unmeasured rows doesn't jump", jumps.join());
+    v = await view();
+    await call(`window.prepend(50)`);
+    let w = await view();
+    check(w.first.id === v.first.id && Math.abs(w.first.t - v.first.t) <= 1.5 && w.first.n === v.first.n + 50, "rows added above don't move what is being read", [v.first, w.first]);
+
+    // Stripes belong to the rows, not to their place among those drawn.
+    const stripes = await js(`[...document.querySelectorAll("#long tbody tr[aria-rowindex]")].every((r) => (getComputedStyle(r).backgroundColor === "rgba(0, 0, 0, 0)") === (r.ariaRowIndex % 2 === 0))`);
+    check(stripes, "every second row is striped, whichever are drawn");
+
+    // Sorting, from the middle.
+    const top = (await view()).top;
+    await click(header(3));
+    await settle();
+    w = await view();
+    const amounts = await js(`[...document.querySelectorAll("#long tbody tr[aria-rowindex] td:nth-of-type(3)")].map((c) => +c.textContent)`);
+    check(w.whole && amounts.length > 5 && amounts.every((a, i) => !i || a >= amounts[i - 1]), "sorts all the rows, not only those drawn", amounts.slice(0, 6));
+    check(Math.abs(w.top - top) < 200, "and stays where it is scrolled", [top, w.top]);
+    await call(`${R}.scrollTop = 0`);
+    check((await js(`document.querySelector("#long tbody tr[aria-rowindex] td:nth-of-type(3)").textContent`)) === "-1", "the smallest first");
+
+    // Selection and the focused row.
+    await click("#long tbody tr[aria-rowindex='4'] input");
+    const name = await js(`document.activeElement.getAttribute("aria-label")`);
+    await call(`${R}.scrollTop = 150000`);
+    check((await js(`document.activeElement.getAttribute("aria-label")`)) === name && (await view()).whole, "scrolled far away, the focused checkbox keeps the focus", [name, await view()]);
+    await js(`document.querySelector("#outside").focus({ preventScroll: true })`);
+    await settle();
+    check((await js(`document.querySelector("#long tr[aria-rowindex='4']")`)) === null && (await view()).whole, "and its row goes once the focus leaves");
+    await call(`${R}.scrollTop = 0`);
+    check(await js(`document.querySelector("#long tr[aria-rowindex='4'] input").checked && document.querySelector("#picked").textContent === "1"`), "scrolled back, the row is still selected");
+    await click("#long thead input");
+    await settle();
+    check((await js(`new Set([...document.querySelectorAll("#long tbody tr[aria-rowindex]")].map((r) => getComputedStyle(r).backgroundColor)).size`)) === 1, "selected rows look the same, striped or not");
+    check((await js(`document.querySelector("#picked").textContent`)) === "10050", "select all takes every row", await js(`document.querySelector("#picked").textContent`));
+
+    // Tab through: the next rows are always there, and never under the header.
+    await js(`document.querySelector("#long tbody tr[aria-rowindex='2'] input").focus()`);
+    for (let i = 0; i < 25; i++) await press("Tab");
+    await settle();
+    check((await js(`document.activeElement.closest("tr")?.ariaRowIndex`)) === "27", "Tab goes on past the rows that were drawn", await js(`document.activeElement.closest("tr")?.ariaRowIndex`));
+    let under = 0;
+    for (let i = 0; i < 15; i++) {
+      await press("Tab", { shift: true });
+      if (await js(`document.activeElement.getBoundingClientRect().top < ${R}.querySelector("thead").getBoundingClientRect().bottom - 1`)) under++;
+    }
+    check(under === 0, "backwards, the focus is never under the header", under);
+
+    // Columns: resizing one, hiding one, a narrower page.
+    await js(`document.querySelector("#long thead th:nth-of-type(2) .afw-ui-table-resize").focus()`);
+    const wide = await widths();
+    for (let i = 0; i < 5; i++) await press("ArrowRight");
+    await settle();
+    const wider = await widths();
+    check(Number(wider.split(",")[2]) === Number(wide.split(",")[2]) + 80 && (await view()).whole, "a column resizes, and the rows are measured again", [wide, wider]);
+    await call(`window.keep(3)`);
+    v = await view();
+    check(v.drawn === 3 && v.whole && (await js(`document.querySelectorAll("#long .afw-ui-table-gap").length`)) === 0, "three rows: just those", v);
+    await call(`window.keep(0)`);
+    check((await js(`document.querySelector("#long .afw-ui-table-empty")?.textContent`)) === "No data", "none: the empty state", await js(`document.querySelector("#long tbody").textContent`));
+
+    // Rows that arrive later: the columns take their widths from them, not the placeholders.
+    await call(`window.arrive()`);
+    v = await view("late");
+    check(v.whole && v.first.id === "R-0", "rows that arrive after loading", v);
+    const fits = () => js(`[...document.querySelectorAll("#late tbody tr[aria-rowindex] :is(th, td:nth-of-type(1))")].slice(0, 2).every((c) => c.scrollWidth <= c.clientWidth + 1) && document.querySelector("#late").dataset.fixed === ""`);
+    check(await fits(), "with columns that fit them", await widths("late"));
+    const lateWide = await widths("late");
+    await viewport(700);
+    await settle();
+    check((await widths("late")) !== lateWide && (await view("late")).whole, "a narrower page fits the columns again", [lateWide, await widths("late")]);
+    await viewport(360, 700);
+    await settle();
+    check((await js(`document.documentElement.scrollWidth <= innerWidth`)) && (await view("late")).whole, "on a phone it scrolls inside its own space", await view("late"));
+    check(await js(`(() => { const w = [...document.querySelectorAll("#late thead th")].map((c) => c.getBoundingClientRect().width); return w[3] >= 180 && w[1] >= 159 && [...document.querySelectorAll("#late tbody th")].every((c) => c.getBoundingClientRect().height < 200); })()`), "with columns wide enough to read", await widths("late"));
+
+    // A wheel, frame by frame.
+    await viewport(1100);
+    await load({ path: "/longtable/" });
+    await settle();
+    const c = await center("#long tbody tr:nth-child(3) th");
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...c });
+    let empty = 0;
+    for (let i = 0; i < 25; i++) {
+      await cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", ...c, deltaX: 0, deltaY: i < 15 ? 240 : -240 });
+      await js(`new Promise(requestAnimationFrame)`);
+      if (!(await view()).whole) empty++;
+    }
+    check(empty === 0, "a turning wheel never shows an empty place", empty);
+    check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
+  }
+
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());

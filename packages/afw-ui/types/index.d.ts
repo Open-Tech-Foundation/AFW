@@ -585,6 +585,8 @@ export const DataTable: Component<{
   resizable?: boolean;
   /** After a resize, with the column's new width in px. */
   onColumnResize?: (key: string, width: number) => void;
+  /** Draw only the rows near what is in view, for thousands of them. Scrolls inside `maxHeight` (default 28rem). */
+  virtual?: boolean;
   labels?: {
     resize?: (column: string) => string;
     selected?: (count: number) => string;

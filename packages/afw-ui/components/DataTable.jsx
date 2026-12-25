@@ -24,11 +24,16 @@
 // - Columns resize by dragging the line after their header, with the arrow keys on it, or with
 //   the two buttons a tap on it shows (for who can't drag). A double-click or Enter fits the
 //   content. The last column takes up what is left. `resizable={false}` turns it off.
+// - `virtual` draws only the rows near what is in view, for thousands of them. It scrolls
+//   inside `maxHeight` (default 28rem). The columns take their widths once and
+//   keep them, or they would change while scrolling. Rows that aren't drawn can't be found
+//   with the browser's own search.
 // The first column names its row (a row header), and its row's checkbox.
 
 import { router } from "@opentf/afw";
 import { announce } from "../internal/announce.js";
 import { uiText } from "../internal/texts.js";
+import { createWindow, indexesOf, modelOf } from "../internal/virtual.js";
 import { Button, VisuallyHidden } from "./Button.jsx";
 import { Checkbox, CheckboxGroup } from "./Choice.jsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover.jsx";
@@ -57,6 +62,12 @@ const MIN_WIDTH = 64;
 const MAX_WIDTH = 2000;
 const STEP = 16;
 const widthOf = (el) => el.getBoundingClientRect().width;
+const READABLE = 160; // a virtual table scrolls sideways before a column gets narrower than this, or its text
+const FIRST_ROWS = 20; // what the server renders of a virtual table
+// Rows that hold the place of those that aren't drawn: before, between (the row with the focus
+// is far away) and after. The same objects every time, so their elements stay.
+const GAPS = [{ gap: 0 }, { gap: 1 }, { gap: 2 }];
+const isGap = (row) => GAPS.includes(row);
 const isEmpty = (v) => v === null || v === undefined || v === "" || Number.isNaN(v);
 
 // What a value sorts as: numbers and dates by amount, the rest as text.
@@ -104,6 +115,7 @@ export function DataTable({
   onHiddenColumnsChange,
   resizable = true,
   onColumnResize,
+  virtual = false,
   labels,
   // Table's own: named here, since `...rest` holds attributes, whose names are lowercase.
   caption,
@@ -117,7 +129,7 @@ export function DataTable({
   let waiting = null; // what to announce once the sorted rows arrive
 
   const text = $derived({ ...texts(), ...labels });
-  const keyOf = (row) => (typeof rowKey === "function" ? rowKey(row) : row[rowKey]);
+  const keyOf = (row) => (isGap(row) ? `gap-${row.gap}` : typeof rowKey === "function" ? rowKey(row) : row[rowKey]);
   const owned = $derived(Boolean(sort || onSortChange)); // by the app, not this table
   const current = $derived(owned ? sort : ownSort);
   const list = $derived(rows ?? []);
@@ -200,6 +212,7 @@ export function DataTable({
   const nowOf = (column) => Math.round(fixed?.[column.key] ?? measured[column.key] ?? column.width ?? minOf(column));
 
   const setWidth = (column, next) => {
+    autoWidths = false;
     // Measured once: the last column may since have taken slack, which is not its own width.
     if (!widths && selectable) selectWidth = widthOf(headRow.cells[0]);
     widths = { ...measure(), ...widths, [column.key]: Math.min(MAX_WIDTH, Math.max(minOf(column), next)) };
@@ -266,6 +279,107 @@ export function DataTable({
     e.preventDefault();
   };
 
+  // Virtual: the rows near the view.
+  const body = $ref();
+  const heights = new Map(); // key → px
+  let range = $state({ from: 0, to: FIRST_ROWS });
+  let sizes = $state(0); // goes up when a measured height changes a position
+  let guess = $state(41); // a row's height until it is measured: the first rows' average
+  let pinned = $state(null); // the key of the row with the focus
+  const region = () => headRow?.closest(".afw-ui-table-region");
+  const model = $derived(virtual ? modelOf(shown, keyOf, heights, guess) : null);
+  const drawn = $derived(model ? indexesOf(model, range, pinned) : []);
+  // The rows drawn, with a gap wherever some are left out.
+  const withGaps = (m, indexes) => {
+    const out = [];
+    indexes.forEach((index, i) => {
+      if (index > (i ? indexes[i - 1] + 1 : 0)) out.push(GAPS[i ? 1 : 0]);
+      out.push(m.list[index]);
+    });
+    if (indexes.length && indexes.at(-1) < m.list.length - 1) out.push(GAPS[2]);
+    return out;
+  };
+  const gapOf = ({ gap }, m, indexes, _sizes) => {
+    const { offsets } = m;
+    if (gap === 0) return offsets.start(indexes[0] ?? 0);
+    if (gap === 2) return offsets.total - offsets.start((indexes.at(-1) ?? -1) + 1);
+    const i = indexes.findIndex((index, n) => n && index > indexes[n - 1] + 1);
+    return i < 0 ? 0 : offsets.start(indexes[i]) - offsets.start(indexes[i - 1] + 1);
+  };
+  const visible = $derived(model ? withGaps(model, drawn) : shown);
+  const rowIndex = (row) => (model ? model.index.get(keyOf(row)) : undefined);
+  const headHeight = () => headRow.getBoundingClientRect().height;
+  const view = createWindow({
+    model: () => model,
+    range: () => range,
+    setRange: (next) => (range = next),
+    resized: () => sizes++,
+    box: region,
+    rows: () => (model && body ? body.querySelectorAll(":scope > tr[aria-rowindex]") : []),
+    indexOf: (el) => el.ariaRowIndex - 2,
+    measured: heights,
+    lead: () => body.getBoundingClientRect().top - region().getBoundingClientRect().top - region().clientTop + region().scrollTop - headHeight(),
+    cover: headHeight,
+  });
+
+  // How much longer a column's longest value is than those drawn: "R-9999" comes after "R-1".
+  const longer = (column) => {
+    const length = (row) => String(valueOf(column, row) ?? "").length;
+    const most = (rows) => rows.reduce((max, row) => Math.max(max, length(row)), 1);
+    return most(list) / most(drawn.map((i) => model.list[i]));
+  };
+  // Fix the columns at what the rows drawn now need. Again when the table gets another width
+  // or other columns, until someone resizes one.
+  let autoWidths = true;
+  let settledAt = 0;
+  const settle = () => {
+    if (!virtual || !autoWidths || !headRow || !list.length || cols.every((c) => c.width)) return;
+    settledAt = region().clientWidth;
+    widths = null;
+    queueMicrotask(() => {
+      if (!headRow || !autoWidths) return;
+      if (selectable) selectWidth = widthOf(headRow.cells[0]);
+      const table = headRow.closest("table");
+      const now = measure();
+      const { inlineSize } = table.style;
+      table.style.inlineSize = "max-content";
+      const natural = measure();
+      table.style.inlineSize = inlineSize;
+      widths = Object.fromEntries(cols.map((c) => [c.key, Math.max(now[c.key], c.width ?? Math.min(natural[c.key] * longer(c), READABLE))]));
+    });
+  };
+  $effect(() => {
+    void (cols.length && list.length > 0);
+    if (virtual) queueMicrotask(settle);
+  });
+  $effect(() => {
+    void drawn;
+    if (virtual) queueMicrotask(view.drawn);
+  });
+  let sortedBy = null;
+  $effect(() => {
+    if (!model) return;
+    // Another order: the row being read is somewhere else now, so stay where it is scrolled.
+    view.replaced(sortedBy === current);
+    sortedBy = current;
+  });
+  onMount(() => {
+    if (!virtual) return;
+    const box = region();
+    const first = [...body.querySelectorAll(":scope > tr[aria-rowindex]")];
+    if (first.length) guess = first.reduce((sum, tr) => sum + tr.getBoundingClientRect().height, 0) / first.length;
+    const stop = view.start(() => box.clientWidth !== settledAt && requestAnimationFrame(settle));
+    box.addEventListener("scroll", view.look, { passive: true });
+    return () => {
+      stop?.();
+      box.removeEventListener("scroll", view.look);
+    };
+  });
+  const pin = (e) => {
+    if (model) pinned = model.keys[e.target.closest("tr[aria-rowindex]")?.ariaRowIndex - 2] ?? null;
+  };
+  const unpin = () => model && queueMicrotask(() => !body?.contains(document.activeElement) && (pinned = null));
+
   const width = $derived(cols.length + (selectable ? 1 : 0));
   const failed = $derived(Boolean(error) && !loading);
   const blanks = $derived(loading && !list.length ? Array.from({ length: loadingRows }, (_, i) => i) : []);
@@ -297,13 +411,13 @@ export function DataTable({
         ) : null}
       </div>
     ) : null}
-    <Table {...rest} caption={caption} hideCaption={hideCaption} variant={variant} maxHeight={maxHeight} class={["afw-ui-data-table", rest.class]} loading={loading} fixedWidth={fixed ? total : undefined}>
+    <Table {...rest} caption={caption} hideCaption={hideCaption} variant={variant} maxHeight={maxHeight ?? (virtual ? "28rem" : undefined)} data-virtual={virtual ? "" : undefined} aria-rowcount={virtual ? list.length + 1 : undefined} class={["afw-ui-data-table", rest.class]} loading={loading} fixedWidth={fixed ? total : undefined}>
       <colgroup>
         {selectable ? <col style={fixed ? `width:${selectWidth || 40}px` : undefined} /> : null}
         {cols.map((column) => <col key={column.key} style={colStyle(column)} />)}
       </colgroup>
       <thead>
-        <tr ref={headRow}>
+        <tr ref={headRow} aria-rowindex={virtual ? 1 : undefined}>
           {selectable ? (
             <td class="afw-ui-table-select">
               <Checkbox aria-label={text.selectAll} checked={all} indeterminate={some} disabled={!list.length || failed} onCheckedChange={(on) => select(list.map(keyOf), on)} />
@@ -354,15 +468,23 @@ export function DataTable({
           ))}
         </tr>
       </thead>
-      <tbody>
-        {(failed ? [] : shown).map((row) => (
-          <tr key={keyOf(row)} data-selected={selectable && chosen.has(keyOf(row)) ? "" : undefined}>
-            {selectable ? (
+      <tbody ref={body} onfocusin={pin} onfocusout={unpin}>
+        {(failed ? [] : visible).map((row) => (
+          <tr
+            key={keyOf(row)}
+            class={isGap(row) ? "afw-ui-table-gap" : undefined}
+            aria-hidden={isGap(row) ? "true" : undefined}
+            aria-rowindex={rowIndex(row) === undefined ? undefined : rowIndex(row) + 2}
+            data-even={rowIndex(row) % 2 ? "" : undefined}
+            data-selected={selectable && chosen.has(keyOf(row)) ? "" : undefined}
+          >
+            {isGap(row) ? <td colspan={width} style={`block-size:${gapOf(row, model, drawn, sizes)}px`}></td> : null}
+            {selectable && !isGap(row) ? (
               <td class="afw-ui-table-select">
                 <Checkbox aria-label={text.selectRow(valueOf(cols[0], row))} checked={chosen.has(keyOf(row))} onCheckedChange={(on) => select([keyOf(row)], on)} />
               </td>
             ) : null}
-            {cols.map((column, i) =>
+            {(isGap(row) ? [] : cols).map((column, i) =>
               i === 0 ? (
                 <th key={column.key} scope="row" data-align={alignOf(column)} data-type={column.type}>{column.cell ? column.cell(row) : valueOf(column, row)}</th>
               ) : (

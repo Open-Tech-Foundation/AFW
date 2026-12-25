@@ -27,6 +27,8 @@
   and `grip` shows a small handle on the line.
 - `VirtualList`: a long list that draws only the rows near what is in view. Rows can have any height, and
   `onEndReached` loads more.
+- `virtual` on `DataTable`: only the rows near what is in view are drawn, for thousands of them. Sorting and
+  "select all" still cover every row.
 - `arrow` on `PopoverContent` and `Tooltip`: it points at the trigger, on whichever side the overlay ends up.
 - A drawer can be swiped back to its edge with a finger, and so can the sidebar of `AppShell` on small screens.
   A `cancel` listener can refuse, as for Esc. `swipeToClose={false}` on `DrawerContent` turns it off.
