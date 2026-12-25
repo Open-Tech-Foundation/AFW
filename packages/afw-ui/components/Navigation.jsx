@@ -1,7 +1,11 @@
 // Navigation: SideNav, PageHeader, Breadcrumbs, Pagination.
 //
 //   <SideNav label="Main">
-//     <SideNavItem href="/">Overview</SideNavItem>
+//     <SideNavItem href="/" icon={<HomeIcon />}>Overview</SideNavItem>
+//     <SideNavItem href="/inbox" icon={<InboxIcon />} badge={3}>Inbox</SideNavItem>
+//     <SideNavSection title="Workspace">
+//       <SideNavItem href="/team" icon={<TeamIcon />}>Team</SideNavItem>
+//     </SideNavSection>
 //     <SideNavGroup label="Projects">
 //       <SideNavItem href="/projects">All projects</SideNavItem>
 //       <SideNavItem href="/projects/archived">Archived</SideNavItem>
@@ -18,6 +22,7 @@
 
 import { localizePath, router } from "@opentf/afw";
 import { isCurrentPath, navigateOnClick } from "../internal/navigate.js";
+import { ShellContext } from "../internal/shell.js";
 import { uiText } from "../internal/texts.js";
 import { Select } from "./Choice.jsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover.jsx";
@@ -34,7 +39,9 @@ export function SideNav({ label, children, ...rest }) {
 }
 
 // `exact`: current only on this path, not on pages below it (use for "/" and overviews).
-export function SideNavItem({ href, exact = false, children, ...rest }) {
+// `icon` is what a collapsed sidebar shows; without one, the text's first letter. `badge` is a
+// short count or word, read as part of the name.
+export function SideNavItem({ href, exact = false, icon, badge, children, ...rest }) {
   const current = $derived(isCurrentPath(router.pathname, href, exact));
   return (
     <div role="listitem" class="afw-ui-sidenav-entry">
@@ -45,23 +52,58 @@ export function SideNavItem({ href, exact = false, children, ...rest }) {
         aria-current={current ? "page" : undefined}
         onclick={navigateOnClick}
       >
-        {children}
+        {icon ? <span class="afw-ui-sidenav-icon" aria-hidden="true">{icon}</span> : null}
+        <span class="afw-ui-sidenav-text">{children}</span>
+        {badge != null && badge !== "" ? <>{" "}<span class="afw-ui-sidenav-badge">{badge}</span></> : null}
       </a>
     </div>
   );
 }
 
-// A collapsible group on <details>; it opens itself when it holds the current page.
-export function SideNavGroup({ label, open = false, children, ...rest }) {
+// Items under a title. The title is a line between them in a collapsed sidebar.
+export function SideNavSection({ title, children, ...rest }) {
+  const titleId = $id();
+  return (
+    <div role="listitem" {...rest} class={["afw-ui-sidenav-section", rest.class]}>
+      <span id={titleId} class="afw-ui-sidenav-title">{title}</span>
+      <div role="list" class="afw-ui-sidenav-list" aria-labelledby={titleId}>{children}</div>
+    </div>
+  );
+}
+
+// A collapsible group on <details>; it opens itself when it holds the current page. In a
+// collapsed sidebar it is closed, and choosing it opens the sidebar and the group.
+export function SideNavGroup({ label, icon, open = false, children, ...rest }) {
+  const shell = $context(ShellContext);
   const details = $ref();
+  let wanted = $state(open); // open or not while there is room to show it
+  $effect(() => {
+    wanted = open;
+  });
   $effect(() => {
     router.pathname; // re-check after each navigation
-    if (details) queueMicrotask(() => details.querySelector('[aria-current="page"]') && (details.open = true));
+    if (details) queueMicrotask(() => details.querySelector('[aria-current="page"]') && (wanted = true));
   });
   return (
     <div role="listitem" class="afw-ui-sidenav-entry">
-      <details {...rest} ref={details} class={["afw-ui-sidenav-group", rest.class]} open={open || undefined}>
-        <summary class="afw-ui-sidenav-group-label">{label}</summary>
+      <details {...rest} ref={details} class={["afw-ui-sidenav-group", rest.class]} open={(wanted && !shell?.isRail()) || undefined}
+        ontoggle={(e) => {
+          if (!shell?.isRail()) wanted = e.currentTarget.open;
+          rest.ontoggle?.(e);
+        }}
+      >
+        <summary
+          class="afw-ui-sidenav-group-label"
+          onclick={(e) => {
+            if (!shell?.isRail()) return;
+            e.preventDefault();
+            wanted = true;
+            shell.setCollapsed(false);
+          }}
+        >
+          {icon ? <span class="afw-ui-sidenav-icon" aria-hidden="true">{icon}</span> : null}
+          <span class="afw-ui-sidenav-text">{label}</span>
+        </summary>
         <div role="list" class="afw-ui-sidenav-list">{children}</div>
       </details>
     </div>

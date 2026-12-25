@@ -17,6 +17,15 @@
 - `TreeView`: files, categories or permissions, with one selected or, with `multiple`, checkboxes that a folder
   passes on. `loadChildren` fetches a folder when it opens, and `renderItem` draws the rows.
 - `updateTreeItem(items, id, patch)`: the tree's data with one item changed or removed, at any depth.
+- The sidebar of `AppShell` collapses to a strip of icons: `AppShellCollapseButton`, and `collapsed` with
+  `onCollapsedChange` or `defaultCollapsed` on `AppShell`. `SideNavItem` takes an `icon` and a `badge`,
+  `SideNavGroup` an `icon`. New: `SideNavSection` (items under a title) and `AppShellSidebarFooter`.
+- `NavBar`: the bar at the top of a site. Its links are a row while they fit on one line, and behind a "Menu"
+  button when they don't; there is no breakpoint to set. `NavBarMenu` holds links behind a button.
+- `ResizablePanels`, `ResizablePanel` and `ResizeHandle`: areas side by side or stacked, resized by dragging,
+  with the arrow keys, or with − and + buttons. A panel can be `collapsible`.
+- `VirtualList`: a long list that draws only the rows near what is in view. Rows can have any height, and
+  `onEndReached` loads more.
 - `arrow` on `PopoverContent` and `Tooltip`: it points at the trigger, on whichever side the overlay ends up.
 - A drawer can be swiped back to its edge with a finger, and so can the sidebar of `AppShell` on small screens.
   A `cancel` listener can refuse, as for Esc. `swipeToClose={false}` on `DrawerContent` turns it off.
@@ -35,12 +44,14 @@
 
 ### Changed
 
+- The text of a `SideNavItem` and `SideNavGroup` is in a `<span class="afw-ui-sidenav-text">`.
 - `DialogContent` and `DrawerContent` have a close button (×) in the corner. If you added your own,
   remove it or set `closeButton={false}`. `closeLabel` names it ("Close"). A question has none:
   `role="alertdialog"`, `closedby="none"` and `confirm()`.
 
 ### Fixed
 
+- Right to left, the sidebar of `AppShell` on small screens comes from the right. It came from the left.
 - `Calendar` shows one-letter day names in languages without short ones (Arabic, Hebrew, Hindi). They
   overlapped.
 - `DataTable` follows a change of `caption`, `hideCaption`, `variant` and `maxHeight`.

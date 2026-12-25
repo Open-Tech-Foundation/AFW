@@ -200,7 +200,7 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `window.__afwDataReady === true`
         : path === "/status/"
         ? `window.__afwStatusReady === true`
-        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/"].includes(path)
+        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/"].includes(path)
         ? `window.__afwReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
@@ -2477,9 +2477,440 @@ try {
     await viewport(1100);
   }
 
+  {
+    console.log("\n▶ a sidebar that collapses to icons");
+    const SB = `document.querySelector(".afw-ui-shell-sidebar")`;
+    const widthOf = () => js(`Math.round(${SB}.getBoundingClientRect().width)`);
+    const iconAt = () => js(`Math.round(document.querySelector("#inbox .afw-ui-sidenav-icon").getBoundingClientRect().x)`);
+    const hint = () => js(`(() => { const h = ${SB}.querySelector(":scope > .afw-ui-tooltip"); if (!h.matches(":popover-open")) return null; const r = h.getBoundingClientRect(), s = ${SB}.getBoundingClientRect(); return { text: h.textContent, beside: getComputedStyle(h).direction === "rtl" ? r.right <= s.right - 40 : r.left >= s.left + 40 }; })()`);
+    const move = (x, y) => cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    await viewport(1100);
+    await load({ scripts: false, path: "/rail/" });
+    check((await widthOf()) < 80, "collapsed in the server HTML", await widthOf());
+    await load({ path: "/rail/" });
+    check((await js(`window.__removed.length + window.__errors.length`)) === 0, "hydrates in place, nothing logged", await js(`[window.__removed, window.__errors]`));
+    const strip = await js(`(() => {
+      const s = ${SB}, sr = s.getBoundingClientRect();
+      const rows = [...s.querySelectorAll(".afw-ui-sidenav-item, summary, #collapse")].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect());
+      const letter = document.querySelector("#plain .afw-ui-sidenav-text").getBoundingClientRect(), foot = s.querySelector(".afw-ui-shell-sidebar-footer").getBoundingClientRect();
+      return { inside: rows.every((r) => r.left >= sr.left && r.right <= sr.right), min: Math.min(...rows.map((r) => Math.min(r.width, r.height))), sideways: s.scrollWidth - s.clientWidth, letter: letter.width > 0 && letter.height > 8, foot: Math.round(sr.bottom - foot.bottom), scrolls: s.scrollHeight > s.clientHeight, closed: !s.querySelector("details").open };
+    })()`);
+    check(strip.inside && strip.sideways <= 0 && strip.min >= 24, "every row fits in the strip and is at least 24 by 24", strip);
+    check(strip.letter && strip.closed, "no icon: a letter; the group is closed", strip);
+    check(strip.scrolls && strip.foot === 0, "the footer is at the bottom while the rest scrolls", strip);
+    const names = (await cdp.send("Accessibility.getFullAXTree")).nodes.filter((n) => n.role?.value === "link").map((n) => n.name.value);
+    check(["Overview", "Inbox 3", "Zebra"].every((n) => names.includes(n)), "the links keep their names", names.slice(0, 5));
+
+    const at = await center("#inbox");
+    await move(at.x, at.y);
+    await until(`${SB}.querySelector(":scope > .afw-ui-tooltip").matches(":popover-open")`);
+    await sleep(160);
+    check((await hint())?.text === "Inbox (3)" && (await hint()).beside, "pointing at a row shows its name beside it", await hint());
+    await press("Escape");
+    check((await hint()) === null, "Esc closes the name");
+    await move(900, 500);
+    await js(`document.querySelector("#home").focus()`);
+    await press("Tab");
+    check((await hint())?.text === "Inbox (3)", "so does the keyboard", await hint());
+    await press("Tab");
+    check((await hint())?.text === "Zebra", "and it follows the focus", await hint());
+    await js(`[...document.querySelectorAll(".afw-ui-sidenav-item")].at(-4).focus()`);
+    const covered = [];
+    for (let i = 0; i < 3; i++) {
+      await press("Tab");
+      covered.push(await js(`(() => { const a = document.activeElement.getBoundingClientRect(), f = document.querySelector(".afw-ui-shell-sidebar-footer").getBoundingClientRect(); return a.bottom > f.top + 1; })()`));
+    }
+    check(covered.every((c) => !c), "the footer never covers the focused row", covered);
+
+    // Expanding, frame by frame: only wider, and the icons stay where they are.
+    await js(`scrollTo(0, 0); ${SB}.scrollTop = 0`);
+    const icon = await iconAt();
+    const film = async (selector) => js(`(async () => {
+      const seen = [];
+      document.querySelector(${JSON.stringify(selector)}).click();
+      const end = performance.now() + 400;
+      while (performance.now() < end) { await new Promise(requestAnimationFrame); seen.push([Math.round(${SB}.getBoundingClientRect().width), Math.round(document.querySelector("#inbox .afw-ui-sidenav-icon").getBoundingClientRect().x), Math.round(document.querySelector("#inbox").getBoundingClientRect().y), document.documentElement.scrollWidth - innerWidth]); }
+      return seen;
+    })()`);
+    const wider = await film("#collapse");
+    check(wider.every((f, i) => i === 0 || f[0] >= wider[i - 1][0]) && wider.at(-1)[0] === 256, "it widens steadily", wider.map((f) => f[0]).join());
+    check(wider.every((f) => f[1] === icon && f[2] === wider[0][2] && f[3] <= 0), "the icons stay where they are", [icon, wider.map((f) => f.slice(1).join("/")).join()]);
+    check((await js(`document.querySelector("#log").textContent.trim()`)) === "false" && (await js(`document.querySelector("details").open`)), "the app is told, and the current page's group is open again");
+    const narrower = await film("#collapse");
+    check(narrower.every((f, i) => i === 0 || f[0] <= narrower[i - 1][0]) && narrower.every((f) => f[1] === icon && f[2] === narrower[0][2]) && narrower.at(-1)[0] < 80, "and collapses the same way", narrower.map((f) => f.slice(0, 2).join("/")).join());
+    check(await js(`document.activeElement === document.body || !!document.activeElement.closest(".afw-ui-shell")`), "focus is not lost");
+    await click("summary");
+    await sleep(260);
+    check((await widthOf()) === 256 && (await js(`document.querySelector("#here").checkVisibility()`)), "choosing a group opens the sidebar and the group");
+
+    await js(`document.documentElement.dir = "rtl"`);
+    await click("#collapse");
+    await sleep(260);
+    await js(`${SB}.scrollTop = 0`);
+    const rtlAt = await center("#home");
+    await move(rtlAt.x, rtlAt.y);
+    await sleep(200);
+    check((await hint())?.beside && (await js(`Math.round(document.querySelector(".afw-ui-shell").getBoundingClientRect().right - ${SB}.getBoundingClientRect().right)`)) === 0, "right to left: on the right, names to its left", await hint());
+
+    // The drawer comes from the edge lines start at, and is never a strip.
+    await viewport(400, 800);
+    await sleep(300);
+    const button = await js(`document.querySelector("#collapse").hidden`);
+    await click(".afw-ui-shell-menu-button");
+    await sleep(320);
+    const drawer = await js(`(() => { const r = ${SB}.getBoundingClientRect(); return { right: Math.round(innerWidth - r.right), width: Math.round(r.width), foot: ${SB}.querySelector(".afw-ui-shell-sidebar-footer").checkVisibility() }; })()`);
+    check(button && drawer.right === 0 && drawer.width === 256 && !drawer.foot, "right to left, the drawer is at the right, full width, without the collapse button or its empty footer", [button, drawer]);
+    await closesInPlace(SB, `el.hidePopover()`, "it closes where it was");
+    check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
+    await js(`document.documentElement.dir = ""`);
+    await viewport(1100);
+  }
+
+  {
+    console.log("\n▶ navigation bar");
+    const move = (x, y) => cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    const seen = () => js(`(() => { const vis = (s) => !!document.querySelector(s)?.checkVisibility(); return { layout: document.querySelector(".afw-ui-navbar").dataset.layout ?? null, row: vis("#docs"), button: vis(".afw-ui-navbar-toggle"), over: document.documentElement.scrollWidth - innerWidth, height: document.querySelector(".afw-ui-navbar").offsetHeight }; })()`);
+    const subOf = (id) => `document.querySelector("#${id}").nextElementSibling`;
+    const LIST = `document.querySelector(".afw-ui-navbar-list")`;
+    for (const [width, wide] of [[1100, true], [390, false]]) {
+      await viewport(width);
+      await load({ scripts: false, path: "/navbar/" });
+      const plain = await seen();
+      check(plain.layout === null && plain.row === wide && plain.button === !wide && plain.over <= 0, `${width}px, without script: ${wide ? "a row" : "a Menu button"}`, plain);
+      await click(wide ? "#products" : ".afw-ui-navbar-toggle");
+      check(await js(wide ? `${subOf("products")}.matches(":popover-open")` : `${LIST}.matches(":popover-open") && document.querySelector("#docs").checkVisibility()`), "and its button opens the links", await seen());
+    }
+    await viewport(1100);
+    await load({ path: "/navbar/" });
+    const row = await seen();
+    check(row.layout === "wide" && row.row && !row.button && row.over <= 0, "wide: a row", row);
+    check((await js(`window.__removed.length + window.__errors.length`)) === 0, "hydrates in place, nothing logged", await js(`[window.__removed, window.__errors]`));
+    check(await js(`document.querySelector("#here").getAttribute("aria-current") === "page" && getComputedStyle(document.querySelector("#company")).fontWeight === "600"`), "the current page is marked, and the button it is behind");
+
+    // Hover shows, a click keeps, moving away closes only what hover opened.
+    const p = await center("#products");
+    await move(p.x, p.y);
+    check(await until(`${subOf("products")}.matches(":popover-open")`), "hover shows the links");
+    await sleep(160);
+    const place = await js(`(() => { const s = ${subOf("products")}.getBoundingClientRect(), t = document.querySelector("#products").getBoundingClientRect(); return { below: s.top >= t.bottom, start: Math.abs(s.left - t.left) < 1, expanded: document.querySelector("#products").getAttribute("aria-expanded") }; })()`);
+    check(place.below && place.start && place.expanded === "true", "below the button, which says so", place);
+    const a = await center("#analytics");
+    await move(p.x, p.y + 18);
+    await move(a.x, a.y);
+    await sleep(260);
+    check(await js(`${subOf("products")}.matches(":popover-open")`), "the pointer can move into them");
+    await move(700, 500);
+    check(await until(`!${subOf("products")}.matches(":popover-open")`), "moving away closes them");
+    await move(p.x, p.y);
+    await until(`${subOf("products")}.matches(":popover-open")`);
+    await click("#products");
+    await move(700, 500);
+    await sleep(300);
+    check(await js(`${subOf("products")}.matches(":popover-open")`), "after a click they stay");
+    const c = await center("#company");
+    await move(c.x, c.y);
+    await sleep(300);
+    check(await js(`${subOf("company")}.matches(":popover-open") && !${subOf("products")}.matches(":popover-open")`), "one menu at a time");
+    await move(700, 500);
+    await sleep(300);
+
+    await js(`document.querySelector("#products").focus()`);
+    await sleep(150);
+    check(!(await js(`${subOf("products")}.matches(":popover-open")`)), "focus alone opens nothing");
+    await press("Enter");
+    await sleep(200);
+    await press("Tab");
+    check((await active()) === "analytics", "Enter opens, Tab goes into the links", await active());
+    await press("Escape");
+    check((await active()) === "products" && !(await js(`${subOf("products")}.matches(":popover-open")`)), "Esc closes and goes back", await active());
+    await press("Enter");
+    await sleep(200);
+    for (let i = 0; i < 3; i++) await press("Tab");
+    check((await active()) === "company" && !(await js(`${subOf("products")}.matches(":popover-open")`)), "leaving with Tab closes them", await active());
+    await js(`document.querySelector("#products").click()`);
+    await sleep(250);
+    await closesInPlace(subOf("products"), `el.hidePopover()`, "a menu closes where it was");
+
+    // Narrower and wider: never two lines, never too wide, one switch.
+    const widths = [];
+    for (let w = 760; w >= 320; w -= 20) { await viewport(w); await sleep(60); widths.push([w, await seen()]); }
+    const wides = widths.filter(([, s]) => s.layout === "wide");
+    check(widths.every(([, s]) => s.over <= 0 && s.height < 80 && s.row === (s.layout === "wide")) && wides.length > 0 && wides.length < widths.length, "760 to 320px: always one line, without scrolling sideways", widths.map(([w, s]) => `${w}:${s.layout}/${s.height}/${s.over}`).join(" "));
+    check(widths.every(([, s], i) => i === 0 || !(widths[i - 1][1].layout === "narrow" && s.layout === "wide")), "it switches once");
+    const last = wides.at(-1)[0];
+    await viewport(last);
+    await sleep(100);
+    await js(`window.rename("Pricing for teams and enterprises")`);
+    check(await until(`document.querySelector(".afw-ui-navbar").dataset.layout === "narrow"`), "longer words don't fit: the Menu button", await seen());
+    await js(`window.rename("Pricing")`);
+    check(await until(`document.querySelector(".afw-ui-navbar").dataset.layout === "wide"`), "and back");
+
+    await viewport(360, 700);
+    await sleep(120);
+    await click(".afw-ui-navbar-toggle");
+    await sleep(120);
+    const open = await js(`(() => { const l = ${LIST}.getBoundingClientRect(), b = document.querySelector(".afw-ui-navbar").getBoundingClientRect(), t = document.querySelector("#products").getBoundingClientRect(); return { fits: l.left >= 0 && l.right <= innerWidth && l.bottom <= innerHeight, below: l.top >= b.bottom - 12, sub: ${subOf("products")}.checkVisibility(), here: document.querySelector("#here").checkVisibility(), expanded: document.querySelector("#company").getAttribute("aria-expanded"), row: t.height }; })()`);
+    check(open.fits && open.below && !open.sub && open.here && open.expanded === "true", "narrow: the list opens below the bar, with the part you are in open", open);
+    await click("#products");
+    check(await js(`document.querySelector("#analytics").checkVisibility() && ${LIST}.matches(":popover-open") && document.querySelector("#products").getAttribute("aria-expanded") === "true" && !${subOf("products")}.hasAttribute("popover")`), "a menu opens inside the list");
+    await click("#products");
+    check(!(await js(`document.querySelector("#analytics").checkVisibility()`)), "and closes");
+    await js(`document.querySelector("#docs").focus()`);
+    await press("Tab");
+    check((await active()) === "signin" && !(await js(`${LIST}.matches(":popover-open")`)), "leaving the list with Tab closes it", await active());
+    await click(".afw-ui-navbar-toggle");
+    await press("Escape");
+    check(await js(`!${LIST}.matches(":popover-open") && document.activeElement.classList.contains("afw-ui-navbar-toggle")`), "Esc closes it and goes back to the button");
+    await click(".afw-ui-navbar-toggle");
+    await viewport(1100);
+    await sleep(150);
+    const again = await seen();
+    check(again.layout === "wide" && again.row && !(await js(`${LIST}.hasAttribute("popover")`)), "made wide while open: the row", again);
+    await js(`document.documentElement.dir = "rtl"`);
+    await js(`document.querySelector("#products").click()`);
+    await sleep(250);
+    const rtl = await js(`(() => { const s = ${subOf("products")}.getBoundingClientRect(), t = document.querySelector("#products").getBoundingClientRect(); return Math.abs(s.right - t.right); })()`);
+    check(rtl < 1, "right to left: a menu starts at the button's right edge", rtl);
+    check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
+    await js(`document.documentElement.dir = ""`);
+  }
+
+  {
+    console.log("\n▶ resizable panels");
+    const PANELS = ["files", "middle", "outline"];
+    const sizes = () => js(`[${PANELS.map((p) => `document.querySelector("#${p}").parentElement.getBoundingClientRect().width`)}].map(Math.round)`);
+    const heights = () => js(`["code", "terminal"].map((p) => Math.round(document.querySelector("#" + p).parentElement.getBoundingClientRect().height))`);
+    const near = (a, b, by = 2) => a.every((v, i) => Math.abs(v - b[i]) <= by);
+    let down = false;
+    const mouse = (type, x, y) => {
+      if (type !== "mouseMoved") down = type === "mousePressed";
+      return cdp.send("Input.dispatchMouseEvent", { type, x, y, button: down || type === "mouseReleased" ? "left" : "none", buttons: down ? 1 : 0, clickCount: 1 });
+    };
+    const drag = async (id, dx, dy, { drop = true } = {}) => {
+      const p = await center(id);
+      await mouse("mouseMoved", p.x, p.y);
+      await mouse("mousePressed", p.x, p.y);
+      for (let i = 1; i <= 8; i++) await mouse("mouseMoved", p.x + (dx * i) / 8, p.y + (dy * i) / 8);
+      if (drop) await mouse("mouseReleased", p.x + dx, p.y + dy);
+      await sleep(60);
+    };
+    const aria = (id) => js(`(() => { const h = document.querySelector("${id}"); return { name: h.getAttribute("aria-label"), now: +h.getAttribute("aria-valuenow"), min: +h.getAttribute("aria-valuemin"), max: +h.getAttribute("aria-valuemax"), way: h.getAttribute("aria-orientation"), panel: document.getElementById(h.getAttribute("aria-controls"))?.firstElementChild.id }; })()`);
+    const log = () => js(`document.querySelector("#log").textContent`);
+    await viewport(1100);
+    await load({ scripts: false, path: "/panels/" });
+    const server = [await sizes(), await heights()];
+    await load({ path: "/panels/" });
+    const at = await sizes();
+    check(near(at, server[0], 0) && near(await heights(), server[1], 0) && near([at[0] / 10, at[2] / 10], [30, 20], 1), "the server renders the sizes, and nothing moves on load", [server, at, await heights()]);
+    check((await js(`window.__removed.length + window.__errors.length`)) === 0, "hydrates in place, nothing logged", await js(`[window.__removed, window.__errors]`));
+    const said = await aria("#h1");
+    check(said.name === "Resize Files" && Math.abs(said.now - 30) <= 1 && said.min === 0 && said.max > 45 && said.way === "vertical" && said.panel === "files", "a handle is a named separator with its panel's size", said);
+    check((await aria("#h2")).way === "horizontal" && (await aria("#h3")).name === "Resize the outline", "stacked: horizontal; its own label wins");
+
+    check(await js(`document.querySelector("#outline").tabIndex === 0 && !document.querySelector("#files").hasAttribute("tabindex")`), "text that scrolls can be focused, for the arrow keys");
+    await drag("#h1", 100, 0);
+    let now = await sizes();
+    check(near(now, [at[0] + 100, at[1] - 100, at[2]]), "dragging moves room between the two panels beside it", [at, now]);
+    check((await log()).split(",").map(Number).reduce((a, b) => a + b, 0) >= 99, "the app gets the percentages at the end", await log());
+    await drag("#h1", 600, 0);
+    now = await sizes();
+    check(near(now, [at[0] + at[1] - now[1], Math.round(998 * 0.3), at[2]], 3), "the other panel keeps its minimum", now);
+    await drag("#h1", -(now[0] - 170), 0);
+    await drag("#h1", -50, 0);
+    check((await sizes())[0] === 160, "and so does this one", await sizes());
+    const kept = await sizes();
+    await drag("#h1", 90, 0, { drop: false });
+    const during = await sizes();
+    await press("Escape");
+    await mouse("mouseReleased", 5, 5);
+    await sleep(60);
+    check(during[0] === 250 && near(await sizes(), kept, 0), "Esc while dragging puts it back", [during, await sizes()]);
+    await drag("#h1", -120, 0);
+    check((await sizes())[0] === 0 && (await js(`document.querySelector("#files").parentElement.inert && getComputedStyle(document.querySelector("#in-files")).visibility === "hidden"`)), "far below its minimum it closes, with what is in it out of reach", await sizes());
+
+    await js(`document.querySelector("#h1").focus()`);
+    await press("Enter");
+    await sleep(60);
+    check((await sizes())[0] === 160, "Enter opens it again, as it was", await sizes());
+    await press("ArrowRight");
+    await sleep(60);
+    check((await sizes())[0] === 176, "an arrow key moves the line", await sizes());
+    await press("Home");
+    await sleep(60);
+    check((await sizes())[0] === 160 && (await aria("#h1")).now === 16, "Home is its smallest size", await aria("#h1"));
+    await press("End");
+    await sleep(60);
+    check(Math.abs((await sizes())[1] - 998 * 0.3) <= 1, "End its largest", await sizes());
+    await press("Enter");
+    await sleep(60);
+    check((await sizes())[0] === 0 && (await active()) === "h1", "Enter closes it, and the focus stays");
+
+    const h2 = await heights();
+    await drag("#h2", 0, -60);
+    check(near(await heights(), [h2[0] - 60, h2[1] + 60]), "stacked panels move up and down", [h2, await heights()]);
+    await drag("#h2", 0, -300);
+    const tall = await heights();
+    check(Math.abs(tall[1] - 398 * 0.6) <= 1.5, "up to the maximum", tall);
+
+    // No drag needed: a click gives buttons.
+    const p = await sizes();
+    await click("#h3");
+    const steps = await js(`[...document.querySelectorAll(".afw-ui-panels-steps button")].map((b) => { const r = b.getBoundingClientRect(); return [b.getAttribute("aria-label"), r.width, r.height]; })`);
+    check(steps.length === 2 && steps.every(([n, w, h]) => n && w >= 24 && h >= 24), "a click shows − and + buttons", steps);
+    await click(".afw-ui-panels-steps button:last-child");
+    await sleep(60);
+    check(near(await sizes(), [p[0], p[1] + 32, p[2] - 32]) && (await js(`!!document.querySelector(".afw-ui-panels-steps")`)), "which move the line, and stay", [p, await sizes()]);
+    await press("Escape");
+    check(!(await js(`!!document.querySelector(".afw-ui-panels-steps")`)), "Esc hides them");
+    await js(`document.querySelector("#h1").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))`);
+    await sleep(80);
+    check(near(await sizes(), at, 1), "a double click gives the first sizes back", [at, await sizes()]);
+
+    check((await js(`document.querySelector("#closed").parentElement.getBoundingClientRect().width`)) === 0, "defaultSize 0 starts closed");
+    await js(`document.querySelector("#h4").focus()`);
+    await press("Enter");
+    await sleep(60);
+    check(await js(`document.querySelector("#in-closed").checkVisibility({ visibilityProperty: true }) && document.querySelector("#closed").parentElement.offsetWidth > 60`), "and can be opened");
+
+    await drag("#h1", 100, 0);
+    const wide = await sizes();
+    await viewport(700);
+    await sleep(120);
+    const small = await sizes();
+    check(Math.abs(wide[0] / wide[1] - small[0] / small[1]) < 0.05 && (await js(`document.documentElement.scrollWidth <= innerWidth`)), "a narrower window keeps the proportions", [wide, small]);
+    await viewport(1100);
+    await js(`document.documentElement.dir = "rtl"`);
+    await sleep(60);
+    const r0 = await sizes();
+    await drag("#h1", -50, 0);
+    check(near(await sizes(), [r0[0] + 50, r0[1] - 50, r0[2]]), "right to left: the first panel is on the right, and a drag to the left widens it", [r0, await sizes()]);
+    await js(`document.querySelector("#h1").focus()`);
+    await press("ArrowRight");
+    await sleep(60);
+    check((await sizes())[0] === r0[0] + 34, "and the arrow keys follow the screen", await sizes());
+    await js(`document.documentElement.dir = ""`);
+
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+    await sleep(100);
+    const t0 = await sizes();
+    const c = await center("#h1");
+    const touch = async (type, x) => { await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: c.y }] }); await sleep(16); };
+    await touch("touchStart", c.x);
+    for (let i = 1; i <= 6; i++) await touch("touchMove", c.x - i * 10);
+    await touch("touchEnd");
+    await sleep(60);
+    check(Math.abs((await sizes())[0] - (t0[0] - 60)) <= 2, "a finger can drag it", [t0, await sizes()]);
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+    check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
+  }
+
+  {
+    console.log("\n▶ virtual list");
+    const L = `document.querySelector("#log")`;
+    // What is drawn: rows in view without holes or overlaps, and the first one's text and place.
+    const view = (sel = "#log") => js(`(() => {
+      const l = document.querySelector(${JSON.stringify(sel)}), b = l.getBoundingClientRect();
+      const rows = [...l.querySelectorAll(".afw-ui-virtual-row")].map((r) => ({ i: +r.dataset.index, t: r.getBoundingClientRect().top - b.top - 1, h: r.getBoundingClientRect().height, text: r.textContent }));
+      const shown = rows.filter((r) => r.t + r.h > 0 && r.t < l.clientHeight);
+      const gaps = shown.slice(1).map((r, k) => Math.abs(shown[k].t + shown[k].h - r.t));
+      const full = shown.length && shown[0].t <= 0.5 && (shown.at(-1).t + shown.at(-1).h >= l.clientHeight - 0.5 || shown.at(-1).i === +l.querySelector(".afw-ui-virtual-row").ariaSetSize - 1);
+      return { drawn: rows.length, first: shown[0], last: shown.at(-1)?.i, whole: !!full && gaps.every((g) => g < 0.6), top: l.scrollTop };
+    })()`);
+    const settle = () => sleep(120);
+    const call = async (code) => { await js(code); await settle(); };
+    await viewport(1100);
+    await load({ scripts: false, path: "/virtual/" });
+    check((await js(`${L}.querySelectorAll(".afw-ui-virtual-row").length`)) === 20, "the server renders the first rows");
+    await load({ path: "/virtual/" });
+    check((await js(`window.__errors.length`)) === 0 && (await js(`["#log", "#feed"].every((s) => { const l = document.querySelector(s), r = [...l.querySelectorAll(".afw-ui-virtual-row")].filter((r) => r.getBoundingClientRect().top < l.getBoundingClientRect().bottom); return r.length > 3 && r.every((x) => x.__server); })`)), "hydrates in place: the rows in view are the server's, nothing logged", await js(`window.__errors`));
+    let v = await view();
+    check(v.whole && v.drawn < 60 && v.first.i === 0, "10,000 rows of different heights: a few are drawn, without holes", v);
+    check(await js(`(() => { const r = ${L}.querySelector(".afw-ui-virtual-row"); return r.getAttribute("role") === "listitem" && r.getAttribute("aria-posinset") === "1" && r.getAttribute("aria-setsize") === "10000"; })()`), "each says its place in the whole");
+
+    await call(`${L}.scrollTop = 200000`);
+    v = await view();
+    check(v.whole && v.drawn < 60 && v.first.i > 1000, "far down as well", v);
+    // Reading upwards, past rows that were only guessed: what is in view must not jump.
+    const jumps = await js(`(async () => {
+      const l = ${L}, out = [];
+      for (let n = 0; n < 40; n++) {
+        const b = l.getBoundingClientRect().top;
+        const row = [...l.querySelectorAll(".afw-ui-virtual-row")].find((r) => r.getBoundingClientRect().bottom > b + 60);
+        const before = row.getBoundingClientRect().top;
+        l.scrollTop -= 60;
+        for (let f = 0; f < 3; f++) await new Promise(requestAnimationFrame);
+        out.push(row.isConnected ? Math.round(row.getBoundingClientRect().top - before - 60) : "gone");
+      }
+      return out;
+    })()`);
+    check(jumps.every((j) => Math.abs(j) <= 1), "scrolling up over unmeasured rows doesn't jump", jumps.join());
+
+    v = await view();
+    await call(`window.prepend(50)`);
+    let w = await view();
+    check(w.first.text === v.first.text && Math.abs(w.first.t - v.first.t) <= 1 && w.first.i === v.first.i + 50, "items added before it don't move what is being read", [v.first, w.first]);
+    await call(`window.grow(${w.first.i - 2})`);
+    const g = await view();
+    check(g.first.text === w.first.text && Math.abs(g.first.t - w.first.t) <= 1, "nor does a row above that grows", [w.first, g.first]);
+    await call(`${L}.scrollTop = 0`);
+    await call(`window.prepend(3)`);
+    check((await view()).first.text.startsWith("New 53") && (await view()).top === 0, "at the top, new items show", await view());
+
+    // The focused row.
+    await js(`${L}.querySelector('[data-index="1"] button').focus()`);
+    const text = await js(`document.activeElement.textContent`);
+    await call(`${L}.scrollTop = 100000`);
+    check((await js(`document.activeElement.textContent`)) === text && (await view()).whole, "scrolled far away, the focused row keeps the focus", await js(`document.activeElement.textContent`));
+    await js(`document.querySelector("#outside").focus()`);
+    await settle();
+    check((await js(`${L}.querySelector('[data-index="1"]')`)) === null, "and goes once the focus leaves");
+    const kept = await js(`(async () => { const l = ${L}; const r = l.querySelectorAll(".afw-ui-virtual-row")[6], b = r.querySelector("button"); l.scrollTop += 40; await new Promise((d) => setTimeout(d, 100)); return b.isConnected && r.querySelector("button") === b; })()`);
+    check(kept, "rows that stay are not drawn again");
+
+    await call(`window.show(5000)`);
+    await sleep(200);
+    check(await js(`(() => { const l = ${L}.getBoundingClientRect(), r = ${L}.querySelector('[data-index="5000"]').getBoundingClientRect(); return r.top >= l.top - 1 && r.bottom <= l.bottom + 1; })()`), "showIndex brings a row into view, whole");
+    await call(`window.show(10052)`);
+    await sleep(200);
+    v = await view();
+    check(v.last === 10052 && v.whole, "also the last", v);
+    await call(`window.keep(5)`);
+    v = await view();
+    check(v.drawn === 5 && v.first.i === 0, "far fewer items: it shows them", v);
+    await call(`window.keep(0)`);
+    check((await js(`${L}.querySelectorAll(".afw-ui-virtual-row").length`)) === 0, "and none");
+
+    // Loading more.
+    const more = () => js(`({ asked: window.__asked, count: +document.querySelector("#feed .afw-ui-virtual-row").ariaSetSize, busy: !!document.querySelector("#feed [aria-busy]"), spinner: !!document.querySelector("#feed .afw-ui-spinner") })`);
+    check((await more()).asked === 0, "nothing is asked for at the top", await more());
+    await call(`document.querySelector("#feed").scrollTop = 1e6`);
+    const asked = await more();
+    check(asked.asked === 1 && asked.busy && asked.spinner, "near the end it asks once, and shows that it is loading", asked);
+    check(await until(`+document.querySelector("#feed .afw-ui-virtual-row").ariaSetSize === 60`, 2000), "more arrive");
+    await settle();
+    check((await view("#feed")).whole, "and follow without a hole", await view("#feed"));
+
+    await viewport(360, 700);
+    await settle();
+    check((await js(`document.documentElement.scrollWidth <= innerWidth`)) && (await view("#feed")).whole, "on a phone rows wrap and are measured again", await view("#feed"));
+    // A wheel, frame by frame: never an empty place.
+    await viewport(1100);
+    await load({ path: "/virtual/" });
+    const c = await center("#log");
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...c });
+    let holes = 0;
+    for (let i = 0; i < 25; i++) {
+      await cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", ...c, deltaX: 0, deltaY: i < 15 ? 240 : -240 });
+      await js(`new Promise(requestAnimationFrame)`);
+      if (!(await view()).whole) holes++;
+    }
+    check(holes === 0, "a turning wheel never shows an empty place", holes);
+    check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
+  }
+
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());

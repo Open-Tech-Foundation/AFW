@@ -33,6 +33,8 @@ export const TEXTS = {
   // Navigation and layout
   skipToContent: "Skip to content",
   menu: "Menu",
+  collapseSidebar: "Collapse sidebar",
+  expandSidebar: "Expand sidebar",
   navigation: "Navigation",
   mainNavigation: "Main",
   breadcrumbs: "Breadcrumbs",
@@ -80,6 +82,11 @@ export const TEXTS = {
   columnWidth: "{pixels} px",
   narrower: "Make narrower",
   wider: "Make wider",
+  // ResizablePanels
+  resizePanel: "Resize {name}",
+  resizePanels: "Resize the panels",
+  smaller: "Make smaller",
+  larger: "Make larger",
   // TreeView
   treeLoadFailed: "Couldn't load these.",
   // FileUpload

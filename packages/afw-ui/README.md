@@ -89,7 +89,10 @@ connectTexts(t);
 | `Heading`, `Text`, `TextLink`, `Code`, `Kbd`, `CodeBlock` | `<h1>`–`<h6>`, `<p>`/`<span>`/`<div>`, `<a>`, `<code>`, nested `<kbd>`, `<pre>` |
 | `Stack`, `Inline`, `Grid`, `Container`, `Card`, `Divider` | flex, auto-fill grid, a centred column, `<article>`, `<hr>`; responsive props by container query |
 | `breakpoints`, `viewport` | `sm` 40rem · `md` 48rem · `lg` 64rem · `xl` 80rem; `matchMedia` signals |
-| `AppShell` (+ `Header`, `MenuButton`, `Sidebar`, `Main`) | landmarks + skip link; the sidebar is a `popover="manual"` dialog on narrow screens |
+| `AppShell` (+ `Header`, `MenuButton`, `Sidebar`, `SidebarFooter`, `CollapseButton`, `Main`) | landmarks + skip link; the sidebar is a `popover="manual"` dialog on narrow screens |
+| `NavBar` (+ `Brand`, `Links`, `Link`, `Menu`, `Actions`) | one `<nav>`: a row while it fits, a native popover behind a button when it doesn't |
+| `ResizablePanels`, `ResizablePanel`, `ResizeHandle` | `role="separator"` with its value; drag, arrow keys, or − and + buttons |
+| `VirtualList` | a list of the rows near the view, each with its position in the whole |
 | `SideNav`, `SideNavItem`, `SideNavGroup` | `<nav>` list, `aria-current="page"` from the route, `<details>` groups |
 | `PageHeader`, `Breadcrumbs`, `Pagination` | a level-1 `Heading` row; `<nav>` + `<ol>`; links or buttons with `aria-current` |
 | `Toaster`, `toast()` | `popover="manual"` region + `ariaNotify` |

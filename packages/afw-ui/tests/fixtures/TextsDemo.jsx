@@ -1,6 +1,9 @@
 // One of everything that has a text of its own. The app's side is Greek, so any Latin letter
 // on the page is a text the kit forgot to translate.
-import { AppShell, AppShellHeader, AppShellMain, AppShellMenuButton, AppShellSidebar } from "../../components/AppShell.jsx";
+import { NavBar, NavBarLink, NavBarLinks } from "../../components/NavBar.jsx";
+import { ResizablePanel, ResizablePanels, ResizeHandle } from "../../components/ResizablePanels.jsx";
+import { VirtualList } from "../../components/VirtualList.jsx";
+import { AppShell, AppShellCollapseButton, AppShellHeader, AppShellMain, AppShellMenuButton, AppShellSidebar } from "../../components/AppShell.jsx";
 import { Calendar } from "../../components/Calendar.jsx";
 import { Chip } from "../../components/Chip.jsx";
 import { Switch } from "../../components/Choice.jsx";
@@ -28,9 +31,12 @@ const ROWS = [{ id: 1, a: "α", b: "β" }, { id: 2, a: "γ", b: "δ" }];
 export function Everything(props) {
   return (
     <AppShell>
-      <AppShellHeader><AppShellMenuButton /></AppShellHeader>
+      <AppShellHeader><AppShellMenuButton /><AppShellCollapseButton /></AppShellHeader>
       <AppShellSidebar><SideNav><SideNavItem href="/">Ω</SideNavItem></SideNav></AppShellSidebar>
       <AppShellMain>
+        <NavBar><NavBarLinks><NavBarLink href="/">Ω</NavBarLink></NavBarLinks></NavBar>
+        <ResizablePanels><ResizablePanel>Ω</ResizablePanel><ResizeHandle /><ResizablePanel>Ω</ResizablePanel></ResizablePanels>
+        <VirtualList label="Ω" items={[1]} renderItem={() => "Ω"} loading />
         <Breadcrumbs items={["/", "/a", "/b", "/c", "/d"].map((href) => ({ href, label: "Ω" }))} />
         <Pagination page={2} pageCount={3} pageSize={10} />
         <TextLink href="https://example.com" external>Ω</TextLink>

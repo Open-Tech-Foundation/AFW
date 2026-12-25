@@ -1,7 +1,7 @@
 import { DescriptionList } from "../../components/DescriptionList.jsx";
 import { Card, Container, Divider, Grid, Inline, Stack } from "../../components/Layout.jsx";
-import { AppShell, AppShellHeader, AppShellMain, AppShellMenuButton, AppShellSidebar } from "../../components/AppShell.jsx";
-import { Breadcrumbs, PageHeader, Pagination, SideNav, SideNavGroup, SideNavItem } from "../../components/Navigation.jsx";
+import { AppShell, AppShellCollapseButton, AppShellHeader, AppShellMain, AppShellMenuButton, AppShellSidebar, AppShellSidebarFooter } from "../../components/AppShell.jsx";
+import { Breadcrumbs, PageHeader, Pagination, SideNav, SideNavGroup, SideNavItem, SideNavSection } from "../../components/Navigation.jsx";
 
 export function Primitives() {
   return (
@@ -34,6 +34,25 @@ export function Shell(props) {
         <PageHeader title="Archived" description="Projects you closed."><button>New</button></PageHeader>
         <button data-testid="in-main">In main</button>
       </AppShellMain>
+    </AppShell>
+  );
+}
+
+export function Rail(props) {
+  let collapsed = $state(props.collapsed ?? false);
+  let calls = $state([]);
+  return (
+    <AppShell drawerBelow={props.drawerBelow ?? "1px"} collapsed={props.refuse ? collapsed : undefined} defaultCollapsed={props.collapsed} onCollapsedChange={(next) => (calls = [...calls, next])}>
+      <AppShellSidebar label="Main navigation">
+        <SideNav label="Main">
+          <SideNavItem href="/inbox" icon={<svg />} badge={3}>Inbox</SideNavItem>
+          <SideNavItem href="/zero" badge={0}>Zero</SideNavItem>
+          <SideNavSection title="Workspace"><SideNavItem href="/team">Team</SideNavItem></SideNavSection>
+          <SideNavGroup label="Projects" icon={<svg />} open><SideNavItem href="/projects">All projects</SideNavItem></SideNavGroup>
+        </SideNav>
+        <AppShellSidebarFooter><AppShellCollapseButton /></AppShellSidebarFooter>
+      </AppShellSidebar>
+      <AppShellMain><output data-testid="calls">{calls.join()}</output></AppShellMain>
     </AppShell>
   );
 }

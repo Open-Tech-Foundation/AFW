@@ -7,6 +7,7 @@
 //     </AppShellHeader>
 //     <AppShellSidebar label="Main">
 //       <SideNav>…</SideNav>
+//       <AppShellSidebarFooter><AppShellCollapseButton /></AppShellSidebarFooter>
 //     </AppShellSidebar>
 //     <AppShellMain>…</AppShellMain>
 //   </AppShell>
@@ -19,25 +20,39 @@
 //   `aria-modal`, opened by the menu button. While open the header and main are inert;
 //   Esc, a click outside, a swipe back, choosing a link, or the menu button close it, and focus returns
 //   to the menu button.
+// - Collapsed (wide only): the sidebar is a strip of icons. `collapsed` with
+//   `onCollapsedChange`, or `defaultCollapsed`; a row's name shows beside it on hover and
+//   focus. The shell doesn't store the choice: save it in a cookie and the server renders the
+//   strip at once.
 // - Main is a measuring region: responsive layout props inside it follow its width.
-// - The shell sets `data-layout="sidebar" | "drawer"` and `data-drawer-open`, so a theme
-//   styles both from one source and never repeats the breakpoint. Before hydration the
+// - The shell sets `data-layout="sidebar" | "drawer"` and `data-drawer-open`
+//   (and `data-collapsed`), so a theme styles both from one source and never repeats the breakpoint. Before hydration the
 //   sidebar is a plain column.
 
-import { ContextProvider, createContext } from "@opentf/afw";
+import { ContextProvider } from "@opentf/afw";
 import { breakpointLength } from "../internal/responsive.js";
+import { railHints } from "../internal/rail-hints.js";
+import { ShellContext } from "../internal/shell.js";
 import { swipeAway } from "../internal/swipe.js";
 import { uiText } from "../internal/texts.js";
 
-const ShellContext = createContext(null);
-
-export function AppShell({ drawerBelow = "lg", skipLabel, children, ...rest }) {
+export function AppShell({
+  drawerBelow = "lg",
+  collapsed,
+  defaultCollapsed = false,
+  onCollapsedChange,
+  skipLabel,
+  children,
+  ...rest
+}) {
   const sidebarId = $id();
   const mainId = $id();
   const menuButtonId = $id();
   const root = $ref();
   let layout = $state("sidebar");
   let open = $state(false);
+  let ownCollapsed = $state(defaultCollapsed);
+  const rail = $derived((collapsed ?? ownCollapsed) === true && layout === "sidebar");
 
   const api = {
     sidebarId,
@@ -46,6 +61,11 @@ export function AppShell({ drawerBelow = "lg", skipLabel, children, ...rest }) {
     layout: () => layout,
     isOpen: () => open,
     setOpen: (next) => (open = next),
+    isRail: () => rail,
+    setCollapsed: (next) => {
+      ownCollapsed = next;
+      onCollapsedChange?.(next);
+    },
   };
 
   onMount(() => {
@@ -68,6 +88,7 @@ export function AppShell({ drawerBelow = "lg", skipLabel, children, ...rest }) {
         class={["afw-ui-shell", rest.class]}
         data-layout={layout}
         data-drawer-open={open ? "" : undefined}
+        data-collapsed={rail ? "" : undefined}
       >
         {/* Focus main itself: following the fragment only moves the next Tab's starting
             point, so a screen reader would not land in the content. Without script the
@@ -125,6 +146,7 @@ export function AppShellMenuButton({ label, ...rest }) {
 export function AppShellSidebar({ label, children, ...rest }) {
   const shell = $context(ShellContext);
   const el = $ref();
+  const hint = $ref();
 
   // Drawer mode: a manual popover dialog. Sidebar mode: a plain column (no role, no popover).
   $effect(() => {
@@ -182,9 +204,12 @@ export function AppShellSidebar({ label, children, ...rest }) {
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer, true);
     el.addEventListener("click", onClick);
-    // A finger can push it back to its edge (the left one).
-    const stopSwipe = swipeAway(el, { toward: () => (shell?.isOpen() && shell.layout() === "drawer" ? "left" : null), close });
+    // A finger can push it back to its edge, the one lines start from.
+    const edge = () => (getComputedStyle(el).direction === "rtl" ? "right" : "left");
+    const stopSwipe = swipeAway(el, { toward: () => (shell?.isOpen() && shell.layout() === "drawer" ? edge() : null), close });
+    const stopHints = railHints(el, hint, () => shell?.isRail());
     return () => {
+      stopHints();
       stopSwipe();
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onPointer, true);
@@ -195,7 +220,38 @@ export function AppShellSidebar({ label, children, ...rest }) {
   return (
     <div {...rest} ref={el} id={shell?.sidebarId} class={["afw-ui-shell-sidebar", rest.class]}>
       {children}
+      <span ref={hint} popover="manual" class="afw-ui-tooltip" aria-hidden="true"></span>
     </div>
+  );
+}
+
+// Stays at the bottom of the sidebar while the navigation scrolls.
+export function AppShellSidebarFooter({ children, ...rest }) {
+  return (
+    <div {...rest} class={["afw-ui-shell-sidebar-footer", rest.class]}>
+      {children}
+    </div>
+  );
+}
+
+// Collapses the sidebar to its icons and back. In the header it is an icon; elsewhere a row
+// like the navigation's. Not there in the drawer layout.
+export function AppShellCollapseButton({ collapseLabel, expandLabel, ...rest }) {
+  const shell = $context(ShellContext);
+  return (
+    <button
+      {...rest}
+      type="button"
+      class={["afw-ui-shell-collapse", rest.class]}
+      aria-controls={shell?.sidebarId}
+      hidden={shell?.layout() === "drawer" ? "" : undefined}
+      onclick={() => shell?.setCollapsed(!shell.isRail())}
+    >
+      <span class="afw-ui-sidenav-icon" aria-hidden="true"><span class="afw-ui-shell-collapse-icon"></span></span>
+      <span class="afw-ui-sidenav-text">
+        {shell?.isRail() ? expandLabel ?? uiText("expandSidebar") : collapseLabel ?? uiText("collapseSidebar")}
+      </span>
+    </button>
   );
 }
 

@@ -717,17 +717,95 @@ export const Divider: Component<{ /** "vertical" stands between things in a row.
 export const AppShell: Component<{
   /** Below this width — a breakpoint name or a CSS length — the sidebar is a drawer. Default "lg". */
   drawerBelow?: Breakpoint | (string & {});
+  /** Whether the sidebar is a strip of icons (wide layout only). Pair with `onCollapsedChange`. */
+  collapsed?: boolean;
+  /** Start collapsed, and let the shell keep track. */
+  defaultCollapsed?: boolean;
+  /** The sidebar was collapsed or expanded. Save it, in a cookie for the server to read. */
+  onCollapsedChange?: (collapsed: boolean) => void;
   skipLabel?: string;
   children?: Child;
 }>;
 export const AppShellHeader: Component<{ children?: Child }>;
 export const AppShellMenuButton: Component<{ label?: string }>;
 export const AppShellSidebar: Component<{ label?: string; children?: Child }>;
+/** Stays at the bottom of the sidebar while the navigation scrolls. */
+export const AppShellSidebarFooter: Component<{ children?: Child }>;
+/** Collapses the sidebar to its icons and back. Not shown while the sidebar is a drawer. */
+export const AppShellCollapseButton: Component<{ collapseLabel?: string; expandLabel?: string }>;
 export const AppShellMain: Component<{ children?: Child }>;
 
+/**
+ * The bar at the top of a site. Its links are a row while they fit on one line, and behind a
+ * "Menu" button when they don't.
+ */
+export const NavBar: Component<{ /** Stay at the top of the window while the page scrolls. */ sticky?: boolean; children?: Child }>;
+export const NavBarBrand: Component<{ /** Default "/". */ href?: string; children?: Child }>;
+export const NavBarLinks: Component<{ /** Names the navigation. */ label?: string; /** The button's text. */ menuLabel?: string; children?: Child }>;
+export const NavBarLink: Component<{ href: string; exact?: boolean; /** A second line, inside a `NavBarMenu`. */ description?: Child; children?: Child }>;
+/** Links behind a button. Hover shows them, a click keeps them open. */
+export const NavBarMenu: Component<{ label: Child; children?: Child }>;
+export const NavBarActions: Component<{ children?: Child }>;
+
+/** Areas with lines between them that can be moved. Put a `ResizeHandle` between two panels. */
+export const ResizablePanels: Component<{
+  /** Side by side ("row", the default) or stacked ("column": the group needs a height). */
+  direction?: "row" | "column";
+  /** The panels' percentages, at the end of a change. Give them back as `defaultSize`. */
+  onSizesChange?: (sizes: number[]) => void;
+  children?: Child;
+}>;
+export const ResizablePanel: Component<{
+  /** A percentage, or a CSS length. Without one it takes what is left; 0 starts closed. */
+  defaultSize?: number | string;
+  /** Default 10 (percent). */
+  minSize?: number | string;
+  maxSize?: number | string;
+  /** It can be closed: by making it very small, or with Enter on the handle. */
+  collapsible?: boolean;
+  /** Names the handle after it: "Resize Files". */
+  label?: string;
+  children?: Child;
+}>;
+export const ResizeHandle: Component<{ label?: string }>;
+
+/** A long list that draws only the rows near what is in view. Rows can have any height. */
+export const VirtualList: Component<{
+  items: any[];
+  /** What makes an item itself: a property's name or a function. Default: its position. */
+  itemKey?: string | ((item: any, index: number) => string | number);
+  renderItem: (item: any, index: number) => Child;
+  /** Names the list. */
+  label: string;
+  /** Its height, a CSS length. Default "24rem". */
+  height?: string;
+  /** A row's height in px until it is measured. Default 48. */
+  estimateSize?: number;
+  /** How many rows the server renders. Default 20. */
+  initialCount?: number;
+  /** Scrolls this row into view when it changes. */
+  showIndex?: number;
+  /** More are on their way: a spinner after the rows, and `onEndReached` isn't called. */
+  loading?: boolean;
+  /** The end is near: load more. Once per length of `items`, and again when someone comes back to the end. */
+  onEndReached?: () => void;
+  /** After the rows. */
+  children?: Child;
+}>;
+
 export const SideNav: Component<{ label?: string; children?: Child }>;
-export const SideNavItem: Component<{ href: string; exact?: boolean; children?: Child }>;
-export const SideNavGroup: Component<{ label: Child; open?: boolean; children?: Child }>;
+export const SideNavItem: Component<{
+  href: string;
+  exact?: boolean;
+  /** Shown before the text, and alone in a collapsed sidebar. */
+  icon?: Child;
+  /** A short count or word after the text; a dot in a collapsed sidebar. */
+  badge?: Child;
+  children?: Child;
+}>;
+export const SideNavGroup: Component<{ label: Child; icon?: Child; open?: boolean; children?: Child }>;
+/** Items under a title. */
+export const SideNavSection: Component<{ title: Child; children?: Child }>;
 export const PageHeader: Component<{ title: Child; description?: Child; children?: Child }>;
 export interface StepperStep {
   label: Child;
@@ -849,6 +927,8 @@ export interface UITexts {
   breadcrumbs?: string;
   /** Show hidden pages */
   hiddenPages?: string;
+  collapseSidebar?: string;
+  expandSidebar?: string;
   /** Pagination */
   pagination?: string;
   /** Page {page} */
@@ -928,6 +1008,10 @@ export interface UITexts {
   /** Make wider */
   wider?: string;
   /** Couldn't load these. */
+  resizePanel?: string;
+  resizePanels?: string;
+  smaller?: string;
+  larger?: string;
   treeLoadFailed?: string;
   /** Drop a file here or choose a file */
   dropFile?: string;

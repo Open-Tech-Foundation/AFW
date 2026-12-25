@@ -40,8 +40,11 @@ export { Heading, Text, TextLink, Code, Kbd, CodeBlock } from "./components/Typo
 export { Stack, Inline, Grid, Container, Card, Divider } from "./components/Layout.jsx";
 export { DescriptionList } from "./components/DescriptionList.jsx";
 export { breakpoints, viewport } from "./internal/responsive.js";
-export { AppShell, AppShellHeader, AppShellMenuButton, AppShellSidebar, AppShellMain } from "./components/AppShell.jsx";
-export { SideNav, SideNavItem, SideNavGroup, PageHeader, Breadcrumbs, Pagination, pageRange } from "./components/Navigation.jsx";
+export { AppShell, AppShellHeader, AppShellMenuButton, AppShellSidebar, AppShellSidebarFooter, AppShellCollapseButton, AppShellMain } from "./components/AppShell.jsx";
+export { NavBar, NavBarBrand, NavBarLinks, NavBarLink, NavBarMenu, NavBarActions } from "./components/NavBar.jsx";
+export { ResizablePanels, ResizablePanel, ResizeHandle } from "./components/ResizablePanels.jsx";
+export { VirtualList } from "./components/VirtualList.jsx";
+export { SideNav, SideNavItem, SideNavGroup, SideNavSection, PageHeader, Breadcrumbs, Pagination, pageRange } from "./components/Navigation.jsx";
 export { Stepper } from "./components/Stepper.jsx";
 export { Spinner, Progress, Meter, Skeleton, Badge, Alert, EmptyState } from "./components/Status.jsx";
 export { Chip, ChipGroup } from "./components/Chip.jsx";

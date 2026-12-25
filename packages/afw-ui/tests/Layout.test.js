@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, test } from "runtime:test";
 import { render } from "@opentf/afw-test";
 import { setRouteState } from "@opentf/afw";
-import { Details, Pages, Sizes, Primitives, ResponsiveLayout, Shell } from "./fixtures/LayoutDemo.jsx";
+import { Details, Pages, Sizes, Primitives, ResponsiveLayout, Rail, Shell } from "./fixtures/LayoutDemo.jsx";
 import { at, breakpointLength, breakpoints, viewport } from "../internal/responsive.js";
 import { pageRange } from "../components/Navigation.jsx";
 import { isCurrentPath } from "../internal/navigate.js";
@@ -159,7 +159,7 @@ describe("SideNav", () => {
     setRouteState({ pathname: "/projects/archived" });
     const view = render(Shell, { drawerBelow: "1px" });
     await tick(5);
-    const current = (name) => view.getByText(name, { selector: ".afw-ui-sidenav-item" }).getAttribute("aria-current");
+    const current = (name) => view.getByText(name, { selector: ".afw-ui-sidenav-text" }).closest("a").getAttribute("aria-current");
     expect(current("Archived")).toBe("page");
     expect(current("All projects")).toBe("page"); // an ancestor of the current path
     expect(current("Overview")).toBe(null); // exact: "/" is not an ancestor
@@ -184,6 +184,65 @@ describe("SideNav", () => {
     expect(isCurrentPath("/a/", "/a?x=1")).toBe(true);
     expect(isCurrentPath("/a", "/")).toBe(false);
     expect(isCurrentPath("/", "/")).toBe(true);
+  });
+});
+
+describe("a collapsing sidebar", () => {
+  const parts = (view) => ({
+    shell: view.container.querySelector(".afw-ui-shell"),
+    button: view.container.querySelector(".afw-ui-shell-collapse"),
+    group: view.container.querySelector("details"),
+  });
+
+  test("the button collapses it and back; its name says which", async () => {
+    const view = render(Rail);
+    await tick();
+    const { shell, button } = parts(view);
+    expect(shell.hasAttribute("data-collapsed")).toBe(false);
+    expect(button.textContent).toBe("Collapse sidebar");
+    button.click();
+    await tick();
+    expect(shell.hasAttribute("data-collapsed")).toBe(true);
+    expect(button.textContent).toBe("Expand sidebar");
+    expect(view.getByRole("link", { name: "Inbox 3" })).toBeTruthy(); // still named
+    button.click();
+    await tick();
+    expect(shell.hasAttribute("data-collapsed")).toBe(false);
+    expect(view.getByTestId("calls").textContent).toBe("true,false");
+  });
+
+  test("a controlled one asks, and stays until the app agrees", async () => {
+    const view = render(Rail, { collapsed: true, refuse: true });
+    await tick();
+    parts(view).button.click();
+    await tick();
+    expect(view.getByTestId("calls").textContent).toBe("false");
+    expect(parts(view).shell.hasAttribute("data-collapsed")).toBe(true);
+  });
+
+  test("a group is closed in the strip, and choosing it opens both", async () => {
+    const view = render(Rail, { collapsed: true });
+    await tick();
+    const { shell, group } = parts(view);
+    expect(group.open).toBe(false);
+    group.querySelector("summary").click();
+    await tick(5);
+    expect([shell.hasAttribute("data-collapsed"), group.open]).toEqual([false, true]);
+  });
+
+  test("a drawer is never a strip, and has no collapse button", async () => {
+    const view = render(Rail, { collapsed: true, drawerBelow: "100000px" });
+    await tick();
+    const { shell, button, group } = parts(view);
+    expect([shell.dataset.layout, shell.hasAttribute("data-collapsed"), button.hidden, group.open]).toEqual(["drawer", false, true, true]);
+  });
+
+  test("a badge of 0 shows, and a section is a list named by its title", async () => {
+    const view = render(Rail);
+    await tick();
+    expect(view.getByRole("link", { name: "Zero 0" })).toBeTruthy();
+    const list = view.getByText("Workspace").nextElementSibling;
+    expect(document.getElementById(list.getAttribute("aria-labelledby")).textContent).toBe("Workspace");
   });
 });
 
