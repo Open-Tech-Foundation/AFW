@@ -6,6 +6,7 @@ description: Rows with sorting, selection, resizable columns, bulk actions and l
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import SortingDemo, { source as sortingSource } from "./sorting.demo.jsx";
+import VirtualDemo, { source as virtualSource } from "./virtual.demo.jsx";
 import StatesDemo, { source as statesSource } from "./states.demo.jsx";
 
 # Data table
@@ -39,6 +40,15 @@ Put the sort in the address, and let your loader do it:
 ```
 
 To page in the browser instead, sort all the rows before you slice them, as in the first example.
+
+## Thousands of rows
+
+`virtual` draws only the rows near the view. Sorting and "select all" still cover every row.
+
+<Demo source={virtualSource} label="Data table with 5,000 rows" align="stretch"><VirtualDemo /></Demo>
+
+- It scrolls inside `maxHeight`, 28rem if you don't set one.
+- The browser's own search only finds rows that are drawn, so leave it off for small tables.
 
 ## Column widths
 
@@ -74,6 +84,7 @@ To page in the browser instead, sort all the rows before you slice them, as in t
 | `resizable` | `boolean` | `true` | Columns can be resized |
 | `onColumnResize` | `(key, width) => void` |  |  |
 | `variant` | `"line"` `"striped"` `"grid"` | `"line"` |  |
+| `virtual` | `boolean` | `false` | Draws only the rows near the view |
 | `maxHeight` | `number` `string` |  | Scrolls the rows under the header |
 | `labels` | `object` |  | Translates its texts |
 

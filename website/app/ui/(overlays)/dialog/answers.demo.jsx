@@ -14,7 +14,7 @@ export default function Answers() {
           <Inline justify="end">
             <DialogClose>Keep editing</DialogClose>
             <DialogClose value="discard">Don't save</DialogClose>
-            <DialogClose value="save" class="afw-ui-button" data-variant="filled" autofocus>Save</DialogClose>
+            <DialogClose value="save" variant="filled" autofocus>Save</DialogClose>
           </Inline>
         </DialogContent>
       </Dialog>

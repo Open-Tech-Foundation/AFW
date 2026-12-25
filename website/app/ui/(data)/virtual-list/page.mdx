@@ -1,0 +1,50 @@
+---
+title: Virtual list
+description: A long list that draws only the rows near the view.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import MoreDemo, { source as moreSource } from "./more.demo.jsx";
+
+# Virtual list
+
+For thousands of rows, such as messages or logs. Below a few hundred, a plain list is better.
+
+<Demo source={basicSource} label="List of 5,000 messages" align="stretch"><BasicDemo /></Demo>
+
+## Loading more
+
+`onEndReached` runs when the end is near. While `loading` is on, a spinner shows after the rows.
+
+<Demo source={moreSource} label="List that loads more" align="stretch"><MoreDemo /></Demo>
+
+## Good to know
+
+- Rows can have any height. They are measured as they show.
+- Your place is kept when rows are added above.
+- The browser's own search only finds rows that are drawn.
+- What a row keeps in `$state` is gone once it scrolls away. Keep it in your data.
+- For rows with columns, use [Data table](/ui/data-table) with `virtual`.
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `items` | `any[]` |  | Required |
+| `renderItem` | `(item, index) => element` |  | Required. What a row shows |
+| `label` | `string` |  | Required. Names the list |
+| `itemKey` | `string` `(item) => key` | its position | What identifies an item |
+| `height` | `CSS length` | `"24rem"` |  |
+| `estimateSize` | `number` | `48` | A row's height in pixels, until it is measured |
+| `initialCount` | `number` | `20` | Rows the server renders |
+| `showIndex` | `number` |  | Scrolls this row into view when it changes |
+| `onEndReached` | `() => void` |  | Load more |
+| `loading` | `boolean` | `false` |  |
+| `children` | `element` |  | After the rows |
+
+## Keyboard and accessibility
+
+- It is a list, and each row says its position in the whole.
+- The list is a Tab stop, so the arrow keys scroll it.
+- A row with the focus stays, even when it is scrolled away.

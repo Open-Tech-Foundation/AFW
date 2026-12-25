@@ -1,10 +1,12 @@
 export default {
+  form: "Building a form",
   field: "Field",
   "text-field": "Text field",
   textarea: "Text area",
   "input-group": "Input group",
   "password-field": "Password field",
   "number-field": "Number field",
+  "otp-field": "One-time code",
   checkbox: "Checkbox",
   "radio-group": "Radio group",
   switch: "Switch",

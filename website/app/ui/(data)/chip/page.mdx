@@ -1,0 +1,43 @@
+---
+title: Chip
+description: A filter or tag that can be taken away.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import LooksDemo, { source as looksSource } from "./looks.demo.jsx";
+
+# Chip
+
+For something a person added, such as a filter. To only show a status, use a [Badge](/ui/badge).
+
+<Demo source={basicSource} label="Removable filters"><BasicDemo /></Demo>
+
+## Looks
+
+<Demo source={looksSource} label="Chip looks"><LooksDemo /></Demo>
+
+## Props
+
+### Chip
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `onRemove` | `() => void` |  | Adds the × button. Take the chip out of your state here |
+| `variant` | `"soft"` `"filled"` `"outline"` | `"soft"` |  |
+| `tone` | `"neutral"` `"accent"` `"info"` `"success"` `"warning"` `"danger"` | `"neutral"` |  |
+| `size` | `"sm"` `"md"` | `"md"` |  |
+| `start` | `element` |  | Before the label: an icon or an [Avatar](/ui/avatar) |
+| `removeLabel` | `string` | `"Remove"` | Read before the chip's own label |
+| `disabled` | `boolean` | `false` |  |
+
+### ChipGroup
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `string` |  | Required. Names the chips together |
+
+## Keyboard and accessibility
+
+- The × is a button named after its chip, such as "Remove Paid".
+- In a `ChipGroup`, focus moves to the next chip when one is removed.

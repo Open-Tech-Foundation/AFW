@@ -50,6 +50,24 @@ The link to the current page is marked by itself, and a group that holds it open
 
 <Demo source={sidenavSource} label="Side navigation" align="form"><SidenavDemo /></Demo>
 
+## Collapsing to icons
+
+Give the items an `icon`, and put the button in the sidebar's footer:
+
+```jsx
+<AppShell defaultCollapsed={collapsed} onCollapsedChange={(on) => { document.cookie = `sidebar=${on ? "icons" : "full"}; path=/`; }}>
+  <AppShellSidebar label="Main navigation">
+    <SideNav label="Main">…</SideNav>
+    <AppShellSidebarFooter><AppShellCollapseButton /></AppShellSidebarFooter>
+  </AppShellSidebar>
+  …
+</AppShell>
+```
+
+- Collapsed, each name shows beside its icon when you point at it or Tab to it.
+- To remember the choice, save it in a cookie. The server can read it and pass `defaultCollapsed`, so the page doesn't jump.
+- On a narrow screen the sidebar is a drawer, always with its full text.
+
 ## Props
 
 ### AppShell
@@ -57,6 +75,9 @@ The link to the current page is marked by itself, and a group that holds it open
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `drawerBelow` | `"sm"` `"md"` `"lg"` `"xl"` `CSS length` | `"lg"` | Below this width the sidebar is a drawer |
+| `defaultCollapsed` | `boolean` | `false` | Starts as a strip of icons |
+| `collapsed` | `boolean` |  | The same, if you control it |
+| `onCollapsedChange` | `(collapsed) => void` |  |  |
 | `skipLabel` | `string` | `"Skip to content"` | The first Tab stop |
 
 ### AppShellMenuButton
@@ -77,13 +98,29 @@ The link to the current page is marked by itself, and a group that holds it open
 | --- | --- | --- | --- |
 | `href` | `string` |  | Required |
 | `exact` | `boolean` | `false` | Mark it only for this page, not the pages below it |
+| `icon` | `element` |  | Before the text, and alone in a collapsed sidebar |
+| `badge` | `string` `element` |  | A short count or word after the text |
 
 ### SideNavGroup
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `label` | `string` `element` |  | Required |
+| `icon` | `element` |  | As on `SideNavItem` |
 | `open` | `boolean` | `false` | Starts open |
+
+### SideNavSection
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `title` | `string` `element` |  | Required. Shown above its items |
+
+### AppShellCollapseButton
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `collapseLabel` | `string` | `"Collapse sidebar"` |  |
+| `expandLabel` | `string` | `"Expand sidebar"` |  |
 
 ### PageHeader
 

@@ -1,0 +1,49 @@
+---
+title: Stepper
+description: Shows where someone is in a task of several steps.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import VerticalDemo, { source as verticalSource } from "./vertical.demo.jsx";
+
+# Stepper
+
+For a checkout, a setup or a long form.
+
+<Demo source={basicSource} label="Stepper example" align="stretch"><BasicDemo /></Demo>
+
+## Going back
+
+With `onStepChange`, finished steps are buttons. `free` makes every step one.
+
+## Top to bottom, with an error
+
+<Demo source={verticalSource} label="Vertical stepper with an error" align="form"><VerticalDemo /></Demo>
+
+## Props
+
+### Stepper
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `steps` | `step[]` |  | Required. See below |
+| `step` | `number` | `1` | The current one, from 1. One past the last means all are done |
+| `label` | `string` |  | Its name for screen readers |
+| `onStepChange` | `(step) => void` |  | Makes finished steps buttons |
+| `free` | `boolean` | `false` | Every step is a button |
+| `orientation` | `"horizontal"` `"vertical"` | `"horizontal"` |  |
+
+### A step
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `string` `element` |  | Required |
+| `description` | `string` `element` |  |  |
+| `error` | `string` `element` |  | What is wrong with it |
+
+## Keyboard and accessibility
+
+- It is an ordered list, and the current step is marked.
+- Whether a step is done or has an error is read out, not only shown by color.
+- In a narrow space only the current step shows its label. The others keep theirs for screen readers.

@@ -1,0 +1,39 @@
+---
+title: One-time code
+description: A field for a login code from a message or an app.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import LettersDemo, { source as lettersSource } from "./letters.demo.jsx";
+
+# One-time code
+
+It looks like separate boxes but is one input, so pasting and autofill work.
+
+<Demo source={basicSource} label="One-time code example" align="form"><BasicDemo /></Demo>
+
+## Letters too
+
+`letters` allows A–Z. `length` sets how many characters there are.
+
+<Demo source={lettersSource} label="Backup code with letters" align="form"><LettersDemo /></Demo>
+
+## Props
+
+### OtpField
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `string` |  |  |
+| `onValueChange` | `(value) => void` |  |  |
+| `onComplete` | `(value) => void` |  | The last character is in |
+| `length` | `number` | `6` |  |
+| `letters` | `boolean` | `false` | Allow A–Z as well as digits |
+| `name` | `string` |  | Submits the code with a form |
+
+## Keyboard and accessibility
+
+- Phones can offer the code from a text message.
+- Pasting `123-456` or `123 456` fills in the digits.
+- Don't clear the field on a wrong code. Show an error, so people can fix one digit.

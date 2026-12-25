@@ -5,6 +5,7 @@ description: A small panel that opens beside a button.
 
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import ArrowDemo, { source as arrowSource } from "./arrow.demo.jsx";
 import PlacementDemo, { source as placementSource } from "./placement.demo.jsx";
 
 # Popover
@@ -18,6 +19,10 @@ For a few extra controls or details, next to what they belong to.
 It flips to the other side when it doesn't fit.
 
 <Demo source={placementSource} label="Popover placement"><PlacementDemo /></Demo>
+
+## Arrow
+
+<Demo source={arrowSource} label="Popover and tooltip with an arrow"><ArrowDemo /></Demo>
 
 ## Props
 
@@ -34,6 +39,7 @@ It flips to the other side when it doesn't fit.
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `placement` | `"top"` `"right"` `"bottom"` `"left"` | `"bottom-start"` | Also with `-start` and `-end` for top and bottom, and `-start` for left and right |
+| `arrow` | `boolean` | `false` | Points at the button |
 | `mode` | `"auto"` `"manual"` | `"auto"` | `"manual"` stays open until you close it |
 
 ## Keyboard and accessibility

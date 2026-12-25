@@ -1,0 +1,43 @@
+---
+title: Building a form
+description: Connect the kit's fields to afw-form for values, errors and submitting.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+
+# Building a form
+
+With [afw-form](/packages/afw-form), each field needs only `{...form.register("name")}`.
+
+<Demo source={basicSource} label="Form with afw-form" align="form"><BasicDemo /></Demo>
+
+## What you get
+
+- **Real values:** a number field gives a number, a multi-select a list, and a date range `{ start, end }`.
+- **Errors by themselves:** `Field` shows them once someone leaves the field or tries to submit.
+- **Refused submit:** focus moves to the first field with an error. Turn it off with `createForm({ focusError: false })`.
+- **From your server:** `form.setError("email", "Already in use")` shows on the field.
+
+## Install
+
+```bash
+npm install @opentf/afw-form
+```
+
+## The value of each field
+
+| Field | Value | When empty | Notes |
+| --- | --- | --- | --- |
+| `TextField` | `string` | `""` | Also Textarea, PasswordField, Select, OtpField |
+| `NumberField` | `number` `null` | `null` | Also Slider |
+| `Checkbox` | `boolean` | `false` | Also Switch |
+| `RadioGroup` | `string` |  | Also ToggleGroup, Combobox |
+| `CheckboxGroup` | `string[]` |  | Also MultiSelect |
+| `DatePicker` | `"2026-12-23"` |  | `DateRangePicker` gives `{ start, end }` |
+| `FileUpload` | `File[]` |  |  |
+
+## Keyboard and accessibility
+
+- Each error is read with its field.
+- Put `novalidate` on the form, so your messages show and not the browser's.

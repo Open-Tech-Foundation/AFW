@@ -42,19 +42,23 @@ Pass `open`, and update it in `onOpenChange`.
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `closedby` | `"closerequest"` `"any"` `"none"` | `"closerequest"` | `Esc`; `Esc` or a press outside; only its buttons |
+| `closedby` | `"closerequest"` `"any"` `"none"` | `"closerequest"` | `Esc` or the ×; also a press outside; only its buttons |
+| `closeButton` | `boolean` | `true` | The × in the corner. Never on a question: `role="alertdialog"` or `closedby="none"` |
+| `closeLabel` | `string` | `"Close"` | The name of the × for screen readers |
 
-### DialogClose
+### DialogTrigger and DialogClose
 
 | Prop | Type | Notes |
 | --- | --- | --- |
-| `value` | `string` | Given to `onOpenChange` |
-
-To make it look like a [Button](/ui/button), add `class="afw-ui-button"` with `data-variant` and `data-tone`.
+| `value` | `string` | `DialogClose` only: given to `onOpenChange` |
+| `variant` | `"filled"` `"soft"` `"outline"` `"ghost"` `"link"` | As on [Button](/ui/button) |
+| `tone` | `"neutral"` `"accent"` `"danger"` … |  |
+| `size` | `"sm"` `"md"` `"lg"` |  |
 
 ## Keyboard and accessibility
 
 - Focus moves into it, stays there, and returns to the trigger.
 - `Esc` closes it, unless `closedby` is `"none"`.
 - `DialogTitle` names it and `DialogDescription` describes it.
+- The × comes last in the Tab order, so a dialog opens on its first field or button.
 - For a dangerous action, put `autofocus` on the safe button.

@@ -1,0 +1,48 @@
+---
+title: Toggle group
+description: Buttons that stay pressed, one of them or several.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import MultipleDemo, { source as multipleSource } from "./multiple.demo.jsx";
+
+# Toggle group
+
+For switching a view or a format, when all the choices fit side by side.
+
+<Demo source={basicSource} label="Toggle group example"><BasicDemo /></Demo>
+
+## Several at once
+
+With `multiple`, each button turns on and off by itself, and the value is a list.
+
+<Demo source={multipleSource} label="Toggle group with several choices"><MultipleDemo /></Demo>
+
+## Props
+
+### ToggleGroup
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `string` |  | Its name. Leave it out inside a [Field](/ui/field) |
+| `value` | `string` `string[]` |  | A list with `multiple` |
+| `onValueChange` | `(value) => void` |  |  |
+| `multiple` | `boolean` | `false` | Several can be on |
+| `name` | `string` |  | Submits the value with a form |
+| `size` | `"sm"` `"md"` `"lg"` | `"md"` |  |
+| `disabled` | `boolean` | `false` |  |
+
+### ToggleItem
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `string` |  | Required |
+| `label` | `string` |  | Names a button that is only an icon |
+| `disabled` | `boolean` | `false` |  |
+
+## Keyboard and accessibility
+
+- It is built on real radio buttons, or checkboxes with `multiple`.
+- One choice: one Tab stop, and the arrow keys choose. Several: `Tab` moves, `Space` turns on and off.
+- For more than about five choices, use a [Select](/ui/select).

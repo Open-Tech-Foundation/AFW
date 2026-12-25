@@ -1,7 +1,11 @@
 export default {
   table: "Table",
   "data-table": "Data table",
+  "virtual-list": "Virtual list",
+  "tree-view": "Tree view",
+  "description-list": "Description list",
   badge: "Badge",
+  chip: "Chip",
   avatar: "Avatar",
   alert: "Alert",
   spinner: "Spinner",

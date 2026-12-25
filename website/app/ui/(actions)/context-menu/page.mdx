@@ -1,0 +1,32 @@
+---
+title: Context menu
+description: Actions on a right click or a long press.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+
+# Context menu
+
+A [Menu](/ui/menu) that opens where the pointer is.
+
+<Demo source={basicSource} label="Context menu example" align="form"><BasicDemo /></Demo>
+
+Nobody can see that it is there, so offer the same actions somewhere visible too.
+
+- The items are the ones of [Menu](/ui/menu), submenus included.
+- Text fields inside keep the browser's own menu, so pasting still works.
+
+## Props
+
+### ContextMenu
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `string` | `"Actions"` | Names the menu |
+
+## Keyboard and accessibility
+
+- It opens on a right click, a long press, `Shift` + `F10` or the menu key.
+- `Esc` closes it, and focus goes back to where it was.
+- For the keyboard, there must be something to focus inside the area.

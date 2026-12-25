@@ -3,6 +3,7 @@
 // stay open here, so `ui-mini` boxes stand in for them.
 import { Link } from "@opentf/afw";
 import {
+  Chip, ChipGroup, DescriptionList, OtpField, Stepper, ToggleGroup, ToggleItem, TreeView,
   Accordion, AccordionItem, Alert, Avatar, Badge, Breadcrumbs, Button, Calendar, Card, Checkbox, CheckboxGroup, Code, Combobox,
   DataTable, DatePicker, Divider, EmptyState, Field, FileUpload, Heading, IconButton, InputGroup, Kbd, Meter, MultiSelect,
   NumberField, Pagination, PasswordField, Progress, Radio, RadioGroup, RangeSlider, Select, Skeleton, Slider, Spinner, Switch,
@@ -45,6 +46,12 @@ export function Actions() {
           <span data-on="">Rename</span><span>Duplicate</span><hr /><span data-danger="">Delete</span>
         </div>
       </Item>
+      <Item name="Context menu" href="/ui/context-menu">
+        <div class="ui-mini ui-mini-menu"><span>Open</span><span data-on="">Copy link</span><span>Move to…</span></div>
+      </Item>
+      <Item name="Toggle group" href="/ui/toggle-group">
+        <ToggleGroup label="View" value="list"><ToggleItem value="list">List</ToggleItem><ToggleItem value="grid">Grid</ToggleItem><ToggleItem value="board">Board</ToggleItem></ToggleGroup>
+      </Item>
     </div>
   );
 }
@@ -57,6 +64,7 @@ export function Forms() {
       <Item name="Input group" href="/ui/input-group" fill><Field label="Price"><InputGroup start="$" end="USD"><TextField value="1,250" /></InputGroup></Field></Item>
       <Item name="Password field" href="/ui/password-field" fill><Field label="Password"><PasswordField value="correct horse" /></Field></Item>
       <Item name="Number field" href="/ui/number-field" fill><Field label="Seats"><NumberField value={12} min={1} /></Field></Item>
+      <Item name="One-time code" href="/ui/otp-field" fill><Field label="Login code"><OtpField value="2041" /></Field></Item>
       <Item name="Checkbox" href="/ui/checkbox"><CheckboxGroup label="Email me about" value={["billing"]}><Checkbox value="billing">Billing</Checkbox><Checkbox value="news">News</Checkbox></CheckboxGroup></Item>
       <Item name="Radio group" href="/ui/radio-group"><RadioGroup label="Plan" value="team"><Radio value="solo">Solo</Radio><Radio value="team">Team</Radio></RadioGroup></Item>
       <Item name="Switch" href="/ui/switch"><Switch checked>Email alerts</Switch></Item>
@@ -102,6 +110,7 @@ const PEOPLE = [
   { id: 1, name: "Ada", role: "Editor", tasks: 12 },
   { id: 2, name: "Lin", role: "Viewer", tasks: 4 },
 ];
+const FILES = [{ id: "src", label: "src", children: [{ id: "app", label: "app.jsx" }] }, { id: "readme", label: "README.md" }];
 const PEOPLE_COLUMNS = [
   { key: "name", label: "Name", sortable: true },
   { key: "tasks", label: "Tasks", type: "number", sortable: true },
@@ -117,7 +126,11 @@ export function DataAndStatus() {
           <tbody><tr><th scope="row">Solo</th><td data-align="end">$9</td></tr><tr><th scope="row">Team</th><td data-align="end">$29</td></tr></tbody>
         </Table>
       </Item>
+      <Item name="Virtual list" href="/ui/virtual-list" fill><div class="ui-mini ui-mini-list"><span>Message 2,499</span><span>Message 2,500</span><span>Message 2,501</span></div></Item>
+      <Item name="Tree view" href="/ui/tree-view" fill><TreeView label="Files" items={FILES} defaultExpanded={["src"]} selected="app" /></Item>
+      <Item name="Description list" href="/ui/description-list" fill><DescriptionList labelWidth="5rem"><div><dt>Order</dt><dd>ORD-2041</dd></div><div><dt>Customer</dt><dd>Northwind</dd></div></DescriptionList></Item>
       <Item name="Badge" href="/ui/badge"><Badge tone="success" dot>Active</Badge><Badge tone="warning">Due soon</Badge><Badge tone="danger">Overdue</Badge></Item>
+      <Item name="Chip" href="/ui/chip"><ChipGroup label="Filters"><Chip onRemove={() => {}}>Paid</Chip><Chip onRemove={() => {}}>This month</Chip></ChipGroup></Item>
       <Item name="Avatar" href="/ui/avatar"><Avatar name="Ada Lovelace" /><Avatar name="Lin Chen" tone="success" /><Avatar name="Northwind" shape="square" tone="accent" /></Item>
       <Item name="Alert" href="/ui/alert" fill><Alert tone="danger" role="note" title="Payment failed">Try another card.</Alert></Item>
       <Item name="Spinner" href="/ui/spinner"><Spinner size="lg" label="" /></Item>
@@ -132,12 +145,14 @@ export function DataAndStatus() {
 export function NavigationParts() {
   return (
     <div class="ui-gallery">
+      <Item name="Navigation bar" href="/ui/nav-bar" fill><div class="ui-mini ui-mini-nav"><strong>Acme</strong><span data-on="">Home</span><span>Pricing</span></div></Item>
       <Item name="Tabs" href="/ui/tabs" fill>
         <Tabs defaultValue="a"><TabList aria-label="Project"><Tab value="a">Overview</Tab><Tab value="b">Activity</Tab></TabList><TabPanel value="a"><p>12 changes today.</p></TabPanel><TabPanel value="b"><p>Quiet.</p></TabPanel></Tabs>
       </Item>
       <Item name="Accordion" href="/ui/accordion" fill><Accordion><AccordionItem summary="Shipping" open>Two to three days.</AccordionItem><AccordionItem summary="Returns">Within 30 days.</AccordionItem></Accordion></Item>
       <Item name="Breadcrumbs" href="/ui/breadcrumbs"><Breadcrumbs items={[{ label: "Projects", href: "/ui" }, { label: "Website" }]} /></Item>
       <Item name="Pagination" href="/ui/pagination"><div class="ui-card-small"><Pagination page={2} pageCount={3} onPageChange={() => {}} /></div></Item>
+      <Item name="Stepper" href="/ui/stepper" fill><Stepper label="Booking" step={2} steps={[{ label: "Dates" }, { label: "Guests" }, { label: "Payment" }]} /></Item>
     </div>
   );
 }
@@ -147,6 +162,7 @@ export function Layout() {
     <div class="ui-gallery">
       <Item name="Card" href="/ui/card" fill><Card><h4>Usage</h4><p>4,210 requests today.</p></Card></Item>
       <Item name="App shell" href="/ui/app-shell"><div class="ui-mini-shell"><i></i><i></i><i></i></div></Item>
+      <Item name="Resizable panels" href="/ui/resizable-panels"><div class="ui-mini-panels"><i></i><b></b><i></i></div></Item>
       <Item name="Stack, Inline and Grid" href="/ui/stack"><div class="ui-mini-grid"><i></i><i></i><i></i><i></i><i></i><i></i></div></Item>
       <Item name="Divider" href="/ui/divider"><div class="ui-mini-stack" data-wide=""><Text>Account</Text><Divider /><Text>Billing</Text></div></Item>
     </div>

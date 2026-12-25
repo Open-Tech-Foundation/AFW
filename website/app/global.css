@@ -15,13 +15,6 @@ html {
   scroll-behavior: smooth;
 }
 
-/* The router focuses page headings to announce navigation. Keep that focus
- * without drawing a box around the heading; interactive controls keep their
- * keyboard focus indicators. */
-h1[tabindex='-1']:focus {
-  outline: none;
-}
-
 /* Demo component hosts behave as blocks. Hosts are addressed by the stable
  * `afw-<kebab>` class the compiler stamps on every component (the element tag is
  * module-hashed for collision-freedom, so it is not a reliable selector). `.afw-link`
@@ -1509,10 +1502,6 @@ body {
   .ui-demo-stage :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6, table, blockquote, pre, hr) {
     margin: 0;
   }
-  /* Theme 0.3.0 leaves Tailwind's `height: 0` on a vertical divider. Drop this with the next release. */
-  .ui-demo-stage hr {
-    block-size: auto;
-  }
   .ui-demo-stage :is(p, ul, ol, li, table, pre) {
     color: inherit;
     font-size: inherit;
@@ -1695,6 +1684,53 @@ body {
 }
 .ui-mini-shell > i:nth-child(2) {
   background: var(--afw-ui-subtle);
+}
+.ui-mini-list {
+  inline-size: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+.ui-mini-list > span {
+  display: block;
+  padding: 0.45rem 0.75rem;
+  border-block-end: 1px solid var(--afw-ui-line);
+}
+.ui-mini-list > span:last-child {
+  border: 0;
+}
+.ui-mini-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  inline-size: 100%;
+  padding: 0.6rem 0.9rem;
+}
+.ui-mini-nav > [data-on] {
+  color: var(--afw-ui-accent-text);
+  font-weight: 600;
+}
+.ui-mini-panels {
+  display: grid;
+  grid-template-columns: 1fr 1px 1.7fr;
+  inline-size: 12rem;
+  block-size: 7rem;
+  border: 1px solid var(--afw-ui-line);
+  border-radius: var(--afw-ui-radius-overlay);
+  background: var(--afw-ui-surface);
+}
+.ui-mini-panels > b {
+  position: relative;
+  background: var(--afw-ui-control-border);
+}
+.ui-mini-panels > b::after {
+  content: "";
+  position: absolute;
+  inset: 0 -5px;
+  block-size: 1.75rem;
+  margin-block: auto;
+  border: 1px solid var(--afw-ui-control-border);
+  border-radius: 99px;
+  background: var(--afw-ui-surface);
 }
 .ui-mini-grid {
   display: grid;

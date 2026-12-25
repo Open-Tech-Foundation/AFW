@@ -1,0 +1,58 @@
+---
+title: Resizable panels
+description: Areas with lines between them that people can move.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import StackedDemo, { source as stackedSource } from "./stacked.demo.jsx";
+
+# Resizable panels
+
+For editors, inboxes and tools where people choose how much room each part gets.
+
+<Demo source={basicSource} label="Resizable panels example" align="stretch"><BasicDemo /></Demo>
+
+## Stacked
+
+With `direction="column"`, give the group a height.
+
+<Demo source={stackedSource} label="Stacked panels" align="stretch"><StackedDemo /></Demo>
+
+## Remembering the sizes
+
+`onSizesChange` gives you the percentages after each change. Save them, and pass them back as `defaultSize`.
+
+On a phone, panels side by side get cramped. Stack them there, or show one at a time.
+
+## Props
+
+### ResizablePanels
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `direction` | `"row"` `"column"` | `"row"` | Side by side, or stacked |
+| `onSizesChange` | `(sizes) => void` |  | Percentages, at the end of a change |
+
+### ResizablePanel
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `defaultSize` | `number` `CSS length` |  | A number is a percentage. Without one, it takes what is left |
+| `minSize` | `number` `CSS length` | `10` |  |
+| `maxSize` | `number` `CSS length` |  |  |
+| `collapsible` | `boolean` | `false` | It can be closed |
+| `label` | `string` |  | Names its line, such as "Resize Files" |
+
+### ResizeHandle
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `grip` | `boolean` | `false` | A small handle on the line, so people see it moves |
+| `label` | `string` |  | Its name for screen readers |
+
+## Keyboard and accessibility
+
+- Each line is a Tab stop. The arrow keys move it, and `Shift` makes the steps bigger.
+- `Home` and `End` go to the limits, and `Enter` closes or opens a `collapsible` panel.
+- Clicking the line shows − and + buttons, for people who can't drag. A double-click puts the size back.

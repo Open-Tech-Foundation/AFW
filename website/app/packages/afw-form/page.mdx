@@ -64,12 +64,15 @@ The same form, running live:
 `register(path)` spreads everything a field needs — `name`, `value`, `checked`,
 `error`, `isTouched`, `oninput`, and `onblur` — so a controlled input is one line.
 
-<Callout type="tip" title="Works with any input">
-  `register` follows the standard `value` / `oninput` contract, so it binds native
-  inputs and custom components alike — including checkboxes (it also returns
-  `checked`). For radio groups and custom widgets, map their value/events explicitly
-  rather than assuming checkbox behavior.
+<Callout type="tip" title="With the UI kit">
+  Every field of `@opentf/afw-ui` takes `register`: numbers, lists, dates and files arrive as
+  what they are, and `Field` shows the error. See [Building a form](/ui/form).
 </Callout>
+
+- **Your own inputs:** `register` follows the standard `value` / `oninput` contract, so it also
+  binds native inputs and custom components, checkboxes included (it returns `checked`).
+- **A refused submit** moves the focus to the first field with an error. `focusError: false`
+  turns that off.
 
 ## Reactive state
 

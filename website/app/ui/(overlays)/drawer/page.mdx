@@ -27,8 +27,11 @@ A [Dialog](/ui/dialog) along one edge, for filters or details. Use `DrawerConten
 | --- | --- | --- | --- |
 | `side` | `"start"` `"end"` `"top"` `"bottom"` | `"end"` | The edge it slides from |
 | `closedby` | `"any"` `"closerequest"` `"none"` | `"any"` | How it can be closed, as in Dialog |
+| `swipeToClose` | `boolean` | `true` | A finger can push it back to its edge |
+| `closeButton` | `boolean` | `true` | The × in the corner. Never on a question: `role="alertdialog"` or `closedby="none"` |
+| `closeLabel` | `string` | `"Close"` | The name of the × for screen readers |
 
 ## Keyboard and accessibility
 
 - It is a modal dialog: the page behind can't be used, and focus returns to the trigger.
-- `Esc` or a press outside closes it.
+- `Esc`, the × or a press outside closes it. On a touch screen, so does a swipe toward its edge.

@@ -1,0 +1,74 @@
+---
+title: Tree view
+description: Files, categories or permissions, inside one another.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import CheckboxesDemo, { source as checkboxesSource } from "./checkboxes.demo.jsx";
+import LoadingDemo, { source as loadingSource } from "./loading.demo.jsx";
+
+# Tree view
+
+For things inside things. To move between pages, use the side navigation of [App shell](/ui/app-shell).
+
+<Demo source={basicSource} label="File tree" align="form"><BasicDemo /></Demo>
+
+## Changing an item
+
+Change your data, and only that row changes. Open folders, the selection and the focus stay.
+
+```jsx
+files = updateTreeItem(files, "app", { label: "main.jsx" }); // rename
+files = updateTreeItem(files, "src", (x) => ({ children: [...x.children, newFile] })); // add
+files = updateTreeItem(files, "app", null); // remove
+```
+
+- Items are matched by `id`, so keep each one unique in the whole tree and the same over time.
+- With a [`reactive()`](/docs/core-concepts/reactivity) store, you can change the data directly instead.
+
+## Checkboxes
+
+With `multiple`, ticking a folder ticks everything in it. The value lists the items, not their folders.
+
+<Demo source={checkboxesSource} label="Tree with checkboxes" align="form"><CheckboxesDemo /></Demo>
+
+## Loading a folder when it opens
+
+Give the folder `hasChildren`, and put what you load in your data. The row shows a spinner meanwhile, and "Try again" if it fails.
+
+<Demo source={loadingSource} label="Tree that loads a folder" align="form"><LoadingDemo /></Demo>
+
+## Props
+
+### TreeView
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `items` | `item[]` |  | Required. See below |
+| `label` | `string` |  | Its name for screen readers |
+| `selected` | `string` `string[]` |  | An id, or a list with `multiple` |
+| `defaultSelected` | `string` `string[]` |  |  |
+| `onSelectedChange` | `(selected) => void` |  |  |
+| `multiple` | `boolean` | `false` | Checkboxes |
+| `expanded` | `string[]` |  | The open folders, if you control them |
+| `defaultExpanded` | `string[]` |  |  |
+| `onExpandedChange` | `(ids) => void` |  |  |
+| `loadChildren` | `(item) => Promise` |  | Runs when a folder with `hasChildren` opens |
+| `renderItem` | `(item, { open, level }) => element` |  | What a row shows. No buttons or links in it |
+
+### An item
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `id` | `string` |  | Required. Unique in the whole tree |
+| `label` | `string` `element` |  |  |
+| `children` | `item[]` |  | Makes it a folder |
+| `hasChildren` | `boolean` |  | A folder that isn't loaded yet |
+| `disabled` | `boolean` | `false` |  |
+
+## Keyboard and accessibility
+
+- The whole tree is one Tab stop. Up and down move between rows.
+- Right opens a folder, left closes it or goes to its parent.
+- Typing a name jumps to it.

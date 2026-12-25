@@ -1,0 +1,58 @@
+---
+title: Navigation bar
+description: The bar at the top of a site, with its links.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+
+# Navigation bar
+
+The links are a row while they fit on one line. When they don't, they move behind a "Menu" button. There is no screen size to set.
+
+<Demo source={basicSource} label="Navigation bar example" align="stretch"><BasicDemo /></Demo>
+
+- Make this window narrower to see the button.
+- It works before any script loads.
+- For an app with a sidebar, use [App shell](/ui/app-shell).
+
+## Props
+
+### NavBar
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `sticky` | `boolean` | `false` | Stays at the top while the page scrolls |
+
+### NavBarBrand
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `href` | `string` | `"/"` | Where the logo links to |
+
+### NavBarLinks
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `string` |  | Names the navigation |
+| `menuLabel` | `string` | `"Menu"` | The button's text |
+
+### NavBarLink
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `href` | `string` |  | Required |
+| `exact` | `boolean` | `false` | Mark it only for this page, not the pages below it |
+| `description` | `string` `element` |  | A second line, inside a `NavBarMenu` |
+
+### NavBarMenu
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `string` `element` |  | Required. The button that shows its links |
+
+## Keyboard and accessibility
+
+- The link to the current page is marked by itself, and so is the menu that holds it.
+- A `NavBarMenu` opens on hover, and stays open on a click. `Esc` closes it.
+- Its links are plain links in the `Tab` order, as people expect on a website.

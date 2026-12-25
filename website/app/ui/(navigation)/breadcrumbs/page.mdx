@@ -5,6 +5,7 @@ description: Shows where a page sits, with links back up.
 
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import LongDemo, { source as longSource } from "./long.demo.jsx";
 
 # Breadcrumbs
 
@@ -12,11 +13,18 @@ For sites with several levels.
 
 <Demo source={basicSource} label="Breadcrumbs example"><BasicDemo /></Demo>
 
+## Long trails
+
+A trail that doesn't fit on one line shows its first and last two pages. The "…" button holds the rest.
+
+<Demo source={longSource} label="Long breadcrumbs" align="form"><LongDemo /></Demo>
+
 ## Props
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `items` | `{ label, href }[]` |  | Required. The last one is the current page |
+| `collapse` | `boolean` | `true` | `false` lets a long trail wrap |
 | `label` | `string` | `"Breadcrumbs"` | Its name for screen readers |
 
 ## Keyboard and accessibility

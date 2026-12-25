@@ -12,7 +12,7 @@ export default function Basic() {
         <Field label="Name"><TextField value="Website" /></Field>
         <Inline justify="end">
           <DialogClose>Cancel</DialogClose>
-          <DialogClose value="save" class="afw-ui-button" data-variant="filled">Save</DialogClose>
+          <DialogClose value="save" variant="filled">Save</DialogClose>
         </Inline>
       </DialogContent>
     </Dialog>

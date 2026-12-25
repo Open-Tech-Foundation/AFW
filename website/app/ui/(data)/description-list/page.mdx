@@ -1,0 +1,35 @@
+---
+title: Description list
+description: Labels and values, side by side.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import ColumnsDemo, { source as columnsSource } from "./columns.demo.jsx";
+
+# Description list
+
+For the details of one thing, such as an order. For many things, use a [Table](/ui/table).
+
+<Demo source={basicSource} label="Description list example" align="stretch"><BasicDemo /></Demo>
+
+## Columns
+
+`columns` stacks each value under its label, in that many columns. It can change with the width.
+
+<Demo source={columnsSource} label="Description list in columns" align="stretch"><ColumnsDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `layout` | `"inline"` `"stacked"` | `"inline"` | Beside the label, or always below it |
+| `columns` | `number` `{ base, sm, md, … }` |  | Stacked pairs in columns |
+| `labelWidth` | `CSS length` | `"9rem"` |  |
+| `align` | `"start"` `"end"` | `"start"` | `"end"` moves the values to the far edge |
+| `variant` | `"plain"` `"line"` | `"plain"` | `"line"` draws a line between the pairs |
+
+## Keyboard and accessibility
+
+- It is a native `<dl>`, so each value is read with its label.
+- A value moves below its label where there is no room beside it.
