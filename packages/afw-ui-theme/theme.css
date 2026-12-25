@@ -4150,7 +4150,20 @@
   .afw-ui-table-region[data-sticky] thead :is(th, td) {
     border-block-end-color: var(--afw-ui-control-border);
   }
-  .afw-ui-table[data-variant="striped"] tbody tr:nth-child(even) {
+  /* Focus moving up through the rows stops below the header, not under it. */
+  .afw-ui-table-region[data-sticky] {
+    scroll-padding-block-start: 3rem;
+  }
+  /* A virtual table: the component keeps the place, and says which rows are even. */
+  .afw-ui-table-region:has(> .afw-ui-table[data-virtual]) {
+    overflow-anchor: none;
+  }
+  .afw-ui-table .afw-ui-table-gap > td {
+    padding: 0;
+    border: 0;
+  }
+  .afw-ui-table:where([data-variant="striped"]:not([data-virtual])) tbody tr:where(:nth-child(even)),
+  .afw-ui-table:where([data-variant="striped"]) tbody tr:where([data-even]) {
     background: var(--afw-ui-canvas);
   }
   .afw-ui-table[data-variant="grid"] :is(th, td):not(:last-child) {

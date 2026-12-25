@@ -7,6 +7,7 @@
 - Styles for `ToggleGroup`, `Chip`, `ChipGroup`, `DescriptionList`, `Stepper`, `OtpField`, `ContextMenu` and `TreeView`, and for a dialog's close button.
 - Styles for `NavBar`, `ResizablePanels` and `VirtualList`, and for the collapsed sidebar with icons, badges,
   sections and a footer. `--afw-ui-rail-w` is the collapsed width.
+- Styles for a `virtual` `DataTable`.
 - Styles for the arrow of a popover or tooltip and the "…" of long breadcrumbs. The backdrop fades as a
   drawer is swiped away.
 - Pressing shows. Buttons shrink a little and get a stronger color, and go back when let go; menu items,
@@ -20,6 +21,8 @@
 
 ### Fixed
 
+- Selected rows of a striped table are all highlighted. Every second one kept its stripe.
+- In a table with a header that stays, focus moving up through the rows stops below the header, not under it.
 - Right to left, the arrow of a closed `SideNavGroup` points at its text's end. It pointed down.
 - In a very narrow place a `Calendar` shortens the month's name; its next button stuck out.
 - Pressing − or + in a `NumberField` shows in dark mode.
