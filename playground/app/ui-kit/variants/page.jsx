@@ -1,7 +1,7 @@
 // Every variant and tone, the spinner, and the status and data components.
 import "@opentf/afw-ui-theme";
 import {
-  Chip, ChipGroup, TreeView, updateTreeItem, ContextMenu, ContextMenuTrigger, OtpField, Stepper, PopoverClose, PopoverContent, PopoverTrigger, Popover, ToggleGroup, ToggleItem,
+  Breadcrumbs, Tooltip, Chip, ChipGroup, TreeView, updateTreeItem, ContextMenu, ContextMenuTrigger, OtpField, Stepper, PopoverClose, PopoverContent, PopoverTrigger, Popover, ToggleGroup, ToggleItem,
   Accordion, AccordionItem, Alert, Avatar, Badge, Button, Card, Checkbox, CheckboxGroup, DataTable, EmptyState,
   Calendar, confirm, Confirmer, DatePicker, DateRangePicker, DescriptionList, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger, Divider, DrawerContent,
   Field, FileUpload, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuSub, MenuSubTrigger, MenuTrigger, Meter, MultiSelect,
@@ -404,6 +404,22 @@ export default function Variants() {
         </Inline>
       </Section>
 
+      <Section title="Arrows" note="With arrow, a popover or a tooltip points at its button.">
+        <Inline>
+          {["bottom-start", "bottom", "top", "right", "left"].map((side) => (
+            <Popover key={side}>
+              <PopoverTrigger variant="outline">{side}</PopoverTrigger>
+              <PopoverContent arrow placement={side} aria-label="Sharing" role="group"><Text>Anyone with the link can view.</Text></PopoverContent>
+            </Popover>
+          ))}
+          <Tooltip arrow content="Copies the link"><Button variant="soft">Hover me</Button></Tooltip>
+        </Inline>
+      </Section>
+
+      <Section title="Breadcrumbs" note="Make the window narrow: the middle pages move behind the … button.">
+        <Breadcrumbs items={["Workspace", "Customers", "Northwind Traders", "Orders", "2026", "Order 1042"].map((label, i) => ({ label, href: `/ui-kit/variants?at=${i}` }))} />
+      </Section>
+
       <Section title="Avatars" note="The last one's picture fails to load, so it shows initials.">
         <Inline gap="sm">
           {["xs", "sm", "md", "lg", "xl"].map((s) => <Avatar key={s} size={s} name="Ada Lovelace" />)}
@@ -413,7 +429,7 @@ export default function Variants() {
         </Inline>
       </Section>
 
-      <Section title="Drawer" note="A dialog along an edge. Esc, or a press outside, closes it.">
+      <Section title="Drawer" note="A dialog along an edge. Esc, a press outside, or a swipe on a touch screen closes it.">
         <Inline gap="sm">
           {["start", "end", "top", "bottom"].map((side) => (
             <Dialog key={side}>

@@ -74,12 +74,12 @@ Both workflows compile the same `app/` through `@opentf/afw-build` (ARCHITECTURE
 * [x] Phase 1: Button, VisuallyHidden, Dialog, Popover, Tooltip, Menu, Tabs, Accordion, Field, TextField, Textarea, Checkbox, Switch, RadioGroup, Select, Toast; own fallbacks for invokers, anchor positioning, focusgroup, interest/hint, closedby, switch, ariaNotify. Theme (macOS-blue accent): tokens, light/dark, densities, forced colors.
 * [x] Real-browser suite (`tsr test-e2e-afw-ui`): a prerendered page adopted by the client, then driven with trusted input — no-script invokers, adoption without replacement, native focusgroup/interest/positioning; form controls, Accordion and Pagination keep values, ids and focus.
 * [x] Menu submenus (safe triangle) and typeahead.
-* [ ] Phase 1 follow-ups: Popover/Tooltip arrows.
+* [x] Phase 1 follow-ups: Popover/Tooltip arrows.
 * [x] Phase 2: Combobox (list autocomplete).
 * [x] Layout: Stack, Inline, Grid, Card, Divider; AppShell (sidebar ↔ drawer), SideNav, PageHeader, Breadcrumbs, Pagination.
 * [x] Typography: Heading, Text (truncate, line clamp), TextLink, Code, Kbd, CodeBlock; a component's `{children}` in a `<p>` hydrates in place.
 * [x] Responsive system: breakpoints, responsive props on Stack/Inline/Grid (container queries), Container, `viewport`, 44px touch targets, fluid large headings.
-* [ ] Layout follow-ups: swipe-to-close drawer (scroll snap), long-trail breadcrumb collapse.
+* [x] Layout follow-ups: swipe-to-close drawer, long-trail breadcrumb collapse.
 * [x] Essentials: Spinner, Progress, Meter, Skeleton, Badge, Alert, EmptyState, Table, CheckboxGroup, a link that looks like a button; a `variant` × `tone` system for Button, Badge and Alert, and variants for Card, Tabs, Accordion and the text fields.
 * Component tiers, by how many of the top kits (MUI, Ant Design, Chakra, Mantine, shadcn/ui) and apps need them. Build in this order:
   * Tier 1, almost every app:
