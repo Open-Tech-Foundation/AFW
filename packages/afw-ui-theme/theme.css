@@ -2079,9 +2079,10 @@
     font-size: var(--afw-ui-text-sm);
   }
 
-  /* Open/close motion for everything in the top layer: a short fade and lift. */
+  /* Open/close motion for everything in the top layer: a short fade and lift. One class each:
+     `:is()` weighs as much as its heaviest part, and a drawer must win with its slide. */
   @media (prefers-reduced-motion: no-preference) {
-    :is(.afw-ui-dialog, .afw-ui-popover, .afw-ui-menu, .afw-ui-tooltip) {
+    :is(.afw-ui-dialog, .afw-ui-popover, .afw-ui-menu, .afw-ui-tooltip, .afw-ui-navbar-sub:where([popover])) {
       opacity: 0;
       translate: 0 -0.25rem;
       transition: opacity, translate, display, overlay;
@@ -2089,7 +2090,7 @@
       transition-timing-function: var(--afw-ui-ease);
       transition-behavior: allow-discrete;
     }
-    :is(.afw-ui-popover, .afw-ui-menu, .afw-ui-tooltip):popover-open,
+    :is(.afw-ui-popover, .afw-ui-menu, .afw-ui-tooltip, .afw-ui-navbar-sub:where([popover])):popover-open,
     .afw-ui-dialog[open] {
       opacity: 1;
       translate: 0 0;
@@ -2552,6 +2553,9 @@
   /* App shell --------------------------------------------------------------------------- */
   .afw-ui-shell {
     --afw-ui-sidebar-w: 16rem;
+    --afw-ui-sidebar-pad: calc(0.75rem * var(--afw-ui-space));
+    /* A row's icon with the space around it, so icons stay where they are when it collapses. */
+    --afw-ui-rail-w: calc(2 * var(--afw-ui-sidebar-pad) + 2.5rem + 3px);
     display: grid;
     grid-template: "header header" auto "sidebar main" 1fr / var(--afw-ui-sidebar-w) minmax(0, 1fr);
     min-block-size: 100dvh;
@@ -2561,6 +2565,14 @@
   }
   .afw-ui-shell[data-layout="drawer"] {
     grid-template: "header" auto "main" 1fr / minmax(0, 1fr);
+  }
+  .afw-ui-shell[data-collapsed] {
+    grid-template-columns: var(--afw-ui-rail-w) minmax(0, 1fr);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .afw-ui-shell[data-layout="sidebar"] {
+      transition: grid-template-columns 180ms var(--afw-ui-ease);
+    }
   }
   /* The parts render inside their component's host element; let the landmarks
      themselves be the grid items. */
@@ -2630,9 +2642,43 @@
     inset-block-start: 3.25rem;
     align-self: start;
     block-size: calc(100dvh - 3.25rem); /* the full column, scrolling on its own */
-    overflow: auto;
-    padding: calc(0.75rem * var(--afw-ui-space));
+    overflow: hidden auto;
+    padding: var(--afw-ui-sidebar-pad);
     border-inline-end: 1px solid var(--afw-ui-line);
+    background: var(--afw-ui-surface);
+  }
+  .afw-ui-shell-sidebar:is(:not([popover]), :popover-open) {
+    display: flex;
+    flex-direction: column;
+  }
+  .afw-ui-shell-sidebar:has(.afw-ui-shell-sidebar-footer) {
+    scroll-padding-block-end: 4.5rem; /* a focused row stops above the footer */
+  }
+  /* Nothing in it but the collapse button, which a drawer doesn't have. */
+  .afw-ui-shell-sidebar-footer:has(> :only-child > .afw-ui-shell-collapse[hidden]) {
+    display: none;
+  }
+  .afw-ui-sidenav {
+    flex: none;
+    padding-block-end: var(--afw-ui-sidebar-pad);
+  }
+  /* Rows have their full width from the first frame of expanding, and are uncovered: labels
+     must not wrap in the narrow strip. A rem less, for a scrollbar. */
+  .afw-ui-shell[data-layout="sidebar"]:not([data-collapsed]) :is(.afw-ui-sidenav, .afw-ui-shell-sidebar-footer) {
+    min-inline-size: calc(var(--afw-ui-sidebar-w) - 2 * var(--afw-ui-sidebar-pad) - 1rem);
+  }
+  /* At the bottom, over what scrolls behind it. */
+  .afw-ui-shell-sidebar-footer {
+    position: sticky;
+    inset-block-end: calc(-1 * var(--afw-ui-sidebar-pad));
+    z-index: 1;
+    display: grid;
+    flex: none;
+    gap: 2px;
+    margin-block: auto calc(-1 * var(--afw-ui-sidebar-pad));
+    margin-inline: calc(-1 * var(--afw-ui-sidebar-pad));
+    padding: calc(0.5rem * var(--afw-ui-space)) var(--afw-ui-sidebar-pad);
+    border-block-start: 1px solid var(--afw-ui-line);
     background: var(--afw-ui-surface);
   }
   .afw-ui-shell-main {
@@ -2647,7 +2693,8 @@
      not: under `:popover-open` it would lose its place while it slides out. */
   .afw-ui-shell[data-layout="drawer"] .afw-ui-shell-sidebar[popover] {
     position: fixed;
-    inset: 0 auto 0 0;
+    inset-block: 0;
+    inset-inline: 0 auto;
     inline-size: min(var(--afw-ui-sidebar-w), calc(100vw - 3rem));
     max-block-size: none;
     block-size: 100dvh;
@@ -2662,7 +2709,8 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     .afw-ui-shell[data-layout="drawer"] .afw-ui-shell-sidebar {
-      translate: -100% 0;
+      --afw-ui-away: -100% 0;
+      translate: var(--afw-ui-away);
       transition: translate, display, overlay;
       transition-duration: 180ms;
       transition-timing-function: var(--afw-ui-ease);
@@ -2671,9 +2719,357 @@
     .afw-ui-shell[data-layout="drawer"] .afw-ui-shell-sidebar:popover-open {
       translate: 0 0;
       @starting-style {
-        translate: -100% 0;
+        translate: var(--afw-ui-away);
       }
     }
+    .afw-ui-shell[data-layout="drawer"] .afw-ui-shell-sidebar:dir(rtl) {
+      --afw-ui-away: 100% 0;
+    }
+  }
+
+  /* Navigation bar ---------------------------------------------------------------------- */
+  .afw-ui-navbar {
+    border-block-end: 1px solid var(--afw-ui-line);
+    background: var(--afw-ui-surface);
+    color: var(--afw-ui-ink);
+    font-family: var(--afw-ui-font);
+    font-size: var(--afw-ui-text-md);
+  }
+  .afw-ui-navbar[data-sticky] {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+  }
+  .afw-ui-navbar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(0.5rem * var(--afw-ui-space)) calc(1rem * var(--afw-ui-space));
+    box-sizing: border-box;
+    min-block-size: 3.5rem;
+    padding: calc(0.375rem * var(--afw-ui-space)) calc(1.25rem * var(--afw-ui-space));
+  }
+  .afw-ui-navbar[data-layout="wide"] .afw-ui-navbar-row {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .afw-ui-navbar[data-measuring] .afw-ui-navbar-row {
+    inline-size: max-content;
+  }
+  .afw-ui-navbar[data-measuring] .afw-ui-navbar-sub {
+    display: none;
+  }
+  .afw-ui-navbar-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: var(--afw-ui-row-h);
+    border-radius: 4px;
+    color: inherit;
+    font-size: var(--afw-ui-text-lg);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .afw-ui-navbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-inline-start: auto;
+  }
+  /* The list has `popover` until the script has measured: undo the browser's popover box. */
+  .afw-ui-navbar-list {
+    --afw-ui-offset: 0px;
+    position: static;
+    inline-size: auto;
+    padding: 0;
+    border: 0;
+    margin: 0;
+    background: none;
+    color: inherit;
+    overflow: visible;
+  }
+  .afw-ui-navbar-list:not(:popover-open) {
+    display: block;
+  }
+  .afw-ui-navbar-items {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .afw-ui-navbar-toggle {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: var(--afw-ui-control-h);
+    padding: 0 0.75rem;
+    border: 1px solid var(--afw-ui-control-border);
+    border-radius: var(--afw-ui-radius-control);
+    background: var(--afw-ui-surface);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .afw-ui-navbar-toggle:hover {
+    background: var(--afw-ui-subtle);
+  }
+  .afw-ui-navbar[data-layout="narrow"] .afw-ui-navbar-nav {
+    margin-inline-start: auto;
+  }
+  .afw-ui-navbar[data-layout="narrow"] .afw-ui-navbar-actions {
+    margin-inline-start: 0;
+  }
+  .afw-ui-navbar[data-layout="narrow"] .afw-ui-navbar-toggle {
+    display: inline-flex;
+  }
+  .afw-ui-navbar[data-layout="narrow"] .afw-ui-navbar-list:not(:popover-open) {
+    display: none;
+  }
+  /* A guess, until it is measured. */
+  @media (width < 48rem) {
+    .afw-ui-navbar:not([data-layout]) .afw-ui-navbar-nav {
+      margin-inline-start: auto;
+    }
+    .afw-ui-navbar:not([data-layout]) .afw-ui-navbar-actions {
+      margin-inline-start: 0;
+    }
+    .afw-ui-navbar:not([data-layout]) .afw-ui-navbar-toggle {
+      display: inline-flex;
+    }
+    .afw-ui-navbar:not([data-layout]) .afw-ui-navbar-list:not(:popover-open) {
+      display: none;
+    }
+  }
+  .afw-ui-navbar-list:popover-open {
+    --afw-ui-offset: 4px;
+    position: fixed;
+    box-sizing: border-box;
+    inline-size: min(24rem, calc(100vw - 2rem));
+    max-block-size: calc(100dvh - 5rem);
+    padding: 0.5rem;
+    border: 1px solid var(--afw-ui-line);
+    border-radius: var(--afw-ui-radius-overlay);
+    background: var(--afw-ui-surface);
+    box-shadow: var(--afw-ui-shadow);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .afw-ui-navbar-list:popover-open .afw-ui-navbar-items {
+    display: grid;
+    align-items: stretch;
+  }
+
+  .afw-ui-navbar-link {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: var(--afw-ui-row-h);
+    padding: 0.25rem 0.625rem;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .afw-ui-navbar-link:hover,
+  .afw-ui-navbar-trigger[aria-expanded="true"] {
+    background: var(--afw-ui-subtle);
+  }
+  .afw-ui-navbar-link:focus-visible {
+    outline-offset: -2px;
+  }
+  /* Where you are: a line under the text, also on the button of the menu it is in. */
+  .afw-ui-navbar-link[aria-current="page"],
+  .afw-ui-navbar-item:has([aria-current="page"]) > .afw-ui-navbar-trigger {
+    color: var(--afw-ui-accent-text);
+    font-weight: 600;
+  }
+  .afw-ui-navbar-link[aria-current="page"] > .afw-ui-navbar-text,
+  .afw-ui-navbar-item:has([aria-current="page"]) > .afw-ui-navbar-trigger > .afw-ui-navbar-text {
+    box-shadow: 0 2px 0 var(--afw-ui-accent-edge);
+  }
+  .afw-ui-navbar-trigger::after {
+    content: "";
+    inline-size: 0.35rem;
+    block-size: 0.35rem;
+    margin-inline: 0.5rem 0.125rem;
+    border-inline-end: 1.5px solid currentColor;
+    border-block-end: 1.5px solid currentColor;
+    rotate: 45deg;
+    translate: 0 -0.125rem;
+  }
+  .afw-ui-navbar-trigger:dir(rtl)::after {
+    rotate: -45deg;
+  }
+  .afw-ui-navbar-trigger[aria-expanded="true"]::after {
+    rotate: 225deg;
+    translate: 0 0.0625rem;
+  }
+  .afw-ui-navbar-trigger[aria-expanded="true"]:dir(rtl)::after {
+    rotate: 135deg;
+  }
+  .afw-ui-navbar-list:popover-open .afw-ui-navbar-trigger::after {
+    margin-inline-start: auto;
+  }
+  .afw-ui-navbar-description {
+    flex-basis: 100%;
+    color: var(--afw-ui-muted);
+    font-size: var(--afw-ui-text-sm);
+    font-weight: 400;
+  }
+
+  .afw-ui-navbar-sub {
+    color: inherit;
+  }
+  .afw-ui-navbar-sub[hidden] {
+    display: none;
+  }
+  .afw-ui-navbar-sub:not([popover]) {
+    margin-block-end: 0.25rem;
+    padding-inline-start: 0.75rem;
+  }
+  .afw-ui-navbar-sub[popover] {
+    box-sizing: border-box;
+    min-inline-size: 12rem;
+    max-inline-size: min(22rem, calc(100vw - 1rem));
+    padding: 0.25rem;
+    border: 1px solid var(--afw-ui-line);
+    border-radius: var(--afw-ui-radius-overlay);
+    background: var(--afw-ui-surface);
+    box-shadow: var(--afw-ui-shadow);
+    white-space: normal;
+  }
+  .afw-ui-navbar-sub-items {
+    display: grid;
+    gap: 2px;
+  }
+
+  /* Resizable panels ----------------------------------------------------------------------- */
+  .afw-ui-panels {
+    display: flex;
+    min-inline-size: 0;
+    overflow: hidden;
+    border: 1px solid var(--afw-ui-line);
+    border-radius: var(--afw-ui-radius-overlay);
+    background: var(--afw-ui-surface);
+    color: var(--afw-ui-ink);
+  }
+  .afw-ui-panels[data-direction="column"] {
+    flex-direction: column;
+  }
+  .afw-ui-panels .afw-ui-panels { /* one inside another shares its frame */
+    block-size: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+  .afw-ui-panel {
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  .afw-ui-panel[data-closed] {
+    visibility: hidden;
+  }
+  .afw-ui-panel-body {
+    box-sizing: border-box;
+    block-size: 100%;
+    overflow: auto;
+  }
+  .afw-ui-panel-body:focus-visible {
+    outline-offset: -2px;
+  }
+  /* The handle has room of its own, so it never covers a scrollbar. */
+  .afw-ui-panels-divider {
+    position: relative;
+    display: flex;
+    flex: none;
+  }
+  .afw-ui-panels-handle {
+    position: relative;
+    flex: 1;
+    inline-size: 0.5625rem;
+    cursor: col-resize;
+    touch-action: none; /* a drag here resizes, it does not scroll */
+    user-select: none;
+  }
+  .afw-ui-panels-handle[aria-orientation="horizontal"] {
+    inline-size: auto;
+    block-size: 0.5625rem;
+    cursor: row-resize;
+  }
+  @media (any-pointer: coarse) {
+    .afw-ui-panels-handle {
+      inline-size: 1.5rem;
+    }
+    .afw-ui-panels-handle[aria-orientation="horizontal"] {
+      inline-size: auto;
+      block-size: 1.5rem;
+    }
+  }
+  .afw-ui-panels-handle::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(50% - 0.5px);
+    border-inline-start: 1px solid var(--afw-ui-control-border);
+  }
+  .afw-ui-panels-handle[aria-orientation="horizontal"]::after {
+    inset-block: calc(50% - 0.5px) auto;
+    inset-inline: 0;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--afw-ui-control-border);
+  }
+  .afw-ui-panels-handle:is(:hover, :focus-visible, [data-dragging])::after {
+    inset-inline-start: calc(50% - 1.5px);
+    border-inline-start: 3px solid var(--afw-ui-accent-edge);
+  }
+  .afw-ui-panels-handle[aria-orientation="horizontal"]:is(:hover, :focus-visible, [data-dragging])::after {
+    inset-block-start: calc(50% - 1.5px);
+    inset-inline-start: 0;
+    border-inline-start: 0;
+    border-block-start: 3px solid var(--afw-ui-accent-edge);
+  }
+  .afw-ui-panels-handle:focus-visible {
+    outline: none; /* the line is the indicator */
+  }
+  .afw-ui-panels-steps {
+    position: absolute;
+    inset-block-start: calc(50% - 0.75rem);
+    inset-inline-start: calc(50% - 1.5rem);
+    z-index: 1;
+    display: flex;
+  }
+
+  /* Virtual list --------------------------------------------------------------------------- */
+  .afw-ui-virtual {
+    box-sizing: border-box;
+    block-size: var(--afw-ui-virtual-h, 24rem);
+    overflow: auto;
+    overflow-anchor: none; /* the component keeps the place */
+    overscroll-behavior: contain;
+    border: 1px solid var(--afw-ui-line);
+    border-radius: var(--afw-ui-radius-overlay);
+    background: var(--afw-ui-surface);
+    color: var(--afw-ui-ink);
+  }
+  .afw-ui-virtual:focus-visible {
+    outline-offset: -2px;
+  }
+  .afw-ui-virtual-rows {
+    position: relative;
+  }
+  .afw-ui-virtual-row {
+    position: absolute;
+    inset-inline: 0;
+    display: flow-root; /* margins inside count as its height */
+  }
+  .afw-ui-virtual-more {
+    display: grid;
+    place-items: center;
+    padding: 0.75rem;
   }
 
   /* Side navigation: rows like menu items; the current page gets the accent edge. */
@@ -2689,7 +3085,9 @@
     padding-inline-start: 0.75rem;
   }
   .afw-ui-sidenav-item,
-  .afw-ui-sidenav-group-label {
+  .afw-ui-sidenav-group-label,
+  .afw-ui-shell-collapse {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -2703,7 +3101,8 @@
     cursor: pointer;
   }
   .afw-ui-sidenav-item:hover,
-  .afw-ui-sidenav-group-label:hover {
+  .afw-ui-sidenav-group-label:hover,
+  .afw-ui-shell-collapse:hover {
     background: var(--afw-ui-subtle);
   }
   .afw-ui-sidenav-item[aria-current="page"] {
@@ -2713,11 +3112,11 @@
     font-weight: 600;
   }
   .afw-ui-sidenav-item:focus-visible,
-  .afw-ui-sidenav-group-label:focus-visible {
+  .afw-ui-sidenav-group-label:focus-visible,
+  .afw-ui-shell-collapse:focus-visible {
     outline-offset: -2px;
   }
   .afw-ui-sidenav-group-label {
-    justify-content: space-between;
     color: var(--afw-ui-muted);
     font-size: var(--afw-ui-text-sm);
     font-weight: 600;
@@ -2734,8 +3133,148 @@
     border-block-end: 2px solid currentColor;
     rotate: -45deg;
   }
-  .afw-ui-sidenav-group[open] > .afw-ui-sidenav-group-label::after {
+  .afw-ui-sidenav-group[open] > .afw-ui-sidenav-group-label::after,
+  .afw-ui-sidenav-group:not([open]) > .afw-ui-sidenav-group-label:dir(rtl)::after {
     rotate: 45deg;
+  }
+  .afw-ui-sidenav-group[open] > .afw-ui-sidenav-group-label:dir(rtl)::after {
+    rotate: -45deg;
+  }
+  .afw-ui-sidenav-text {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+  .afw-ui-sidenav-icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+  .afw-ui-sidenav-icon svg {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+  }
+  .afw-ui-sidenav-badge {
+    flex: none;
+    min-inline-size: 1.25rem;
+    padding: 0.125rem 0.375rem;
+    border: 1px solid transparent; /* seen in forced colors */
+    border-radius: var(--afw-ui-radius-pill);
+    background: var(--afw-ui-accent);
+    color: var(--afw-ui-accent-ink);
+    font-size: var(--afw-ui-text-xs);
+    font-weight: 600;
+    line-height: 1;
+    text-align: center;
+  }
+  .afw-ui-sidenav-section {
+    margin-block-start: 0.75rem;
+  }
+  .afw-ui-sidenav-title {
+    display: block;
+    padding: 0.25rem calc(0.625rem + 2px);
+    color: var(--afw-ui-muted);
+    font-size: var(--afw-ui-text-xs);
+    font-weight: 600;
+  }
+  /* Nested in a section, items keep the edge of the others. */
+  .afw-ui-sidenav-section > .afw-ui-sidenav-list {
+    margin-block-start: 0;
+    padding-inline-start: 0;
+  }
+
+  .afw-ui-shell-collapse {
+    inline-size: 100%;
+    border-block: 0;
+    border-inline-end: 0;
+    background: none;
+    color: var(--afw-ui-muted);
+    font-family: inherit;
+  }
+  .afw-ui-shell-collapse[hidden] {
+    display: none;
+  }
+  /* A window with its side column. */
+  .afw-ui-shell-collapse-icon {
+    inline-size: 1rem;
+    block-size: 0.875rem;
+    border: 1.5px solid currentColor;
+    border-radius: 3px;
+  }
+  .afw-ui-shell-collapse-icon::before {
+    content: "";
+    display: block;
+    inline-size: 0.25rem;
+    block-size: 100%;
+    border-inline-end: 1.5px solid currentColor;
+  }
+  .afw-ui-shell-header .afw-ui-shell-collapse {
+    justify-content: center;
+    inline-size: var(--afw-ui-control-h);
+    min-block-size: var(--afw-ui-control-h);
+    padding: 0;
+    border: 0;
+    border-radius: var(--afw-ui-radius-control);
+  }
+
+  /* Collapsed: icons only. Texts stay in place for screen readers. */
+  .afw-ui-shell[data-collapsed] .afw-ui-shell-sidebar {
+    scrollbar-width: none; /* it would take a third of the strip; it still scrolls */
+  }
+  .afw-ui-shell-header .afw-ui-shell-collapse > .afw-ui-sidenav-text,
+  .afw-ui-shell[data-collapsed] .afw-ui-shell-sidebar .afw-ui-sidenav-icon + .afw-ui-sidenav-text,
+  .afw-ui-shell[data-collapsed] .afw-ui-sidenav-title {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* No icon: the first letter of the text. */
+  .afw-ui-shell[data-collapsed] .afw-ui-sidenav-text {
+    display: block;
+    flex: none;
+    inline-size: 1.25rem;
+    font-size: 0;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .afw-ui-shell[data-collapsed] .afw-ui-sidenav-text::first-letter {
+    font-size: var(--afw-ui-text-md);
+    font-weight: 600;
+  }
+  .afw-ui-shell[data-collapsed] .afw-ui-sidenav-group-label::after {
+    display: none;
+  }
+  .afw-ui-shell[data-collapsed] .afw-ui-sidenav-group:has([aria-current="page"]) > .afw-ui-sidenav-group-label {
+    border-inline-start-color: var(--afw-ui-accent-edge);
+    background: var(--afw-ui-accent-wash);
+    color: var(--afw-ui-accent-text);
+  }
+  .afw-ui-shell[data-collapsed] .afw-ui-sidenav-badge {
+    position: absolute;
+    inset-block-start: 0.25rem;
+    inset-inline-end: 0.375rem;
+    min-inline-size: 0;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    padding: 0;
+    overflow: hidden;
+    font-size: 0;
+  }
+  .afw-ui-shell[data-collapsed] .afw-ui-sidenav-section {
+    margin-block-start: 0.375rem;
+    padding-block-start: 0.375rem;
+    border-block-start: 1px solid var(--afw-ui-line);
   }
 
   /* Typography ------------------------------------------------------------------------ */
@@ -3704,7 +4243,7 @@
   .afw-ui-table th:last-child > .afw-ui-table-steps {
     inset-inline-end: 1.5rem;
   }
-  .afw-ui-table-steps button {
+  :is(.afw-ui-table-steps, .afw-ui-panels-steps) button {
     display: grid;
     place-items: center;
     inline-size: 1.5rem;
@@ -3836,10 +4375,10 @@
      Down at once, so a quick tap shows, and back at the speed of the rest. Last, so it wins
      over each part's hover. Wide rows only change color: shrinking one moves its ends a lot.
      Colored text needs its wash light, so there the edge doubles instead. */
-  :is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger, .afw-ui-dialog-close, .afw-ui-popover-close, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-chip-remove, .afw-ui-tag-remove, .afw-ui-menu-item:not([data-tone="danger"]), .afw-ui-combobox-option, .afw-ui-tab, .afw-ui-accordion-summary, .afw-ui-sidenav-item:not([aria-current="page"]), .afw-ui-sidenav-group-label, .afw-ui-pagination-link:not([aria-current="page"]), .afw-ui-calendar-day:not([aria-pressed="true"]), .afw-ui-table-sort, .afw-ui-table-steps button, .afw-ui-upload-retry, .afw-ui-toggle-input) {
+  :is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger, .afw-ui-dialog-close, .afw-ui-popover-close, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-chip-remove, .afw-ui-tag-remove, .afw-ui-menu-item:not([data-tone="danger"]), .afw-ui-combobox-option, .afw-ui-tab, .afw-ui-accordion-summary, .afw-ui-sidenav-item:not([aria-current="page"]), .afw-ui-sidenav-group-label, .afw-ui-shell-collapse, .afw-ui-navbar-link, .afw-ui-navbar-toggle, .afw-ui-pagination-link:not([aria-current="page"]), .afw-ui-calendar-day:not([aria-pressed="true"]), .afw-ui-table-sort, .afw-ui-table-steps button, .afw-ui-panels-steps button, .afw-ui-upload-retry, .afw-ui-toggle-input) {
     -webkit-tap-highlight-color: transparent; /* a phone's gray flash would cover it */
   }
-  :is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger, .afw-ui-dialog-close, .afw-ui-popover-close, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-menu-item:not([data-tone="danger"]), .afw-ui-combobox-option, .afw-ui-tab, .afw-ui-accordion-summary, .afw-ui-sidenav-item:not([aria-current="page"]), .afw-ui-sidenav-group-label, .afw-ui-pagination-link:not([aria-current="page"]), .afw-ui-calendar-day:not([aria-pressed="true"]), .afw-ui-table-sort, .afw-ui-table-steps button, .afw-ui-upload-retry):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+  :is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger, .afw-ui-dialog-close, .afw-ui-popover-close, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-menu-item:not([data-tone="danger"]), .afw-ui-combobox-option, .afw-ui-tab, .afw-ui-accordion-summary, .afw-ui-sidenav-item:not([aria-current="page"]), .afw-ui-sidenav-group-label, .afw-ui-shell-collapse, .afw-ui-navbar-link, .afw-ui-navbar-toggle, .afw-ui-pagination-link:not([aria-current="page"]), .afw-ui-calendar-day:not([aria-pressed="true"]), .afw-ui-table-sort, .afw-ui-table-steps button, .afw-ui-panels-steps button, .afw-ui-upload-retry):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
     background: var(--afw-ui-pressed);
     color: var(--afw-ui-ink);
     transition-duration: 0s;
