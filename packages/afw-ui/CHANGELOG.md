@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-25
+
 ### Added
 
 - `ToggleGroup` and `ToggleItem`: buttons that stay pressed, one of them or several (`multiple`), on

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.40.0] - 2026-12-25
+
 ### Added
 
 - `register()` also returns `onValueChange(value)`, for components whose value is not text: a number, a

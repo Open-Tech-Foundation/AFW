@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-25
+
 ### Changed
 
 - `...rest` compiles to an object that follows the caller, and a spread knows the attributes written around

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-25
+
 ### Changed
 
 - `...rest` in a component follows the caller: a `title`, `aria-label`, `placeholder` or `class` passed on

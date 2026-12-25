@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-25
+
 ### Changed
 
 - The theme switcher, tooltip, tabs, small-screen menu and search now use `@opentf/afw-ui` for how they
