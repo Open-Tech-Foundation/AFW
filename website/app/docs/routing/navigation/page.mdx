@@ -73,7 +73,8 @@ import { router } from "@opentf/afw";
 
 - The [layouts two pages share](/docs/routing/pages-and-layouts#layouts-stay-between-pages)
   stay, with their state and scroll position. Only the page inside them is replaced.
-- Focus moves to the new page's heading, so screen readers announce it.
+- Focus moves to the new page's heading, so screen readers announce it. No focus ring shows there.
+- The first page leaves the focus alone, so `autofocus` works and `Tab` starts at the top.
 
 ## When only the query changes
 
