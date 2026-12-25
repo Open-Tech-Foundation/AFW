@@ -1,7 +1,7 @@
 // Every variant and tone, the spinner, and the status and data components.
 import "@opentf/afw-ui-theme";
 import {
-  Breadcrumbs, Tooltip, Chip, ChipGroup, TreeView, updateTreeItem, ContextMenu, ContextMenuTrigger, OtpField, Stepper, PopoverClose, PopoverContent, PopoverTrigger, Popover, ToggleGroup, ToggleItem,
+  ResizablePanel, ResizablePanels, ResizeHandle, VirtualList, Breadcrumbs, Tooltip, Chip, ChipGroup, TreeView, updateTreeItem, ContextMenu, ContextMenuTrigger, OtpField, Stepper, PopoverClose, PopoverContent, PopoverTrigger, Popover, ToggleGroup, ToggleItem,
   Accordion, AccordionItem, Alert, Avatar, Badge, Button, Card, Checkbox, CheckboxGroup, DataTable, EmptyState,
   Calendar, confirm, Confirmer, DatePicker, DateRangePicker, DescriptionList, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger, Divider, DrawerContent,
   Field, FileUpload, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuSub, MenuSubTrigger, MenuTrigger, Meter, MultiSelect,
@@ -11,6 +11,9 @@ import {
 
 export const metadata = { title: "UI Kit variants" };
 
+const PEOPLE = ["Ada Lovelace", "Alan Turing", "Grace Hopper", "Linus Torvalds"];
+const SAYS = "The invoice is on its way and should reach you by Friday. If it does not, tell us and we will send another one the same day.".split(" ");
+const MESSAGES = Array.from({ length: 10000 }, (_, i) => ({ id: i + 1, from: PEOPLE[i % 4], text: SAYS.slice(0, 4 + ((i * 7) % 21)).join(" ") }));
 const TONES = ["neutral", "accent", "info", "success", "warning", "danger"];
 const VARIANTS = ["filled", "soft", "outline", "ghost", "link"];
 const title = (s) => s[0].toUpperCase() + s.slice(1);
@@ -300,6 +303,7 @@ function Section({ title, note, children }) {
 }
 
 export default function Variants() {
+  let jump = $state(undefined);
   let theme = $state("light");
   let saving = $state(false);
   let sent = $state(35);
@@ -319,7 +323,7 @@ export default function Variants() {
       <Inline justify="between">
         <div>
           <Heading level={1}>Variants and status</Heading>
-          <Text tone="muted" size="sm">See also the <TextLink href="/ui-kit">component demo</TextLink> a <TextLink href="/ui-kit/form">form</TextLink>, and the kit in <TextLink href="/ui-kit/languages">other languages</TextLink>.</Text>
+          <Text tone="muted" size="sm">See also the <TextLink href="/ui-kit">component demo</TextLink>, a <TextLink href="/ui-kit/form">form</TextLink>, a <TextLink href="/ui-kit/navbar">navigation bar</TextLink>, the <TextLink href="/ui-kit/shell">sidebar</TextLink>, and the kit in <TextLink href="/ui-kit/languages">other languages</TextLink>.</Text>
         </div>
         <Switch checked={theme === "dark"} onCheckedChange={(on) => (theme = on ? "dark" : "light")}>Dark mode</Switch>
       </Inline>
@@ -414,6 +418,34 @@ export default function Variants() {
           ))}
           <Tooltip arrow content="Copies the link"><Button variant="soft">Hover me</Button></Tooltip>
         </Inline>
+      </Section>
+
+      <Section title="Resizable panels" note="Drag a line, use the arrow keys, or click it for − and + buttons. Enter closes and opens Files.">
+        <ResizablePanels style="block-size: 20rem">
+          <ResizablePanel defaultSize={25} minSize="8rem" collapsible label="Files" style="padding: 12px"><Stack gap="xs"><Text weight="bold">Files</Text><Text size="sm">invoice.pdf</Text><Text size="sm">notes.md</Text></Stack></ResizablePanel>
+          <ResizeHandle />
+          <ResizablePanel minSize={30}>
+            <ResizablePanels direction="column">
+              <ResizablePanel label="Editor" style="padding: 12px"><Text>Editor</Text></ResizablePanel>
+              <ResizeHandle />
+              <ResizablePanel defaultSize={35} style="padding: 12px"><Text>Terminal</Text></ResizablePanel>
+            </ResizablePanels>
+          </ResizablePanel>
+        </ResizablePanels>
+      </Section>
+
+      <Section title="Virtual list" note="10,000 messages of different heights. Only the ones near the view are drawn.">
+        <Stack gap="sm">
+          <Inline>
+            <Button size="sm" onclick={() => (jump = jump === 4999 ? 0 : 4999)}>{jump === 4999 ? "Back to the first" : "Go to message 5,000"}</Button>
+          </Inline>
+          <VirtualList label="Messages" items={MESSAGES} itemKey="id" height="18rem" showIndex={jump} renderItem={(m) => (
+            <div style="display: flex; gap: 12px; padding: 10px 14px; border-block-end: 1px solid var(--afw-ui-line)">
+              <Avatar name={m.from} size="sm" />
+              <div style="min-inline-size: 0"><Text weight="bold" size="sm">{m.from} · {m.id.toLocaleString("en")}</Text><Text size="sm">{m.text}</Text></div>
+            </div>
+          )} />
+        </Stack>
       </Section>
 
       <Section title="Breadcrumbs" note="Make the window narrow: the middle pages move behind the … button.">

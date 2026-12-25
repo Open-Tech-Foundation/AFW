@@ -1,10 +1,10 @@
-// The UI kit's app shell: header, side navigation (a drawer on narrow screens),
+// The UI kit's app shell: header, side navigation (collapsible; a drawer on narrow screens),
 // breadcrumbs, page header, a card grid and pagination.
 import "@opentf/afw-ui-theme";
 import {
-  AppShell, AppShellHeader, AppShellMain, AppShellMenuButton, AppShellSidebar,
+  AppShell, AppShellCollapseButton, AppShellHeader, AppShellMain, AppShellMenuButton, AppShellSidebar, AppShellSidebarFooter,
   Breadcrumbs, Button, Card, Grid, Inline, PageHeader, Pagination, SideNav, SideNavGroup,
-  SideNavItem, Stack, toast, Toaster,
+  SideNavItem, SideNavSection, Stack, toast, Toaster,
 } from "@opentf/afw-ui";
 
 export const metadata = { title: "UI Kit — App shell" };
@@ -17,6 +17,10 @@ const PROJECTS = [
   { name: "Ember", desc: "Customer support inbox.", status: "Healthy" },
   { name: "Fjord", desc: "Search indexing pipeline.", status: "Degraded" },
 ];
+
+const Icon = ({ d }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={d} /></svg>
+);
 
 export default function AppShellDemo() {
   let page = $state(1);
@@ -32,17 +36,21 @@ export default function AppShellDemo() {
         </AppShellHeader>
         <AppShellSidebar label="Main navigation">
           <SideNav label="Main">
-            <SideNavItem href="/ui-kit" exact>Components</SideNavItem>
-            <SideNavGroup label="Workspace" open>
-              <SideNavItem href="/ui-kit/shell">Projects</SideNavItem>
-              <SideNavItem href="/ui-kit/shell/members">Members</SideNavItem>
-              <SideNavItem href="/ui-kit/shell/billing">Billing</SideNavItem>
-            </SideNavGroup>
-            <SideNavGroup label="Settings">
-              <SideNavItem href="/ui-kit/shell/profile">Profile</SideNavItem>
-              <SideNavItem href="/ui-kit/shell/security">Security</SideNavItem>
-            </SideNavGroup>
+            <SideNavItem href="/ui-kit" exact icon={<Icon d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />}>Components</SideNavItem>
+            <SideNavItem href="/ui-kit/shell/inbox" icon={<Icon d="M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z" />} badge={3}>Inbox</SideNavItem>
+            <SideNavSection title="Workspace">
+              <SideNavItem href="/ui-kit/shell" exact icon={<Icon d="M3 6h7l2 2h9v11H3z" />}>Projects</SideNavItem>
+              <SideNavItem href="/ui-kit/shell/members" icon={<Icon d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0" />}>Members</SideNavItem>
+              <SideNavItem href="/ui-kit/shell/billing">Billing (no icon)</SideNavItem>
+            </SideNavSection>
+            <SideNavSection title="Account">
+              <SideNavGroup label="Settings" icon={<Icon d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6" />}>
+                <SideNavItem href="/ui-kit/shell/profile">Profile</SideNavItem>
+                <SideNavItem href="/ui-kit/shell/security">Security</SideNavItem>
+              </SideNavGroup>
+            </SideNavSection>
           </SideNav>
+          <AppShellSidebarFooter><AppShellCollapseButton /></AppShellSidebarFooter>
         </AppShellSidebar>
         <AppShellMain>
           <Stack gap="lg">
