@@ -304,6 +304,7 @@ function Section({ title, note, children }) {
 
 export default function Variants() {
   let jump = $state(undefined);
+  let grip = $state(true);
   let theme = $state("light");
   let saving = $state(false);
   let sent = $state(35);
@@ -421,17 +422,20 @@ export default function Variants() {
       </Section>
 
       <Section title="Resizable panels" note="Drag a line, use the arrow keys, or click it for − and + buttons. Enter closes and opens Files.">
+        <Stack gap="sm">
+        <Switch checked={grip} onCheckedChange={(on) => (grip = on)}>Show the grip</Switch>
         <ResizablePanels style="block-size: 20rem">
           <ResizablePanel defaultSize={25} minSize="8rem" collapsible label="Files" style="padding: 12px"><Stack gap="xs"><Text weight="bold">Files</Text><Text size="sm">invoice.pdf</Text><Text size="sm">notes.md</Text></Stack></ResizablePanel>
-          <ResizeHandle />
+          <ResizeHandle grip={grip} />
           <ResizablePanel minSize={30}>
             <ResizablePanels direction="column">
               <ResizablePanel label="Editor" style="padding: 12px"><Text>Editor</Text></ResizablePanel>
-              <ResizeHandle />
+              <ResizeHandle grip={grip} />
               <ResizablePanel defaultSize={35} style="padding: 12px"><Text>Terminal</Text></ResizablePanel>
             </ResizablePanels>
           </ResizablePanel>
         </ResizablePanels>
+        </Stack>
       </Section>
 
       <Section title="Virtual list" note="10,000 messages of different heights. Only the ones near the view are drawn.">
