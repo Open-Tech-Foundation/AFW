@@ -985,6 +985,130 @@
     outline: none; /* no item has the focus yet; the open menu shows where it is */
   }
 
+  /* Tree view: rows in one column, each as far in as it is deep. */
+  .afw-ui-tree {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+    color: var(--afw-ui-ink);
+    font-size: var(--afw-ui-text-md);
+    line-height: var(--afw-ui-leading);
+  }
+  .afw-ui-tree-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.375rem;
+    min-block-size: var(--afw-ui-row-h);
+    padding-block: calc((var(--afw-ui-row-h) - 1lh) / 2);
+    padding-inline: calc(0.25rem + (var(--afw-ui-tree-level) - 1) * var(--afw-ui-tree-indent, 1.25rem)) var(--afw-ui-pad-x);
+    border-inline-start: 2px solid transparent;
+    border-radius: 4px;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .afw-ui-tree-row:hover {
+    background: var(--afw-ui-subtle);
+  }
+  .afw-ui-tree-row:focus-visible {
+    outline-offset: -2px;
+  }
+  .afw-ui-tree-row[aria-selected="true"] {
+    border-inline-start-color: var(--afw-ui-accent-edge);
+    background: var(--afw-ui-accent-wash);
+    color: var(--afw-ui-accent-text);
+    font-weight: 600;
+  }
+  .afw-ui-tree-row:active:not([aria-disabled="true"], [aria-selected="true"]) {
+    background: var(--afw-ui-pressed);
+  }
+  .afw-ui-tree-row[aria-disabled="true"] {
+    color: var(--afw-ui-muted);
+    cursor: default;
+  }
+  .afw-ui-tree-row[aria-disabled="true"]:hover {
+    background: none; /* muted text is too faint on the tint */
+  }
+  .afw-ui-tree-arrow,
+  .afw-ui-tree-box {
+    display: grid;
+    flex: none;
+    place-items: center;
+    block-size: 1lh;
+  }
+  /* A target of 24px or more, in a row that need not be taller for it. */
+  .afw-ui-tree-arrow {
+    inline-size: max(1.25rem, var(--afw-ui-target));
+    block-size: max(1lh, var(--afw-ui-target));
+    margin-block: calc((1lh - max(1lh, var(--afw-ui-target))) / 2);
+    border-radius: 4px;
+    color: var(--afw-ui-muted);
+  }
+  .afw-ui-tree-row:is(:hover, [aria-selected="true"]) .afw-ui-tree-arrow {
+    color: var(--afw-ui-ink);
+  }
+  .afw-ui-tree-arrow[data-branch]:hover {
+    background: color-mix(in srgb, var(--afw-ui-ink) 10%, transparent);
+  }
+  .afw-ui-tree-arrow svg:dir(rtl) {
+    scale: -1 1;
+  }
+  .afw-ui-tree-row[aria-expanded="true"] .afw-ui-tree-arrow svg {
+    rotate: 90deg;
+  }
+  .afw-ui-tree-row[aria-expanded="true"] .afw-ui-tree-arrow svg:dir(rtl) {
+    rotate: -90deg;
+  }
+  .afw-ui-tree-box {
+    inline-size: 1rem;
+    block-size: 1rem;
+    margin-block: calc((1lh - 1rem) / 2);
+    border: 1px solid var(--afw-ui-control-border);
+    border-radius: 4px;
+    background: var(--afw-ui-surface);
+    color: var(--afw-ui-accent-ink);
+  }
+  .afw-ui-tree-row:is([aria-checked="true"], [aria-checked="mixed"]) .afw-ui-tree-box {
+    border-color: var(--afw-ui-accent);
+    background: var(--afw-ui-accent);
+  }
+  .afw-ui-tree-row[aria-disabled="true"] .afw-ui-tree-box {
+    opacity: 0.55;
+  }
+  .afw-ui-tree-label {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .afw-ui-tree-row[data-failed] {
+    color: var(--afw-ui-danger);
+  }
+  .afw-ui-tree-row[data-failed]:is(:hover, :active) {
+    background: var(--afw-ui-danger-wash);
+  }
+  .afw-ui-tree-retry {
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .afw-ui-tree-arrow svg {
+      transition: rotate var(--afw-ui-fast) var(--afw-ui-ease);
+    }
+  }
+  @media (forced-colors: active) {
+    .afw-ui-tree-row[aria-selected="true"] {
+      border-inline-start-color: Highlight;
+    }
+    .afw-ui-tree-row:is([aria-checked="true"], [aria-checked="mixed"]) .afw-ui-tree-box {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+
   /* The customizable select: the brand look where supported, the OS picker elsewhere. */
   .afw-ui-select,
   .afw-ui-select::picker(select) {
