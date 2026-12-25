@@ -1,7 +1,7 @@
 // Every variant and tone, the spinner, and the status and data components.
 import "@opentf/afw-ui-theme";
 import {
-  Chip, ChipGroup, ContextMenu, ContextMenuTrigger, OtpField, Stepper, PopoverClose, PopoverContent, PopoverTrigger, Popover, ToggleGroup, ToggleItem,
+  Chip, ChipGroup, TreeView, updateTreeItem, ContextMenu, ContextMenuTrigger, OtpField, Stepper, PopoverClose, PopoverContent, PopoverTrigger, Popover, ToggleGroup, ToggleItem,
   Accordion, AccordionItem, Alert, Avatar, Badge, Button, Card, Checkbox, CheckboxGroup, DataTable, EmptyState,
   Calendar, confirm, Confirmer, DatePicker, DateRangePicker, DescriptionList, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger, Divider, DrawerContent,
   Field, FileUpload, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuSub, MenuSubTrigger, MenuTrigger, Meter, MultiSelect,
@@ -73,6 +73,50 @@ function FileMenus() {
       </Grid>
       <Text tone="muted">{said || "Nothing chosen yet."}</Text>
     </Stack>
+  );
+}
+
+const FOLDER = "M2 4.5h4l1.5 1.5H14v6.5H2z";
+const PAGE = "M4 2.5h5L12 5.5v8H4zM9 2.5v3h3";
+const PERMISSIONS = [
+  { id: "billing", label: "Billing", children: [{ id: "invoices", label: "See invoices" }, { id: "refunds", label: "Give refunds" }, { id: "plan", label: "Change the plan", disabled: true }] },
+  { id: "team", label: "Team", children: [{ id: "invite", label: "Invite people" }, { id: "remove", label: "Remove people" }] },
+  { id: "logs", label: "Read the logs" },
+];
+
+function Trees() {
+  let files = $state([
+    { id: "src", label: "src", children: [{ id: "components", label: "components", children: [{ id: "tree", label: "TreeView.jsx" }, { id: "menu", label: "Menu.jsx" }] }, { id: "app", label: "app.jsx" }] },
+    { id: "remote", label: "remote", hasChildren: true },
+    { id: "readme", label: "README.md" },
+  ]);
+  let file = $state("app");
+  let allowed = $state(["invoices", "plan", "invite", "remove"]);
+  let tries = 0;
+  let made = 0;
+  const load = async (item) => {
+    await new Promise((r) => setTimeout(r, 900));
+    if (tries++ === 0) throw new Error("offline");
+    files = updateTreeItem(files, item.id, { children: [{ id: "photos", label: "photos.zip" }, { id: "notes", label: "notes.txt" }] });
+  };
+  return (
+    <Grid min="17rem">
+      <Stack>
+        <TreeView
+          label="Files" items={files} selected={file} onSelectedChange={(id) => (file = id)} defaultExpanded={["src"]} loadChildren={load}
+          renderItem={(item) => <Inline gap="xs" wrap={false}><Icon d={item.children || item.hasChildren ? FOLDER : PAGE} /><span>{item.label}</span></Inline>}
+        />
+        <Inline>
+          <Button size="sm" variant="outline" onclick={() => (files = updateTreeItem(files, "src", (x) => ({ children: [...x.children, { id: `new-${++made}`, label: `untitled-${made}.js` }] })))}>Add to src</Button>
+          <Button size="sm" variant="outline" onclick={() => (files = updateTreeItem(files, file, (x) => ({ label: `${x.label} (edited)` })))}>Rename selected</Button>
+          <Button size="sm" variant="outline" tone="danger" onclick={() => (files = updateTreeItem(files, file, null))}>Remove selected</Button>
+        </Inline>
+      </Stack>
+      <Stack>
+        <TreeView label="Permissions" multiple items={PERMISSIONS} selected={allowed} onSelectedChange={(ids) => (allowed = ids)} defaultExpanded={["billing", "team"]} />
+        <Text tone="muted">{allowed.join(", ") || "Nothing allowed"}</Text>
+      </Stack>
+    </Grid>
   );
 }
 
@@ -470,6 +514,10 @@ export default function Variants() {
 
       <Section title="Context menu" note="Right-click a file, hold a finger on it, or focus it and press Shift+F10.">
         <FileMenus />
+      </Section>
+
+      <Section title="Tree view" note="Arrow keys move, open and close. Remote fails the first time, so you can try again.">
+        <Trees />
       </Section>
 
       <Section title="Tables">
