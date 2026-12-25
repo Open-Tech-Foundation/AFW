@@ -23,7 +23,8 @@
 - `NavBar`: the bar at the top of a site. Its links are a row while they fit on one line, and behind a "Menu"
   button when they don't; there is no breakpoint to set. `NavBarMenu` holds links behind a button.
 - `ResizablePanels`, `ResizablePanel` and `ResizeHandle`: areas side by side or stacked, resized by dragging,
-  with the arrow keys, or with − and + buttons. A panel can be `collapsible`.
+  with the arrow keys, or with − and + buttons. A panel can be `collapsible`,
+  and `grip` shows a small handle on the line.
 - `VirtualList`: a long list that draws only the rows near what is in view. Rows can have any height, and
   `onEndReached` loads more.
 - `arrow` on `PopoverContent` and `Tooltip`: it points at the trigger, on whichever side the overlay ends up.

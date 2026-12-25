@@ -182,7 +182,8 @@ export function ResizablePanel({ defaultSize, minSize = 10, maxSize, collapsible
   );
 }
 
-export function ResizeHandle({ label, ...rest }) {
+// `grip` shows a small handle on the line, so that it can be moved is seen without pointing at it.
+export function ResizeHandle({ label, grip = false, ...rest }) {
   const group = $context(PanelsContext);
   const handle = $ref();
   let ready = $state(false);
@@ -266,7 +267,10 @@ export function ResizeHandle({ label, ...rest }) {
         }}
         onkeydown={onKey}
         onblur={() => (tapped = false)}
-      ></div>
+        data-grip={grip ? "" : undefined}
+      >
+        {grip ? <span class="afw-ui-panels-grip" aria-hidden="true"></span> : null}
+      </div>
       {tapped ? (
         <span class="afw-ui-panels-steps" onpointerdown={(e) => e.preventDefault()} onmousedown={(e) => e.preventDefault()}>
           <button type="button" tabindex="-1" aria-label={uiText("smaller")} onclick={() => step(-STEP * 2)}>

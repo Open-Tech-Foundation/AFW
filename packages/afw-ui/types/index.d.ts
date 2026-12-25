@@ -767,7 +767,7 @@ export const ResizablePanel: Component<{
   label?: string;
   children?: Child;
 }>;
-export const ResizeHandle: Component<{ label?: string }>;
+export const ResizeHandle: Component<{ label?: string; /** Show a small handle on the line. */ grip?: boolean }>;
 
 /** A long list that draws only the rows near what is in view. Rows can have any height. */
 export const VirtualList: Component<{

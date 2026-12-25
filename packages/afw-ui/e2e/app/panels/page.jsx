@@ -9,11 +9,11 @@ export default function PanelsPage() {
       <h1>Panels</h1>
       <ResizablePanels id="outer" style="block-size: 400px; max-inline-size: 1000px" onSizesChange={(s) => (log = s.map(Math.round).join())}>
         <ResizablePanel defaultSize={30} minSize="160px" collapsible label="Files" id="files"><button id="in-files">A file</button><p style="block-size: 900px">Files</p></ResizablePanel>
-        <ResizeHandle id="h1" />
+        <ResizeHandle id="h1" grip />
         <ResizablePanel minSize={30} id="middle">
           <ResizablePanels id="inner" direction="column">
             <ResizablePanel id="code">Code</ResizablePanel>
-            <ResizeHandle id="h2" />
+            <ResizeHandle id="h2" grip />
             <ResizablePanel defaultSize={30} maxSize={60} id="terminal">Terminal</ResizablePanel>
           </ResizablePanels>
         </ResizablePanel>

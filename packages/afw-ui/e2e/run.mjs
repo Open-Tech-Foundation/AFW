@@ -2708,6 +2708,8 @@ try {
     check((await aria("#h2")).way === "horizontal" && (await aria("#h3")).name === "Resize the outline", "stacked: horizontal; its own label wins");
 
     check(await js(`document.querySelector("#outline").tabIndex === 0 && !document.querySelector("#files").hasAttribute("tabindex")`), "text that scrolls can be focused, for the arrow keys");
+    const grips = await js(`["#h1", "#h2", "#h3"].map((id) => { const h = document.querySelector(id), g = h.querySelector(".afw-ui-panels-grip"); if (!g) return null; const a = h.getBoundingClientRect(), b = g.getBoundingClientRect(); return { w: b.width, h: b.height, inside: b.left >= a.left - 0.5 && b.right <= a.right + 0.5 && b.top >= a.top - 0.5 && b.bottom <= a.bottom + 0.5, middle: Math.abs(a.x + a.width / 2 - b.x - b.width / 2) < 1 && Math.abs(a.y + a.height / 2 - b.y - b.height / 2) < 1, hit: document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2) === g }; })`);
+    check(grips[2] === null && grips.slice(0, 2).every((g) => g.inside && g.middle && g.hit) && grips[0].h > grips[0].w && grips[1].w > grips[1].h, "with grip, a handle in the middle of the line, clear of the panels; none without", grips);
     await drag("#h1", 100, 0);
     let now = await sizes();
     check(near(now, [at[0] + 100, at[1] - 100, at[2]]), "dragging moves room between the two panels beside it", [at, now]);
