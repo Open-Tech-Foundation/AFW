@@ -3035,6 +3035,51 @@
   .afw-ui-panels-handle:focus-visible {
     outline: none; /* the line is the indicator */
   }
+  /* The grip, as wide as the handle: it covers no scrollbar either. */
+  .afw-ui-panels-handle[data-grip] {
+    min-inline-size: 0.75rem;
+    min-block-size: 0.75rem;
+  }
+  .afw-ui-panels-grip {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: 0.75rem;
+    block-size: 2rem;
+    margin: auto;
+    border: 1px solid var(--afw-ui-control-border);
+    border-radius: var(--afw-ui-radius-pill);
+    background: var(--afw-ui-surface);
+    color: var(--afw-ui-muted);
+  }
+  .afw-ui-panels-handle[aria-orientation="horizontal"] > .afw-ui-panels-grip {
+    inline-size: 2rem;
+    block-size: 0.75rem;
+  }
+  /* Two lines along the way it doesn't move. */
+  .afw-ui-panels-grip::before {
+    content: "";
+    box-sizing: border-box;
+    inline-size: 4px;
+    block-size: 0.75rem;
+    border-inline: 1px solid currentColor;
+  }
+  .afw-ui-panels-handle[aria-orientation="horizontal"] > .afw-ui-panels-grip::before {
+    inline-size: 0.75rem;
+    block-size: 4px;
+    border-inline: 0;
+    border-block: 1px solid currentColor;
+  }
+  .afw-ui-panels-handle:is(:hover, :focus-visible, [data-dragging]) > .afw-ui-panels-grip {
+    border-color: var(--afw-ui-accent-edge);
+    color: var(--afw-ui-accent-text);
+  }
+  .afw-ui-panels-divider:has(> .afw-ui-panels-steps) .afw-ui-panels-grip {
+    visibility: hidden; /* the buttons are there */
+  }
   .afw-ui-panels-steps {
     position: absolute;
     inset-block-start: calc(50% - 0.75rem);
