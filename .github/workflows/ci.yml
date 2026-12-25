@@ -51,7 +51,11 @@ jobs:
       # The pinned modern-web-guidance scanner over browser code (scripts/check-modern-web.mjs).
       - name: Modern web check
         run: tsr check-web
-      - run: tsr test
+      # A failure's lines become annotations, readable without a login (the logs are not).
+      - name: Tests
+        run: |
+          set -o pipefail
+          tsr test 2>&1 | tee test.log || { bash scripts/ci-annotate.sh test.log; exit 1; }
       - name: Release site build with prerendering and search
         run: tsr site-build
 
@@ -103,4 +107,5 @@ jobs:
         run: |
           echo "Chrome: $CHROME_BIN"
           "$CHROME_BIN" --version
-          tsr test-e2e
+          set -o pipefail
+          tsr test-e2e 2>&1 | tee e2e.log || { bash scripts/ci-annotate.sh e2e.log; exit 1; }
