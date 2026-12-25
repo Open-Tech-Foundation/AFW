@@ -16,9 +16,10 @@
 // - the trigger has no name → `aria-labelledby` the hint
 // - otherwise → `aria-describedby` the hint
 // Existing author ARIA always wins. A hint is for content the user can afford to miss;
-// anything they need belongs in the page or a <Popover> toggletip.
+// anything they need belongs in the page or a <Popover> toggletip. `arrow` points it at the
+// trigger.
 
-import { tether } from "../internal/position.js";
+import { tether, trackArrow } from "../internal/position.js";
 import { supportsInterest } from "../internal/support.js";
 
 const FOCUSABLE = "button, a[href], input, select, textarea, [tabindex]";
@@ -46,13 +47,18 @@ function nameFromContent(node) {
   return out;
 }
 
-export function Tooltip({ content, placement = "top", delay = 400, children }) {
+export function Tooltip({ content, placement = "top", delay = 400, arrow = false, children }) {
   const tipId = $id();
   const anchor = $ref();
   const tip = $ref();
+  const pointer = $ref();
+  const triggerOf = () => anchor.querySelector(FOCUSABLE) ?? anchor.firstElementChild;
+  $effect(() => {
+    if (pointer) return trackArrow(tip, triggerOf, pointer);
+  });
 
   onMount(() => {
-    const trigger = anchor.querySelector(FOCUSABLE) ?? anchor.firstElementChild;
+    const trigger = triggerOf();
     if (!trigger) return;
     const cleanups = [tether(tip, trigger, placement)];
 
@@ -127,6 +133,7 @@ export function Tooltip({ content, placement = "top", delay = 400, children }) {
       {children}
       <span ref={tip} id={tipId} popover="hint" role="tooltip" class="afw-ui-tooltip" data-placement={placement}>
         {content}
+        {arrow ? <span ref={pointer} class="afw-ui-arrow" aria-hidden="true"></span> : null}
       </span>
     </span>
   );

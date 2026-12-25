@@ -2,7 +2,8 @@
 // does not fit, alignment (mirrored in RTL), and clamping into the viewport.
 
 import { describe, expect, test } from "runtime:test";
-import { computePosition, restingRect } from "../internal/position.js";
+import { arrowPlace, computePosition, restingRect } from "../internal/position.js";
+import { swipedAway } from "../internal/swipe.js";
 
 const rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
 const vp = { vw: 1000, vh: 800 };
@@ -66,5 +67,32 @@ describe("restingRect", () => {
   test("otherwise its box is taken as it is, scaled by the app or not", () => {
     expect(restingRect(button({ getAnimations: () => [] })).left).toBe(11.5);
     expect(restingRect(button({})).width).toBe(97);
+  });
+});
+
+describe("arrowPlace", () => {
+  const button = rect(300, 200, 60, 30); // its middle: 330, 215
+
+  test("on the side that faces the anchor, at the anchor's middle", () => {
+    expect(arrowPlace(button, rect(300, 240, 200, 80))).toEqual({ side: "top", at: 30 });
+    expect(arrowPlace(button, rect(230, 110, 200, 80))).toEqual({ side: "bottom", at: 100 });
+    expect(arrowPlace(button, rect(370, 175, 200, 80))).toEqual({ side: "left", at: 40 });
+    expect(arrowPlace(button, rect(90, 175, 200, 80))).toEqual({ side: "right", at: 40 });
+  });
+
+  test("off the corners, in the middle of a tiny overlay, and nowhere when the two overlap", () => {
+    expect(arrowPlace(rect(300, 200, 10, 30), rect(300, 240, 200, 80)).at).toBe(14);
+    expect(arrowPlace(rect(490, 200, 10, 30), rect(300, 240, 200, 80)).at).toBe(186);
+    expect(arrowPlace(button, rect(320, 240, 20, 20)).at).toBe(10);
+    expect(arrowPlace(button, rect(300, 210, 200, 80))).toBeNull();
+  });
+});
+
+describe("swipedAway", () => {
+  test("far enough, or a flick; not a twitch", () => {
+    expect(swipedAway(170, 400, 0)).toBe(true);
+    expect(swipedAway(150, 400, 0.1)).toBe(false);
+    expect(swipedAway(40, 400, 0.9)).toBe(true);
+    expect(swipedAway(10, 400, 2)).toBe(false);
   });
 });

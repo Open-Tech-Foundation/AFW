@@ -118,12 +118,13 @@ export function tether(floating, anchor, placement = "bottom-start") {
       s.setProperty("inset", "auto");
       // The gap sits on the placement's axis only: below/above → block margins, beside →
       // inline margins (flips keep the same axis).
-      const side = parse(current())[1];
+      // Centered beside it, the gap is on all sides: it may end up below (see the fallbacks).
+      const [, side, align] = parse(current());
       const vertical = side === "top" || side === "bottom";
-      s.setProperty("margin", vertical ? "var(--afw-ui-offset, 4px) 0" : "0 var(--afw-ui-offset, 4px)");
+      s.setProperty("margin", vertical ? "var(--afw-ui-offset, 4px) 0" : align === "center" ? "var(--afw-ui-offset, 4px)" : "0 var(--afw-ui-offset, 4px)");
       s.setProperty("position-area", parse(current())[0]);
-      // Beside its anchor with no room on either side: below it, rather than over it.
-      s.setProperty("position-try-fallbacks", `flip-block, flip-inline, flip-block flip-inline${vertical ? "" : ", block-end span-inline-end"}`);
+      // Beside its anchor with no room on either side: below it, or above, rather than over it.
+      s.setProperty("position-try-fallbacks", `flip-block, flip-inline, flip-block flip-inline${vertical ? "" : ", block-end span-inline-end, block-end, block-start"}`);
     };
     apply();
     const onToggle = (event) => event.newState === "open" && apply();
@@ -171,6 +172,72 @@ export function tether(floating, anchor, placement = "bottom-start") {
     floating.removeEventListener("toggle", onToggle);
     removeEventListener("scroll", schedule, { capture: true });
     removeEventListener("resize", schedule);
+    if (frame) cancelAnimationFrame(frame);
+  };
+}
+
+/**
+ * Where an arrow goes on an overlay with rect `f`, for the anchor rect `a`: the overlay's
+ * `side` that faces the anchor, and how far along it (`at`), kept off the corners. `null`
+ * when the two overlap, as there is nothing to point at then. Exported for the unit tests.
+ */
+export function arrowPlace(a, f, inset = 14) {
+  const side = f.top >= a.bottom - 1 ? "top" : f.bottom <= a.top + 1 ? "bottom" : f.left >= a.right - 1 ? "left" : f.right <= a.left + 1 ? "right" : null;
+  if (!side) return null;
+  const [middle, from, length] = side === "top" || side === "bottom" ? [(a.left + a.right) / 2, f.left, f.right - f.left] : [(a.top + a.bottom) / 2, f.top, f.bottom - f.top];
+  const near = Math.min(inset, length / 2);
+  return { side, at: Math.max(near, Math.min(middle - from, length - near)) };
+}
+
+/**
+ * Keep `arrow` (a child of the tethered `floating`) pointing at `anchorOf()`, asked for on
+ * each open: the trigger may render after the overlay does. Measured, not
+ * styled: CSS can say which fallback was used in one engine only, and never where the anchor
+ * is along the edge. Sets `data-side` and `--afw-ui-arrow-at`; a theme draws it.
+ */
+export function trackArrow(floating, anchorOf, arrow) {
+  let frame = 0;
+  const place = () => {
+    frame = 0;
+    const anchor = anchorOf();
+    if (!anchor || !floating.matches(":popover-open")) return;
+    const r = floating.getBoundingClientRect();
+    // Without the slide it may be in the middle of.
+    const [dx = 0, dy = 0] = (getComputedStyle(floating).translate || "").split(" ").map((v) => Number.parseFloat(v) || 0);
+    const f = { left: r.left - dx, right: r.right - dx, top: r.top - dy, bottom: r.bottom - dy };
+    const found = arrowPlace(restingRect(anchor), f);
+    if (!found) return arrow.removeAttribute("data-side");
+    const border = found.side === "top" || found.side === "bottom" ? floating.clientLeft : floating.clientTop;
+    arrow.style.setProperty("--afw-ui-arrow-at", `${Math.round((found.at - border) * 10) / 10}px`);
+    arrow.setAttribute("data-side", found.side);
+  };
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(place);
+  };
+  const resized = typeof ResizeObserver === "function" ? new ResizeObserver(schedule) : null;
+  const stop = () => {
+    removeEventListener("scroll", schedule, { capture: true });
+    removeEventListener("resize", schedule);
+    resized?.disconnect();
+  };
+  const onToggle = (e) => {
+    if (e.type === "beforetoggle") {
+      if (e.newState === "open") schedule(); // shown by then, and not painted yet
+      return;
+    }
+    stop();
+    if (e.newState !== "open") return;
+    place();
+    addEventListener("scroll", schedule, { capture: true, passive: true });
+    addEventListener("resize", schedule, { passive: true });
+    resized?.observe(floating);
+  };
+  floating.addEventListener("beforetoggle", onToggle);
+  floating.addEventListener("toggle", onToggle);
+  return () => {
+    floating.removeEventListener("beforetoggle", onToggle);
+    floating.removeEventListener("toggle", onToggle);
+    stop();
     if (frame) cancelAnimationFrame(frame);
   };
 }

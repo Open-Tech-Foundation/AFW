@@ -200,7 +200,7 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `window.__afwDataReady === true`
         : path === "/status/"
         ? `window.__afwStatusReady === true`
-        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/"].includes(path)
+        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/"].includes(path)
         ? `window.__afwReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
@@ -2286,9 +2286,200 @@ try {
     check((await js(`window.__errors.length`)) === 0, "nothing is logged", await js(`window.__errors`));
   }
 
+  {
+    console.log("\n▶ arrows, long breadcrumbs and swiping");
+    await viewport(1100);
+    await load({ scripts: false, path: "/extras/" });
+    check((await js(`document.querySelectorAll("#trail a").length`)) === 5, "the whole trail is in the HTML");
+    await load({ path: "/extras/" });
+    check((await js(`window.__removed.length + window.__errors.length`)) === 0, "the page is adopted, not rebuilt", await js(`[window.__removed, window.__errors]`));
+
+    // How far the arrow's middle is from the middle of its trigger, and from the overlay's edge.
+    const arrow = (overlay, trigger) => js(`(() => {
+      const o = document.querySelector(${JSON.stringify(overlay)}), a = o.querySelector(".afw-ui-arrow"), side = a.dataset.side;
+      const r = o.getBoundingClientRect(), t = document.querySelector(${JSON.stringify(trigger)}).getBoundingClientRect(), p = a.getBoundingClientRect();
+      const x = p.x + p.width / 2, y = p.y + p.height / 2, upright = side === "top" || side === "bottom";
+      return { side, off: Math.abs(upright ? x - (t.x + t.width / 2) : y - (t.y + t.height / 2)), edge: Math.abs({ top: y - r.top, bottom: y - r.bottom, left: x - r.left, right: x - r.right }[side]), seen: getComputedStyle(a).display === "block" && getComputedStyle(o).overflowY === "visible" };
+    })()`);
+    const good = (a, side) => a.side === side && a.off <= 1 && a.edge <= 1 && a.seen;
+    for (const [side, facing] of [["bottom-start", "top"], ["bottom-end", "top"], ["top", "bottom"], ["right", "left"], ["left", "right"]]) {
+      await js(`document.querySelector('[data-pop="${side}"]').scrollIntoView({ block: "center", behavior: "instant" })`);
+      await js(`window.__first = null; document.querySelector(".pop-${side}").addEventListener("beforetoggle", () => requestAnimationFrame(() => requestAnimationFrame(() => (window.__first ??= document.querySelector(".pop-${side} .afw-ui-arrow").dataset.side))), { once: true })`);
+      await click(`[data-pop="${side}"]`);
+      await sleep(200);
+      const a = await arrow(`.pop-${side}`, `[data-pop="${side}"]`);
+      check(good(a, facing), `${side}: the arrow points at the middle of the button`, a);
+      check((await js(`window.__first`)) === facing, `${side}: from its first frame`, await js(`window.__first`));
+      if (side === "top") {
+        // No room above any more: the browser turns it over, and the arrow with it.
+        await viewport(1100, 320);
+        await js(`document.querySelector('[data-pop="top"]').scrollIntoView({ block: "start", behavior: "instant" })`);
+        await sleep(250);
+        const over = await arrow(".pop-top", `[data-pop="top"]`);
+        check(good(over, "top"), "turned over by scrolling, it points up", over);
+        await viewport(1100);
+        await sleep(150);
+      }
+      await closesInPlace(`document.querySelector(".pop-${side}")`, `el.hidePopover()`, `${side}: it closes where it was`);
+    }
+    await js(`document.querySelector("#hint").scrollIntoView({ block: "center", behavior: "instant" })`);
+    const at = await center("#hint");
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...at });
+    check(await until(`document.querySelector(".afw-ui-tooltip").matches(":popover-open")`, 3000), "the tooltip opens");
+    await sleep(200);
+    check(good(await arrow(".afw-ui-tooltip", "#hint"), "bottom"), "a tooltip's arrow points at its button", await arrow(".afw-ui-tooltip", "#hint"));
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 });
+    // The same, rendered in the browser: the button comes after its overlay there.
+    await js(`window.addLate()`);
+    await sleep(60);
+    await js(`document.querySelector("#late").scrollIntoView({ block: "center", behavior: "instant" })`);
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...(await center("#late")) });
+    await js(`[...document.querySelectorAll(".afw-ui-tooltip")].find((t) => t.textContent.includes("browser")).classList.add("tip-late")`);
+    await until(`document.querySelector(".tip-late").matches(":popover-open")`, 3000);
+    await sleep(200);
+    check(good(await arrow(".tip-late", "#late"), "bottom"), "one added later points at its button too", await arrow(".tip-late", "#late"));
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 });
+    await click(`[data-pop="late"]`);
+    await sleep(200);
+    check(good(await arrow(".pop-late", '[data-pop="late"]'), "top"), "and a popover added later", await arrow(".pop-late", '[data-pop="late"]'));
+    await press("Escape");
+    await click(`[data-pop="tall"]`);
+    await sleep(200);
+    const tall = await js(`(() => { const b = document.querySelector(".pop-tall .afw-ui-popover-body"), r = b.getBoundingClientRect(); b.scrollTop = 1e5; return { fits: r.height <= innerHeight, scrolls: b.scrollTop > 100 }; })()`);
+    check(tall.fits && tall.scrolls, "a tall popover with an arrow scrolls inside", tall);
+    await press("Escape");
+
+    // Breadcrumbs
+    const trail = (id = "trail") => js(`[...document.querySelectorAll("#${id} .afw-ui-breadcrumbs-item")].map((li) => li.querySelector("button, a").textContent.trim()).join(" / ")`);
+    const lines = (id = "trail") => js(`new Set([...document.querySelectorAll("#${id} .afw-ui-breadcrumbs-item")].map((li) => Math.round((li.getBoundingClientRect().top + li.getBoundingClientRect().bottom) / 10))).size`);
+    check((await trail()) === "Home / Customers / Northwind Traders / Orders / Order 1042", "a trail that fits is whole", await trail());
+    await viewport(320);
+    await sleep(250);
+    check((await trail()) === "Home / … / Orders / Order 1042" && (await lines()) === 1, "in a narrow window its middle folds into one button", [await trail(), await lines()]);
+    check((await js(`document.querySelectorAll("#wraps a").length`)) === 5 && (await lines("wraps")) > 1, "collapse={false} wraps instead");
+    check((await js(`[...document.querySelectorAll("#trail [aria-current=page]")].map((a) => a.textContent.trim()).join()`)) === "Order 1042", "the last is still the current page");
+    for (const side of ["left", "right"]) {
+      await js(`document.querySelector('[data-pop="${side}"]').scrollIntoView({ block: "center", behavior: "instant" })`);
+      await js(`document.querySelector('[data-pop="${side}"]').click()`);
+      await sleep(220);
+      const over = await js(`(() => { const p = document.querySelector(".pop-${side}").getBoundingClientRect(), t = document.querySelector('[data-pop="${side}"]').getBoundingClientRect(); return { covers: p.left < t.right && p.right > t.left && p.top < t.bottom && p.bottom > t.top, inside: p.left >= 0 && p.right <= innerWidth }; })()`);
+      const a = await arrow(`.pop-${side}`, `[data-pop="${side}"]`);
+      check(!over.covers && over.inside && a.seen && a.off <= 1, `${side}, with no room beside the button: below or above it, still pointing`, [over, a]);
+      await js(`document.querySelector(".pop-${side}").hidePopover()`);
+    }
+    const more = await js(`(() => { const b = document.querySelector("#trail button"), r = b.getBoundingClientRect(); return [b.getAttribute("aria-label"), r.width >= 24 && r.height >= 24]; })()`);
+    check(more[0] === "Show hidden pages" && more[1], "the button has a name and is big enough", more);
+    await js(`document.querySelector("#trail button").focus()`);
+    await press("Enter");
+    check(await until(`document.querySelector("#trail .afw-ui-popover").matches(":popover-open")`), "it opens with the keyboard");
+    check((await js(`[...document.querySelectorAll("#trail .afw-ui-popover a")].map((a) => a.textContent.trim()).join()`)) === "Customers,Northwind Traders", "with the pages left out, in order");
+    await press("Tab");
+    check((await active()) === "Customers", "Tab goes into it", await active());
+    await closesInPlace(`document.querySelector("#trail .afw-ui-popover")`, `el.hidePopover()`, "it closes where it was");
+    await js(`window.shorter()`);
+    await sleep(100);
+    check((await trail()) === "Home / Customers / Northwind Traders", "a short trail never folds", await trail());
+    await js(`window.whole()`);
+    await sleep(100);
+    check((await trail()).includes("…"), "a new long one does");
+    await viewport(1100);
+    await sleep(250);
+    check(!(await trail()).includes("…"), "with room again it is whole", await trail());
+    await viewport(320);
+    await load({ path: "/extras/" });
+    check((await trail()).includes("…") && (await lines()) === 1, "opened narrow, it is folded too", await trail());
+
+    // Swiping, with real touches.
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+    const finger = async (type, x, y) => { await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] }); await sleep(16); };
+    const swipe = async ([x, y], [dx, dy], { steps = 12, rest = 0, lift = true } = {}) => {
+      await finger("touchStart", x, y);
+      for (let i = 1; i <= steps; i++) await finger("touchMove", x + (dx * i) / steps, y + (dy * i) / steps);
+      if (rest) { await sleep(rest); await finger("touchMove", x + dx, y + dy + 0.5); }
+      if (lift) await finger("touchEnd");
+    };
+    const D = (side) => `document.querySelector(".d-${side}")`;
+    const openIt = async (side) => { await js(`document.querySelector('[data-open="${side}"]').click()`); await until(`${D(side)}.matches(":modal")`); await sleep(280); };
+    const boxOf = (side) => js(`(() => { const r = ${D(side)}.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`);
+    await viewport(400, 800);
+    for (const [side, way] of [["start", [-1, 0]], ["end", [1, 0]], ["top", [0, -1]], ["bottom", [0, 1]]]) {
+      await openIt(side);
+      const r = await boxOf(side);
+      const from = [r.x + r.w / 2 - way[0] * r.w * 0.3, side === "top" ? r.y + r.h - 40 : r.y + 170];
+      const size = way[0] ? r.w : r.h;
+      const by = (part) => way.map((v) => v * size * part);
+      await swipe(from, by(0.25), { rest: 150, lift: false });
+      const held = await boxOf(side);
+      const went = way[0] ? (held.x - r.x) * way[0] : (held.y - r.y) * way[1];
+      check(went > size * 0.12 && went < size * 0.3, `${side}: the drawer follows the finger`, [went, size]);
+      check((await js(`Number(getComputedStyle(${D(side)}, "::backdrop").opacity)`)) < 0.95, `${side}: and its backdrop fades`);
+      await finger("touchEnd");
+      await sleep(300);
+      const back = await boxOf(side);
+      check((await js(`${D(side)}.open`)) && Math.abs(back.x - r.x) + Math.abs(back.y - r.y) < 1 && !(await js(`${D(side)}.getAttribute("style")`)), `${side}: let go early, it goes back`, back);
+      // Far enough: it goes on from under the finger to its edge, never back in between.
+      await js(`(() => { const el = ${D(side)}; window.__path = []; const tick = () => { if (getComputedStyle(el).display === "none") return; const r = el.getBoundingClientRect(); window.__path.push(Math.round(${way[0] ? `r.x * ${way[0]}` : `r.y * ${way[1]}`})); requestAnimationFrame(tick); }; tick(); })()`);
+      await swipe(from, by(side === "bottom" ? 0.6 : 0.55));
+      check(await until(`!${D(side)}.open`), `${side}: a swipe closes it`);
+      await sleep(260);
+      const path = await js(`window.__path`);
+      check(path.every((v, i) => i === 0 || v >= path[i - 1] - 1), `${side}: straight out, with no jump back`, path.filter((v, i) => i && v < path[i - 1] - 1));
+      check(await until(`document.querySelector("#state").textContent === "${side} false"`), `${side}: the app hears of it`);
+    }
+    // What is not a swipe
+    await openIt("end");
+    const e = await boxOf("end");
+    await swipe([e.x + e.w / 2, e.y + 170], [10, 200]);
+    check(await js(`${D("end")}.open`), "a finger going down doesn't close a side drawer");
+    await swipe([e.x + e.w - 60, e.y + 170], [-200, 0]);
+    check(await js(`${D("end")}.open`), "nor one going the other way");
+    const wide = await center(".d-end .wide");
+    await js(`document.querySelector(".d-end .wide").scrollLeft = 400`);
+    await swipe([wide.x - 60, wide.y], [170, 0]);
+    await sleep(200);
+    check(await js(`${D("end")}.open && document.querySelector(".d-end .wide").scrollLeft < 390`), "something in it that scrolls that way scrolls first", await js(`document.querySelector(".d-end .wide").scrollLeft`));
+    await js(`window.refuse(true)`);
+    await swipe([e.x + 60, e.y + 170], [e.w * 0.6, 0]);
+    await sleep(300);
+    check((await js(`${D("end")}.open`)) && Math.abs((await boxOf("end")).x - e.x) < 1, "a guard keeps it open, and it goes back", await boxOf("end"));
+    await js(`window.refuse(false); ${D("end")}.close()`);
+    await sleep(250);
+    await openIt("bottom");
+    const b = await boxOf("bottom");
+    await js(`${D("bottom")}.scrollTop = 200`);
+    await swipe([200, b.y + 300], [0, 150]);
+    await sleep(200);
+    check(await js(`${D("bottom")}.open && ${D("bottom")}.scrollTop < 200`), "a bottom drawer scrolls back to its top first");
+    await js(`${D("bottom")}.close()`);
+    await sleep(250);
+    await openIt("fixed");
+    const f = await boxOf("fixed");
+    await swipe([f.x + f.w - 60, f.y + 170], [-f.w * 0.7, 0]); // the other way is the browser's own "back"
+    check(await js(`${D("fixed")}.open`), "swipeToClose={false} turns it off");
+    await js(`${D("fixed")}.close()`);
+    await js(`document.documentElement.dir = "rtl"`);
+    await openIt("end");
+    const l = await boxOf("end");
+    await swipe([l.x + l.w - 60, l.y + 170], [-l.w * 0.6, 0]);
+    check(l.x < 1 && (await until(`!${D("end")}.open`)), "right to left, the end is the left edge");
+    await js(`document.documentElement.dir = ""`);
+    check((await js(`window.__errors.length`)) === 0, "nothing is logged", await js(`window.__errors`));
+
+    await load({ path: "/shell/" });
+    await until(`document.querySelector(".afw-ui-shell").dataset.layout === "drawer"`);
+    await js(`document.querySelector(".afw-ui-shell-menu-button").click()`);
+    await sleep(300);
+    const side = `document.querySelector(".afw-ui-shell-sidebar")`;
+    check(await js(`${side}.matches(":popover-open")`), "the app's sidebar is open");
+    await swipe([220, 400], [-170, 0]);
+    check(await until(`!${side}.matches(":popover-open") && document.activeElement.classList.contains("afw-ui-shell-menu-button")`), "a swipe closes it, and the focus goes to the menu button", await js(`document.activeElement.outerHTML.slice(0, 80)`));
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+    await viewport(1100);
+  }
+
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());
@@ -2317,6 +2508,8 @@ try {
   await click(`[data-name="export"]`);
   check(await until(shown("export-menu")), "its submenu opens");
   clean("the submenu passes", await audit());
+  await auditOpen("/extras/", 1100, '[data-pop="bottom-start"]', `document.querySelector(".pop-bottom-start").matches(":popover-open")`, "a popover with an arrow");
+  await auditOpen("/extras/", 320, "#trail button", `document.querySelector("#trail .afw-ui-popover").matches(":popover-open")`, "the pages a trail left out");
   await auditOpen("/", 1100, ".afw-ui-popover-trigger", `document.querySelector(".afw-ui-popover").matches(":popover-open")`, "the popover");
   await auditOpen("/", 1100, "#first", `document.querySelector(".afw-ui-toaster")?.matches(":popover-open")`, "a toast");
   await auditOpen("/shell/", 390, ".afw-ui-shell-menu-button", `document.querySelector(".afw-ui-shell-sidebar").matches(":popover-open")`, "the drawer");

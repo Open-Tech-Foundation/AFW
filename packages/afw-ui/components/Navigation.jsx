@@ -20,6 +20,7 @@ import { localizePath, router } from "@opentf/afw";
 import { isCurrentPath, navigateOnClick } from "../internal/navigate.js";
 import { uiText } from "../internal/texts.js";
 import { Select } from "./Choice.jsx";
+import { Popover, PopoverContent, PopoverTrigger } from "./Popover.jsx";
 import { Heading } from "./Typography.jsx";
 
 // Roles rather than <ul>/<li>: each entry is a component, whose host element would sit
@@ -84,20 +85,87 @@ export function PageHeader({ title, description, children, ...rest }) {
 
 // `items`: `{ label, href }` from the root to the current page (the last item). Separators
 // are drawn by CSS and hidden from screen readers.
-export function Breadcrumbs({ items = [], label, ...rest }) {
+//
+// A trail of more than three that doesn't fit on one line keeps its first and its last two
+// pages; the rest are links behind a "…" button. `collapse={false}` lets it wrap instead, as it
+// does without script.
+export function Breadcrumbs({ items = [], label, collapse = true, ...rest }) {
+  const list = $ref();
+  let folded = $state(false);
+  let open = $state(false);
+  let natural = 0; // the width of the whole trail on one line, from when it last showed
+  const shown = $derived(folded && items.length > 3 ? [items[0], { hidden: items.slice(1, -2) }, ...items.slice(-2)] : items);
+
+  const fit = () => {
+    if (!list) return;
+    if (!collapse || items.length <= 3) {
+      folded = false;
+      return;
+    }
+    if (!folded) {
+      const gap = Number.parseFloat(getComputedStyle(list).columnGap) || 0;
+      natural = [...list.children].reduce((sum, li) => sum + li.getBoundingClientRect().width + gap, -gap);
+    }
+    folded = natural > list.clientWidth + 1;
+  };
+  // Another page, another trail: measure the whole of it, before it is painted.
+  $effect(() => {
+    void [items, collapse];
+    folded = false;
+    open = false;
+    queueMicrotask(fit);
+  });
+  onMount(() => {
+    if (typeof ResizeObserver !== "function") return;
+    let frame = 0;
+    const resized = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    });
+    resized.observe(list);
+    return () => {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+    };
+  });
+
   return (
     <nav {...rest} class={["afw-ui-breadcrumbs", rest.class]} aria-label={label ?? uiText("breadcrumbs")}>
-      <ol class="afw-ui-breadcrumbs-list">
-        {items.map((item, i) => (
-          <li key={item.href ?? i} class="afw-ui-breadcrumbs-item">
-            <a
-              href={localizePath(item.href)}
-              class="afw-ui-breadcrumbs-link"
-              aria-current={i === items.length - 1 ? "page" : undefined}
-              onclick={navigateOnClick}
-            >
-              {item.label}
-            </a>
+      <ol ref={list} class="afw-ui-breadcrumbs-list">
+        {shown.map((item, i) => (
+          <li key={item.hidden ? "…" : (item.href ?? i)} class="afw-ui-breadcrumbs-item">
+            {item.hidden ? (
+              <Popover open={open} onOpenChange={(next) => (open = next)}>
+                <PopoverTrigger class="afw-ui-breadcrumbs-more" aria-label={uiText("hiddenPages")}>…</PopoverTrigger>
+                <PopoverContent class="afw-ui-breadcrumbs-hidden">
+                  <ol class="afw-ui-breadcrumbs-hidden-list">
+                    {item.hidden.map((page) => (
+                      <li key={page.href}>
+                        <a
+                          href={localizePath(page.href)}
+                          class="afw-ui-breadcrumbs-hidden-link"
+                          onclick={(e) => {
+                            open = false;
+                            navigateOnClick(e);
+                          }}
+                        >
+                          {page.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                </PopoverContent>
+              </Popover>
+            ) : (
+              <a
+                href={localizePath(item.href)}
+                class="afw-ui-breadcrumbs-link"
+                aria-current={item === items[items.length - 1] ? "page" : undefined}
+                onclick={navigateOnClick}
+              >
+                {item.label}
+              </a>
+            )}
           </li>
         ))}
       </ol>

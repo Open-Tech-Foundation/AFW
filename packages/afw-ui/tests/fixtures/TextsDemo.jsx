@@ -31,7 +31,7 @@ export function Everything(props) {
       <AppShellHeader><AppShellMenuButton /></AppShellHeader>
       <AppShellSidebar><SideNav><SideNavItem href="/">Ω</SideNavItem></SideNav></AppShellSidebar>
       <AppShellMain>
-        <Breadcrumbs items={[{ href: "/", label: "Ω" }]} />
+        <Breadcrumbs items={["/", "/a", "/b", "/c", "/d"].map((href) => ({ href, label: "Ω" }))} />
         <Pagination page={2} pageCount={3} pageSize={10} />
         <TextLink href="https://example.com" external>Ω</TextLink>
         <CodeBlock>Ω</CodeBlock>

@@ -17,7 +17,7 @@
 //   sidebar is an ordinary column, always shown.
 // - Narrow: the sidebar becomes a drawer — a `popover="manual"` with `role="dialog"` and
 //   `aria-modal`, opened by the menu button. While open the header and main are inert;
-//   Esc, a click outside, choosing a link, or the menu button close it, and focus returns
+//   Esc, a click outside, a swipe back, choosing a link, or the menu button close it, and focus returns
 //   to the menu button.
 // - Main is a measuring region: responsive layout props inside it follow its width.
 // - The shell sets `data-layout="sidebar" | "drawer"` and `data-drawer-open`, so a theme
@@ -26,6 +26,7 @@
 
 import { ContextProvider, createContext } from "@opentf/afw";
 import { breakpointLength } from "../internal/responsive.js";
+import { swipeAway } from "../internal/swipe.js";
 import { uiText } from "../internal/texts.js";
 
 const ShellContext = createContext(null);
@@ -181,7 +182,10 @@ export function AppShellSidebar({ label, children, ...rest }) {
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer, true);
     el.addEventListener("click", onClick);
+    // A finger can push it back to its edge (the left one).
+    const stopSwipe = swipeAway(el, { toward: () => (shell?.isOpen() && shell.layout() === "drawer" ? "left" : null), close });
     return () => {
+      stopSwipe();
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onPointer, true);
       el.removeEventListener("click", onClick);

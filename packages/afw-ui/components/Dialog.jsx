@@ -32,6 +32,7 @@ import { ContextProvider, createContext } from "@opentf/afw";
 import { buttonClass, buttonVariant } from "../internal/button-look.js";
 import { invoker } from "../internal/invoke.js";
 import { supportsClosedBy } from "../internal/support.js";
+import { swipeAway } from "../internal/swipe.js";
 import { uiText } from "../internal/texts.js";
 
 const DialogContext = createContext(null);
@@ -103,7 +104,7 @@ function lightDismiss(dialog) {
   };
 }
 
-export function DialogContent({ closedby = "closerequest", closeButton, closeLabel, children, ...rest }) {
+export function DialogContent({ closedby = "closerequest", closeButton, closeLabel, swipe, children, ...rest }) {
   const dialog = $context(DialogContext);
   const el = $ref();
   const closer = $ref();
@@ -148,6 +149,20 @@ export function DialogContent({ closedby = "closerequest", closeButton, closeLab
 
     const stopDismiss = supportsClosedBy() ? null : lightDismiss(el);
 
+    // A drawer: a finger can push it back to its edge. Like Esc, a `cancel` listener can refuse.
+    const stopSwipe = swipeAway(el, {
+      toward: () => {
+        if (!swipe || !el.open || closedby === "none" || rest.role === "alertdialog") return null;
+        if (swipe === "top") return "up";
+        if (swipe === "bottom") return "down";
+        return (swipe === "start") === (getComputedStyle(el).direction === "rtl") ? "right" : "left";
+      },
+      close: () => {
+        if (typeof el.requestClose === "function") el.requestClose();
+        else if (el.dispatchEvent(new Event("cancel", { cancelable: true }))) el.close();
+      },
+    });
+
     // Describe the dialog by its description only when one is rendered.
     if (dialog && el.querySelector(`[id="${dialog.descriptionId}"]`)) {
       el.setAttribute("aria-describedby", dialog.descriptionId);
@@ -157,6 +172,7 @@ export function DialogContent({ closedby = "closerequest", closeButton, closeLab
       sync.disconnect();
       el.removeEventListener("cancel", onCancel);
       stopDismiss?.();
+      stopSwipe();
     };
   });
 
@@ -183,9 +199,9 @@ export function DialogContent({ closedby = "closerequest", closeButton, closeLab
 
 // A modal panel along one edge: "start", "end", "top" or "bottom" (start and end follow the
 // writing direction). A press outside closes it, unless `closedby` says otherwise.
-export function DrawerContent({ side = "end", closedby = "any", closeButton, closeLabel, children, ...rest }) {
+export function DrawerContent({ side = "end", closedby = "any", swipeToClose = true, closeButton, closeLabel, children, ...rest }) {
   return (
-    <DialogContent {...rest} closedby={closedby} closeButton={closeButton} closeLabel={closeLabel} class={["afw-ui-drawer", rest.class]} data-side={side}>
+    <DialogContent {...rest} closedby={closedby} swipe={swipeToClose ? side : undefined} closeButton={closeButton} closeLabel={closeLabel} class={["afw-ui-drawer", rest.class]} data-side={side}>
       {children}
     </DialogContent>
   );

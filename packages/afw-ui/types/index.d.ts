@@ -69,6 +69,8 @@ export const DrawerContent: Component<DialogCloseButton & {
   side?: "start" | "end" | "top" | "bottom";
   /** Default "any": a press outside closes it too. */
   closedby?: "any" | "closerequest" | "none";
+  /** A finger can push it back to its edge. Default true; never with `closedby="none"`. */
+  swipeToClose?: boolean;
   children?: Child;
 }>;
 export const DialogTitle: Component<{ children?: Child }>;
@@ -82,7 +84,7 @@ export const Popover: Component<{
   children?: Child;
 }>;
 export const PopoverTrigger: Component<ButtonLook & { children?: Child }>;
-export const PopoverContent: Component<{ placement?: Placement; mode?: "auto" | "manual"; children?: Child }>;
+export const PopoverContent: Component<{ placement?: Placement; mode?: "auto" | "manual"; /** Points at the trigger. */ arrow?: boolean; children?: Child }>;
 export const PopoverClose: Component<ButtonLook & { children?: Child }>;
 
 export const Tooltip: Component<{
@@ -90,6 +92,8 @@ export const Tooltip: Component<{
   placement?: Placement;
   /** Hover delay in ms before it opens (fallback path; native uses `interest-delay`). */
   delay?: number;
+  /** Points at the trigger. */
+  arrow?: boolean;
   children?: Child;
 }>;
 
@@ -744,7 +748,12 @@ export const Stepper: Component<{
   /** Makes the steps buttons. */
   onStepChange?: (step: number) => void;
 }>;
-export const Breadcrumbs: Component<{ items: { label: Child; href: string }[]; label?: string }>;
+export const Breadcrumbs: Component<{
+  items: { label: Child; href: string }[];
+  label?: string;
+  /** Default true: a trail that doesn't fit shows the first and last two, and "…" for the rest. */
+  collapse?: boolean;
+}>;
 export const Pagination: Component<{
   page: number;
   pageCount: number;
@@ -838,6 +847,8 @@ export interface UITexts {
   mainNavigation?: string;
   /** Breadcrumbs */
   breadcrumbs?: string;
+  /** Show hidden pages */
+  hiddenPages?: string;
   /** Pagination */
   pagination?: string;
   /** Page {page} */

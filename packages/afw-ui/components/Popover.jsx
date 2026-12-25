@@ -13,12 +13,13 @@
 // The trigger reports `aria-expanded`, kept in sync from the popover's `toggle` event
 // (the popover is the source of truth: Esc, light dismiss or script can close it).
 // Content is a plain container; give it a name (`aria-label`/`aria-labelledby`) and a
-// `role` when it is more than plain content.
+// `role` when it is more than plain content. `arrow` points it at the trigger; the content
+// then scrolls inside it, as the arrow sticks out.
 
 import { ContextProvider, createContext } from "@opentf/afw";
 import { buttonClass, buttonVariant } from "../internal/button-look.js";
 import { invoker } from "../internal/invoke.js";
-import { tether } from "../internal/position.js";
+import { tether, trackArrow } from "../internal/position.js";
 
 const PopoverContext = createContext(null);
 
@@ -65,9 +66,13 @@ export function PopoverTrigger({ variant, tone, size, children, ...rest }) {
   );
 }
 
-export function PopoverContent({ placement = "bottom-start", mode = "auto", children, ...rest }) {
+export function PopoverContent({ placement = "bottom-start", mode = "auto", arrow = false, children, ...rest }) {
   const popover = $context(PopoverContext);
   const el = $ref();
+  const tip = $ref();
+  $effect(() => {
+    if (tip) return trackArrow(el, () => document.getElementById(popover?.triggerId), tip);
+  });
 
   // Not before it is in the document, where `showPopover()` throws.
   let mounted = $state(false);
@@ -109,7 +114,8 @@ export function PopoverContent({ placement = "bottom-start", mode = "auto", chil
       class={["afw-ui-popover", rest.class]}
       data-placement={placement}
     >
-      {children}
+      {arrow ? <span ref={tip} class="afw-ui-arrow" aria-hidden="true"></span> : null}
+      <div class="afw-ui-popover-body">{children}</div>
     </div>
   );
 }

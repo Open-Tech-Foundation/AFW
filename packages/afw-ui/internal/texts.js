@@ -36,6 +36,7 @@ export const TEXTS = {
   navigation: "Navigation",
   mainNavigation: "Main",
   breadcrumbs: "Breadcrumbs",
+  hiddenPages: "Show hidden pages",
   pagination: "Pagination",
   page: "Page {page}",
   rowsPerPage: "Rows per page",

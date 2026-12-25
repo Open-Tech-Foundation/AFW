@@ -17,6 +17,11 @@
 - `TreeView`: files, categories or permissions, with one selected or, with `multiple`, checkboxes that a folder
   passes on. `loadChildren` fetches a folder when it opens, and `renderItem` draws the rows.
 - `updateTreeItem(items, id, patch)`: the tree's data with one item changed or removed, at any depth.
+- `arrow` on `PopoverContent` and `Tooltip`: it points at the trigger, on whichever side the overlay ends up.
+- A drawer can be swiped back to its edge with a finger, and so can the sidebar of `AppShell` on small screens.
+  A `cancel` listener can refuse, as for Esc. `swipeToClose={false}` on `DrawerContent` turns it off.
+- `Breadcrumbs` that don't fit on one line show the first and the last two pages, and a "…" button with the rest.
+  `collapse={false}` lets them wrap, as before.
 - Every field takes `{...form.register("name")}` of `@opentf/afw-form`: numbers, lists, ranges, dates and
   files arrive as what they are, and the field shows its error once the person has left it or tried to
   submit. Needs the `@opentf/afw-form` released with this version.
