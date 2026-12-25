@@ -3062,6 +3062,9 @@ try {
     clean(`${path} passes`, await audit());
     clean(`${path} fits a 320px screen`, await audit.reflow());
     clean(`${path} passes at 320px`, await audit());
+    // Other machines have other fonts: targets must not owe their size to this one's line height.
+    await js(`document.head.appendChild(document.createElement("style")).textContent = "body, body :not([class^=afw-ui]):not(button):not(input) { line-height: 1 }"`);
+    clean(`${path} has big enough targets in a tight font`, (await audit()).filter((p) => p.includes("target-size")));
   }
   const auditOpen = async (path, width, trigger, open, label) => {
     await viewport(width);

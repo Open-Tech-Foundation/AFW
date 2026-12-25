@@ -13,3 +13,9 @@
 body {
   background: var(--afw-ui-canvas);
 }
+
+/* The pages' own plain controls, not the kit's (those all have a class). Their height is only
+   the font's, and with CI's fonts it is under WCAG's 24px. */
+:is(button, input):not([class]) {
+  min-block-size: 24px;
+}
