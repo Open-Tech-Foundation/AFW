@@ -18,6 +18,8 @@
 - A change to one key of a spread leaves the others alone, so it no longer resets text typed into a field.
 - A component taken out of the page and put back later keeps the attributes it passed on.
 - `title={undefined}` on a component is no title. In the browser it was the word "undefined".
+- A list item or a branch of a condition that is added while the page still hydrates, such as from `onMount`,
+  renders its components. They looked for server HTML that isn't there: a `HydrationMismatch`, and an empty place.
 - A page rendered in the browser (`render: "client"`) shows its own title and description when it is
   opened directly. It kept the app's until the first navigation.
 

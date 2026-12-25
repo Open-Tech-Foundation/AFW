@@ -941,7 +941,9 @@ function childEffect(anchor, fn, current, skipFirst, currentScope = null, firstF
     // belong to this run and are disposed when the branch is replaced.
     // On a hydration first run this evaluates `firstFn` — the condition with null
     // branches — which subscribes the region without constructing (or stealing) DOM.
-    const built = scope(() => toNodes((first ? firstProduce : produce)()));
+    // After it, whatever is made is new, also while the rest of the page still hydrates:
+    // its components must build, not look for served content of their own.
+    const built = scope(() => (first ? toNodes(firstProduce()) : runBuild(() => toNodes(produce()))));
     if (first) {
       first = false;
       // Hydration first run subscribes the region effect only; anything the discarded
@@ -963,7 +965,7 @@ function childEffect(anchor, fn, current, skipFirst, currentScope = null, firstF
       const aside = document.createDocumentFragment();
       for (const n of gone) aside.appendChild(n);
     }
-    if (host) for (const n of next) host.insertBefore(n, anchor);
+    if (host) runBuild(() => next.forEach((n) => host.insertBefore(n, anchor)));
     if (tx.enter && host) for (const n of next) tx.enter(n, initial);
     initial = false;
     if (currentScope) currentScope.dispose();
@@ -1098,7 +1100,9 @@ function reconcileList(anchor, sourceFn, renderItem, keyFn, cache, prevKeys) {
         // evicting it detaches them from shared signals (e.g. a selection
         // signal every row's class reads). Without this every discarded row
         // leaves a zombie effect that all later writes keep re-running.
-        const s = scope(() => renderItem(sig, index));
+        // An added item is new, never served: its components build, also while the rest
+        // of the page still hydrates (`runBuild`, here and where it is placed).
+        const s = scope(() => runBuild(() => renderItem(sig, index)));
         entry = listEntry(sig, s.result, s.dispose);
         prevIndex[index] = -1;
       }
@@ -1132,7 +1136,8 @@ function reconcileList(anchor, sourceFn, renderItem, keyFn, cache, prevKeys) {
       const ref = i + 1 < nodes.length ? nodes[i + 1][0] : anchor;
       const item = nodes[i];
       if (item[item.length - 1].nextSibling === ref && item.every((n, j) => j === 0 || n.previousSibling === item[j - 1])) continue;
-      for (const n of item) moveNode(host, n, ref);
+      if (prevIndex[i] === -1) runBuild(() => item.forEach((n) => moveNode(host, n, ref)));
+      else for (const n of item) moveNode(host, n, ref);
     }
     if (tx.enter) {
       for (let i = 0; i < nodes.length; i++) if (prevIndex[i] === -1) for (const n of nodes[i]) tx.enter(n, initial);
