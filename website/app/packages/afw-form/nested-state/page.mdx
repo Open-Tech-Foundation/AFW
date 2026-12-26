@@ -49,6 +49,47 @@ const form = createForm({
 <input {...form.register("tags.1")} />
 ```
 
+### Add, remove and move rows
+
+`form.list(path)` changes a list and keeps each row's error and touched flag with it:
+
+```jsx
+const tags = form.list("tags");
+
+{form.values.tags.map((_, i) => (
+  <div>
+    <input {...form.register(`tags.${i}`)} />
+    <button type="button" onclick={() => tags.move(i, i - 1)}>Up</button>
+    <button type="button" onclick={() => tags.remove(i)}>Remove</button>
+  </div>
+))}
+<button type="button" onclick={() => tags.append("")}>Add</button>
+```
+
+- **Methods:** `append(value)`, `insert(index, value)`, `remove(index)` and `move(from, to)`.
+- **An index outside the list** changes nothing, so "Up" needs no check on the first row.
+- **A new row** shows no error until it is checked. An error of the list itself, such as
+  "Add at least one", is checked again right away.
+- `push` and `splice` on `form.values.tags` still work, but errors stay at their old index.
+
+### Rows that are objects
+
+Give each row a `key`, and look its place up from the row:
+
+```jsx
+const at = (row) => form.values.members.indexOf(row);
+
+{form.values.members.map((row) => (
+  <div key={row.id}>
+    <input {...form.register(`members.${at(row)}.name`)} />
+    <button type="button" onclick={() => members.remove(at(row))}>Remove</button>
+  </div>
+))}
+```
+
+- The `key` keeps the row's element, and so its focus, when other rows move.
+- Do not use the index `map` gives with a `key`: a kept row still has the index it started with.
+
 <Callout type="tip" title="Fine-grained by design">
   Because each path owns its own signal, editing `tags.1` never re-runs effects that
   read `tags.0` — large forms stay fast without memoization.
