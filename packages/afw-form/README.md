@@ -92,8 +92,8 @@ const form = createForm({
 ```
 
 Editing one row never re-renders the others. `list(path)` has `append`, `insert`, `remove` and
-`move`, and keeps errors and touched flags with their rows. Rows with a `key` need
-[one more step](https://afw.opentechf.org/packages/afw-form/nested-state).
+`move`, and keeps errors and touched flags with their rows.
+Give rows that are objects a `key`.
 
 ## With `@opentf/afw-ui`
 
