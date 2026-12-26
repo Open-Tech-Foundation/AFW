@@ -2,7 +2,7 @@
 // DOM. Its components must build: adopting would look for served content that isn't there.
 import { describe, expect, test } from "runtime:test";
 import { signal } from "../core/signals.js";
-import { hydrateChild, hydrateList } from "./dom.js";
+import { bindAttr, hydrateChild, hydrateList } from "./dom.js";
 import { beginHydration, claimElement, cursor, endHydration, isHydrating } from "./hydrate.js";
 
 const seen = [];
@@ -37,6 +37,24 @@ describe("added while the page hydrates", () => {
     }
     expect([flags, seen]).toEqual([[false], [false]]);
     expect([...el.children].map((n) => n.localName)).toEqual(["b", "x-added-late"]);
+    el.remove();
+  });
+
+  test("a list that shrinks drops its adopted rows before their bindings run", () => {
+    const el = page("<!--[--><b>a</b><b>b</b><!--]-->");
+    const items = signal(["a", "b"]);
+    const read = [];
+    const adopt = (cur, item, index) => {
+      const b = claimElement(cur, "b");
+      bindAttr(b, "title", () => (read.push(items.value[index.value]), item.value));
+      return b;
+    };
+    hydrateList(cursor(el), () => items.value, adopt, () => {}, (item) => item, true);
+    read.length = 0;
+    items.value = ["b"];
+    expect(read).toEqual(["b"]);
+    expect(el.children[0].title).toBe("b");
+    expect(el.children.length).toBe(1);
     el.remove();
   });
 

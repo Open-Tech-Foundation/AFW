@@ -5,7 +5,7 @@
 import { cssValue } from "../core/css.js";
 import { DEV, warnOnce } from "../core/dev.js";
 import { isSpreadAttr, isTrustedHtml } from "../core/html.js";
-import { effect, scope, signal, __tracking, untracked } from "../core/signals.js";
+import { effect, scope, signal, __effectAt, __effectPlace, __tracking, untracked } from "../core/signals.js";
 import { claimRegionEnd, claimRegionStart, HydrationMismatch, hydrationProps, isHydrating, runBuild } from "./hydrate.js";
 import { transitionHooks as tx } from "./transition-hooks.js";
 
@@ -1014,13 +1014,15 @@ function childEffect(anchor, fn, current, skipFirst, currentScope = null, firstF
  * - `renderItem(itemSignal, index)` builds a node for a new item; the item's
  *   value is a signal so per-item bindings update fine-grained on data changes.
  * - `keyFn(item, index)` returns a stable key; falls back to `index` when omitted.
+ * - `liveIndex`: `renderItem` reads the index as a signal, which follows a keyed item to
+ *   its new place. The compiler asks for it only when an item uses its index.
  *
  * Returns the effect disposer (stops reconciliation; used by component cleanup).
  */
-export function bindList(parent, sourceFn, renderItem, keyFn) {
+export function bindList(parent, sourceFn, renderItem, keyFn, liveIndex = false) {
   const anchor = document.createComment("");
   parent.appendChild(anchor);
-  return reconcileList(anchor, sourceFn, renderItem, keyFn, new Map(), []);
+  return reconcileList(anchor, sourceFn, renderItem, keyFn, liveIndex, new Map(), [], __effectPlace());
 }
 
 /**
@@ -1032,8 +1034,11 @@ export function bindList(parent, sourceFn, renderItem, keyFn) {
  * `bindList` uses — so a later data change builds/moves/removes with no first-paint flash.
  * The closing `<!--]-->` becomes the reconcile anchor. Returns the effect disposer.
  */
-export function hydrateList(cur, sourceFn, adoptItem, renderItem, keyFn) {
+export function hydrateList(cur, sourceFn, adoptItem, renderItem, keyFn, liveIndex = false) {
   claimRegionStart(cur);
+  // Ahead of the adopted rows' own bindings, as in a list built here: on a change the list
+  // first drops the rows that go and gives the others their new item and index.
+  const place = __effectPlace();
   // Untracked: the list's own effect, below, reads the source again and follows it.
   const data = untracked(sourceFn);
   const items = Array.isArray(data) ? data : [];
@@ -1045,23 +1050,27 @@ export function hydrateList(cur, sourceFn, adoptItem, renderItem, keyFn) {
     const sig = signal(item);
     // Adopt inside a scope so the item owns its bindings' effects; eviction
     // disposes them (same ownership as CSR-built items in reconcileList).
-    const s = scope(() => adoptItem(cur, sig, index)); // claims one item subtree off `cur`
-    cache.set(key, listEntry(sig, s.result, s.dispose));
+    const at = liveIndex ? signal(index) : index;
+    const s = scope(() => adoptItem(cur, sig, at)); // claims one item subtree off `cur`
+    const entry = listEntry(sig, s.result, s.dispose);
+    if (liveIndex) entry.at = at;
+    cache.set(key, entry);
     prevKeys.push(key);
   }
   const anchor = claimRegionEnd(cur);
   // The seeded effect's first run re-reads the same data: every key hits the cache, so it
   // subscribes for future updates without mutating the already-correct adopted DOM.
-  return reconcileList(anchor, sourceFn, renderItem, keyFn, cache, prevKeys);
+  return reconcileList(anchor, sourceFn, renderItem, keyFn, liveIndex, cache, prevKeys, place);
 }
 
 /**
  * The keyed-reconcile effect shared by {@link bindList} (empty seed) and
  * {@link hydrateList} (seeded from adopted nodes). `anchor` is the trailing comment new
  * items are inserted before; `cache` (key → `{sig, node}`) and `prevKeys` (keys in DOM
- * order) carry reconciliation state across runs. Returns the effect disposer.
+ * order) carry reconciliation state across runs; `place` is the effect's in the flush
+ * order. Returns the effect disposer.
  */
-function reconcileList(anchor, sourceFn, renderItem, keyFn, cache, prevKeys) {
+function reconcileList(anchor, sourceFn, renderItem, keyFn, liveIndex, cache, prevKeys, place) {
   // Dev-only state for the keyless-drift guard: the previous run's items, so a
   // reorder can be spotted by identity.
   const id = DEV && !keyFn ? listId++ : -1;
@@ -1069,7 +1078,7 @@ function reconcileList(anchor, sourceFn, renderItem, keyFn, cache, prevKeys) {
   // The first run renders the list's initial items; enter transitions skip them
   // unless they opt in. A hydrated list adopts its first items, so none are new.
   let initial = true;
-  const disposeEffect = effect(() => {
+  const disposeEffect = __effectAt(place, () => {
     const data = sourceFn();
     const items = Array.isArray(data) ? data : [];
     if (DEV && !keyFn) {
@@ -1093,6 +1102,7 @@ function reconcileList(anchor, sourceFn, renderItem, keyFn, cache, prevKeys) {
       if (entry) {
         cache.delete(key);
         entry.sig.value = item; // fine-grained per-item update (no-op if unchanged)
+        if (liveIndex) entry.at.value = index;
         prevIndex[index] = prevPos.has(key) ? prevPos.get(key) : -1;
       } else {
         const sig = signal(item);
@@ -1102,8 +1112,10 @@ function reconcileList(anchor, sourceFn, renderItem, keyFn, cache, prevKeys) {
         // leaves a zombie effect that all later writes keep re-running.
         // An added item is new, never served: its components build, also while the rest
         // of the page still hydrates (`runBuild`, here and where it is placed).
-        const s = scope(() => runBuild(() => renderItem(sig, index)));
+        const at = liveIndex ? signal(index) : index;
+        const s = scope(() => runBuild(() => renderItem(sig, at)));
         entry = listEntry(sig, s.result, s.dispose);
+        if (liveIndex) entry.at = at;
         prevIndex[index] = -1;
       }
       next.set(key, entry);

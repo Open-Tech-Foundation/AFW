@@ -369,9 +369,20 @@ export function scope(fn) {
  * next re-run and on dispose. Returns a disposer that stops the effect.
  */
 export function effect(fn) {
+  return __effectAt(effectOrder++, fn);
+}
+
+/**
+ * Take a place in the flush order for an effect made later with {@link __effectAt}: a
+ * region that adopts served nodes binds them first, yet has to run ahead of them.
+ */
+export const __effectPlace = () => effectOrder++;
+
+/** {@link effect}, at a place taken before. */
+export function __effectAt(order, fn) {
   const node = {
     kind: "effect",
-    order: effectOrder++,
+    order,
     fn,
     cleanup: undefined,
     sources: new Map(), // producer → the version read

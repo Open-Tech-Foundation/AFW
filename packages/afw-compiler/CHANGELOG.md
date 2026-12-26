@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The index of a keyed list compiles to a live value, as its item does. A list whose items do not use the
+  index, or that has no key, compiles as before. Needs the matching `@opentf/afw`.
+
 ## [0.31.0] - 2026-12-25
 
 ### Changed

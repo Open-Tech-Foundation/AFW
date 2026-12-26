@@ -2708,6 +2708,33 @@ const ITEM_PARAM_SIGNAL: SignalId = SignalId(u32::MAX);
 /// The item parameter of a list whose callback destructures its item.
 const DESTRUCTURED_ITEM: &str = "__afw_item";
 
+/// Whether a list callback reads its index anywhere but in the item's `key`.
+struct IndexProbe<'r> {
+    scoping: &'r Scoping,
+    index: SymbolId,
+    key: Option<Span>,
+    found: bool,
+}
+
+impl<'a> Visit<'a> for IndexProbe<'_> {
+    fn visit_identifier_reference(&mut self, it: &IdentifierReference<'a>) {
+        let in_key = self.key.is_some_and(|k| k.start <= it.span.start && it.span.end <= k.end);
+        self.found |= !in_key && resolves_to(self.scoping, it, self.index);
+    }
+}
+
+/// The `key={…}` attribute of a list item's root element, if any.
+fn key_attribute<'a>(body_jsx: &'a Expression<'a>) -> Option<&'a JSXAttribute<'a>> {
+    let Expression::JSXElement(el) = unwrap_paren(body_jsx) else { return None };
+    el.opening_element.attributes.iter().find_map(|item| match item {
+        JSXAttributeItem::Attribute(attr) => match &attr.name {
+            JSXAttributeName::Identifier(id) if id.name == "key" => Some(&**attr),
+            _ => None,
+        },
+        _ => None,
+    })
+}
+
 impl<'a, 'r> Lowerer<'a, 'r> {
     fn new(
         source: &'a str,
@@ -3154,9 +3181,9 @@ impl<'a, 'r> Lowerer<'a, 'r> {
             BindingPattern::BindingIdentifier(bi) => (bi.name.as_str().to_string(), bi.symbol_id.get(), None),
             pattern => (DESTRUCTURED_ITEM.to_string(), None, Some(pattern)),
         };
-        let index_param = match cb.params.items.get(1).map(|p| &p.pattern) {
-            Some(BindingPattern::BindingIdentifier(bi)) => Some(bi.name.as_str().to_string()),
-            _ => None,
+        let (index_param, index_symbol) = match cb.params.items.get(1).map(|p| &p.pattern) {
+            Some(BindingPattern::BindingIdentifier(bi)) => (Some(bi.name.as_str().to_string()), bi.symbol_id.get()),
+            _ => (None, None),
         };
 
         let body_jsx = cb.jsx;
@@ -3194,6 +3221,9 @@ impl<'a, 'r> Lowerer<'a, 'r> {
         // the callback's preamble locals — both run inside the item builder where the
         // item is a per-item signal (so references to it get `.value`).
         let restore = item_symbol.map(|s| (s, self.signals.insert(s, ITEM_PARAM_SIGNAL)));
+        // A keyed item keeps its nodes when it moves, so its index is a signal as well.
+        let live_index = index_symbol.filter(|&index| key.is_some() && self.index_can_change(&cb, index));
+        let restore_index = live_index.map(|s| (s, self.signals.insert(s, ITEM_PARAM_SIGNAL)));
         // Each destructured name is a getter over the current item, registered like the
         // item parameter so its reads become `.value`: a keyed item whose object changes
         // under the same key (`done` toggled) updates them, as `item.done` would.
@@ -3214,7 +3244,7 @@ impl<'a, 'r> Lowerer<'a, 'r> {
             inject_stmt(self.source, self.scoping, &self.signals, self.props_symbol, stmt, self.source_map)
         }));
         let item = self.lower_root(body_jsx);
-        for (s, prev) in restore.into_iter().chain(restore_destructured.into_iter().rev()) {
+        for (s, prev) in restore.into_iter().chain(restore_index).chain(restore_destructured.into_iter().rev()) {
             match prev {
                 Some(v) => self.signals.insert(s, v),
                 None => self.signals.remove(&s),
@@ -3226,6 +3256,7 @@ impl<'a, 'r> Lowerer<'a, 'r> {
             source_branches,
             item_param,
             index_param,
+            live_index: live_index.is_some(),
             item: Box::new(item?),
             key,
             preamble,
@@ -3234,22 +3265,29 @@ impl<'a, 'r> Lowerer<'a, 'r> {
 
     /// Intern the `key={…}` expression from a list item's root element, if any.
     fn extract_key(&mut self, body_jsx: &Expression) -> Option<ExpressionId> {
-        let Expression::JSXElement(el) = unwrap_paren(body_jsx) else { return None };
-        for item in &el.opening_element.attributes {
-            let JSXAttributeItem::Attribute(attr) = item else { continue };
-            let JSXAttributeName::Identifier(id) = &attr.name else { continue };
-            if id.name != "key" {
-                continue;
-            }
-            return match &attr.value {
-                Some(JSXAttributeValue::ExpressionContainer(c)) => Some(self.intern_jsx(&c.expression)),
-                Some(JSXAttributeValue::StringLiteral(s)) => {
-                    Some(self.intern_static(s.span))
-                }
-                _ => None,
-            };
+        match &key_attribute(body_jsx)?.value {
+            Some(JSXAttributeValue::ExpressionContainer(c)) => Some(self.intern_jsx(&c.expression)),
+            Some(JSXAttributeValue::StringLiteral(s)) => Some(self.intern_static(s.span)),
+            _ => None,
         }
-        None
+    }
+
+    /// Whether the item view of a keyed list can see its index change: it reads the index,
+    /// and the key is not the index itself (`key={i}`), which ties an item to its place.
+    fn index_can_change(&self, cb: &MapCallback<'a>, index: SymbolId) -> bool {
+        let key = key_attribute(cb.jsx);
+        if let Some(JSXAttributeValue::ExpressionContainer(c)) = key.and_then(|k| k.value.as_ref())
+            && let JSXExpression::Identifier(id) = &c.expression
+            && resolves_to(self.scoping, id, index)
+        {
+            return false;
+        }
+        let mut probe = IndexProbe { scoping: self.scoping, index, key: key.map(|k| k.span), found: false };
+        for stmt in &cb.preamble {
+            probe.visit_statement(stmt);
+        }
+        probe.visit_expression(cb.jsx);
+        probe.found
     }
 
     fn element_name(&self, name: &JSXElementName) -> String {

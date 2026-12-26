@@ -139,7 +139,7 @@ export function claimedNodes(first: any, cur: any): Node[];
  *
  * Returns the effect disposer (stops reconciliation; used by component cleanup).
  */
-export function bindList(parent: any, sourceFn: any, renderItem: any, keyFn: any): () => void;
+export function bindList(parent: any, sourceFn: any, renderItem: any, keyFn: any, liveIndex?: boolean): () => void;
 /**
  * Hydrate a server-rendered list region (docs/HYDRATION.md §3.1/2.1). The cursor `cur` is
  * positioned at the `<!--[-->` marker; the region holds one root node per item, then
@@ -149,4 +149,4 @@ export function bindList(parent: any, sourceFn: any, renderItem: any, keyFn: any
  * `bindList` uses — so a later data change builds/moves/removes with no first-paint flash.
  * The closing `<!--]-->` becomes the reconcile anchor. Returns the effect disposer.
  */
-export function hydrateList(cur: any, sourceFn: any, adoptItem: any, renderItem: any, keyFn: any): () => void;
+export function hydrateList(cur: any, sourceFn: any, adoptItem: any, renderItem: any, keyFn: any, liveIndex?: boolean): () => void;

@@ -995,6 +995,7 @@ mod tests {
             source_branches: vec![],
             item_param: "it".into(),
             index_param: None,
+            live_index: false,
             item: Box::new(item),
             key: None,
             preamble: vec![],

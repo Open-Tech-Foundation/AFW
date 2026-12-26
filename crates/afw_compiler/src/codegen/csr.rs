@@ -1763,7 +1763,7 @@ impl<'a> Emitter<'a> {
     /// Emit a list into `parent`: a module-level item-render function + a
     /// `bindList` call performing keyed reconciliation.
     fn emit_list(&mut self, parent: &str, list: &ViewNode) {
-        let ViewNode::List { source, source_branches, item_param, index_param, item, key, preamble } = list else {
+        let ViewNode::List { source, source_branches, item_param, index_param, live_index, item, key, preamble } = list else {
             unreachable!("emit_list takes a list node");
         };
         let (source, key, index_param) = (*source, *key, index_param.as_deref());
@@ -1784,7 +1784,8 @@ impl<'a> Emitter<'a> {
             None => "undefined".to_string(),
         };
         self.uses.bind_list = true;
-        self.bind(format!("bindList({parent}, () => ({source_code}), {fn_name}, {key_fn})"));
+        let live = if *live_index { ", true" } else { "" };
+        self.bind(format!("bindList({parent}, () => ({source_code}), {fn_name}, {key_fn}{live})"));
     }
 
     /// The list's data expression, with any JSX embedded in it (`[{ icon: <b/> }]`)
@@ -3499,6 +3500,45 @@ mod tests {
         ));
         assert!(m.is_complete(), "errors: {:?}", m.errors);
         assert!(m.code.contains("(it, idx) => (idx)"), "index key fn:\n{}", m.code);
+    }
+
+    fn list_code(callback: &str) -> String {
+        let m = emit_page(&lower(&format!(
+            "export function L() {{ let items = $state([]); return <ul>{{items.map({callback})}}</ul>; }}"
+        )));
+        assert!(m.is_complete(), "errors: {:?}", m.errors);
+        m.code
+    }
+
+    #[test]
+    fn a_keyed_item_reads_its_index_live() {
+        let code = list_code("(it, i) => { const go = () => pick(i); return <li key={it.id} onclick={go} title={`n${i}`}>{i + 1}</li>; }");
+        assert!(code.contains("pick(i.value)"), "preamble:\n{code}");
+        assert!(code.contains("`n${i.value}`"), "attribute:\n{code}");
+        assert!(code.contains("(i.value + 1)"), "text:\n{code}");
+        assert!(code.contains("(it, i) => (it.id), true)"), "asks the runtime for it:\n{code}");
+    }
+
+    #[test]
+    fn a_live_index_reaches_nested_lists_and_respects_shadowing() {
+        let code = list_code("(it, i) => <li key={it.id}>{it.sub.map((s, j) => <b key={s.id}>{i}-{j}</b>)}{it.xs.map((i) => <u>{i}</u>).filter(Boolean)}{f({ i })}</li>");
+        assert!(code.contains("(i.value)") && code.contains("(j.value)"), "nested:\n{code}");
+        assert!(code.contains("i: i.value"), "shorthand:\n{code}");
+        assert_eq!(code.matches(", true)").count(), 2, "both lists:\n{code}");
+        assert!(!code.contains("map((i.value)"), "shadowed param:\n{code}");
+    }
+
+    #[test]
+    fn an_index_that_cannot_change_stays_a_number() {
+        for callback in [
+            "(it, i) => <li>{i}</li>",                          // no key: matched by position
+            "(it, i) => <li key={i}>{i}</li>",                  // the position is the key
+            "(it, i) => <li key={`${it.id}-${i}`}>{it.x}</li>", // only the key reads it
+            "(it, i) => <li key={it.id}>{it.x}</li>",
+        ] {
+            let code = list_code(callback);
+            assert!(!code.contains("i.value") && !code.contains(", true)"), "{callback}:\n{code}");
+        }
     }
 
     #[test]

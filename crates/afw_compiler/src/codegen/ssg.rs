@@ -537,8 +537,8 @@ impl<'a> Emitter<'a> {
                     ]
                 }
             }
-            ViewNode::List { source, source_branches, item_param, index_param, item, key: _, preamble } => {
-                vec![self.list(*source, source_branches, item_param, index_param.as_deref(), item, preamble)]
+            ViewNode::List { source, source_branches, item_param, index_param, live_index, item, key: _, preamble } => {
+                vec![self.list(*source, source_branches, item_param, index_param.as_deref(), *live_index, item, preamble)]
             }
             ViewNode::Fragment(children) => self.concat(children),
         }
@@ -777,6 +777,7 @@ impl<'a> Emitter<'a> {
         source_branches: &[ViewNode],
         item_param: &str,
         index_param: Option<&str>,
+        live_index: bool,
         item: &ViewNode,
         preamble: &[String],
     ) -> String {
@@ -799,6 +800,8 @@ impl<'a> Emitter<'a> {
             self.node_prop_code(source, source_branches)
         };
         let idx_decl = match index_param {
+            // The item view reads a live index as `.value`, like the item.
+            Some(idx) if live_index => format!("const {idx} = {{ value: __idx{n} }}; "),
             Some(idx) => format!("const {idx} = __idx{n}; "),
             None => String::new(),
         };
@@ -1251,6 +1254,19 @@ mod tests {
         assert!(long.code.contains("\"<!--/--></i></p>\"].join(\"\")"), "closed by a join");
         assert!(!long.code.contains("\" + ssgText("), "no chain left");
         assert!(holes(3).code.contains("\" + ssgText(n.value) + \""), "a short view stays a plain expression");
+    }
+
+    #[test]
+    fn a_live_index_reads_like_the_item_on_the_server() {
+        let m = emit(
+            "export default function P(){ return <ul>{xs.map((x, i) => { const n = i + 1; return <li key={x.id}>{n}{i}</li>; })}</ul>; }",
+            true,
+        );
+        assert!(m.is_complete(), "errors: {:?}", m.errors);
+        assert!(m.code.contains("const i = { value: __idx") && m.code.contains("const n = i.value + 1;"), "code:\n{}", m.code);
+        assert!(m.code.contains("ssgText(i.value)"), "code:\n{}", m.code);
+        let plain = emit("export default function P(){ return <ul>{xs.map((x, i) => <li>{i}</li>)}</ul>; }", true);
+        assert!(plain.code.contains("const i = __idx") && plain.code.contains("ssgText(i)"), "code:\n{}", plain.code);
     }
 
     #[test]

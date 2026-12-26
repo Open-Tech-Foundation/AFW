@@ -7,6 +7,7 @@ import Broken, { Parent } from "../fixtures/hydrate/Broken.jsx";
 import Card from "../fixtures/hydrate/Card.jsx";
 import * as layout from "../fixtures/hydrate/layout.jsx";
 import Mismatch, { Nested, reset } from "../fixtures/hydrate/Mismatch.jsx";
+import Positions from "../fixtures/hydrate/Positions.jsx";
 import * as page from "../fixtures/hydrate/page.jsx";
 import Waiting from "../fixtures/hydrate/Waiting.jsx";
 
@@ -35,6 +36,42 @@ test("adopts nested components, slots, lists, context and ids, then runs live", 
   expect(ui.getByLabelText("ZED")).toBeTruthy();
   expect(ui.getByLabelText("ADA") === ada).toBe(true);
   expect(ada.value).toBe("ada!");
+});
+
+test("a keyed row's index follows it, adopted or built", async () => {
+  const user = userEvent.setup();
+  const failures = [];
+  const { error } = console;
+  console.error = (...args) => failures.push(args.join(" "));
+  try {
+    for (const mount of [hydrate, render]) {
+      const picked = [];
+      const ui = mount(Positions, {
+        rows: [{ id: "a", tags: ["x"] }, { id: "b", tags: ["y", "z"] }, { id: "c", tags: [] }],
+        onPick: (...args) => picked.push(args.join("")),
+      });
+      const shown = () => ui.getAllByRole("listitem").map((li) => `${li.dataset.at} ${li.dataset.same} ${li.textContent}`);
+      const press = (name) => user.click(ui.getByRole("button", { name }));
+      expect(shown()).toEqual(["0 true a#0first0.0x", "1 true b#11.0y1.1z", "2 true c#2"]);
+      const [a, , c] = ui.getAllByRole("listitem");
+
+      await press("reverse");
+      expect(shown()).toEqual(["0 true c#0first", "1 true b#11.0y1.1z", "2 true a#22.0x"]);
+      expect(ui.getAllByRole("listitem")[0] === c).toBe(true);
+      await press("a");
+      await press("drop first");
+      expect(shown()).toEqual(["0 true b#0first0.0y0.1z", "1 true a#11.0x"]);
+      await press("prepend");
+      expect(shown()).toEqual(["0 true new#0first0.0n", "1 true b#11.0y1.1z", "2 true a#22.0x"]);
+      expect(ui.getAllByRole("listitem")[2] === a).toBe(true);
+      await press("b");
+      expect(picked).toEqual(["2a", "1b"]);
+      cleanup();
+    }
+  } finally {
+    console.error = error;
+  }
+  expect(failures).toEqual([]);
 });
 
 test("the same component hydrates again in one file, with other props", () => {

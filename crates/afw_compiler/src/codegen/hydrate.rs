@@ -1138,7 +1138,7 @@ impl<'a> Emitter<'a> {
     /// call that seeds the reconcile cache from the adopted nodes and wires the ongoing
     /// keyed-reconcile effect (its disposer collected like any other binding).
     fn emit_list(&mut self, cur: &str, list: &ViewNode) {
-        let ViewNode::List { source, source_branches, item_param, index_param, item, key, preamble } = list else {
+        let ViewNode::List { source, source_branches, item_param, index_param, live_index, item, key, preamble } = list else {
             unreachable!("emit_list takes a list node");
         };
         let (source, key, index_param) = (*source, *key, index_param.as_deref());
@@ -1167,8 +1167,9 @@ impl<'a> Emitter<'a> {
             None => "undefined".to_string(),
         };
         self.uses.hydrate_list = true;
+        let live = if *live_index { ", true" } else { "" };
         self.bind(format!(
-            "hydrateList({cur}, () => ({source_code}), {adopt_fn}, {build_fn}, {key_fn})"
+            "hydrateList({cur}, () => ({source_code}), {adopt_fn}, {build_fn}, {key_fn}{live})"
         ));
     }
 
@@ -2650,6 +2651,15 @@ mod tests {
         assert!(hyd.contains("= claimRegionStart(__ic);"), "item start marker claimed:\n{}", hyd);
         assert!(hyd.contains("hydrateChild("), "the item's conditional adopts:\n{}", hyd);
         assert!(hyd.contains("return { start: rs0, end: re"), "the item's range is returned:\n{}", hyd);
+    }
+
+    #[test]
+    fn a_keyed_list_hydrates_with_a_live_index() {
+        let m = emit("export default function P(){ return <ul>{rows.map((x, i) => <li key={x.id}>{i}</li>)}</ul>; }");
+        assert!(m.is_complete(), "errors: {:?}", m.errors);
+        let hyd = hydrate_fn(&m.code);
+        assert_eq!(hyd.matches("(i.value)").count(), 2, "adopt and build walks:\n{}", hyd);
+        assert!(hyd.contains("default_hitem0, default_item0, (x, i) => (x.id), true)"), "hydrateList call:\n{}", hyd);
     }
 
     #[test]

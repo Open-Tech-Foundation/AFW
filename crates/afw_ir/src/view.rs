@@ -46,6 +46,11 @@ pub enum ViewNode {
     /// with `.value` injected) — re-emitted at the top of the item builder so the
     /// item view can reference them.
     ///
+    /// `live_index`: a keyed item keeps its nodes when it moves, so its index changes
+    /// under them. The item view then reads `index_param` as a signal, like the item.
+    /// Not set where the index cannot change (no key, or the index is the key) or where
+    /// only the key reads it: such a list pays nothing for it.
+    ///
     /// `source_branches` are JSX sub-trees embedded in the data expression itself
     /// (`[{ icon: <b/> }].map(…)`): like [`ViewNode::DynamicNode`], `source` carries
     /// an indexed placeholder (`\u{0}i\u{0}`) per one, and each branch compiles to a
@@ -57,6 +62,7 @@ pub enum ViewNode {
         source_branches: Vec<ViewNode>,
         item_param: String,
         index_param: Option<String>,
+        live_index: bool,
         item: Box<ViewNode>,
         key: Option<ExpressionId>,
         preamble: Vec<String>,

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The index of a keyed list follows its row: in `rows.map((row, i) => <li key={row.id}>…)`, `i` is the
+  row's place now, also after others are added, moved or removed. It kept the first one, so a button or a
+  form field could act on another row. Needs the matching `@opentf/afw-compiler`.
+- A list served by the server updates before its rows do, like one built in the browser. A row that was
+  about to go could read `rows[i]` past the end of the list, and log an error.
+
 ## [0.45.0] - 2026-12-25
 
 ### Changed

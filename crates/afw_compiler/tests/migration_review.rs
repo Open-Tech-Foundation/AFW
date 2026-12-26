@@ -41,8 +41,8 @@ fn c2_function_expression_map_callback() {
     assert!(code.contains("function Search_item0(group, gi)"), "not lowered to a list:\n{code}");
     assert!(code.contains("group.value.name"), "{code}");
     assert!(code.contains("bindList("), "{code}");
-    // The index param is referenced directly, in scope.
-    assert!(code.contains("() => (gi)"), "{code}");
+    // The index param is in scope, and live: a keyed item can move.
+    assert!(code.contains("() => (gi.value)"), "{code}");
 }
 
 // C4/C5: object-literal shorthand of a signal must expand to `{ key: key.value }`,

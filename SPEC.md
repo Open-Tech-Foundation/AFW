@@ -666,6 +666,7 @@ The `key` prop is crucial for `_mapped` optimization:
 - **Type**: Must be a `string` or `number`.
 - **Fallback**: If `key` is missing, `_mapped` falls back to the array `index`.
 - **Duplicates**: If keys duplicate, the framework logs a warning in development mode, and the last rendered item for that key overwrites previous cache entries (last-wins).
+- **Index**: A keyed item keeps its nodes when it moves, so the callback's index is a Signal too, like the item, and follows it to its new place. Without a key, or with the index as the key, it cannot change and stays a number.
 - **Non-list elements**: Applying a `key` prop to elements outside of a `.map()` callback is ignored by the framework.
 
 ##### Reactivity Boundary Rule

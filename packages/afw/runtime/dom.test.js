@@ -2,7 +2,7 @@ import { describe, expect, test } from "runtime:test";
 
 import { resetWarnings } from "../core/dev.js";
 import { effect, signal } from "../core/signals.js";
-import { bindAttr, bindChild, bindList, bindSpread, setHandler, setProp } from "./dom.js";
+import { bindAttr, bindChild, bindList, bindSpread, bindText, setHandler, setProp } from "./dom.js";
 
 function render(items, keyFn) {
   const parent = document.createElement("div");
@@ -95,6 +95,37 @@ describe("bindList — keyless index-fallback warning", () => {
     items.value = [items.value[0], items.value[2]];
     const after = [...parent.querySelectorAll("section")];
     expect(after.map((n) => n.dataset.bornAs)).toEqual(["W0", "W2"]);
+  });
+});
+
+describe("bindList — the index", () => {
+  const list = (keyFn, liveIndex) => {
+    const items = signal(["a", "b", "c"]);
+    const seen = [];
+    const ul = document.createElement("ul");
+    bindList(ul, () => items.value, (item, index) => {
+      const li = document.createElement("li");
+      seen.push(index);
+      bindText(li.appendChild(document.createTextNode("")), () => item.value + (liveIndex ? index.value : index));
+      return li;
+    }, keyFn, liveIndex);
+    return { items, seen, ul };
+  };
+
+  test("a live index follows a keyed item that moves, and new items get their own", () => {
+    const { items, ul } = list((x) => x, true);
+    expect(ul.textContent).toBe("a0b1c2");
+    const [, b] = ul.children;
+    items.value = ["c", "b", "d"];
+    expect(ul.textContent).toBe("c0b1d2");
+    items.value = ["b"];
+    expect(ul.textContent).toBe("b0");
+    expect(ul.children[0]).toBe(b);
+  });
+
+  test("without it, an item is given a plain number", () => {
+    expect(list((x) => x).seen).toEqual([0, 1, 2]);
+    expect(list().seen).toEqual([0, 1, 2]);
   });
 });
 
