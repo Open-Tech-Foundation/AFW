@@ -77,7 +77,8 @@ After prerendering, the build also writes:
 - `sitemap.xml` (needs `site.url`), `robots.txt`, and `404.html` from `app/404.jsx`.
 - The search index in `_search/`, with `docs.search: { provider: "afw" }`.
 - The blog's RSS and Atom feeds.
-- `llms.txt` and `llms-full.txt` for docs and blog sites.
+- `llms.txt` and `llms-full.txt` for docs and blog sites. The first links every page, with blog posts
+  as optional ones; the second holds the text of the documentation, or of the posts on a site with only a blog.
 
 A docs or blog site must set `site.url` in `afw.config.js`. A file of the same name in
 `public/` wins over a generated one.
