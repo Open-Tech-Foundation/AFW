@@ -82,14 +82,18 @@ const form = createForm({
 <input {...form.register("user.name")} />
 
 {form.values.skills.map((skill, i) => (
-  <input {...form.register(`skills.${i}`)} />
+  <div>
+    <input {...form.register(`skills.${i}`)} />
+    <button type="button" onclick={() => form.list("skills").remove(i)}>Remove</button>
+  </div>
 ))}
 
-<button type="button" onclick={() => form.values.skills.push("")}>Add skill</button>
+<button type="button" onclick={() => form.list("skills").append("")}>Add skill</button>
 ```
 
-Editing one row never re-renders the others; `push` and `splice` on
-`form.values.skills` update the list in place.
+Editing one row never re-renders the others. `list(path)` has `append`, `insert`, `remove` and
+`move`, and keeps errors and touched flags with their rows. Rows with a `key` need
+[one more step](https://afw.opentechf.org/packages/afw-form/nested-state).
 
 ## With `@opentf/afw-ui`
 
@@ -167,6 +171,7 @@ order in the component body. Several forms in one component stay independent.
 | Member | Purpose |
 | --- | --- |
 | `register(path)` | Props to spread onto an input |
+| `list(path)` | `append`, `insert`, `remove` and `move` the rows of a list |
 | `handleSubmit(fn)` | Submit handler: validates, then calls `fn(values)` when valid, with the schema's output if there is one |
 | `reset(values?)` | Restore `initialValues`, or reset to new baseline values |
 | `setError(path, message)` | Set a field's error from outside the validator (a server refusing the submit); an empty message clears it. The path `""` is the form |

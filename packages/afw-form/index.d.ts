@@ -7,6 +7,58 @@ export type ValidationMode = "onChange" | "onBlur" | "onSubmit";
 /** When the form validates again once a field has an error. */
 export type ReValidationMode = "onChange" | "onBlur";
 
+type Leaf = Date | Blob | RegExp | ReadonlyMap<any, any> | ReadonlySet<any> | ((...args: any) => any);
+
+/**
+ * The dotted paths of `T`: `"user"`, `"user.name"`, `"items.0.qty"`. Any string where the values'
+ * type says nothing (`any`, `unknown`), and below six levels.
+ */
+export type FieldPath<T, Depth extends unknown[] = []> = [T] extends [never]
+  ? string
+  : unknown extends T
+    ? string
+    : Depth["length"] extends 6
+      ? string
+      : T extends Leaf | string | number | boolean | bigint | symbol | null | undefined
+        ? never
+        : T extends ReadonlyArray<infer Item>
+          ? `${number}` | `${number}.${FieldPath<NonNullable<Item>, [...Depth, unknown]>}`
+          : {
+              [K in keyof T & (string | number)]-?:
+                | `${K}`
+                | `${K}.${FieldPath<NonNullable<T[K]>, [...Depth, unknown]>}`;
+            }[keyof T & (string | number)];
+
+/** The type of the value at a path of `T`. */
+export type FieldValue<T, Path extends string> = unknown extends T
+  ? any
+  : T extends null | undefined
+    ? never
+    : Path extends `${infer Head}.${infer Rest}`
+      ? FieldValue<ValueAt<T, Head>, Rest>
+      : ValueAt<T, Path>;
+type ValueAt<T, Key extends string> = T extends ReadonlyArray<infer Item>
+  ? Item
+  : Key extends keyof T
+    ? T[Key]
+    : Key extends `${infer N extends number}`
+      ? N extends keyof T
+        ? T[N]
+        : any
+      : any;
+
+/** What `list(path)` returns. An `index` outside the list changes nothing. */
+export interface FormList<Item = any> {
+  /** Add a row at the end. */
+  append(value: Item): void;
+  /** Add a row before the one at `index`. */
+  insert(index: number, value: Item): void;
+  /** Remove a row. */
+  remove(index: number): void;
+  /** Move a row to another place. */
+  move(from: number, to: number): void;
+}
+
 /**
  * Errors keyed by field path, as nested objects: `{ email: "Required", user: { name: "Too short" } }`.
  * A falsy leaf means no error, a key may be a dotted path (`"user.name"`), and the key `""` is
@@ -76,9 +128,9 @@ export interface FormOptions<T extends object> {
 }
 
 /** What `register(path)` returns: spread it onto an input, or a field of `@opentf/afw-ui`. */
-export interface FieldBinding {
+export interface FieldBinding<Path extends string = string> {
   /** The field path. */
-  name: string;
+  name: Path;
   /** The current value (`""` before the field has one). */
   value: any;
   /** The current value, read as a boolean by checkboxes. */
@@ -97,13 +149,15 @@ export interface FieldBinding {
 
 export interface Form<T extends object, Output = T, Initial = T> {
   /** Bind a field by dotted path: `register("user.name")`, `register("items.0.qty")`. */
-  register(path: string): FieldBinding;
+  register<P extends FieldPath<T>>(path: P): FieldBinding<P>;
+  /** Add, remove and move the rows of a list; their errors and touched flags go with them. */
+  list<P extends FieldPath<T>>(path: P): FormList<NonNullable<FieldValue<T, P>> extends ReadonlyArray<infer Item> ? Item : never>;
   /** A submit handler: validates, then calls `fn` with the values (a schema's output) only when the form is valid. */
   handleSubmit(fn: (values: Output) => unknown): (event?: Event) => Promise<void>;
   /** Reset to the initial values, or to `values`, which become the new baseline. */
   reset(values?: Initial): void;
   /** Set a field's error from outside the validator; an empty message clears it. The path `""` is the form. */
-  setError(path: string, message?: string | null): void;
+  setError<P extends FieldPath<T>>(path: P | "", message?: string | null): void;
   /** Replace all errors: with a server function's `issues`, or an errors object. */
   setErrors(errors: ReadonlyArray<FormIssue> | FormErrors): void;
   /** The current values, reactive per path. */

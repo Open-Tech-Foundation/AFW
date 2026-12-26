@@ -9,9 +9,13 @@
 - `form.setErrors(errors)` replaces all errors, with a server function's `issues` or an errors object.
 - `form.formError` is the error of the form as a whole: a schema issue without a path, the key `""` of an
   errors object, or `setError("", message)`.
+- `form.list(path)` adds, inserts, removes and moves the rows of a list. Errors and touched flags move
+  with their rows; with `splice` on the values they stay at the old index.
+- TypeScript checks the paths of `register`, `list` and `setError` against the form's values.
 
 ### Changed
 
+- A path held in a plain `string` needs a cast to `FieldPath<T>` when the form's values are typed.
 - The submit handler gets the values that were checked. An edit during an async validation was passed on
   unchecked.
 - `isSubmitted` stays as it was when the submit handler sets an error. It became `true`.

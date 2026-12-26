@@ -149,10 +149,16 @@ function _createForm(options = {}) {
   // --- validation
   const hasErrors = () => !!formErrorSig.peek() || hasTruthy(toRawValue(errorsStore));
 
-  function applyErrors({ fields, form }, fieldPath) {
+  // `own` leaves the errors of a list's items alone: only the list's own one goes or changes.
+  function applyErrors({ fields, form }, fieldPath, own = false) {
     batch(() => {
       if (fieldPath) {
-        const fieldErr = readRaw(fields, fieldPath);
+        let fieldErr = readRaw(fields, fieldPath);
+        if (own) {
+          const shown = readRaw(toRawValue(errorsStore), fieldPath);
+          if (typeof shown !== "string") fieldErr = shown;
+          else if (typeof fieldErr !== "string") fieldErr = undefined;
+        }
         if (fieldErr) writePath(errorsStore, fieldPath, fieldErr);
         else deletePath(errorsStore, fieldPath);
         // The rest of the form may not be filled in yet: its error goes or changes here, but
@@ -182,19 +188,19 @@ function _createForm(options = {}) {
 
   // Resolves to what the check found. `always` applies the result even if a newer check has
   // begun: a submit waits for its own.
-  function runValidation(fieldPath = "", always = false) {
+  function runValidation(fieldPath = "", { always = false, own = false } = {}) {
     if (!check) return NO_ERRORS;
     const run = startRun(fieldPath);
     const found = check(snapshot(valuesStore));
     if (typeof found?.then !== "function") {
-      applyErrors(found, fieldPath);
+      applyErrors(found, fieldPath, own);
       return found;
     }
     pending++;
     isValidatingSig.value = true;
     return found
       .then((result) => {
-        if (always || !isOutdated(run, fieldPath)) applyErrors(result, fieldPath);
+        if (always || !isOutdated(run, fieldPath)) applyErrors(result, fieldPath, own);
         return result;
       })
       .finally(() => {
@@ -267,6 +273,53 @@ function _createForm(options = {}) {
     },
   });
 
+  // --- lists: a row's errors and touched flags move with it
+  // `edit(rows, isValues)` runs over the values, and over the flags of the same rows.
+  function editList(path, edit) {
+    // A check of a row still running would land on whichever row has its place now.
+    startRun(path);
+    batch(() => {
+      if (!Array.isArray(readRaw(toRawValue(valuesStore), path))) writePath(valuesStore, path, []);
+      const values = readPath(valuesStore, path);
+      const length = values.length;
+      // Before the values change, so a row never shows its neighbour's error.
+      for (const store of [errorsStore, touchedStore]) {
+        const flags = readRaw(toRawValue(store), path);
+        if (flags === null || typeof flags !== "object") continue; // none, or the list's own
+        const rows = Array.from({ length }, (_, i) => flags[i]);
+        edit(rows, false);
+        if (store === touchedStore) writePath(store, path, rows.map((row) => row ?? false));
+        else if (rows.some(hasTruthy)) writePath(store, path, Object.fromEntries(Object.entries(rows).filter(([, row]) => hasTruthy(row))));
+        else deletePath(store, path);
+      }
+      edit(values, true);
+    });
+    // The list's own error ("Add at least one") and the form's may be answered now. The rows'
+    // are not checked: a new one is empty, and nobody has been there yet.
+    if (!hasErrors() || (check && normMode(modeSig.peek()) === "onChange")) return;
+    if (check) runValidation(path, { own: true });
+    else applyErrors(NO_ERRORS, path, true);
+  }
+
+  // An index outside the list changes nothing, so "move up" needs no check on the first row.
+  const list = (path) => {
+    const insertAt = (index, value) => {
+      const row = snapshot(value); // the same blank row may be added many times
+      editList(path, (rows, isValues) => rows.splice(Math.max(0, index), 0, isValues ? row : undefined));
+    };
+    const has = (index) => Number.isInteger(index) && index >= 0 && index < (readRaw(toRawValue(valuesStore), path)?.length ?? 0);
+    return {
+      append: (value) => insertAt(Infinity, value),
+      insert: insertAt,
+      remove: (index) => {
+        if (has(index)) editList(path, (rows) => rows.splice(index, 1));
+      },
+      move: (from, to) => {
+        if (has(from) && has(to) && from !== to) editList(path, (rows) => rows.splice(to, 0, rows.splice(from, 1)[0]));
+      },
+    };
+  };
+
   // --- submit / reset
   const handleSubmit = (fn) => async (e) => {
     if (e && e.preventDefault) e.preventDefault();
@@ -282,7 +335,7 @@ function _createForm(options = {}) {
       if (!check) applyErrors(NO_ERRORS);
       // The values as they are checked: an edit during an async check is not part of this submit.
       const values = snapshot(valuesStore);
-      const found = await runValidation("", true);
+      const found = await runValidation("", { always: true });
       if (!found.form && !hasTruthy(found.fields)) {
         await fn("values" in found ? found.values : values);
         if (!hasErrors()) isSubmittedSig.value = true;
@@ -356,6 +409,7 @@ function _createForm(options = {}) {
 
   const form = {
     register,
+    list,
     handleSubmit,
     reset,
     setError,

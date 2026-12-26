@@ -77,6 +77,29 @@ test("published afw-form types check a strict TS form and reject misuse", async 
       // @ts-expect-error inferred fields keep their types
       const qtyText: string = inferred.values.qty;
       form2();
+      type Row = { id: number; label?: string; born: Date | null; tags: string[] };
+      interface Tree { name: string; children: Tree[] }
+      function lists(i: number, dynamic: string) {
+        const form = createForm<{ rows: Row[]; note?: { text: string }; tree: Tree; prices: Record<string, number> }>();
+        form.register("rows"); form.register("rows.0.label"); form.register("rows.0.tags.1"); form.register("note.text");
+        form.register(\`rows.\${i}.born\`); form.setError(\`rows.\${i}.label\`, "No"); form.setError("", "No");
+        form.register("tree.children.0.children.1.name"); form.register(\`prices.\${dynamic}\`);
+        // Deeper than the paths are spelled out.
+        form.register("tree.children.0.children.0.children.0.children.0.name");
+        form.list("rows").append({ id: 1, born: null, tags: [] });
+        form.list(\`rows.\${i}.tags\`).insert(0, "x"); form.list("rows").move(0, 1); form.list("rows").remove(i);
+        // @ts-expect-error a row of another shape
+        form.list("rows").append({ id: "1" });
+        // @ts-expect-error not a list
+        form.list("note").append({ text: "" });
+        // @ts-expect-error a misspelled path in a row
+        form.register(\`rows.\${i}.lable\`);
+        // @ts-expect-error a date has no parts
+        form.register("rows.0.born.getTime");
+        const loose = createForm(); loose.register(dynamic); loose.list(dynamic).append({ any: 1 });
+        const empty = createForm({ initialValues: { rows: [] } }); empty.register("rows.0.name");
+        const anyForm: Form<any> = form; anyForm.register(dynamic);
+      }
       function form2() {
         const schema = z.object({
           email: z.email(), age: z.coerce.number(), plan: z.enum(["free", "team"]),
@@ -95,6 +118,13 @@ test("published afw-form types check a strict TS form and reject misuse", async 
         form.setErrors([{ message: "No", path: ["user", { key: "name" }] }, { message: "Form" }]);
         form.setErrors({ "user.name": "No", "": "Form" });
         const formError: string | undefined = form.formError;
+        form.register("user.name").name satisfies "user.name";
+        // @ts-expect-error a misspelled path
+        form.register("user.nmae");
+        // @ts-expect-error nothing below a text
+        form.register("email.x");
+        // @ts-expect-error a misspelled path
+        form.setError("emial", "No");
         // @ts-expect-error the issues of an error that may have none
         form.setErrors(undefined);
         // @ts-expect-error starting values are the schema's input
