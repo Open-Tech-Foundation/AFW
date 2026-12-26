@@ -160,7 +160,8 @@ Functions receive `(input, context)`:
   server is reported (`redirected: true`) rather than followed.
 - Works with `resource()` as-is: `resource(() => listTodos(args))` refetches when `args`
   change and aborts superseded calls.
-- `afw-form`: `handleSubmit(addTodo)` works with no adapter.
+- `afw-form`: `handleSubmit(addTodo)` works with no adapter. The same schema can check the form
+  (`createForm({ schema })`), and `form.setErrors(error.issues)` shows a refusal on its fields.
 - `invalidate(listTodos)` refetches every live resource that called it;
   `invalidate(getTodo, { id })` only those that made that call; `invalidate()`
   refetches every resource and the page's loader data (phase 3).

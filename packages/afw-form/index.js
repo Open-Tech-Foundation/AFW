@@ -78,20 +78,23 @@ function _createForm(options = {}) {
   const isValidatingSig = signal(false);
   const isSubmittedSig = signal(false);
   const submitCountSig = signal(0);
+  // The error of the form as a whole ("Passwords do not match"), kept apart from the fields'.
+  const formErrorSig = signal(undefined);
 
   const normMode = (m) =>
     ((m && typeof m === "object" && "value" in m ? m.value : m) || "onBlur");
   const normReValidate = (m) =>
     ((m && typeof m === "object" && "value" in m ? m.value : m) || "onChange");
 
-  const activeValidator = options.validator || options.validate;
+  const check = checkerOf(options);
 
   // --- path helpers: walk the reactive store so reads subscribe & writes notify
   function readPath(store, path) {
     if (!path) return store;
     let node = store;
     for (const p of path.split(".")) {
-      if (node == null) return undefined;
+      // Not into text: "Add one".0 is no error of the first item.
+      if (node == null || typeof node !== "object") return undefined;
       node = node[p];
     }
     return node;
@@ -144,35 +147,59 @@ function _createForm(options = {}) {
   }
 
   // --- validation
-  const normalizeErrors = (r) => (r && r.errors !== undefined ? r.errors : r) || {};
+  const hasErrors = () => !!formErrorSig.peek() || hasTruthy(toRawValue(errorsStore));
 
-  function applyErrors(errorsObj, fieldPath) {
-    if (fieldPath) {
-      const fieldErr = readRaw(errorsObj, fieldPath);
-      if (fieldErr) writePath(errorsStore, fieldPath, fieldErr);
-      else deletePath(errorsStore, fieldPath);
-    } else {
-      syncStore(errorsStore, errorsObj);
-    }
+  function applyErrors({ fields, form }, fieldPath) {
+    batch(() => {
+      if (fieldPath) {
+        const fieldErr = readRaw(fields, fieldPath);
+        if (fieldErr) writePath(errorsStore, fieldPath, fieldErr);
+        else deletePath(errorsStore, fieldPath);
+        // The rest of the form may not be filled in yet: its error goes or changes here, but
+        // only a check of the whole form brings it up.
+        if (formErrorSig.peek()) formErrorSig.value = form;
+      } else {
+        syncStore(errorsStore, fields);
+        formErrorSig.value = form;
+      }
+    });
   }
 
-  let validationToken = 0;
-  // `always` applies the result even if a newer validation has begun: a submit waits for its own.
-  function runValidation(fieldPath, always = false) {
-    if (!activeValidator) return;
-    const token = ++validationToken;
-    const result = activeValidator(snapshot(valuesStore));
-    if (result instanceof Promise) {
-      isValidatingSig.value = true;
-      return result
-        .then((r) => {
-          if (always || token === validationToken) applyErrors(normalizeErrors(r), fieldPath);
-        })
-        .finally(() => {
-          if (token === validationToken) isValidatingSig.value = false;
-        });
+  // An async result is out of date once a later check covered the same field: a check of the
+  // field, of a parent of it, or of the whole form (""). Checks of other fields leave it alone.
+  let lastRun = 0;
+  let pending = 0;
+  const latestRuns = new Map();
+  const startRun = (path) => {
+    latestRuns.set(path, ++lastRun);
+    return lastRun;
+  };
+  function isOutdated(run, path) {
+    if (latestRuns.get("") > run) return true;
+    const parts = path.split(".");
+    return parts.some((_, i) => latestRuns.get(parts.slice(0, i + 1).join(".")) > run);
+  }
+
+  // Resolves to what the check found. `always` applies the result even if a newer check has
+  // begun: a submit waits for its own.
+  function runValidation(fieldPath = "", always = false) {
+    if (!check) return NO_ERRORS;
+    const run = startRun(fieldPath);
+    const found = check(snapshot(valuesStore));
+    if (typeof found?.then !== "function") {
+      applyErrors(found, fieldPath);
+      return found;
     }
-    applyErrors(normalizeErrors(result), fieldPath);
+    pending++;
+    isValidatingSig.value = true;
+    return found
+      .then((result) => {
+        if (always || !isOutdated(run, fieldPath)) applyErrors(result, fieldPath);
+        return result;
+      })
+      .finally(() => {
+        if (--pending === 0) isValidatingSig.value = false;
+      });
   }
 
   // --- changed tracking: per top-level key, deep-compared to initial values.
@@ -201,9 +228,14 @@ function _createForm(options = {}) {
   // --- field registration
   function updateValue(path, val) {
     writePath(valuesStore, path, val);
+    if (!check) {
+      // Nothing will check the field again, so the edit answers an error from `setError`.
+      if (hasErrors()) applyErrors(NO_ERRORS, path);
+      return;
+    }
     const mode = normMode(modeSig.peek());
     if (mode === "onChange") return; // the effect above revalidates
-    if (hasTruthy(toRawValue(errorsStore)) && normReValidate(reValidateModeSig.peek()) === "onChange") {
+    if (hasErrors() && normReValidate(reValidateModeSig.peek()) === "onChange") {
       runValidation(path);
     }
   }
@@ -227,7 +259,7 @@ function _createForm(options = {}) {
       const mode = normMode(modeSig.peek());
       if (mode === "onBlur") runValidation(path);
       else if (
-        hasTruthy(toRawValue(errorsStore)) &&
+        hasErrors() &&
         normReValidate(reValidateModeSig.peek()) === "onBlur"
       ) {
         runValidation(path);
@@ -246,16 +278,20 @@ function _createForm(options = {}) {
     // `finally` covers a validator that throws or rejects as well as `fn`, so a
     // failed submit never leaves the form stuck in `isSubmitting`.
     try {
-      await runValidation(undefined, true);
-      touchErrors(toRawValue(errorsStore));
-      if (!hasTruthy(toRawValue(errorsStore))) {
-        await fn(snapshot(valuesStore));
-        isSubmittedSig.value = true;
+      // Without a validator, errors from the last try must not hold this one back.
+      if (!check) applyErrors(NO_ERRORS);
+      // The values as they are checked: an edit during an async check is not part of this submit.
+      const values = snapshot(valuesStore);
+      const found = await runValidation("", true);
+      if (!found.form && !hasTruthy(found.fields)) {
+        await fn("values" in found ? found.values : values);
+        if (!hasErrors()) isSubmittedSig.value = true;
       }
+      touchErrors(toRawValue(errorsStore));
     } finally {
       isSubmittingSig.value = false;
     }
-    // Refused, by the validator or by `fn` calling `setError`.
+    // Refused, by the validator or by `fn` calling `setError` or `setErrors`.
     if (formEl && options.focusError !== false && hasTruthy(toRawValue(errorsStore))) {
       await null; // the page shows the errors first
       focusFirstError(formEl);
@@ -287,7 +323,8 @@ function _createForm(options = {}) {
     batch(() => {
       if (newValues !== undefined) initialValues = clone(newValues);
       syncStore(valuesStore, clone(initialValues));
-      syncStore(errorsStore, {});
+      startRun(""); // a check still running is about the old values
+      applyErrors(NO_ERRORS);
       syncStore(touchedStore, mirrorLeaves(initialValues, false));
       syncStore(changedStore, {});
       isSubmittedSig.value = false;
@@ -296,14 +333,24 @@ function _createForm(options = {}) {
 
   // An error from outside the validator — typically the server refusing a submit.
   // An empty message clears it; the next validation of the field, or reset(),
-  // replaces it like any other error.
+  // replaces it like any other error. The path "" is the form as a whole.
   const setError = (path, message) => {
-    if (message) writePath(errorsStore, path, message);
+    if (!path) formErrorSig.value = message || undefined;
+    else if (message) writePath(errorsStore, path, message);
     else deletePath(errorsStore, path);
   };
 
+  // All errors at once: the `issues` a server function refuses its input with (or any Standard
+  // Schema's), or an errors object as `validate` returns it.
+  const setErrors = (errors) => {
+    if (errors === null || typeof errors !== "object") {
+      throw new TypeError("setErrors(): expected a list of issues or an errors object");
+    }
+    applyErrors(Array.isArray(errors) ? fromIssues(errors) : fromErrors(errors));
+  };
+
   // --- derived flags
-  const isValidSig = computed(() => !hasTruthy(errorsStore));
+  const isValidSig = computed(() => !hasTruthy(errorsStore) && !formErrorSig.value);
   const isTouchedSig = computed(() => hasTruthy(touchedStore));
   const isChangedSig = computed(() => hasTruthy(changedStore));
 
@@ -312,6 +359,7 @@ function _createForm(options = {}) {
     handleSubmit,
     reset,
     setError,
+    setErrors,
     _updateConfig(newMode, newReValidateMode) {
       batch(() => {
         modeSig.value = newMode;
@@ -332,6 +380,7 @@ function _createForm(options = {}) {
   };
 
   Object.defineProperties(form, {
+    formError: { get: () => formErrorSig.value, enumerable: true },
     isValid: { get: () => isValidSig.value, enumerable: true },
     isChanged: { get: () => isChangedSig.value, enumerable: true },
     isTouched: { get: () => isTouchedSig.value, enumerable: true },
@@ -346,11 +395,75 @@ function _createForm(options = {}) {
 
 // --- shared helpers (no per-form state)
 
+/** What a check found: errors per field as a tree, and the error of the form as a whole. */
+const NO_ERRORS = Object.freeze({ fields: Object.freeze({}), form: undefined });
+
+const isSchema = (v) => typeof v?.["~standard"]?.validate === "function";
+
+/** The form's validator as `(values) => found`, or a promise of it; null when it has none. */
+function checkerOf({ schema, validator, validate }) {
+  const fn = validator || validate;
+  if (schema != null) {
+    if (!isSchema(schema)) {
+      throw new TypeError("createForm({ schema }): the schema must implement Standard Schema (zod, valibot, arktype…)");
+    }
+    if (fn) throw new TypeError("createForm(): give either `schema` or a validator function, not both");
+    const found = (result) => {
+      if (!result.issues) return { ...NO_ERRORS, values: result.value };
+      return result.issues.length ? fromIssues(result.issues) : { fields: {}, form: INVALID };
+    };
+    return (values) => mapResult(schema["~standard"].validate(values), found);
+  }
+  if (!fn) return null;
+  // Some schemas are functions too, so they would run and find nothing.
+  if (isSchema(fn)) throw new TypeError("createForm(): pass a schema as `schema`, not as a validator function");
+  return (values) => mapResult(fn(values), (r) => fromErrors((r && r.errors !== undefined ? r.errors : r) || {}));
+}
+
+const mapResult = (result, fn) => (typeof result?.then === "function" ? Promise.resolve(result).then(fn) : fn(result));
+
+// An issue without a message must still count as an error.
+const INVALID = "Invalid value";
+
+/** Standard Schema issues as errors. The first issue of a path wins, as does a part's over its list's. */
+function fromIssues(issues) {
+  const fields = {};
+  let form;
+  for (const { path, message } of issues) {
+    const keys = (path ?? []).map((p) => String(p !== null && typeof p === "object" ? p.key : p));
+    if (!keys.length || keys.includes("__proto__")) form ??= message || INVALID;
+    else putError(fields, keys, message || INVALID);
+  }
+  return { fields, form };
+}
+
+/** An errors object as errors: `""` is the form's own, and `"user.name"` may be a key. */
+function fromErrors({ "": form, ...errors }) {
+  const dotted = Object.keys(errors).filter((key) => key.includes("."));
+  if (!dotted.length) return { fields: errors, form: form || undefined };
+  const fields = clone(errors);
+  for (const key of dotted) {
+    delete fields[key];
+    if (errors[key]) putError(fields, key.split("."), errors[key]);
+  }
+  return { fields, form: form || undefined };
+}
+
+function putError(fields, keys, error) {
+  let node = fields;
+  for (const key of keys.slice(0, -1)) {
+    if (!Object.hasOwn(node, key) || !node[key] || typeof node[key] !== "object") node[key] = {};
+    node = node[key];
+  }
+  const last = keys.at(-1);
+  if (!Object.hasOwn(node, last) || !node[last]) node[last] = error;
+}
+
 /** Raw (non-reactive) deep read by dot-path. */
 function readRaw(obj, path) {
   let node = obj;
   for (const p of path.split(".")) {
-    if (node == null) return undefined;
+    if (node == null || typeof node !== "object") return undefined;
     node = node[p];
   }
   return node;

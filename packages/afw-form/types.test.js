@@ -34,6 +34,7 @@ test("published afw-form types check a strict TS form and reject misuse", async 
       }, include: ["*.tsx"],
     }));
     await write(join(scratch, "form.tsx"), `
+      import { z } from "zod";
       import { createForm, signal, type Form, type FormErrors } from "@opentf/afw-form";
       type Login = { email: string; remember: boolean; address: { city: string } };
       export function LoginForm() {
@@ -75,6 +76,34 @@ test("published afw-form types check a strict TS form and reject misuse", async 
       const qty: number = inferred.values.qty;
       // @ts-expect-error inferred fields keep their types
       const qtyText: string = inferred.values.qty;
+      form2();
+      function form2() {
+        const schema = z.object({
+          email: z.email(), age: z.coerce.number(), plan: z.enum(["free", "team"]),
+          user: z.object({ name: z.string(), city: z.string() }), count: z.string().transform((s) => s.length),
+        });
+        // A choice not made yet and a part of an object may be left out.
+        const form = createForm({ schema, initialValues: { email: "", age: "", count: "", user: { name: "" } }, mode: "onBlur" });
+        const email: string = form.values.email;
+        const raw: string = form.values.count;
+        form.handleSubmit((values) => {
+          const age: number = values.age; const count: number = values.count; const plan: "free" | "team" = values.plan;
+          // @ts-expect-error the handler gets the output, not the input
+          const text: string = values.count;
+        });
+        form.reset({ email: "a@b.co" });
+        form.setErrors([{ message: "No", path: ["user", { key: "name" }] }, { message: "Form" }]);
+        form.setErrors({ "user.name": "No", "": "Form" });
+        const formError: string | undefined = form.formError;
+        // @ts-expect-error the issues of an error that may have none
+        form.setErrors(undefined);
+        // @ts-expect-error starting values are the schema's input
+        createForm({ schema, initialValues: { email: 1 } });
+        // @ts-expect-error a schema or a function, not both
+        createForm({ schema, validate: () => ({}) });
+        // @ts-expect-error not a schema
+        createForm({ schema: {} });
+      }
     `);
     const checked = await new Command("pnpm", {
       args: ["exec", "tsc", "-p", join(scratch, "tsconfig.json")], inheritEnv: true,

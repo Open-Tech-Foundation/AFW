@@ -2,6 +2,32 @@
 
 ## [Unreleased]
 
+### Added
+
+- `createForm({ schema })` validates with any Standard Schema library (Zod, Valibot, ArkType…), sync or
+  async. The submit handler gets the schema's output, and the types come from the schema.
+- `form.setErrors(errors)` replaces all errors, with a server function's `issues` or an errors object.
+- `form.formError` is the error of the form as a whole: a schema issue without a path, the key `""` of an
+  errors object, or `setError("", message)`.
+
+### Changed
+
+- The submit handler gets the values that were checked. An edit during an async validation was passed on
+  unchecked.
+- `isSubmitted` stays as it was when the submit handler sets an error. It became `true`.
+- A schema passed as `validate` or `validator` throws an error that names the `schema` option.
+
+### Fixed
+
+- A form without a validator can be submitted again after `setError`. The error stayed and blocked every
+  later submit; now editing the field or submitting again clears it.
+- With an async validator, leaving a second field no longer discards the first field's result, and
+  `reset()` discards the ones still running.
+- An errors object may use dotted paths (`"user.name"`), as the documentation showed. They made the form
+  invalid without an error on the field.
+- A list's own error is no longer read as an error of its items.
+- A field that has no value yet is marked as touched when the submit handler sets its error.
+
 ## [1.40.0] - 2026-12-25
 
 ### Added

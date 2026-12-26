@@ -60,7 +60,7 @@ when the form is valid.
 | --- | --- |
 | 🎯 **Fine-grained** | `form.values`, `form.errors`, `form.touched` and `form.changed` are reactive stores; only the nodes that read a changed path update |
 | 🌲 **Nested state and arrays** | Any depth by dot-path (`"user.profile.firstName"`, `"tags.0"`); arrays are mutated directly |
-| 🛡️ **Validation your way** | A plain function, an async check, or a schema library such as Zod or Valibot |
+| 🛡️ **Validation your way** | A plain function, an async check, or any Standard Schema library such as Zod or Valibot |
 | ⏱️ **Validation timing** | `onChange`, `onBlur` or `onSubmit`, with a separate mode for re-validation |
 | 🔌 **No provider** | The form is a plain object; pass it down or read it where it was created |
 
@@ -119,28 +119,30 @@ Your own components can do the same: call `onValueChange(value)` and `onblur()`,
 
 ## Validation
 
-`validate(values)` returns an errors object keyed by field path. `validator(values)`
-returns `{ errors }` instead, which suits schema resolvers. Either may be async;
-`form.isValidating` is `true` while it runs.
+Pass a schema of any [Standard Schema](https://standardschema.dev) library: Zod, Valibot, ArkType…
 
 ```js
 import { z } from "zod";
 
-const schema = z.object({
-  username: z.string().min(3, "Too short"),
-  email: z.string().email("Invalid email"),
+const form = createForm({
+  schema: z.object({ email: z.email("Invalid email"), age: z.coerce.number().min(18, "Too young") }),
+  initialValues: { email: "", age: "" },
 });
 
-const zodResolver = (schema) => (values) => {
-  const result = schema.safeParse(values);
-  if (result.success) return { errors: {} };
-  const errors = {};
-  for (const issue of result.error.issues) errors[issue.path.join(".")] = issue.message;
-  return { errors };
-};
-
-const form = createForm({ initialValues: { username: "", email: "" }, validator: zodResolver(schema) });
+form.handleSubmit(async (values) => { // the schema's output: values.age is a number
+  try {
+    await createAccount(values);
+  } catch (error) {
+    if (error.issues) form.setErrors(error.issues); // refused by a server function
+    else form.setError("", "Try again later"); // shown as form.formError
+  }
+});
 ```
+
+Or a function: `validate(values)` returns an errors object keyed by field path, and
+`validator(values)` returns `{ errors }`. The key `""` is the error of the form as a whole.
+
+All of them may be async; `form.isValidating` is `true` while one runs.
 
 | Option | Values | Default | Validates |
 | --- | --- | --- | --- |
@@ -156,7 +158,8 @@ order in the component body. Several forms in one component stay independent.
 | Option | Purpose |
 | --- | --- |
 | `initialValues` | Starting values; also the baseline for `isChanged` |
-| `validate` / `validator` | Validation function, as above |
+| `schema` | A Standard Schema that checks the values |
+| `validate` / `validator` | Validation function, instead of a schema |
 | `mode` / `reValidateMode` | Validation timing, as above |
 | `focusError` | `false` keeps the focus where it is when a submit is refused |
 | `key` | Names the form within its component, instead of its call order |
@@ -164,9 +167,11 @@ order in the component body. Several forms in one component stay independent.
 | Member | Purpose |
 | --- | --- |
 | `register(path)` | Props to spread onto an input |
-| `handleSubmit(fn)` | Submit handler: validates, then calls `fn(values)` when valid |
+| `handleSubmit(fn)` | Submit handler: validates, then calls `fn(values)` when valid, with the schema's output if there is one |
 | `reset(values?)` | Restore `initialValues`, or reset to new baseline values |
-| `setError(path, message)` | Set a field's error from outside the validator (a server refusing the submit); an empty message clears it |
+| `setError(path, message)` | Set a field's error from outside the validator (a server refusing the submit); an empty message clears it. The path `""` is the form |
+| `setErrors(errors)` | Replace all errors, with a server function's `issues` or an errors object |
+| `formError` | The error of the form as a whole |
 | `values`, `errors`, `touched`, `changed` | Reactive stores, read by path |
 | `isValid`, `isChanged`, `isTouched` | Form-wide status |
 | `isSubmitting`, `isValidating`, `isSubmitted`, `submitCount` | Submission status |
