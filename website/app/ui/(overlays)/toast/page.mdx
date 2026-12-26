@@ -49,6 +49,7 @@ export default function Layout({ children }) {
 | --- | --- | --- | --- |
 | `label` | `string` | `"Notifications"` | The region's name for screen readers |
 | `closeLabel` | `string` | `"Close"` | The close button's name |
+| `position` | `"top-start"` `"top-center"` `"top-end"` `"bottom-start"` `"bottom-center"` `"bottom-end"` | `"bottom-end"` | Where toasts show. Start and end follow the reading direction |
 
 `toast()` returns an id for `dismissToast(id)`. `clearToasts()` removes them all.
 
