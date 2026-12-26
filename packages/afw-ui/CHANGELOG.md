@@ -6,6 +6,8 @@
 
 - `Toaster` takes a `position`: `top-start`, `top-center`, `top-end`, `bottom-start`, `bottom-center` or
   `bottom-end` (the default). Needs the matching `@opentf/afw-ui-theme`.
+- Toasts fade out when they close, and the others slide to their new places. The theme's `transition` on
+  `.afw-ui-toast` sets the motion; there is none with reduced motion.
 
 ### Fixed
 

@@ -6,6 +6,7 @@
 
 - Styles for the `position` of a `Toaster`. Toasts come in from the nearest edge, and stay clear of a phone's
   notch and home bar.
+- The fade of a closed toast.
 
 ### Changed
 

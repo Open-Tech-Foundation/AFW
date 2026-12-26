@@ -27,6 +27,26 @@ function setup() {
 }
 
 describe("Toast", () => {
+  test("without a theme's motion, a closed toast leaves nothing behind", async () => {
+    const v = setup();
+    const first = toast("One");
+    toast("Two");
+    await tick();
+    dismissToast(first);
+    await tick();
+    expect(v.items().map((t) => t.textContent)).toEqual(["Two×"]);
+    expect(v.items()[0].getAttribute("style") || "").toBe("");
+    clearToasts();
+    toast("Three"); // in the same task as the clear: the region stays
+    await tick();
+    expect(v.items().map((t) => t.textContent)).toEqual(["Three×"]);
+    expect(v.region().matches(":popover-open")).toBe(true);
+    clearToasts();
+    await tick();
+    expect(v.region().childElementCount).toBe(1);
+    expect(v.region().matches(":popover-open")).toBe(false);
+  });
+
   test("says where it goes, at the bottom end by default, and can move", async () => {
     const v = render(Placed);
     const region = v.container.querySelector(".afw-ui-toaster");

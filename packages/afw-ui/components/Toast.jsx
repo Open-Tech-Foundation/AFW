@@ -18,6 +18,9 @@
 // - Persistent by default: a toast stays until its Close button. `duration` dismisses it
 //   after that many ms — paused while the pointer or focus is inside the region.
 // - Closing the focused toast moves focus to the next one, or back where it came from.
+// - A closed toast is gone at once for the keyboard and assistive tech; an inert copy of it
+//   fades out, and the others slide to their new places. The theme's `transition` on
+//   `.afw-ui-toast` sets the motion: without one (reduced motion), nothing moves.
 // - While a modal <dialog> is open, new toasts wait: the page behind it is inert, so the
 //   message would be missed. They show when the dialog closes.
 // Never put the only copy of important information in a toast.
@@ -30,6 +33,13 @@ const toasts = signal([]);
 let nextId = 0;
 const waiting = [];
 let watchingModal = false;
+// Each mounted Toaster notes where its toasts are, just before the list changes.
+const beforeChange = new Set();
+
+function setToasts(next) {
+  for (const note of beforeChange) note();
+  toasts.value = next;
+}
 
 const modalOpen = () => typeof document !== "undefined" && Boolean(document.querySelector("dialog:modal"));
 
@@ -49,7 +59,7 @@ function flushWhenModalCloses() {
 }
 
 function show(t) {
-  toasts.value = [...toasts.value, t];
+  setToasts([...toasts.value, t]);
   announce([t.title, t.message].filter(Boolean).join(". "), { priority: t.tone === "danger" ? "high" : "normal" });
 }
 
@@ -68,13 +78,13 @@ export function toast(message, { title, tone = "info", duration } = {}) {
 
 /** Remove a toast by id. */
 export function dismissToast(id) {
-  toasts.value = toasts.value.filter((t) => t.id !== id);
+  setToasts(toasts.value.filter((t) => t.id !== id));
 }
 
 /** Remove every toast (tests, sign-out). */
 export function clearToasts() {
   waiting.length = 0;
-  toasts.value = [];
+  setToasts([]);
 }
 
 export function Toaster({ label, closeLabel, position = "bottom-end" }) {
@@ -106,6 +116,63 @@ export function Toaster({ label, closeLabel, position = "bottom-end" }) {
     }
   };
 
+  // Motion: where each toast was painted, noted before the list changes, and once the DOM has
+  // changed (before the next paint) the closed ones fade there and the others slide from there.
+  let places = null;
+  const notePlaces = () => {
+    if (places || !region) return;
+    places = new Map();
+    for (const el of region.querySelectorAll(".afw-ui-toast:not([data-leaving])")) {
+      places.set(el, { rect: el.getBoundingClientRect(), opacity: getComputedStyle(el).opacity });
+    }
+    queueMicrotask(settle);
+  };
+  const settle = () => {
+    const were = places;
+    places = null;
+    if (!region?.isConnected) return;
+    const kept = [];
+    for (const [el, place] of were) {
+      if (el.isConnected) kept.push([el, place.rect.top]);
+      else fadeOut(el, place);
+    }
+    // Only `translate` is held back: a toast still fading in keeps fading.
+    for (const [el] of kept) {
+      el.style.transitionProperty = "opacity";
+      el.style.translate = "none";
+    }
+    const moved = kept.map(([el, top]) => [el, top - el.getBoundingClientRect().top]);
+    for (const [el, by] of moved) el.style.translate = `0 ${by}px`;
+    if (moved.length) void region.offsetHeight;
+    for (const [el] of moved) {
+      el.style.transitionProperty = "";
+      el.style.translate = "";
+    }
+    hideWhenEmpty();
+  };
+  const fadeOut = (el, { rect, opacity }) => {
+    const copy = document.createElement("div");
+    copy.className = el.className;
+    copy.dataset.tone = el.dataset.tone;
+    copy.dataset.leaving = "";
+    copy.inert = true;
+    copy.setAttribute("aria-hidden", "true");
+    copy.append(...el.cloneNode(true).childNodes);
+    Object.assign(copy.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+    copy.style.setProperty("--afw-ui-toast-shown", opacity);
+    region.append(copy);
+    // A theme that doesn't place it, or has no motion: gone now, as it is without a theme.
+    const running = getComputedStyle(copy).position === "fixed" ? (copy.getAnimations?.() ?? []) : [];
+    if (!running.length) return copy.remove();
+    Promise.allSettled(running.map((a) => a.finished)).then(() => {
+      copy.remove();
+      hideWhenEmpty();
+    });
+  };
+  const hideWhenEmpty = () => {
+    if (!toasts.peek().length && !region.querySelector("[data-leaving]") && region.matches(":popover-open")) region.hidePopover();
+  };
+
   // Show the region while it has toasts; time the ones with a duration.
   $effect(() => {
     const current = list;
@@ -117,12 +184,11 @@ export function Toaster({ label, closeLabel, position = "bottom-end" }) {
       }
     }
     if (!paused) current.forEach(schedule);
-    const shown = region.matches(":popover-open");
-    if (current.length && !shown) region.showPopover();
-    else if (!current.length && shown) region.hidePopover();
+    if (current.length && !region.matches(":popover-open")) region.showPopover();
   });
 
   onMount(() => {
+    beforeChange.add(notePlaces);
     // Where focus was before it entered the region: the last element focused outside it.
     const onDocFocusIn = (e) => {
       if (!region.contains(e.target)) returnFocus = e.target;
@@ -134,6 +200,7 @@ export function Toaster({ label, closeLabel, position = "bottom-end" }) {
     region.addEventListener("pointerleave", resume);
     region.addEventListener("focusout", () => queueMicrotask(resume));
     return () => {
+      beforeChange.delete(notePlaces);
       for (const timer of timers.values()) clearTimeout(timer.handle);
       document.removeEventListener("focusin", onDocFocusIn, true);
       region.removeEventListener("focusin", onFocusIn);
@@ -147,7 +214,7 @@ export function Toaster({ label, closeLabel, position = "bottom-end" }) {
     dismissToast(id);
     if (!had) return;
     queueMicrotask(() => {
-      const next = [...region.querySelectorAll(".afw-ui-toast-close")].find((b) => b !== own && b.isConnected);
+      const next = [...region.querySelectorAll(".afw-ui-toast:not([data-leaving]) .afw-ui-toast-close")].find((b) => b !== own && b.isConnected);
       if (next) next.focus();
       else if (returnFocus?.isConnected) returnFocus.focus();
     });

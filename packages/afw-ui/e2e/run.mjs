@@ -1217,6 +1217,51 @@ try {
     return { seen: [...seen], open: region.matches(":popover-open") };
   })()`);
   check(corner.seen.length === 1 && !corner.open, "closing toasts leaves the region in its corner", corner);
+  // Motion, frame by frame: the closed toast fades in its place, the other slides, never jumping back.
+  const motion = async (reduced) => {
+    await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: reduced ? "reduce" : "no-preference" }] });
+    await click("#first");
+    await click("#first");
+    await until(`document.querySelectorAll(".afw-ui-toast").length === 2`);
+    await sleep(300);
+    return js(`(async () => {
+      const region = document.querySelector(".afw-ui-toaster"), [closing, other] = region.querySelectorAll("li");
+      const fades = [], tops = [], places = new Set();
+      // A new one arrives below: the others go up from where they were.
+      const start = closing.getBoundingClientRect().top;
+      document.querySelector("#first").click();
+      const rises = [];
+      for (let i = 0; i < 20; i++) { await new Promise(requestAnimationFrame); rises.push(closing.getBoundingClientRect().top); }
+      const settled = closing.getBoundingClientRect().top;
+      closing.querySelector("button").focus();
+      closing.querySelector("button").click();
+      let inert = true;
+      const live = region.querySelectorAll("li").length;
+      for (let i = 0; i < 20; i++) {
+        await new Promise(requestAnimationFrame);
+        const copy = region.querySelector("[data-leaving]");
+        if (!copy) continue;
+        inert &&= copy.inert && copy.ariaHidden === "true";
+        fades.push(+getComputedStyle(copy).opacity);
+        places.add(Math.round(copy.getBoundingClientRect().top - settled));
+      }
+      const focus = document.activeElement === other.querySelector("button");
+      region.querySelector("li button").click(); region.querySelector("li button").click();
+      await new Promise(requestAnimationFrame);
+      const staysOpen = region.matches(":popover-open");
+      await new Promise((r) => setTimeout(r, 400));
+      const falls = (l) => l.every((v, i) => !i || v <= l[i - 1] + 0.01);
+      return { start, settled, rises: new Set(rises.map(Math.round)).size, smooth: falls(rises), fades: fades.length, fading: falls(fades), places: [...places], inert, live, focus, staysOpen, open: region.matches(":popover-open"), left: region.querySelectorAll(".afw-ui-toast").length };
+    })()`);
+  };
+  const animated = await motion(false);
+  check(animated.rises > 3 && animated.smooth && animated.settled < animated.start - 40, "a new toast slides the others up", animated);
+  check(animated.fades > 2 && animated.fading && animated.places.join() === "0" && animated.inert, "a closed toast fades out in its place, inert", animated);
+  check(animated.live === 2 && animated.focus, "it is out of the list at once, and focus moves to the next", animated);
+  check(animated.staysOpen && !animated.open && !animated.left, "the region closes when the last fade ends", animated);
+  const reduced = await motion(true);
+  check(reduced.rises === 1 && reduced.fades === 0 && !reduced.staysOpen && !reduced.left && reduced.focus, "with reduced motion, nothing fades or slides", reduced);
+  await cdp.send("Emulation.setEmulatedMedia", { features: [] });
 
   {
     console.log("\n▶ toggles and chips");

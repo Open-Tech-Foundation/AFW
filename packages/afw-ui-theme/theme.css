@@ -4458,6 +4458,18 @@
         translate: 0 var(--afw-ui-toast-from);
       }
     }
+    /* The copy of a closed toast, held where it was while it fades. */
+    .afw-ui-toast[data-leaving] {
+      position: fixed;
+      box-sizing: border-box;
+      margin: 0;
+      pointer-events: none;
+      opacity: 0;
+      @starting-style {
+        opacity: var(--afw-ui-toast-shown, 1);
+        translate: none;
+      }
+    }
   }
 
   /* Pressing ------------------------------------------------------------------------ */
