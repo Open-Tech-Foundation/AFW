@@ -10,8 +10,9 @@ description: createForm options, the returned form object, and the register bind
 | Option | Type | Description |
 | --- | --- | --- |
 | `initialValues` | `object` | The starting form state. Defines the shape for `register` paths. |
+| `schema` | Standard Schema | Checks the values, and gives `handleSubmit` its output. Zod, Valibot, ArkType… (may be async). |
 | `validate` | `(values) => errors` | Returns the path-keyed errors object directly (may be async). |
-| `validator` | `(values) => { errors }` | Returns `{ errors }` — convenient for schema resolvers (may be async). |
+| `validator` | `(values) => { errors }` | Returns `{ errors }` instead (may be async). |
 | `mode` | `"onChange" \| "onBlur" \| "onSubmit"` | When to validate. Default `"onBlur"`. |
 | `reValidateMode` | `"onChange" \| "onBlur"` | When to re-validate after the first error. Default `"onChange"`. |
 
@@ -24,9 +25,10 @@ Returns a stable `form` object.
 | Member | Description |
 | --- | --- |
 | `register(path)` | Returns `{ name, value, checked, error, isTouched, oninput, onblur }` to spread onto an input. |
-| `handleSubmit(fn)` | Returns a submit handler; validates, then calls `fn(values)` only when valid. |
+| `handleSubmit(fn)` | Returns a submit handler; validates, then calls `fn(values)` only when valid. With a `schema`, `values` is its output. |
 | `reset(values?)` | Resets to `initialValues`, or to `values` (which become the new baseline). |
-| `setError(path, message)` | Sets a field's error from outside the validator, such as a server refusing the submit; an empty `message` clears it. The next validation of the field, or `reset()`, replaces it. |
+| `setError(path, message)` | Sets a field's error from outside the validator, such as a server refusing the submit; an empty `message` clears it. The next validation of the field, or `reset()`, replaces it. The path `""` is the form as a whole. |
+| `setErrors(errors)` | Replaces all errors, with a server function's `issues` or an errors object. |
 
 ### Reactive state
 
@@ -34,6 +36,7 @@ Returns a stable `form` object.
 | --- | --- |
 | `values` | Reactive proxy of the current values (read nested paths directly). |
 | `errors` | Reactive proxy of current errors, keyed by path. |
+| `formError` | The error of the form as a whole, if any. |
 | `touched` | Reactive proxy of blurred fields. |
 | `changed` | Reactive proxy of top-level fields that differ from the current baseline. |
 

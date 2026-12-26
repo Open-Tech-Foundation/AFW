@@ -1,6 +1,6 @@
 ---
 title: Validation
-description: Validate with a plain function or a schema library like Zod, and control when validation runs.
+description: Validate with a plain function or any Standard Schema library, such as Zod, and control when validation runs.
 ---
 
 import { Callout } from "@opentf/afw-docs";
@@ -10,7 +10,8 @@ import ValidationMini from "./ValidationMini.jsx";
 
 A validator receives the current values. With the `validator` option, return
 `{ errors }`, where `errors` maps field paths to messages. With `validate`, return
-the errors object directly. Use an empty errors object when all fields are valid.
+the errors object directly. Use an empty errors object when all fields are valid. To check
+with a schema instead, see [Schema validation](#schema-validation).
 
 Try it — flip the `mode` knob and watch when errors appear:
 
@@ -35,34 +36,49 @@ Errors surface on `form.errors` by the same path you registered:
 {form.errors.email ? <span class="error">{form.errors.email}</span> : null}
 ```
 
-## Schema validation (Zod)
+## Schema validation
 
-Wrap a schema in a small resolver that maps issues to the path-keyed shape:
+Pass a schema as `schema`. Any [Standard Schema](https://standardschema.dev) library works:
+Zod, Valibot, ArkType and others.
 
 ```jsx
 import { z } from "zod";
 
-const schema = z.object({
-  email: z.string().email("Invalid email"),
-  age: z.number().min(18, "Must be 18 or older"),
-});
-
-const zodResolver = (schema) => (values) => {
-  const result = schema.safeParse(values);
-  if (result.success) return { errors: {} };
-  const errors = {};
-  for (const issue of result.error.issues) {
-    errors[issue.path.join(".")] = issue.message;
-  }
-  return { errors };
-};
-
 const form = createForm({
-  initialValues: { email: "", age: 0 },
-  validator: zodResolver(schema),
-  mode: "onBlur",
+  schema: z.object({
+    email: z.email("Invalid email"),
+    age: z.coerce.number().min(18, "Must be 18 or older"),
+  }),
+  initialValues: { email: "", age: "" },
 });
+
+const submit = form.handleSubmit((values) => save(values)); // values.age is a number
 ```
+
+- **Your handler gets the schema's output:** converted values, defaults and transforms.
+- **`form.values` keeps what was typed**, so `age` stays text there.
+- **Nested fields and lists** get their errors by path: `user.name`, `tags.0`.
+- **The first issue of a field** is the one shown.
+- **Async checks** in the schema work.
+- **TypeScript** takes the types of the values and of the handler from the schema.
+- Give `schema` or a validator function, not both.
+
+## Errors of the whole form
+
+Some errors belong to no single field. Read them from `form.formError`:
+
+```jsx
+const schema = z
+  .object({ password: z.string().min(8), again: z.string() })
+  .refine((v) => v.password === v.again, "Passwords do not match");
+
+{form.formError ? <p role="alert">{form.formError}</p> : null}
+```
+
+- A schema issue without a path goes there. To show it on a field, give the issue a `path`.
+- A validator function returns it under an empty key: `{ "": "Passwords do not match" }`.
+- It first shows when the whole form is checked, such as on submit, not when one field loses focus.
+- `isValid` is `false` while it is set.
 
 <Callout type="info" title="Async validators">
   A validator may return a Promise. While it resolves, `form.isValidating` is `true`
@@ -96,21 +112,25 @@ const form = createForm({
 ## Errors from the server
 
 The server can still refuse a valid-looking submit — a taken username, a schema it
-checks again. Put its message on the field with `setError(path, message)`:
+checks again. A [server function](/docs/server-functions) that refuses its input rejects with
+`issues`; `setErrors` puts each one on its field:
 
 ```jsx
-const form = createForm({ initialValues: { username: "" }, validator: zodResolver(schema) });
+const form = createForm({ initialValues: { username: "" }, schema });
 
 const submit = form.handleSubmit(async (values) => {
   try {
     await createAccount(values);
   } catch (error) {
-    form.setError("username", error.issues?.[0]?.message ?? error.message);
+    if (error.issues) form.setErrors(error.issues);
+    else form.setError("", "Could not create the account. Try again.");
   }
 });
 ```
 
-- The error shows wherever `form.errors.username` or the field's `error` is read.
+- `setErrors(errors)` replaces all errors. It takes a list of issues or an errors object.
+- `setError("username", "Taken")` sets one field's error, and `setError("", message)` the form's.
 - An empty message clears it.
 - The next validation of the field replaces it — with `reValidateMode: "onChange"`,
   as soon as the user edits the field — and `reset()` clears it.
+- In a form without a validator, editing the field clears it, and so does the next submit.

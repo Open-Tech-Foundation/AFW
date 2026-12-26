@@ -17,7 +17,7 @@ With [afw-form](/packages/afw-form), each field needs only `{...form.register("n
 - **Real values:** a number field gives a number, a multi-select a list, and a date range `{ start, end }`.
 - **Errors by themselves:** `Field` shows them once someone leaves the field or tries to submit.
 - **Refused submit:** focus moves to the first field with an error. Turn it off with `createForm({ focusError: false })`.
-- **From your server:** `form.setError("email", "Already in use")` shows on the field.
+- **From your server:** `form.setError("email", "Already in use")` shows on the field, and `form.setErrors(error.issues)` shows all issues of a server function.
 
 ## Install
 
