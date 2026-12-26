@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { createForm } from "@opentf/afw-form";
-import { zodResolver } from "./zodResolver.js";
 
 // Everything lives in this one module: the page (default export) plus the two
 // form components used as tags. Same-module components compile to local custom
@@ -59,7 +58,7 @@ function BasicForm() {
   let mode = $state("onBlur");
   const form = createForm({
     initialValues: { username: "", email: "" },
-    validator: zodResolver(schema),
+    schema,
     mode: "onBlur",
   });
   const pickMode = (m) => {
@@ -138,7 +137,7 @@ function ComplexForm() {
       skills: ["JavaScript"],
       preferences: { newsletter: true },
     },
-    validator: zodResolver(schema),
+    schema,
     mode: "onBlur",
   });
   const pickMode = (m) => {
