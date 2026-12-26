@@ -10,6 +10,8 @@
 ### Changed
 
 - On a right-to-left page, toasts show at the left, the end of the line. They were at the right.
+- Each toast keeps its own width. Those showing grew, and jumped sideways, when a longer one came or went.
+- A one-line toast is level with its close button.
 
 ### Fixed
 

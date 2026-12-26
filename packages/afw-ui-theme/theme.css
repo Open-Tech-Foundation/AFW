@@ -4369,6 +4369,7 @@
     background: transparent;
     overflow: visible;
     max-inline-size: min(24rem, calc(100vw - 2 * var(--afw-ui-toast-side)));
+    pointer-events: none; /* the room beside a short toast is still the page's */
   }
   .afw-ui-toaster[data-position^="top"] {
     --afw-ui-toast-from: -0.5rem;
@@ -4382,15 +4383,25 @@
     inline-size: fit-content;
     margin-inline: auto;
   }
+  /* Each toast keeps its own width, at the region's edge: stretched, the ones showing would
+     grow and jump sideways when a longer one comes, and back when it goes. */
   .afw-ui-toast-list {
     display: flex;
     flex-direction: column;
+    align-items: end;
     gap: 0.5rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
+  .afw-ui-toaster[data-position$="start"] .afw-ui-toast-list {
+    align-items: start;
+  }
+  .afw-ui-toaster[data-position$="center"] .afw-ui-toast-list {
+    align-items: center;
+  }
   .afw-ui-toast {
+    pointer-events: auto;
     display: flex;
     align-items: start;
     gap: 0.75rem;
@@ -4412,6 +4423,7 @@
   }
   .afw-ui-toast-body {
     flex: 1;
+    align-self: center; /* one line sits level with the close button */
     min-inline-size: 0;
   }
   .afw-ui-toast-title {

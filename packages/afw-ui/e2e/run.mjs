@@ -379,6 +379,8 @@ try {
     const region = document.querySelector(".afw-ui-toaster"), out = {}, wrong = [];
     const width = document.documentElement.clientWidth, root = document.documentElement;
     out.default = region.dataset.position;
+    out.moved = [];
+    out.blocked = [];
     for (const dir of ["ltr", "rtl"]) for (const block of ["top", "bottom"]) for (const inline of ["start", "center", "end"]) {
       root.dir = dir;
       region.dataset.position = block + "-" + inline;
@@ -387,12 +389,24 @@ try {
       const left = r.left, right = width - r.right, side = (inline === "start") === (dir === "ltr") ? left : right;
       const ok = near(block === "top" ? r.top : innerHeight - r.bottom, 16) && (inline === "center" ? near(left, right) && left > 16 : near(side, 16));
       if (!ok) wrong.push([dir, region.dataset.position, r.top, innerHeight - r.bottom, left, right].join(" "));
+      // A longer toast arrives: the short one keeps its width and its side, and the room beside
+      // it still takes clicks for the page.
+      const short = region.querySelector(".afw-ui-toast"), before = short.getBoundingClientRect(), long = short.cloneNode(true);
+      long.querySelector(".afw-ui-toast-message").textContent = "The connection was lost while the report was uploading, so only part of it was kept.";
+      short.after(long);
+      const after = short.getBoundingClientRect(), all = region.getBoundingClientRect(), y = after.top + after.height / 2;
+      if (!near(before.left, after.left) || !near(before.width, after.width) || all.width < after.width + 50) out.moved.push([dir, region.dataset.position, before.left, after.left, before.width, after.width].join(" "));
+      const beside = after.left - all.left > 10 ? all.left + 5 : all.right - 5;
+      if (region.contains(document.elementFromPoint(beside, y)) || !short.contains(document.elementFromPoint(after.left + after.width / 2, y))) out.blocked.push(dir + " " + region.dataset.position);
+      long.remove();
     }
     root.removeAttribute("dir");
     region.dataset.position = out.default;
     return { ...out, wrong };
   })()`);
   check(placed.default === "bottom-end" && !placed.wrong.length, "each position sits at its edges, and mirrors in a right-to-left page", placed);
+  check(!placed.moved.length, "a longer toast doesn't resize or move the one showing", placed.moved);
+  check(!placed.blocked.length, "the room beside a short toast takes clicks for the page", placed.blocked);
 
   console.log("\n▶ typography (rendered by the theme)");
   const type = await js(`(() => {
