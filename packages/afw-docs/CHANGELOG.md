@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- A long code block is at most `30rem` high (less on a low screen) and scrolls; Copy still takes all of it,
+  and print shows it in full. Set `--afw-code-block-max-height` for another height, or `none`.
+
 ## [0.44.0] - 2026-12-25
 
 ### Changed

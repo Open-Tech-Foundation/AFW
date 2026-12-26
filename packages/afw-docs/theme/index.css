@@ -44,6 +44,8 @@
     --afw-selection: rgba(255, 133, 27, 0.22);
 
     /* Code blocks (fences, CodeBlock): chrome, then GitHub Light token colors. */
+    /* A longer block scrolls. Less on a low screen, so there is always page around it. */
+    --afw-code-block-max-height: min(30rem, 75svh);
     --afw-code-block-bg: #f6f8fa;
     --afw-code-block-head-bg: #eaeef2;
     --afw-code-block-head-border: rgba(31, 35, 40, 0.1);
@@ -1164,6 +1166,9 @@
     outline-offset: -2px; /* inside: the block clips its corners */
   }
   .afw-code pre {
+    box-sizing: border-box;
+    max-block-size: var(--afw-code-block-max-height);
+    overflow: auto;
     margin: 0;
     border: none;
     border-radius: 0;
@@ -1171,6 +1176,11 @@
     /* Plain text (unknown languages, CodeBlock strings); highlighted tokens carry
      * their own `.sh-*` colors. */
     color: var(--afw-code-block-text);
+  }
+  @media print {
+    .afw-code pre {
+      max-block-size: none; /* paper does not scroll */
+    }
   }
   .afw-copy {
     margin-left: auto;

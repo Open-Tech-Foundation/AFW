@@ -245,6 +245,22 @@ try {
   check(await until("document.querySelector('#afw-sidebar').getAttribute('aria-modal') === 'true' && document.querySelector('#afw-sidebar').contains(document.activeElement)"), "the mobile drawer opens");
   await clean("the mobile drawer meets WCAG AA", await audit());
 
+  // A long code block scrolls in itself; a short one, and paper, show everything.
+  await open("/docs/guides/advanced", 1280);
+  const blocks = `(() => { const pres = [...document.querySelectorAll('.afw-code pre')].filter((p) => p.checkVisibility()); return pres.map((p) => [p.clientHeight, p.scrollHeight > p.clientHeight]); })()`;
+  check((await evaluate(blocks)).every(([, scrolls]) => !scrolls), "short code blocks do not scroll");
+  await evaluate(`(() => { const pre = [...document.querySelectorAll('.afw-code pre')].find((p) => p.checkVisibility()); pre.id = 'long'; pre.firstElementChild.textContent = Array.from({ length: 60 }, (_, i) => 'line ' + i).join('\\n'); pre.focus(); })()`);
+  const long = (what) => evaluate(`document.querySelector('#long').${what}`);
+  check((await long("clientHeight")) === 480 && (await long("scrollHeight")) > 1000, `a long one is limited to 30rem (${await long("clientHeight")}px)`);
+  await press("End", "End", 35);
+  check(await until("document.querySelector('#long').scrollTop > 500"), "and scrolls from the keyboard");
+  await clean("a long code block meets WCAG AA", await audit());
+  await send("Emulation.setDeviceMetricsOverride", { width: 800, height: 400, deviceScaleFactor: 1, mobile: false });
+  check((await long("clientHeight")) === 300, `on a low screen it leaves room for the page (${await long("clientHeight")}px)`);
+  await send("Emulation.setEmulatedMedia", { media: "print" });
+  check((await long("scrollHeight")) === (await long("clientHeight")), "print shows all of it");
+  await send("Emulation.setEmulatedMedia", { media: "" });
+
   // On a site that also loads the UI kit's theme (first), these parts keep the docs look.
   await open("/docs/guides/advanced", 1280);
   const kitTheme = (await Promise.all(["tokens.css", "theme.css"].map((f) => readFile(join(pkg, "../afw-ui-theme", f), "utf8")))).join("\n").replace(/@import[^;]*;/g, "");
