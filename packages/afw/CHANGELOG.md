@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-26
+
 ### Fixed
 
 - The index of a keyed list follows its row: in `rows.map((row, i) => <li key={row.id}>…)`, `i` is the

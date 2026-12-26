@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-26
+
 ### Changed
 
 - A long code block is at most `30rem` high (less on a low screen) and scrolls; Copy still takes all of it,

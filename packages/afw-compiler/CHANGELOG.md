@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-26
+
 ### Fixed
 
 - The index of a keyed list compiles to a live value, as its item does. A list whose items do not use the

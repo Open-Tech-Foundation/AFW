@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.41.0] - 2026-12-26
+
 ### Added
 
 - `createForm({ schema })` validates with any Standard Schema library (Zod, Valibot, ArkType…), sync or
