@@ -3,9 +3,9 @@ title: Toast
 description: A short message that shows what just happened.
 ---
 
-import { Toaster } from "@opentf/afw-ui";
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import PositionsDemo, { source as positionsSource } from "./positions.demo.jsx";
 import TonesDemo, { source as tonesSource } from "./tones.demo.jsx";
 
 # Toast
@@ -33,6 +33,12 @@ export default function Layout({ children }) {
 
 <Demo source={tonesSource} label="Toast tones"><TonesDemo /></Demo>
 
+## Positions
+
+Give the `Toaster` a `position`. A new toast goes below the others.
+
+<Demo source={positionsSource} label="Toast positions"><PositionsDemo /></Demo>
+
 ## Props
 
 ### toast(message, options)
@@ -59,5 +65,3 @@ export default function Layout({ children }) {
 - The timer stops while the pointer or focus is on it.
 - Toasts fade and slide into place. With reduced motion, they don't.
 - For something people must act on, use an [Alert](/ui/alert) or a [Dialog](/ui/dialog).
-
-<Toaster />
