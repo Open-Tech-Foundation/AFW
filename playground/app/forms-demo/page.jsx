@@ -145,8 +145,7 @@ function ComplexForm() {
     form._updateConfig(m, "onChange"); // reconfigure the live form
   };
 
-  const addSkill = () => form.values.skills.push("");
-  const removeSkill = (i) => form.values.skills.splice(i, 1);
+  const skills = form.list("skills");
 
   const onSubmit = async (values) => {
     await new Promise((r) => setTimeout(r, 1200));
@@ -187,7 +186,7 @@ function ComplexForm() {
           <div class="mb-6">
             <div class="flex items-center justify-between mb-3">
               <label class="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Skills</label>
-              <button type="button" onclick={addSkill} class="text-[11px] font-bold text-purple-400 hover:text-purple-300">+ Add skill</button>
+              <button type="button" onclick={() => skills.append("")} class="text-[11px] font-bold text-purple-400 hover:text-purple-300">+ Add skill</button>
             </div>
             <div class="space-y-3">
               {form.values.skills.map((_, index) => (
@@ -196,7 +195,7 @@ function ComplexForm() {
                     <input {...form.register(`skills.${index}`)} placeholder="Skill name…" class={fieldErr(form, mode, `skills.${index}`) ? inputErr : inputOk} />
                     {fieldErr(form, mode, `skills.${index}`) && <span class={errMsg}>{fieldErr(form, mode, `skills.${index}`)}</span>}
                   </div>
-                  <button type="button" onclick={() => removeSkill(index)} class="px-4 py-3 rounded-xl border border-slate-700/50 text-slate-500 hover:text-red-400 hover:bg-red-400/5 transition-all">✕</button>
+                  <button type="button" onclick={() => skills.remove(index)} class="px-4 py-3 rounded-xl border border-slate-700/50 text-slate-500 hover:text-red-400 hover:bg-red-400/5 transition-all">✕</button>
                 </div>
               ))}
             </div>
