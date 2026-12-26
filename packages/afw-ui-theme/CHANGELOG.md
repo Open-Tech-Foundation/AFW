@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- Styles for the `position` of a `Toaster`. Toasts come in from the nearest edge, and stay clear of a phone's
+  notch and home bar.
+
+### Changed
+
+- On a right-to-left page, toasts show at the left, the end of the line. They were at the right.
+
 ### Fixed
 
 - Breadcrumb links are at least 24px tall in any font, as WCAG AA asks. In a wrapped trail with a tight font they were 18px.

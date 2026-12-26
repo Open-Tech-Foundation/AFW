@@ -4356,14 +4356,31 @@
 
   /* Toasts --------------------------------------------------------------------------- */
   .afw-ui-toaster {
+    /* Clear of a phone's notch and home bar. The sides share one gap: which of them is the
+       start depends on the reading direction. */
+    --afw-ui-toast-side: max(1rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+    --afw-ui-toast-from: 0.5rem; /* a toast comes in from the nearest edge */
     position: fixed;
-    inset: auto 1rem 1rem auto;
+    inset-block: auto max(1rem, env(safe-area-inset-bottom, 0px));
+    inset-inline: auto var(--afw-ui-toast-side);
     margin: 0;
     padding: 0;
     border: 0;
     background: transparent;
     overflow: visible;
-    max-inline-size: min(24rem, calc(100vw - 2rem));
+    max-inline-size: min(24rem, calc(100vw - 2 * var(--afw-ui-toast-side)));
+  }
+  .afw-ui-toaster[data-position^="top"] {
+    --afw-ui-toast-from: -0.5rem;
+    inset-block: max(1rem, env(safe-area-inset-top, 0px)) auto;
+  }
+  .afw-ui-toaster[data-position$="start"] {
+    inset-inline: var(--afw-ui-toast-side) auto;
+  }
+  .afw-ui-toaster[data-position$="center"] {
+    inset-inline: var(--afw-ui-toast-side);
+    inline-size: fit-content;
+    margin-inline: auto;
   }
   .afw-ui-toast-list {
     display: flex;
@@ -4426,7 +4443,7 @@
       transition: opacity var(--afw-ui-fast) var(--afw-ui-ease), translate var(--afw-ui-fast) var(--afw-ui-ease);
       @starting-style {
         opacity: 0;
-        translate: 0 0.5rem;
+        translate: 0 var(--afw-ui-toast-from);
       }
     }
   }
