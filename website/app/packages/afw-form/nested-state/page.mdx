@@ -74,21 +74,21 @@ const tags = form.list("tags");
 
 ### Rows that are objects
 
-Give each row a `key`, and look its place up from the row:
+Give each row a `key`, so it keeps its element, and so its focus, when other rows move:
 
 ```jsx
-const at = (row) => form.values.members.indexOf(row);
+const members = form.list("members");
 
-{form.values.members.map((row) => (
+{form.values.members.map((row, i) => (
   <div key={row.id}>
-    <input {...form.register(`members.${at(row)}.name`)} />
-    <button type="button" onclick={() => members.remove(at(row))}>Remove</button>
+    <input {...form.register(`members.${i}.name`)} />
+    <button type="button" onclick={() => members.remove(i)}>Remove</button>
   </div>
 ))}
 ```
 
-- The `key` keeps the row's element, and so its focus, when other rows move.
-- Do not use the index `map` gives with a `key`: a kept row still has the index it started with.
+- `i` follows the row to its new place. Use it in the JSX and in handlers: a path kept in a local
+  (`` const path = `members.${i}` ``) is made once, and stays at the old place.
 
 <Callout type="tip" title="Fine-grained by design">
   Because each path owns its own signal, editing `tags.1` never re-runs effects that
