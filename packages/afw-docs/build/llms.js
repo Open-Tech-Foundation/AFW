@@ -57,11 +57,13 @@ function stripMdxBoilerplate(source) {
   return out.join("\n").trim();
 }
 
-function sectionFor(path) {
+const under = (path, dir) => path === dir || path.startsWith(`${dir}/`);
+
+function sectionFor(path, blogDir = "blog") {
   if (path === "/") return "Start Here";
-  if (path.startsWith("/docs")) return "Documentation";
-  if (path.startsWith("/api")) return "API Reference";
-  if (path.startsWith("/blog")) return "Blog";
+  if (under(path, `/${blogDir}`)) return "Blog";
+  if (under(path, "/docs")) return "Documentation";
+  if (under(path, "/api")) return "API Reference";
   return "Other Routes";
 }
 
@@ -92,10 +94,10 @@ async function pageRecords({ appDir, pages = [], baseUrl }) {
     });
 }
 
-function grouped(records) {
+function grouped(records, blogDir) {
   const out = new Map();
   for (const record of records) {
-    const section = sectionFor(record.path);
+    const section = sectionFor(record.path, blogDir);
     if (!out.has(section)) out.set(section, []);
     out.get(section).push(record);
   }
@@ -119,7 +121,13 @@ function siteDescriptionFor({ config, siteDescription, records, title }) {
   );
 }
 
-const SECTION_ORDER = ["Start Here", "Documentation", "API Reference", "Blog", "Other Routes"];
+const SECTION_ORDER = ["Start Here", "Documentation", "API Reference", "Other Routes", "Blog"];
+
+// Posts are dated and not kept up to date like the documentation, so they are what a model
+// can skip: links under "Optional", and not in the full file. On a site with nothing else
+// written, they are the content.
+const isBlogOnly = (records, blogDir) =>
+  !records.some((record) => record.markdown && record.path !== "/" && sectionFor(record.path, blogDir) !== "Blog");
 
 export async function renderLlmsTxt({ appDir, pages = [], baseUrl, config = {}, siteDescription = "" } = {}) {
   const title = config?.docs?.title || "AFW";
@@ -134,20 +142,17 @@ export async function renderLlmsTxt({ appDir, pages = [], baseUrl, config = {}, 
     "",
   ];
 
-  const groups = grouped(records);
+  const groups = grouped(records, config?.blog?.dir);
+  const link = (item) => `- [${item.title}](${item.url})${item.description ? `: ${item.description}` : ""}`;
+  const optional = isBlogOnly(records, config?.blog?.dir) ? [] : (groups.get("Blog") ?? []);
   for (const section of SECTION_ORDER) {
     const items = groups.get(section);
-    if (!items?.length) continue;
-    lines.push(`## ${section}`, "");
-    for (const item of items) {
-      const note = item.description ? `: ${item.description}` : "";
-      lines.push(`- [${item.title}](${item.url})${note}`);
-    }
-    lines.push("");
+    if (!items?.length || items === optional) continue;
+    lines.push(`## ${section}`, "", ...items.map(link), "");
   }
 
+  if (config?.blog || optional.length) lines.push("## Optional", "", ...optional.map(link));
   if (config?.blog) {
-    lines.push("## Optional", "");
     lines.push(`- [RSS feed](${abs(baseUrl, `/${config.blog.dir ?? "blog"}/rss.xml`)}): Blog feed in RSS 2.0 format.`);
     lines.push(`- [Atom feed](${abs(baseUrl, `/${config.blog.dir ?? "blog"}/atom.xml`)}): Blog feed in Atom 1.0 format.`);
   }
@@ -164,12 +169,15 @@ export async function renderLlmsFullTxt({ appDir, pages = [], baseUrl, config = 
     "",
   ];
 
-  for (const record of records) {
-    lines.push(`## ${record.title}`, "");
+  const groups = grouped(records, config?.blog?.dir);
+  if (!isBlogOnly(records, config?.blog?.dir)) groups.delete("Blog");
+  for (const record of SECTION_ORDER.flatMap((section) => groups.get(section) ?? [])) {
+    lines.push(`# ${record.title}`, "");
     lines.push(`URL: ${record.url}`);
     if (record.description) lines.push(`Description: ${record.description}`);
     lines.push("");
-    lines.push(record.markdown);
+    // The page's own title is the heading above; its sections (`##`) belong under it.
+    lines.push(record.markdown.replace(/^# .*\n*/, ""));
     lines.push("");
   }
 

@@ -59,8 +59,8 @@ describe("renderLlmsTxt", () => {
     expect(txt).toContain("# Example");
     expect(txt).toContain("## Documentation");
     expect(txt).toContain("- [Guide](https://example.com/docs/guide): Learn the basics.");
-    expect(txt).toContain("## Blog");
-    expect(txt).toContain("- [Hello](https://example.com/blog/hello): Launch notes.");
+    expect(txt).not.toContain("## Blog");
+    expect(txt.split("## Optional")[1]).toContain("- [Hello](https://example.com/blog/hello): Launch notes.");
     expect(txt).toContain("[llms-full.txt](https://example.com/llms-full.txt)");
     expect(txt).not.toContain("[slug]");
   });
@@ -123,5 +123,47 @@ describe("renderLlmsFullTxt", () => {
     expect(txt).toContain("Use AFW.");
     expect(txt).not.toContain("import { Callout }");
     expect(txt).not.toContain("---");
+  });
+
+  test("the documentation comes first; blog posts are optional links, and not in the full file", async () => {
+    const { appDir, pages } = await fixture();
+    const news = join(appDir, "a-news", "post", "page.mdx");
+    const kit = join(appDir, "ui", "button", "page.mdx");
+    await writeFile(news, "---\ntitle: News\n---\n\nPost.");
+    await writeFile(kit, "---\ntitle: Button\n---\n\n# Button\n\nPress it.");
+    const all = [news, ...pages, kit];
+    const order = (txt) => [...txt.matchAll(/https:\/\/example\.com(\/(?:docs|ui|blog|a-news)\/(?!rss|atom)\w+)/g)].map((m) => m[1]);
+    for (const [dir, written, post] of [
+      ["blog", ["/docs/guide", "/a-news/post", "/ui/button"], "/blog/hello"],
+      ["a-news", ["/docs/guide", "/blog/hello", "/ui/button"], "/a-news/post"],
+    ]) {
+      const options = { appDir, pages: all, baseUrl: "https://example.com", config: { blog: { dir } } };
+      const index = await renderLlmsTxt(options);
+      expect(order(index)).toEqual([...written, post]);
+      expect(order(index.split("## Optional")[1])).toEqual([post]);
+      expect(index.match(/^## Optional$/gm).length).toBe(1);
+      expect(order(await renderLlmsFullTxt(options))).toEqual(written);
+    }
+  });
+
+  test("a site with only a blog keeps its posts as the content", async () => {
+    const { appDir, pages } = await fixture();
+    const home = join(appDir, "page.mdx");
+    await writeFile(home, "---\ntitle: Home\n---\n\nWelcome.");
+    const options = { appDir, pages: [home, pages[1]], baseUrl: "https://example.com", config: { blog: { dir: "blog" } } };
+    const index = await renderLlmsTxt(options);
+    expect(index).toContain("## Blog\n\n- [Hello]");
+    expect(index.split("## Optional")[1]).not.toContain("Hello");
+    expect(await renderLlmsFullTxt(options)).toContain("Post body.");
+  });
+
+  test("each page has one title, above its own sections", async () => {
+    const { appDir, pages } = await fixture();
+    await writeFile(pages[0], "---\ntitle: Guide\n---\n\n# Guide (`$x`)\n\nUse AFW.\n\n## Install\n\n```sh\n# a comment\n```");
+    const txt = await renderLlmsFullTxt({ appDir, pages, baseUrl: "https://example.com" });
+    expect(txt.match(/^# Guide/gm).length).toBe(1);
+    expect(txt).toContain("# Guide\n\nURL: https://example.com/docs/guide\n\nUse AFW.\n\n## Install");
+    expect(txt).not.toContain("# Guide (`$x`)");
+    expect(txt).toContain("# a comment");
   });
 });

@@ -6,6 +6,10 @@
 
 - A long code block is at most `30rem` high (less on a low screen) and scrolls; Copy still takes all of it,
   and print shows it in full. Set `--afw-code-block-max-height` for another height, or `none`.
+- `llms-full.txt` holds the documentation without the blog, which came first in it. `llms.txt` links the
+  posts under "Optional". A site with only a blog keeps its posts in both. A blog in another folder
+  (`blog.dir`) is recognized too.
+- Each page in `llms-full.txt` has its title once, as the top heading. It was there twice, at two levels.
 
 ## [0.44.0] - 2026-12-25
 
