@@ -80,10 +80,32 @@ const schema = z
 - It first shows when the whole form is checked, such as on submit, not when one field loses focus.
 - `isValid` is `false` while it is set.
 
-<Callout type="info" title="Async validators">
-  A validator may return a Promise. While it resolves, `form.isValidating` is `true`
-  — useful for server-side uniqueness checks.
-</Callout>
+## Async checks
+
+A validator may return a Promise, to ask the server for example:
+
+```jsx
+const form = createForm({
+  initialValues: { username: "", email: "" },
+  debounce: 300,
+  validate: async (values, { path, signal }) => {
+    if (path && path !== "username") return {};
+    const response = await fetch(`/api/taken?name=${encodeURIComponent(values.username)}`, { signal });
+    return (await response.json()) ? { username: "Already taken" } : {};
+  },
+});
+
+{form.isValidating ? <span role="status">Checking…</span> : null}
+```
+
+- **`form.isValidating`** is `true` while a check runs.
+- **`path`** is the field being checked, or `""` for the whole form, as on submit. Only errors of that
+  field are used, so skip requests that belong to other fields.
+- **`signal`** aborts once the result is no longer needed: the field was edited, is checked again, or
+  the form was reset. Pass it to `fetch`.
+- **`debounce`** waits for a pause in typing, in milliseconds. It applies to checks after an edit:
+  leaving a field and submitting check at once.
+- **Outdated results** are ignored in any case, also those of an async `schema`. A schema gets no `signal`.
 
 ## When validation runs
 
@@ -92,7 +114,7 @@ The `mode` option controls the trigger:
 | `mode` | Validates… |
 | --- | --- |
 | `onBlur` | when a field loses focus, and on submit (**default**). |
-| `onChange` | on every keystroke, and immediately on mount. |
+| `onChange` | on every keystroke (or pause, with `debounce`), and immediately on mount. |
 | `onSubmit` | only on submit. |
 
 Once a field has an error, `reValidateMode` (`"onChange"` default, or `"onBlur"`)

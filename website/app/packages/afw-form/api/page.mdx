@@ -11,10 +11,11 @@ description: createForm options, the returned form object, and the register bind
 | --- | --- | --- |
 | `initialValues` | `object` | The starting form state. Defines the shape for `register` paths. |
 | `schema` | Standard Schema | Checks the values, and gives `handleSubmit` its output. Zod, Valibot, ArkType… (may be async). |
-| `validate` | `(values) => errors` | Returns the path-keyed errors object directly (may be async). |
-| `validator` | `(values) => { errors }` | Returns `{ errors }` instead (may be async). |
+| `validate` | `(values, { path, signal }) => errors` | Returns the path-keyed errors object directly (may be async). |
+| `validator` | `(values, { path, signal }) => { errors }` | Returns `{ errors }` instead (may be async). |
 | `mode` | `"onChange" \| "onBlur" \| "onSubmit"` | When to validate. Default `"onBlur"`. |
 | `reValidateMode` | `"onChange" \| "onBlur"` | When to re-validate after the first error. Default `"onChange"`. |
+| `debounce` | `number` | Milliseconds without an edit before checking after one. Default `0`. |
 
 Returns a stable `form` object.
 
