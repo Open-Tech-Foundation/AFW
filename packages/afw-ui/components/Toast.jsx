@@ -1,7 +1,7 @@
 // Toast — short status messages in one named region, announced without moving focus.
 //
 //   // once, in the root layout:
-//   <Toaster label="Notifications" />
+//   <Toaster label="Notifications" position="top-center" />
 //
 //   // anywhere:
 //   import { toast } from "@opentf/afw-ui";
@@ -11,6 +11,9 @@
 //
 // - The region is a `popover="manual"` (it stays up while you work, and is never light
 //   dismissed) with `role="region"` and a name, so assistive tech can find it again.
+// - `position`: "bottom-end" (default), "bottom-center", "bottom-start", "top-end",
+//   "top-center" or "top-start". The theme places it, by reading direction. A new toast goes
+//   below the others everywhere, so the order on screen is the order of Tab.
 // - Each message is announced (`ariaNotify`, or a live region), text only.
 // - Persistent by default: a toast stays until its Close button. `duration` dismisses it
 //   after that many ms — paused while the pointer or focus is inside the region.
@@ -74,7 +77,7 @@ export function clearToasts() {
   toasts.value = [];
 }
 
-export function Toaster({ label, closeLabel }) {
+export function Toaster({ label, closeLabel, position = "bottom-end" }) {
   const region = $ref();
   // The module store as a component signal, so the list below re-renders from it.
   const list = $derived(toasts.value);
@@ -151,7 +154,7 @@ export function Toaster({ label, closeLabel }) {
   };
 
   return (
-    <div ref={region} popover="manual" role="region" aria-label={label ?? uiText("notifications")} class="afw-ui-toaster">
+    <div ref={region} popover="manual" role="region" aria-label={label ?? uiText("notifications")} class="afw-ui-toaster" data-position={position}>
       <ol class="afw-ui-toast-list">
         {list.map((t) => (
           <li key={t.id} class="afw-ui-toast" data-tone={t.tone}>

@@ -4,7 +4,7 @@
 
 import { afterEach, describe, expect, test } from "runtime:test";
 import { render } from "@opentf/afw-test";
-import { Page } from "./fixtures/ToastDemo.jsx";
+import { Page, Placed } from "./fixtures/ToastDemo.jsx";
 import { clearToasts, dismissToast, toast } from "../components/Toast.jsx";
 
 const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -27,6 +27,18 @@ function setup() {
 }
 
 describe("Toast", () => {
+  test("says where it goes, at the bottom end by default, and can move", async () => {
+    const v = render(Placed);
+    const region = v.container.querySelector(".afw-ui-toaster");
+    expect(region.dataset.position).toBe("bottom-end");
+    v.rerender({ position: "top-center" });
+    expect(region.dataset.position).toBe("top-center");
+    toast("One");
+    toast("Two");
+    await tick();
+    expect([...region.querySelectorAll(".afw-ui-toast-message")].map((m) => m.textContent)).toEqual(["One", "Two"]);
+  });
+
   test("a named region, shown only while it has toasts", async () => {
     const v = setup();
     await tick();

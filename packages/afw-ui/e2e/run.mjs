@@ -374,6 +374,25 @@ try {
   await click("#first");
   check(await until(`document.querySelector(".afw-ui-toaster")?.matches(":popover-open")`), "a toast shows its region");
   check((await js(`document.querySelector(".afw-ui-toast-message")?.textContent`)) === "Saved", "with the message");
+  // Each position, in both reading directions: the gaps to the edges it belongs to, and centered.
+  const placed = await js(`(async () => {
+    const region = document.querySelector(".afw-ui-toaster"), out = {}, wrong = [];
+    const width = document.documentElement.clientWidth, root = document.documentElement;
+    out.default = region.dataset.position;
+    for (const dir of ["ltr", "rtl"]) for (const block of ["top", "bottom"]) for (const inline of ["start", "center", "end"]) {
+      root.dir = dir;
+      region.dataset.position = block + "-" + inline;
+      await new Promise(requestAnimationFrame);
+      const r = region.getBoundingClientRect(), near = (a, b) => Math.abs(a - b) <= 1;
+      const left = r.left, right = width - r.right, side = (inline === "start") === (dir === "ltr") ? left : right;
+      const ok = near(block === "top" ? r.top : innerHeight - r.bottom, 16) && (inline === "center" ? near(left, right) && left > 16 : near(side, 16));
+      if (!ok) wrong.push([dir, region.dataset.position, r.top, innerHeight - r.bottom, left, right].join(" "));
+    }
+    root.removeAttribute("dir");
+    region.dataset.position = out.default;
+    return { ...out, wrong };
+  })()`);
+  check(placed.default === "bottom-end" && !placed.wrong.length, "each position sits at its edges, and mirrors in a right-to-left page", placed);
 
   console.log("\n▶ typography (rendered by the theme)");
   const type = await js(`(() => {

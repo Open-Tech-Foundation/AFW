@@ -1,6 +1,10 @@
 import { Toaster } from "../../components/Toast.jsx";
 import { Dialog, DialogContent, DialogTitle } from "../../components/Dialog.jsx";
 
+export function Placed({ position }) {
+  return <Toaster position={position} />;
+}
+
 export function Page() {
   return (
     <div>

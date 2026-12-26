@@ -860,7 +860,10 @@ export interface ToastOptions {
   /** Dismiss after this many ms (paused while the pointer or focus is inside). Default: until closed. */
   duration?: number;
 }
-export const Toaster: Component<{ label?: string; closeLabel?: string }>;
+export type ToastPosition =
+  | "top-start" | "top-center" | "top-end"
+  | "bottom-start" | "bottom-center" | "bottom-end";
+export const Toaster: Component<{ label?: string; closeLabel?: string; /** Where the toasts show. Default: "bottom-end". */ position?: ToastPosition }>;
 export function toast(message: string, options?: ToastOptions): number;
 export function dismissToast(id: number): void;
 export function clearToasts(): void;

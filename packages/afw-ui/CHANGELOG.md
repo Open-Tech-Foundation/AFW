@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- `Toaster` takes a `position`: `top-start`, `top-center`, `top-end`, `bottom-start`, `bottom-center` or
+  `bottom-end` (the default). Needs the matching `@opentf/afw-ui-theme`.
+
 ### Fixed
 
 - `Breadcrumbs` with several items at the same address show each of them once. The trail repeated itself.
