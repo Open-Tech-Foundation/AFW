@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-26
+
 ### Added
 
 - Styles for the `position` of a `Toaster`. Toasts come in from the nearest edge, and stay clear of a phone's

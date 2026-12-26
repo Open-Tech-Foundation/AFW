@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [1.42.0] - 2026-12-26
+
+_Dependency updates._
+
 ## [1.41.0] - 2026-12-25
 
 ### Fixed

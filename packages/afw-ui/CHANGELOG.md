@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-26
+
 ### Added
 
 - `Toaster` takes a `position`: `top-start`, `top-center`, `top-end`, `bottom-start`, `bottom-center` or
