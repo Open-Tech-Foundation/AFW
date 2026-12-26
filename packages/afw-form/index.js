@@ -171,41 +171,75 @@ function _createForm(options = {}) {
     });
   }
 
-  // An async result is out of date once a later check covered the same field: a check of the
-  // field, of a parent of it, or of the whole form (""). Checks of other fields leave it alone.
-  let lastRun = 0;
-  let pending = 0;
-  const latestRuns = new Map();
-  const startRun = (path) => {
-    latestRuns.set(path, ++lastRun);
-    return lastRun;
+  // The checks under way: waiting for the typing to pause, or for an async validator. One is
+  // cancelled once its result would be out of date: its field was edited, or a new check
+  // covers it, being of the same field, of a parent of it, or of the whole form ("").
+  // Checks of other fields leave it alone.
+  const runs = new Set();
+  const updateIsValidating = () => {
+    isValidatingSig.value = [...runs].some((run) => run.waiting);
   };
-  function isOutdated(run, path) {
-    if (latestRuns.get("") > run) return true;
-    const parts = path.split(".");
-    return parts.some((_, i) => latestRuns.get(parts.slice(0, i + 1).join(".")) > run);
+  function endRun(run) {
+    runs.delete(run);
+    if (run.waiting) updateIsValidating();
+  }
+  function cancelRuns(path) {
+    for (const run of runs) {
+      // A submit waits for its own check, whatever happens meanwhile.
+      if (run.always || (path && run.path !== path && !run.path.startsWith(`${path}.`))) continue;
+      clearTimeout(run.timer);
+      run.cancelled = true;
+      run.controller?.abort();
+      endRun(run);
+    }
   }
 
-  // Resolves to what the check found. `always` applies the result even if a newer check has
-  // begun: a submit waits for its own.
-  function runValidation(fieldPath = "", { always = false, own = false } = {}) {
+  // Resolves to what the check found, or to nothing when it was cancelled.
+  function runValidation(path = "", { always = false, own = false } = {}) {
     if (!check) return NO_ERRORS;
-    const run = startRun(fieldPath);
-    const found = check(snapshot(valuesStore));
+    cancelRuns(path);
+    const run = { path, always };
+    const found = check(snapshot(valuesStore), {
+      path,
+      // Made when a validator asks for it: most are synchronous.
+      get signal() {
+        run.controller ??= new AbortController();
+        if (run.cancelled) run.controller.abort();
+        return run.controller.signal;
+      },
+    });
     if (typeof found?.then !== "function") {
-      applyErrors(found, fieldPath, own);
+      applyErrors(found, path, own);
       return found;
     }
-    pending++;
-    isValidatingSig.value = true;
-    return found
-      .then((result) => {
-        if (always || !isOutdated(run, fieldPath)) applyErrors(result, fieldPath, own);
+    run.waiting = true;
+    runs.add(run);
+    updateIsValidating();
+    return found.then(
+      (result) => {
+        if (run.cancelled) return;
+        applyErrors(result, path, own);
+        endRun(run);
         return result;
-      })
-      .finally(() => {
-        if (--pending === 0) isValidatingSig.value = false;
-      });
+      },
+      (error) => {
+        if (run.cancelled) return; // such as the AbortError of its own signal
+        endRun(run);
+        throw error;
+      },
+    );
+  }
+
+  // A check after an edit: with `debounce`, once there was none for that long.
+  function runAfterEdit(path) {
+    if (!(options.debounce > 0)) return runValidation(path);
+    cancelRuns(path);
+    const run = { path };
+    run.timer = setTimeout(() => {
+      runs.delete(run);
+      runValidation(path);
+    }, options.debounce);
+    runs.add(run);
   }
 
   // --- changed tracking: per top-level key, deep-compared to initial values.
@@ -222,14 +256,16 @@ function _createForm(options = {}) {
   // (b) in onChange mode, revalidates — covering inputs, direct assignment, and
   // array mutation alike. Writes are untracked so it never depends on its own
   // output. Validates once on creation, satisfying onChange's "validate on init".
+  let created = false;
   effect(() => {
     deepTrack(valuesStore);
     const mode = normMode(modeSig.value);
     untracked(() => {
       recomputeChanged();
-      if (mode === "onChange") runValidation();
+      if (mode === "onChange") created ? runAfterEdit("") : runValidation();
     });
   });
+  created = true;
 
   // --- field registration
   function updateValue(path, val) {
@@ -242,7 +278,9 @@ function _createForm(options = {}) {
     const mode = normMode(modeSig.peek());
     if (mode === "onChange") return; // the effect above revalidates
     if (hasErrors() && normReValidate(reValidateModeSig.peek()) === "onChange") {
-      runValidation(path);
+      runAfterEdit(path);
+    } else {
+      cancelRuns(path); // it is about the old value; leaving the field checks the new one
     }
   }
 
@@ -277,7 +315,7 @@ function _createForm(options = {}) {
   // `edit(rows, isValues)` runs over the values, and over the flags of the same rows.
   function editList(path, edit) {
     // A check of a row still running would land on whichever row has its place now.
-    startRun(path);
+    cancelRuns(path);
     batch(() => {
       if (!Array.isArray(readRaw(toRawValue(valuesStore), path))) writePath(valuesStore, path, []);
       const values = readPath(valuesStore, path);
@@ -376,7 +414,7 @@ function _createForm(options = {}) {
     batch(() => {
       if (newValues !== undefined) initialValues = clone(newValues);
       syncStore(valuesStore, clone(initialValues));
-      startRun(""); // a check still running is about the old values
+      cancelRuns(""); // a check still running is about the old values
       applyErrors(NO_ERRORS);
       syncStore(touchedStore, mirrorLeaves(initialValues, false));
       syncStore(changedStore, {});
@@ -466,12 +504,13 @@ function checkerOf({ schema, validator, validate }) {
       if (!result.issues) return { ...NO_ERRORS, values: result.value };
       return result.issues.length ? fromIssues(result.issues) : { fields: {}, form: INVALID };
     };
+    // A schema takes no signal: the result of an outdated check is only ignored.
     return (values) => mapResult(schema["~standard"].validate(values), found);
   }
   if (!fn) return null;
   // Some schemas are functions too, so they would run and find nothing.
   if (isSchema(fn)) throw new TypeError("createForm(): pass a schema as `schema`, not as a validator function");
-  return (values) => mapResult(fn(values), (r) => fromErrors((r && r.errors !== undefined ? r.errors : r) || {}));
+  return (values, context) => mapResult(fn(values, context), (r) => fromErrors((r && r.errors !== undefined ? r.errors : r) || {}));
 }
 
 const mapResult = (result, fn) => (typeof result?.then === "function" ? Promise.resolve(result).then(fn) : fn(result));

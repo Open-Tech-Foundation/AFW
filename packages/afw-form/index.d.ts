@@ -99,6 +99,14 @@ export type PartialValues<T> = T extends ReadonlyArray<any> | Date | Blob | ((..
     ? { [K in keyof T]?: PartialValues<T[K]> }
     : T;
 
+/** What a validator function gets next to the values. */
+export interface ValidationContext<T = any> {
+  /** Aborted once the result is no longer needed: the field was edited, or is checked again. */
+  readonly signal: AbortSignal;
+  /** The field being checked, `""` for the whole form. Only errors of that field are used. */
+  readonly path: FieldPath<T> | "";
+}
+
 export interface SchemaFormOptions<S extends FormSchema<any, any>>
   extends Omit<FormOptions<any>, "initialValues" | "validate" | "validator" | "schema"> {
   /** Checks the values, and gives the submit handler its output. May be async. */
@@ -114,13 +122,18 @@ export interface FormOptions<T extends object> {
   initialValues?: T;
   schema?: undefined;
   /** Returns the errors object directly. May be async. */
-  validate?: (values: T) => FormErrors | undefined | null | Promise<FormErrors | undefined | null>;
+  validate?: (values: T, context: ValidationContext<T>) => FormErrors | undefined | null | Promise<FormErrors | undefined | null>;
   /** Returns `{ errors }`, the shape schema resolvers produce. May be async. */
-  validator?: (values: T) => { errors?: FormErrors } | Promise<{ errors?: FormErrors }>;
+  validator?: (values: T, context: ValidationContext<T>) => { errors?: FormErrors } | Promise<{ errors?: FormErrors }>;
   /** When to validate: a mode, or a signal holding one. Default `"onBlur"`. */
   mode?: ValidationMode | { value: ValidationMode | undefined };
   /** When to validate again after the first error. Default `"onChange"`. */
   reValidateMode?: ReValidationMode | { value: ReValidationMode | undefined };
+  /**
+   * Wait until there was no edit for this many milliseconds before checking after one. Leaving a
+   * field and submitting check at once. Default `0`.
+   */
+  debounce?: number;
   /** Move the focus to the first field with an error when a submit is refused. Default `true`. */
   focusError?: boolean;
   /** Identifies the form within its component, in place of its call position. */

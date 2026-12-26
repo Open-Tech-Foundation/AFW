@@ -11,6 +11,10 @@
   errors object, or `setError("", message)`.
 - `form.list(path)` adds, inserts, removes and moves the rows of a list. Errors and touched flags move
   with their rows; with `splice` on the values they stay at the old index.
+- `validate` and `validator` get a second argument: `signal`, aborted once the result is no longer needed,
+  and `path`, the field being checked (`""` for the whole form).
+- `debounce: 300` checks after typing only once it paused for 300 ms. Leaving a field and submitting
+  still check at once.
 - TypeScript checks the paths of `register`, `list` and `setError` against the form's values.
 
 ### Changed
@@ -26,7 +30,7 @@
 - A form without a validator can be submitted again after `setError`. The error stayed and blocked every
   later submit; now editing the field or submitting again clears it.
 - With an async validator, leaving a second field no longer discards the first field's result, and
-  `reset()` discards the ones still running.
+  `reset()` discards the ones still running. Editing a field discards the check of its old value.
 - An errors object may use dotted paths (`"user.name"`), as the documentation showed. They made the form
   invalid without an error on the field.
 - A list's own error is no longer read as an error of its items.

@@ -146,7 +146,20 @@ form.handleSubmit(async (values) => { // the schema's output: values.age is a nu
 Or a function: `validate(values)` returns an errors object keyed by field path, and
 `validator(values)` returns `{ errors }`. The key `""` is the error of the form as a whole.
 
-All of them may be async; `form.isValidating` is `true` while one runs.
+All of them may be async; `form.isValidating` is `true` while one runs. A function also gets the
+`path` being checked and a `signal` that aborts once its result is no longer needed:
+
+```js
+const form = createForm({
+  initialValues: { username: "", email: "" },
+  debounce: 300, // while typing, wait for a pause
+  validate: async (values, { path, signal }) => {
+    if (path && path !== "username") return {}; // "" is the whole form
+    const response = await fetch(`/api/taken?name=${encodeURIComponent(values.username)}`, { signal });
+    return (await response.json()) ? { username: "Taken" } : {};
+  },
+});
+```
 
 | Option | Values | Default | Validates |
 | --- | --- | --- | --- |
@@ -165,6 +178,7 @@ order in the component body. Several forms in one component stay independent.
 | `schema` | A Standard Schema that checks the values |
 | `validate` / `validator` | Validation function, instead of a schema |
 | `mode` / `reValidateMode` | Validation timing, as above |
+| `debounce` | Milliseconds without an edit before checking after one |
 | `focusError` | `false` keeps the focus where it is when a submit is refused |
 | `key` | Names the form within its component, instead of its call order |
 

@@ -71,6 +71,15 @@ test("published afw-form types check a strict TS form and reject misuse", async 
       const errors: FormErrors = { user: { name: "Too short" }, email: false };
       createForm({ initialValues: { name: "" }, validator: async () => ({ errors }), mode });
       createForm({ validate: async () => null });
+      createForm({
+        initialValues: { name: "", team: { size: 1 } }, debounce: 300,
+        validate: async (values, { signal, path }) => {
+          if (path && path !== "name" && path !== "team.size") return {};
+          await fetch("/taken?name=" + values.name, { signal });
+          // @ts-expect-error not a field
+          return path === "nmae" ? {} : null;
+        },
+      });
       // Without a type argument, the value shape is inferred from initialValues.
       const inferred = createForm({ initialValues: { qty: 1 } });
       const qty: number = inferred.values.qty;
