@@ -144,8 +144,8 @@ export function withHttpCaching(handler, { compress = true } = {}) {
       if (!file && headers.get("etag")?.startsWith(TAG)) {
         // A middleware rewrote the file: its ETag no longer names this body.
         headers.delete("etag");
-      } else if (!headers.has("etag") && headers.get("x-afw-render") === "static") {
-        // A page the build made, as text from the page renderer.
+      } else if (!headers.has("etag") && (headers.get("x-afw-render") === "static" || headers.has("x-afw-cache"))) {
+        // A page the build made or the page cache kept, as text from the page renderer.
         const data = Buffer.from(await res.arrayBuffer());
         file = { hash: digest(data), size: data.length, data };
         body = data;

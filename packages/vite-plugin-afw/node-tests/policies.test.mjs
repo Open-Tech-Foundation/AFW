@@ -186,3 +186,126 @@ describe("a mixed app, in the dev server", () => {
     assert.equal(header, "server");
   });
 });
+
+// `revalidate`: pages kept by the server. Each render counts, so a page says which one it is.
+async function cachedApp() {
+  const app = await copyFixture("fullstack");
+  const write = async (rel, source) => {
+    await mkdir(join(app.dir, "app", rel, ".."), { recursive: true });
+    await writeFile(join(app.dir, "app", rel), source);
+  };
+  const page = (name, field) => `import { router } from "@opentf/afw";\nexport default function P() { return <p id="${name}">${name} {router.data?.${field}}</p>; }\n`;
+  await write("_config.js", 'export default { render: "server" };\n');
+  await write("news/_config.js", 'import { defineRoute } from "@opentf/afw";\nexport default defineRoute({ revalidate: 600 });\n');
+  await write("news/loader.js", "let n = 0;\nexport default () => ({ n: ++n });\n");
+  await write("news/page.jsx", page("news", "n"));
+  await write("built/_config.js", 'export default { render: "static", revalidate: 600 };\n');
+  await write("built/loader.js", 'let n = 0;\nexport default () => ({ by: process.env.AFW_AT ? `server-${++n}` : "build" });\n');
+  await write("built/page.jsx", page("built", "by"));
+  await write("mine/_config.js", "export default { revalidate: 600 };\n");
+  await write("mine/loader.js", 'import { getCookie } from "@opentf/afw/server";\nexport default ({ request }) => ({ me: getCookie(request, "user") });\n');
+  await write("mine/page.jsx", page("mine", "me"));
+  await write("closed/_config.js", "export default { revalidate: 600 };\n");
+  await write("closed/_middleware.js", 'export default (request, context, next) => (request.headers.has("cookie") ? next() : new Response("login", { status: 401 }));\n');
+  await write("closed/page.jsx", 'export default () => <p id="closed">members</p>;\n');
+  await write("api/refresh/route.js", 'import { revalidatePath } from "@opentf/afw/server";\nexport const POST = async (request) => { revalidatePath((await request.json()).path); return { ok: true }; };\n');
+  return app;
+}
+
+describe("revalidate, built", () => {
+  let dir, cleanup, child, origin, errors = "";
+  const get = async (path, headers = {}) => {
+    const res = await fetch(origin + path, { headers: { ...html, ...headers } });
+    return { status: res.status, cache: res.headers.get("x-afw-cache"), etag: res.headers.get("etag"), text: plain(await res.text()) };
+  };
+  const refresh = (path) => fetch(`${origin}/api/refresh`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ path }) });
+  before(async () => {
+    ({ dir, cleanup } = await cachedApp());
+    process.chdir(dir);
+    await (await createBuilder({ logLevel: "silent", configFile: false, root: dir, plugins: [afw()] })).buildApp();
+    process.env.AFW_AT = "server";
+    ({ child, origin } = startBuiltServer(dir));
+    delete process.env.AFW_AT;
+    child.stderr.on("data", (c) => { errors += c; });
+    origin = await origin;
+  });
+  after(async () => {
+    child?.kill();
+    await cleanup?.();
+  });
+
+  test("a server page is rendered once, and its loader data is of the same render", async () => {
+    const first = await get("/news");
+    assert.deepEqual([first.cache, first.text.includes('<p id="news">news 1</p>')], ["miss", true]);
+    const second = await get("/news");
+    assert.deepEqual([second.cache, second.text === first.text], ["hit", true]);
+    const data = await get("/news/__data.json");
+    assert.deepEqual([data.cache, data.text], ["hit", '{"n":1}']);
+    assert.equal((await get("/news", { "if-none-match": second.etag })).status, 304);
+  });
+
+  test("revalidatePath() renders it again", async () => {
+    const before = (await get("/news")).text;
+    assert.equal((await refresh("/news")).status, 200);
+    const next = await get("/news/__data.json");
+    assert.equal(next.cache, "miss");
+    const page = await get("/news");
+    assert.ok(page.cache === "hit" && page.text !== before && page.text.includes(`news ${JSON.parse(next.text).n}<`));
+  });
+
+  test("a static page is sent as built, then refreshed without a new build", async () => {
+    const first = await get("/built");
+    assert.deepEqual([first.cache, /built build</.test(first.text)], ["stale", true]);
+    for (let i = 0; i < 50 && (await get("/built")).cache !== "hit"; i++) await new Promise((r) => setTimeout(r, 20));
+    assert.match((await get("/built?utm=x")).text, /built server-1</);
+    await refresh("/built");
+    assert.match((await get("/built")).text, /built server-2</);
+  });
+
+  test("a page that reads a cookie fails, and the log says why", async () => {
+    for (const path of ["/mine", "/mine/__data.json"]) {
+      const res = await get(path, { cookie: "user=ada" });
+      assert.deepEqual([res.status, res.text.includes("ada")], [500, false]);
+    }
+    assert.match(errors, /\/mine reads the request's headers or cookies, but its _config\.js sets `revalidate`/);
+  });
+
+  test("the middleware still guards a cached page", async () => {
+    assert.equal((await get("/closed", { cookie: "s=1" })).cache, "miss");
+    assert.equal((await get("/closed", { cookie: "s=1" })).cache, "hit");
+    assert.deepEqual([(await get("/closed")).status, (await get("/closed")).text], [401, "login"]);
+  });
+});
+
+test("the dev server renders a page with revalidate every time, and still refuses private reads", async () => {
+  const { dir, cleanup } = await cachedApp();
+  const error = console.error;
+  let server, errors = "";
+  try {
+    process.chdir(dir);
+    console.error = (...args) => { errors += args.join(" "); };
+    server = await createServer({ logLevel: "silent", configFile: false, root: dir, plugins: [afw()], server: { port: 0 } });
+    await server.listen();
+    const origin = server.resolvedUrls.local[0].replace(/\/$/, "");
+    const get = async (path) => { const res = await fetch(origin + path, { headers: html }); return [res.headers.get("x-afw-cache"), plain(await res.text()).match(/news \d/)?.[0]]; };
+    assert.deepEqual([await get("/news"), await get("/news")], [[null, "news 1"], [null, "news 2"]]);
+    assert.equal((await fetch(`${origin}/mine`, { headers: html })).status, 500);
+    assert.match(errors, /\/mine reads/);
+  } finally {
+    console.error = error;
+    await server?.close();
+    await cleanup();
+  }
+});
+
+test("a static app with revalidate ships a server", async () => {
+  const { dir, cleanup } = await copyFixture("spa");
+  try {
+    await writeFile(join(dir, "app", "_config.js"), 'export default { render: "static", revalidate: 60 };\n');
+    await (await createBuilder({ logLevel: "silent", configFile: false, root: dir, plugins: [afw()] })).buildApp();
+    assert.ok(await exists(join(dir, "dist", "server", "index.js")));
+    assert.match(await readFile(join(dir, "dist", "client", "index.html"), "utf8"), /data-afw-hydrate/);
+  } finally {
+    await cleanup();
+  }
+});

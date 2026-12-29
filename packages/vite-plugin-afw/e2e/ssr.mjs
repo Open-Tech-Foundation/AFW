@@ -143,6 +143,21 @@ export default function LazyPage() {
   await page("asset/page.jsx", `import logo from "./logo.svg";
 export default function AssetPage() { return <img id="logo" src={logo} alt="logo" />; }
 `);
+  await page("news/_config.js", `export default { render: "server", revalidate: 600 };
+`);
+  await page("news/news.server.js", `import { action } from "@opentf/afw/server";
+import { revalidatePath } from "@opentf/afw/server";
+let n = 0;
+export const count = () => ++n;
+export const refreshNews = action(async () => { revalidatePath("/news"); return true; });
+`);
+  await page("news/loader.js", `import { count } from "./news.server.js";
+export default () => ({ n: count() });
+`);
+  await page("news/page.jsx", `import { invalidate, router } from "@opentf/afw";
+import { refreshNews } from "./news.server.js";
+export default function News() { return <button id="news" onclick={async () => { await refreshNews(); await invalidate(); }}>news {router.data?.n}</button>; }
+`);
   // cors(): `localhost` and `127.0.0.1` are two origins (and two sites) for one server.
   await page("api/shared/_middleware.js", `import { cors } from "@opentf/afw/server";
 export default cors({ origin: (origin) => new URL(origin).hostname === "localhost", credentials: true, exposeHeaders: ["x-total"] });
@@ -580,6 +595,20 @@ export default function Dashboard() {
     seen.push(!!(await until(`${slot} === 'fixed /keep/fixed 0'`)) && (await evaluate("window.__keep === document.getElementById('keep')")));
     check(seen.every(Boolean), `a layout keeps its state and scroll between pages, starting at /keep/${start} (${JSON.stringify(seen)})`);
   }
+  // `revalidate`: a load, an in-app navigation and a reload show one render, until an action refreshes it.
+  const news = "document.getElementById('news')?.textContent";
+  await send("Page.navigate", { url: `${origin}/news` });
+  await until(`document.readyState === 'complete' && ${news} === 'news 1'`);
+  await evaluate("document.querySelector('#app').dataset.kept = 'yes'");
+  check(await until("history.pushState({}, '', '/about'), dispatchEvent(new PopStateEvent('popstate')), true"), "revalidate: a cached page opens");
+  await until("document.getElementById('news') === null");
+  await evaluate("history.back()");
+  check(await until(`${news} === 'news 1'`), "revalidate: in-app navigation shows the cached render");
+  await delay(200);
+  await evaluate("document.getElementById('news').click()");
+  check(await until(`${news} === 'news 2'`), "revalidate: an action that calls revalidatePath() refreshes the page in place");
+  await send("Page.navigate", { url: `${origin}/news?` });
+  check(await until(`document.readyState === 'complete' && ${news} === 'news 2'`), "revalidate: a reload shows the same render");
   const putTo = (url) => `fetch("${url}", { method: "PUT", credentials: "include", headers: { "content-type": "application/json" }, body: '{"n":1}' }).then(async (r) => [(await r.json()).n, r.headers.get("x-total")].join(), (e) => e.name)`;
   const other = origin.replace("127.0.0.1", "localhost");
   await send("Page.navigate", { url: `${other}/about` });

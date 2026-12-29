@@ -7,6 +7,11 @@
 - The production server does not serve a file that a symlink in `dist/client` points to outside it. For a
   linked uploads folder, set `FOLLOW_SYMLINKS=1` or `startServer({ followSymlinks: true })`.
 
+### Added
+
+- `revalidate` in a folder's `_config.js`: its pages are kept and refreshed by the server, which a static app then
+  ships too. Kept pages have an `ETag`, so an unchanged one is a `304`.
+
 ### Changed
 
 - An app file in the browser build that imports `node:*` or `runtime:*` is a build error that names it. Vite put an

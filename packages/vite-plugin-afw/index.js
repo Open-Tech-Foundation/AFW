@@ -29,7 +29,7 @@ import {
   serverFunctionStub,
   serverOnlyImportError,
   appRender, chooseTarget, clientRouteFiles, compileModule, discoverPages, discoverRouteConfigs, discoverServerFiles, formatRouteTable,
-  hasServerFiles, readRouteConfigs, resolveAppRoot, resolveCompiler, resolveRoutePolicies, routeManifest, routeRenders,
+  hasServerFiles, readRouteConfigs, resolveAppRoot, resolveCompiler, resolveRoutePolicies, routeManifest, routeRenders, routeRevalidates,
   createLinkCheck, prerender, routesModule, serverModule, stampHydrateSentinel, startCompilerServer, staticPathConfigs, usesServerEntry,
   validateOptions, writeRouteTypes,
 } from "@opentf/afw-build";
@@ -200,7 +200,7 @@ export default function afw({
   const shape = () => (shapePromise ??= computeShape().catch((e) => { shapePromise = null; throw e; }));
   async function computeShape() {
     const root = await serverRoot();
-    if (testing) return { root, app: "client", clientFiles: new Set(), renders: {}, staticPaths: [], staticRoutes: new Set(), resolved: null };
+    if (testing) return { root, app: "client", clientFiles: new Set(), renders: {}, revalidates: {}, staticPaths: [], staticRoutes: new Set(), resolved: null };
     const files = await discoverPages(nodeHost, root, { exclude, drafts: command === "serve" });
     const configs = await readRouteConfigs(nodeHost, await compiler(), await discoverRouteConfigs(nodeHost, root, { exclude }));
     const resolved = resolveRoutePolicies({ root, pages: files, configs });
@@ -210,6 +210,7 @@ export default function afw({
       app: appRender(resolved),
       clientFiles: clientRouteFiles(resolved, root, files),
       renders,
+      revalidates: routeRevalidates(resolved),
       staticPaths: staticPathConfigs(resolved, configs),
       staticRoutes: new Set(Object.keys(renders).filter((route) => renders[route] === "static")),
     };
@@ -571,7 +572,7 @@ export default function afw({
         const app = await shape();
         const { code, files } = await serverModule(nodeHost, root, {
           exclude, i18n, pages, drafts: command === "serve" || !pages, listExports,
-          clientFiles: app.clientFiles, renders: app.renders, staticPaths: app.staticPaths,
+          clientFiles: app.clientFiles, renders: app.renders, revalidates: app.revalidates, dev: command === "serve", staticPaths: app.staticPaths,
         });
         for (const file of files) this.addWatchFile(file);
         return { code, map: null };
