@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed
+
+- An app file in the browser build that imports `node:*` or `runtime:*` is a build error that names it. Vite put an
+  empty stub in its place and shipped the file. Move the code to a `*.server.js` file, or import it with
+  `import("node:fs")` behind a check. Packages and polyfills are left alone.
+
 ## [0.15.0] - 2026-12-26
 
 _Dependency updates._

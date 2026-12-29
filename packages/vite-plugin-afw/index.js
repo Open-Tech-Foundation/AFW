@@ -25,7 +25,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
   CONFIG_FILE, FRAMEWORK_IMPORT, ROUTES_ID, SERVER_ID, SERVER_MODULE_FILE, SOURCE_FILTER, discoverServerModules, serverExports,
+  SERVER_ONLY_IMPORT,
   serverFunctionStub,
+  serverOnlyImportError,
   appRender, chooseTarget, clientRouteFiles, compileModule, discoverPages, discoverRouteConfigs, discoverServerFiles, formatRouteTable,
   hasServerFiles, readRouteConfigs, resolveAppRoot, resolveCompiler, resolveRoutePolicies, routeManifest, routeRenders,
   createLinkCheck, prerender, routesModule, serverModule, stampHydrateSentinel, startCompilerServer, staticPathConfigs, usesServerEntry,
@@ -518,6 +520,16 @@ export default function afw({
         const root = await resolveAppRoot(nodeHost, appDir, importer ? slash(cleanId(importer)) : undefined);
         appRoots.add(root);
         return VIRTUAL_PREFIX + root;
+      }
+      // The app's own files: a package that mentions `node:fs` often works on Vite's stub. Only
+      // a build says which imports are static.
+      if (
+        command === "build" && !testing && options?.kind === "import-statement" && SERVER_ONLY_IMPORT.test(source) &&
+        importer && !importer.startsWith("\0") && !importer.includes("/node_modules/") && !isServer(this, options)
+      ) {
+        const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
+        if (resolved && !resolved.id.startsWith("__vite-browser-external")) return resolved; // a polyfill, or a package of that name
+        this.error(serverOnlyImportError([{ source, importers: [slash(cleanId(importer))] }], projectRoot));
       }
       if (FRAMEWORK_IMPORT.test(source) && usesServerEntry({ target, server: isServer(this, options) })) {
         return this.resolve("@opentf/afw/server", importer, { skipSelf: true });

@@ -227,6 +227,34 @@ test("importing a server-only helper into browser code fails the build", async (
   }
 });
 
+test("browser code that imports a server-only module fails the build, and names the file", async () => {
+  const { dir, cleanup } = await copyFixture("fullstack");
+  try {
+    const { createBuilder } = await import("vite");
+    const run = async (options) => (await createBuilder({ ...quiet, root: dir, plugins: [afw()], ...options })).buildApp();
+    const page = join(dir, "app", "page.jsx");
+    const source = await readFile(page, "utf8");
+    const helper = join(dir, "app", "db.js");
+    await writeFile(page, `import { name } from "./db.js";\nglobalThis.__name = name;\n${source}`);
+    for (const id of ["node:fs", "fs", "runtime:db"]) {
+      await writeFile(helper, `import * as server from "${id}";\nexport const open = () => server;\nexport const name = "x";\n`);
+      await assert.rejects(run(), (e) => e.message.includes(`"${id}", imported by app/db.js`) && e.message.includes("*.server.js"));
+    }
+    // A polyfill answers it, and a guarded dynamic import is left alone.
+    await writeFile(join(dir, "fs-shim.js"), "export const readFileSync = () => 'shim';\n");
+    await writeFile(helper, 'import { readFileSync } from "node:fs";\nexport const name = readFileSync();\n');
+    const shim = {
+      name: "fs-shim", enforce: "pre", applyToEnvironment: (environment) => environment.name === "client",
+      resolveId: (id) => (id === "node:fs" ? join(dir, "fs-shim.js") : null),
+    };
+    await run({ plugins: [afw(), shim] });
+    await writeFile(helper, 'export const name = globalThis.process ? import("node:fs") : null;\n');
+    await run();
+  } finally {
+    await cleanup();
+  }
+});
+
 test("a server function in a build with no server is an error", async () => {
   const { dir, cleanup } = await copyFixture("fullstack");
   try {
