@@ -107,12 +107,47 @@ export async function POST(request) {
 
 Session cookies should still set `sameSite: "Lax"`: see [Cookies](/docs/routing/cookies).
 
-<Callout type="warning" title="Subdomains are trusted, and CORS can undo this check">
-  - **Subdomains count as your own site.** If other people control one (tenant pages, uploaded HTML),
-    check the `Origin` header in your middleware.
-  - **CORS headers with credentials:** answer only the exact origins you trust. Sending back whatever
-    `Origin` arrives, with `Access-Control-Allow-Credentials: true`, lets every site call your API as
-    your user.
+<Callout type="warning" title="Subdomains count as your own site">
+  If other people control one (tenant pages, uploaded HTML), check the `Origin` header in your
+  middleware.
+</Callout>
+
+## CORS: let another site call your API
+
+A page on another origin cannot read your API's responses, or send it JSON, until you allow that
+origin. `cors()` is a middleware that does:
+
+```js
+// app/api/_middleware.js
+import { cors } from "@opentf/afw/server";
+
+export default cors({ origin: ["https://app.example.com"], credentials: true });
+```
+
+It covers its folder, like any [middleware](/docs/routing/middleware). To combine it with your own
+code, call it there: `return cors(options)(request, context, next)`.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `origin` | required | One exact origin, a list, `"*"` for every site, or `(origin, request) => boolean` |
+| `credentials` | `false` | Lets the browser send cookies. Not with `"*"` |
+| `methods` | `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` | The methods allowed |
+| `allowHeaders` | `["content-type"]` | The request headers allowed. Add `"authorization"` for tokens |
+| `exposeHeaders` | none | Response headers that scripts may read |
+| `maxAge` | the browser's | Seconds a browser keeps the permission |
+
+- **Login guards go in the same folder or below it.** The browser asks for permission first (a
+  preflight), without cookies, and a guard above `cors()` would refuse that.
+- **Subdomains** need a function. Compare the parsed host, dot included:
+  `(origin) => new URL(origin).hostname.endsWith(".example.com")`.
+- **Cookies from another site** also need `sameSite: "None"` and `secure: true`.
+- **It is not a login.** CORS only decides what browsers let other pages read. Other clients ignore it.
+- **It opens API routes only.** [Server functions](/docs/server-functions) stay same-origin, and form
+  posts with cookies still need `crossSite`.
+
+<Callout type="note" title="Vite's dev server answers preflights itself">
+  It does so before your middleware runs. To test `cors()` in development, set
+  `server: { cors: false }` in `vite.config.js`. Production and esdev need nothing.
 </Callout>
 
 ## Stop when the client leaves

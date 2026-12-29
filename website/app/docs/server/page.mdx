@@ -48,6 +48,11 @@ import type {
 
 ## Functions
 
+### `cors(options)`
+
+Returns a `_middleware` that lets other origins call its folder from a browser. See
+[CORS](/docs/routing/api-routes#cors-let-another-site-call-your-api) for the options.
+
 ### `createMiddleware(middlewareModules?, options?)`
 
 Builds a **pipeline middleware runner** from discovered `_middleware` modules (keyed by
