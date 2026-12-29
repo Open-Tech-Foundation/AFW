@@ -7,7 +7,7 @@
 //   the name in text, which would be read twice.
 // - A picture that fails to load gives way to the initials.
 // - `status` ("online", "away", "busy", "offline") puts a mark on it, which its name says too.
-//   `badge` puts anything there: a count, a flag, a check.
+//   `badge` puts anything there: a flag, a check, or a count, which is made a `Badge`.
 // - `tone` colours the initials; `shape` is "circle" or "square" (a team, a product).
 
 // AvatarGroup — a few people together, overlapping, and how many more there are.
@@ -17,6 +17,7 @@
 // `total` is the count when `items` holds only the first of them.
 
 import { uiText } from "../internal/texts.js";
+import { Badge } from "./Status.jsx";
 
 const STATUS = { online: "statusOnline", away: "statusAway", busy: "statusBusy", offline: "statusOffline" };
 
@@ -29,11 +30,14 @@ const initials = (name) => {
 
 export function Avatar({ name, src, size = "md", shape = "circle", tone = "neutral", decorative = false, status, badge, ...rest }) {
   const says = $derived(STATUS[status] ? uiText(STATUS[status]) : null);
+  // A count, told by its text: on the server an element is text too.
+  const plain = $derived(/^\d+\+?$/.test(String(badge)));
   return status || badge ? (
     <span class="afw-ui-avatar-frame" data-size={size} data-shape={shape}>
       <Face {...rest} name={says ? `${name}, ${says}` : name} initials={initials(name)} src={src} size={size} shape={shape} tone={tone} decorative={decorative} />
       {status ? <span class="afw-ui-avatar-status" data-status={status} aria-hidden="true"></span> : null}
-      {badge ? <span class="afw-ui-avatar-badge" aria-hidden={decorative ? "true" : undefined}>{badge}</span> : null}
+      {plain ? <span class="afw-ui-avatar-badge" aria-hidden={decorative ? "true" : undefined}><Badge size="sm" tone="danger" variant="filled">{badge}</Badge></span> : null}
+      {badge && !plain ? <span class="afw-ui-avatar-badge" aria-hidden={decorative ? "true" : undefined}>{badge}</span> : null}
     </span>
   ) : (
     <Face {...rest} name={name} initials={initials(name)} src={src} size={size} shape={shape} tone={tone} decorative={decorative} />

@@ -3233,9 +3233,32 @@ try {
     check(looks.ring === "40%40%82 GB", "a ring says its value, or what the app puts in it", looks.ring);
     check(looks.skipped === "done,skipped,done,current,todo", "a skipped step", looks.skipped);
     check(looks.lines === "40px" && looks.none === "0px", "a tree line for each folder a row is in", looks);
+    check((await js(`document.querySelector("#count")?.closest(".afw-ui-avatar-frame").querySelector(".afw-ui-badge").textContent`)) === "99+", "a count on an avatar is a badge");
     const lap = await js(`(() => { const [a, b] = [...document.querySelectorAll("#team .afw-ui-avatar")].map((x) => x.getBoundingClientRect()); const text = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); }; return { over: a.right - b.left, whole: [...document.querySelectorAll(".afw-ui-avatar-group li")].every((li) => !li.nextElementSibling || text(li.querySelector(".afw-ui-avatar")).right <= li.nextElementSibling.getBoundingClientRect().left) }; })()`);
     check(lap.over > 0 && lap.whole, "grouped avatars overlap, their initials whole", lap);
     check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
+
+    console.log("\n▶ right to left");
+    await js(`(scrollTo(0, 0), document.documentElement.dir = "rtl")`);
+    await js(`document.querySelector('[data-name="file"]').focus()`);
+    await press("ArrowLeft");
+    check((await on()) === "Edit", "in the menu bar, left goes to the next menu", await on());
+    await press("ArrowRight");
+    await press("ArrowDown");
+    await press("ArrowDown");
+    await press("ArrowLeft");
+    check(await until(`document.activeElement.textContent === "PDF"`), "left opens a submenu", await on());
+    const beside = await js(`(() => { const p = document.activeElement.closest("[popover]").getBoundingClientRect(); const t = document.querySelector("#bar .afw-ui-menu-sub-trigger").getBoundingClientRect(); return p.right <= t.left + 8; })()`);
+    check(beside, "at the left of its item");
+    await press("ArrowRight");
+    check(await until(`document.activeElement.textContent.startsWith("Export")`), "and right closes it", await on());
+    await press("Escape");
+    const turned = await js(`(() => { const x = (s) => document.querySelector(s).getBoundingClientRect(); const line = getComputedStyle(document.querySelector('#lined [aria-level="3"]'), "::before"); return { mark: x("#order .afw-ui-timeline-item > *").right > innerWidth / 2, steps: x("#skipping li").left > x("#skipping li:last-child").left, line: parseFloat(line.right) < parseFloat(line.left), wide: document.documentElement.scrollWidth <= innerWidth }; })()`);
+    check(Object.values(turned).every(Boolean), "the timeline, the steps and the tree lines start at the right", turned);
+    await load({ path: "/forms/" });
+    await js(`document.documentElement.dir = "rtl"`);
+    const arrow = await js(`(() => { const c = getComputedStyle(document.querySelector(".afw-ui-accordion-summary"), "::after"); return [c.borderRightWidth, c.borderLeftWidth, c.rotate].join(); })()`);
+    check(arrow.startsWith("2px,0px"), "an accordion's arrow points up and down, not sideways", arrow);
 
     console.log("\n▶ time, rating, mask, listbox");
     await load({ path: "/fields/" });
@@ -3359,6 +3382,12 @@ try {
       return { name: css(".name", "direction"), affix: affix.left > price.left + price.width / 2, eye: eye.left < pass.left, phone: css(".rtl-phone", "direction") + css(".rtl-phone", "textAlign"), auto: document.querySelector(".auto").matches(":dir(rtl)") };
     })()`);
     check(rtl.name === "rtl" && rtl.affix && rtl.eye && rtl.auto, "fields turn round: text, unit and button", rtl);
+    await js(`document.querySelector("#rtl .afw-ui-date-button").scrollIntoView({ block: "center", behavior: "instant" })`);
+    await js(`document.querySelector("#rtl .afw-ui-date-button").click()`);
+    await sleep(250);
+    const edge = await js(`(() => { const p = document.querySelector("#rtl .afw-ui-date-popup:popover-open").getBoundingClientRect(); const f = document.querySelector("#rtl .afw-ui-date").getBoundingClientRect(); return [document.documentElement.dir, p.right - f.right, f.left - p.left]; })()`);
+    check(edge[0] !== "rtl" && Math.abs(edge[1]) <= 1 && edge[2] < -1, "in a part of a page that is right to left, a popup starts at the right too", edge);
+    await press("Escape");
     check(rtl.phone.startsWith("ltr") && /right|match-parent/.test(rtl.phone), "a mask is written left to right, at the right", rtl.phone);
     check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
   }

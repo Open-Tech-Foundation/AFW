@@ -96,9 +96,11 @@ export function TextLink({ href, external = false, newTabLabel, children, ...res
 }
 
 // Inline code: a name, a value, a short command.
+// Code and shortcuts are written left to right in every language: `dir` keeps "f();" and
+// "Ctrl+K" in order inside right-to-left text.
 export function Code({ children, ...rest }) {
   return (
-    <code {...rest} class={["afw-ui-code", rest.class]}>
+    <code dir="ltr" {...rest} class={["afw-ui-code", rest.class]}>
       {children}
     </code>
   );
@@ -111,7 +113,7 @@ export function Kbd({ keys, separator = "+", children, ...rest }) {
   // The keys are a list of their own, not a branch of `keys ? … : children`: a new array
   // with the same keys (every render of `keys={["Ctrl", "K"]}`) reconciles in place.
   return (
-    <kbd {...rest} class={["afw-ui-kbd", rest.class]} data-combo={list.length ? "" : undefined}>
+    <kbd dir={list.length ? "ltr" : undefined} {...rest} class={["afw-ui-kbd", rest.class]} data-combo={list.length ? "" : undefined}>
       {list.map((key, i) => (
         <span key={`${i}:${key}`} class="afw-ui-kbd-step">
           {i > 0 ? <span class="afw-ui-kbd-separator">{separator}</span> : null}
@@ -128,7 +130,7 @@ export function Kbd({ keys, separator = "+", children, ...rest }) {
 // for a highlighter (`language-*` on the <code>, the common convention).
 export function CodeBlock({ label, language, children, ...rest }) {
   return (
-    <pre {...rest} class={["afw-ui-code-block", rest.class]} role="group" aria-label={label ?? uiText("codeSample")} tabindex="0" data-language={language}>
+    <pre dir="ltr" {...rest} class={["afw-ui-code-block", rest.class]} role="group" aria-label={label ?? uiText("codeSample")} tabindex="0" data-language={language}>
       <code class={language ? `language-${language}` : undefined}>{children}</code>
     </pre>
   );

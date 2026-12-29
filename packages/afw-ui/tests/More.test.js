@@ -19,7 +19,7 @@ describe("display parts", () => {
     expect(view.getByTestId("away").getAttribute("aria-label")).toBe("Ada Lovelace, Away");
     const frame = view.getByTestId("away").closest(".afw-ui-avatar-frame");
     expect(frame.querySelector(".afw-ui-avatar-status").getAttribute("aria-hidden")).toBe("true");
-    expect(frame.querySelector(".afw-ui-avatar-badge").textContent).toBe("3");
+    expect(frame.querySelector(".afw-ui-avatar-badge > * .afw-ui-badge, .afw-ui-avatar-badge > .afw-ui-badge").textContent).toBe("3");
     expect(view.getByTestId("plain").closest(".afw-ui-avatar-frame")).toBe(null);
   });
 
@@ -66,6 +66,12 @@ describe("display parts", () => {
     expect(view.container.querySelector('[role="tree"]').hasAttribute("data-lines")).toBe(true);
     expect([view.getByTestId("bar").hidden, view.getByTestId("bar").getAttribute("role")]).toEqual([true, "group"]);
     expect([view.getByTestId("qr").getAttribute("aria-label"), view.getByTestId("qr").getAttribute("viewBox")]).toEqual(["QR code", "0 0 33 33"]);
+  });
+
+  test("code and shortcuts stay left to right, unless the app says otherwise", async () => {
+    const view = render(Display);
+    await tick();
+    expect(["code", "block", "keys", "key", "own-dir"].map((id) => view.getByTestId(id).getAttribute("dir"))).toEqual(["ltr", "ltr", "ltr", null, "auto"]);
   });
 
   test("an app's own style stays, next to the component's", async () => {

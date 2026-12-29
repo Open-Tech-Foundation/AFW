@@ -112,6 +112,12 @@ export function tether(floating, anchor, placement = "bottom-start") {
     if (!existing.split(/\s*,\s*/).includes(name)) {
       anchor.style.setProperty("anchor-name", existing && existing !== "none" ? `${existing}, ${name}` : name);
     }
+    // In `position-area`, start and end are those of the page. In a part of it that is written
+    // the other way, they change places.
+    const own = (area) =>
+      getComputedStyle(anchor).direction === getComputedStyle(document.documentElement).direction
+        ? area
+        : area.replace(/inline-(start|end)/, (_, edge) => (edge === "start" ? "inline-end" : "inline-start"));
     const apply = () => {
       const s = floating.style;
       s.setProperty("position-anchor", name);
@@ -122,9 +128,9 @@ export function tether(floating, anchor, placement = "bottom-start") {
       const [, side, align] = parse(current());
       const vertical = side === "top" || side === "bottom";
       s.setProperty("margin", vertical ? "var(--afw-ui-offset, 4px) 0" : align === "center" ? "var(--afw-ui-offset, 4px)" : "0 var(--afw-ui-offset, 4px)");
-      s.setProperty("position-area", parse(current())[0]);
+      s.setProperty("position-area", own(parse(current())[0]));
       // Beside its anchor with no room on either side: below it, or above, rather than over it.
-      s.setProperty("position-try-fallbacks", `flip-block, flip-inline, flip-block flip-inline${vertical ? "" : ", block-end span-inline-end, block-end, block-start"}`);
+      s.setProperty("position-try-fallbacks", `flip-block, flip-inline, flip-block flip-inline${vertical ? "" : `, ${own("block-end span-inline-end")}, block-end, block-start`}`);
     };
     apply();
     const onToggle = (event) => event.newState === "open" && apply();

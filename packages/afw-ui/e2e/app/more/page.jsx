@@ -72,6 +72,7 @@ export default function MorePage() {
         <Avatar name="Alan Turing" status="busy" size="lg" />
         <Avatar name="Mary Shaw" status="offline" size="lg" shape="square" />
         <Avatar name="Ken Iverson" size="lg" badge={<Badge tone="danger" variant="filled" size="sm">3</Badge>} />
+        <Avatar id="count" name="Ken Iverson" badge="99+" />
         <AvatarGroup id="team" label="Reviewers" items={PEOPLE} max={3} />
         <AvatarGroup id="four" label="Owners" items={PEOPLE.slice(0, 4)} max={3} size="lg" />
       </div>

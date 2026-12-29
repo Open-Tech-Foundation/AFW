@@ -22,6 +22,9 @@
 
 - A select or another control beside the input of an `InputGroup` in a `Field` took the input's id, so the
   label named two controls.
+- In a part of a page with its own `dir`, menus, popovers and other popups open at the right side of their button.
+  They followed the direction of the whole page.
+- `Code`, `CodeBlock` and the keys of a `Kbd` shortcut stay left to right in a right-to-left page.
 - `style` on `Grid` was ignored, and an object as the `style` of `Table` was lost.
 
 ## [0.5.0] - 2026-12-26

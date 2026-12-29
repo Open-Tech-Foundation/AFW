@@ -15,6 +15,7 @@ import { Select, Switch } from "../../components/Choice.jsx";
 import { Stepper } from "../../components/Stepper.jsx";
 import { Table } from "../../components/Table.jsx";
 import { TimePicker } from "../../components/TimePicker.jsx";
+import { Code, CodeBlock, Kbd } from "../../components/Typography.jsx";
 import { Timeline, TimelineItem } from "../../components/Timeline.jsx";
 import { TreeView } from "../../components/TreeView.jsx";
 
@@ -42,6 +43,7 @@ export function Display({ count = 5 }) {
       <AspectRatio data-testid="ratio" ratio={1.5} style={{ color: "red" }}>x</AspectRatio>
       <Surface data-testid="surface" level="sunken" padding="lg" border>x</Surface>
       <ActionBar data-testid="bar" label="Rows" open={false} start="2 selected"><button type="button">Delete</button></ActionBar>
+      <Code data-testid="code">f();</Code><Code data-testid="own-dir" dir="auto">x</Code><CodeBlock data-testid="block">f();</CodeBlock><Kbd data-testid="keys" keys={["Ctrl", "K"]} /><Kbd data-testid="key">Esc</Kbd>
       <QRCode data-testid="qr" value="https://example.com" />
     </div>
   );

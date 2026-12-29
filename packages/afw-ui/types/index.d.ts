@@ -631,7 +631,7 @@ export const Avatar: Component<{
   decorative?: boolean;
   /** A mark on its edge, which its name says too. */
   status?: AvatarStatus;
-  /** Anything on its corner: a count, a flag. */
+  /** On its corner: a count, or your own `Badge`, flag or icon. */
   badge?: Child;
 }>;
 export type AvatarStatus = "online" | "away" | "busy" | "offline";
