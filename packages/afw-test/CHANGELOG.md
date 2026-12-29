@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Requires esdev `>=0.30.0`, as the documented setup does. The package said an older one would do.
+
 ## [1.42.0] - 2026-12-26
 
 _Dependency updates._

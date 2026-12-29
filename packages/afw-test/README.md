@@ -47,7 +47,7 @@ esdev test --config=esdev.test.json --dom
 pnpm add -D @opentf/afw-test @opentf/esdev-plugin-afw
 ```
 
-Requires esdev 0.17 or newer. The test runner supplies the DOM; this package adds
+Requires esdev 0.30 or newer. The test runner supplies the DOM; this package adds
 no DOM library and no compiler of its own.
 
 ## Configure
