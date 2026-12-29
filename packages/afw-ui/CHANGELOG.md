@@ -25,6 +25,13 @@
 - `@opentf/afw-ui/layout.css`: what the components need to work without the theme, and no look. For an app with its
   own design, in Tailwind or plain CSS.
 - `STYLING.md`: how to style the kit yourself, with the name of every part and state.
+- `SearchField`: a field with an icon, a clear button and a spinner. `onSearch` runs when the typing stops, and at once
+  on Enter.
+- `CopyButton`: copies a text and says that it did, or that the browser refused.
+- `count` on `TextField` and `Textarea`: how much is written, such as "120 / 200".
+- `size` on `DialogContent`: "sm", "md", "lg" or "full".
+- `action` on a toast ("Undo"), `updateToast()` to change one in its place, and `toast.promise()`, which follows some
+  work from "Saving…" to how it ended.
 - `DateTimePicker`: the browser's date and time input, with a calendar and a list of times beside it.
 - `icon` and `count` on `Tab`, and `orientation="vertical"` on `Tabs`: a column of tabs beside the panels.
 - `CommandPalette`: the actions of an app behind one search field, opened with Ctrl+K (⌘K on a Mac) or a button.
@@ -45,6 +52,7 @@
 - In a part of a page with its own `dir`, menus, popovers and other popups open at the right side of their button.
   They followed the direction of the whole page.
 - `Code`, `CodeBlock` and the keys of a `Kbd` shortcut stay left to right in a right-to-left page.
+- A toast with a `duration` that came while the pointer or the focus was on another one never went away.
 - `style` on `Grid` was ignored, and an object as the `style` of `Table` was lost.
 
 ## [0.5.0] - 2026-12-26

@@ -80,6 +80,8 @@ interface DialogCloseButton {
 export const DialogContent: Component<Classes<"close"> & DialogCloseButton & {
   /** How it may be dismissed: "any" adds click outside; "none" only by its buttons. */
   closedby?: "any" | "closerequest" | "none";
+  /** How wide it is. "full" fills the window. Default "md". */
+  size?: "sm" | "md" | "lg" | "full";
   children?: Child;
 }>;
 /** In a `Dialog`, in place of `DialogContent`: a modal panel along one edge. */
@@ -241,11 +243,49 @@ export const OtpField: Component<Classes<"root" | "boxes" | "box"> & {
   /** The last character is in. */
   onComplete?: (value: string) => void;
 }>;
-export const TextField: Component<{ value?: string; type?: string; variant?: ControlVariant; onValueChange?: (value: string) => void }>;
+interface Counted {
+  /**
+   * How much is written: "120 / 200". `true` takes the limit from `maxlength`, where the browser
+   * stops. A number is a limit that people can go over: the count says by how much.
+   */
+  count?: boolean | number;
+}
+export const TextField: Component<Classes<"count"> & Counted & { value?: string; type?: string; variant?: ControlVariant; onValueChange?: (value: string) => void }>;
+/** A field to search with: an icon, a clear button, and `onSearch` when the typing stops. */
+export const SearchField: Component<Classes<"root" | "affix" | "mark" | "icon" | "spinner" | "clear" | "count"> & {
+  value?: string;
+  variant?: ControlVariant;
+  /** On every key press. */
+  onValueChange?: (value: string) => void;
+  /** `delay` ms after the last key press; at once on Enter and when it is cleared. */
+  onSearch?: (value: string) => void;
+  /** Default 300. */
+  delay?: number;
+  /** A spinner in place of the icon. */
+  loading?: boolean;
+}>;
+/** Copies a text, and says that it did. An icon, or an icon and its label. */
+export const CopyButton: Component<Classes<"root" | "icon" | "tip"> & {
+  text: string | (() => string);
+  /** Its name. Say what is copied. Default "Copy". */
+  label?: string;
+  /** Show the label beside the icon. */
+  showLabel?: boolean;
+  /** Default "Copied". */
+  copiedLabel?: string;
+  /** Default "Couldn't copy". */
+  failedLabel?: string;
+  /** Default "ghost". */
+  variant?: "filled" | "soft" | "outline" | "ghost" | (string & {});
+  tone?: Tone;
+  size?: "sm" | "md" | "lg";
+  shape?: "pill" | (string & {});
+  disabled?: boolean;
+}>;
 /** A unit, icon, button or small `Select` (a country) inside a control's frame. Text is read with the control. */
 export const InputGroup: Component<Classes<"affix"> & { start?: Child; end?: Child; children?: Child }>;
 /** A password with a button that shows it. */
-export const PasswordField: Component<Classes<"affix" | "toggle" | "slash"> & {
+export const PasswordField: Component<Classes<"affix" | "toggle" | "slash" | "count"> & {
   value?: string;
   variant?: ControlVariant;
   onValueChange?: (value: string) => void;
@@ -340,7 +380,7 @@ export const RangeSlider: Component<Classes<"pair" | "rail" | "input" | "value">
   /** Once, when a drag or key press ends. */
   onValueCommit?: (value: [number, number]) => void;
 }>;
-export const Textarea: Component<{ value?: string; variant?: ControlVariant; onValueChange?: (value: string) => void }>;
+export const Textarea: Component<Classes<"count"> & Counted & { value?: string; variant?: ControlVariant; onValueChange?: (value: string) => void }>;
 export const Checkbox: Component<Classes<"root" | "label"> & { checked?: boolean; indeterminate?: boolean; onCheckedChange?: (checked: boolean) => void; children?: Child }>;
 interface ToggleGroupProps {
   /** Names the group. Leave it out inside a `Field`. */
@@ -1183,14 +1223,33 @@ export interface ToastOptions {
   tone?: "info" | "success" | "warning" | "danger";
   /** Dismiss after this many ms (paused while the pointer or focus is inside). Default: until closed. */
   duration?: number;
+  /** One button, which also closes the toast: "Undo". Offer the same on the page too. */
+  action?: { label: string; onSelect?: () => void };
+  /** A spinner, for work that isn't done. */
+  loading?: boolean;
   /** Your own class for this toast. */
   class?: string;
+}
+type ToastText<V> = string | (ToastOptions & { message: string }) | ((value: V) => string | (ToastOptions & { message: string }));
+export interface ToastPromiseOptions<T> extends Omit<ToastOptions, "loading" | "tone"> {
+  /** Default "Loading". */
+  loading?: string;
+  /** Default "Done". `duration` counts from here. */
+  success?: ToastText<T>;
+  /** Default "That didn't work. Try again." It stays until it is closed. */
+  error?: ToastText<unknown>;
 }
 export type ToastPosition =
   | "top-start" | "top-center" | "top-end"
   | "bottom-start" | "bottom-center" | "bottom-end";
-export const Toaster: Component<Classes<"list" | "toast" | "body" | "title" | "message" | "close"> & { label?: string; closeLabel?: string; /** Where the toasts show. Default: "bottom-end". */ position?: ToastPosition }>;
-export function toast(message: string, options?: ToastOptions): number;
+export const Toaster: Component<Classes<"list" | "toast" | "body" | "title" | "message" | "close" | "spinner" | "action"> & { label?: string; closeLabel?: string; /** Where the toasts show. Default: "bottom-end". */ position?: ToastPosition }>;
+export const toast: {
+  (message: string, options?: ToastOptions): number;
+  /** A toast that follows some work: loading, then how it ended. Returns the work's promise. */
+  promise<T>(work: Promise<T> | (() => T | Promise<T>), options?: ToastPromiseOptions<T>): Promise<T>;
+};
+/** Change a toast where it is. What is left out goes back to its default. `false` when it is gone. */
+export function updateToast(id: number, message: string, options?: ToastOptions): boolean;
 export function dismissToast(id: number): void;
 export function clearToasts(): void;
 
@@ -1234,6 +1293,14 @@ export interface UITexts {
   retry?: string;
   /** Loading */
   loading?: string;
+  /** Done */
+  done?: string;
+  /** Copy */
+  copy?: string;
+  /** Copied */
+  copied?: string;
+  /** Couldn't copy */
+  copyFailed?: string;
   /** Actions */
   actions?: string;
   /** Previous */
@@ -1246,6 +1313,8 @@ export interface UITexts {
   dismiss?: string;
   /** Notifications */
   notifications?: string;
+  /** Actions available */
+  actionsAvailable?: string;
   /** More options */
   moreOptions?: string;
   /** Commands */
@@ -1286,6 +1355,10 @@ export interface UITexts {
   showPassword?: string;
   /** Hide password */
   hidePassword?: string;
+  /** {count, plural, one {# character left} other {# characters left}} */
+  charactersLeft?: string;
+  /** {count, plural, one {# character too many} other {# characters too many}} */
+  charactersOver?: string;
   /** Decrease */
   decrease?: string;
   /** Increase */

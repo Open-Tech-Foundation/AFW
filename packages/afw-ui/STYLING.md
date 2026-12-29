@@ -59,6 +59,7 @@ Components show their state in attributes. Tailwind has a variant for each:
 - **Checkable menu items, `Spinner`, `Skeleton` and `Switch` draw nothing by themselves.** Give them a mark or a shape. For a switch: `appearance-none` and a `before:` thumb.
 - **`CircularProgress` and `Rating` have shapes but no colors.** For a ring, `classes={{ track: "stroke-slate-200", fill: "stroke-blue-600" }}`.
   For stars, `classes={{ row: "text-slate-300 data-filled:text-amber-500" }}`.
+- **A dialog's `size` is only `data-size`** for you to style: `data-[size=full]:h-dvh data-[size=full]:w-full data-[size=full]:max-w-none`.
 - **Dark mode:** use `dark:` as in the rest of your app.
 
 A whole app made this way, with no CSS of its own, is in the repository: [`packages/afw-ui/e2e/headless/app`](https://github.com/Open-Tech-Foundation/afw/tree/main/packages/afw-ui/e2e/headless/app).
@@ -88,11 +89,12 @@ A component that isn't here has no parts inside: `class` is all it takes.
 | `Combobox` | `root`, `end`, `popup`, `list`, `group`, `heading`, `option`, `empty`, `icon`, `text`, `label`, `description`, `clear` | `option`: `data-active` (the arrows are on it), `aria-selected`, `aria-disabled` |
 | `CommandPalette` | `body`, `field`, `input`, `list`, `group`, `heading`, `option`, `shortcut`, `empty`, `icon`, `text`, `label`, `description` | as `Combobox` |
 | `Confirmer` | `title`, `description`, `actions`, `cancel`, `accept`, `spinner`, `label`, `error` | `accept`: `aria-busy`, `data-tone` |
+| `CopyButton` | `root`, `icon`, `tip` | `root`: `data-state` ("copied", "failed") |
 | `DataTable` | `bar`, `selection`, `actions`, `columns`, `select`, `sort`, `label`, `sortIcon`, `resize`, `steps`, `empty`, `region`, `caption`, `header`, `row`, `cell` | `row`: `data-selected`, `data-even`; `header`: `aria-sort`; `cell`: `data-align`, `data-type` |
 | `DatePicker` | `root`, `inputs`, `button`, `popup`, `month`, `head`, `turn`, `title`, `select`, `grid`, `cell`, `day` | as `Calendar`; `root`: `data-range` |
 | `DateRangePicker` | `root`, `inputs`, `button`, `popup`, `dash`, `month`, `head`, `turn`, `title`, `select`, `grid`, `cell`, `day` | as `DatePicker` |
 | `DateTimePicker` | `root`, `inputs`, `button`, `popup`, `panel`, `times`, `list`, `month`, `head`, `turn`, `title`, `select`, `grid`, `cell`, `day`, `group`, `heading`, `option`, `label`, `icon`, `text`, `description` | as `Calendar` and `Listbox` |
-| `DialogContent` | `close` |  |
+| `DialogContent` | `close` | `data-size` |
 | `DrawerContent` | `close` | `data-side` |
 | `EmptyState` | `icon`, `description`, `actions` |  |
 | `Field` | `label`, `description`, `error` | `data-invalid` |
@@ -119,7 +121,7 @@ A component that isn't here has no parts inside: `class` is all it takes.
 | `OtpField` | `root`, `boxes`, `box` | the input lies over the boxes |
 | `PageHeader` | `text`, `title`, `description`, `actions` |  |
 | `Pagination` | `size`, `list`, `prev`, `gap`, `next`, `link` | `link`: `aria-current="page"`, `aria-disabled` |
-| `PasswordField` | `affix`, `toggle`, `slash` | `toggle`: `aria-pressed` |
+| `PasswordField` | `affix`, `toggle`, `slash`, `count` | `toggle`: `aria-pressed` |
 | `PopoverContent` | `arrow`, `body` |  |
 | `Progress` | `head`, `value`, `bar` | `data-tone`, `data-indeterminate` |
 | `Radio` | `root`, `label` | itself (the input): `checked:` |
@@ -128,6 +130,7 @@ A component that isn't here has no parts inside: `class` is all it takes.
 | `Rating` | `root`, `stars`, `row`, `star` | `row`: `data-filled` (the coloured one) |
 | `ResizablePanel` | `root` |  |
 | `ResizeHandle` | `divider`, `grip`, `steps` | itself: `aria-orientation` |
+| `SearchField` | `root`, `affix`, `mark`, `icon`, `spinner`, `clear`, `count` | as `TextField` |
 | `Select` | `body`, `icon`, `text`, `label`, `description` |  |
 | `SideNav` | `list` |  |
 | `SideNavGroup` | `entry`, `label`, `icon`, `text`, `list` |  |
@@ -140,9 +143,11 @@ A component that isn't here has no parts inside: `class` is all it takes.
 | `Switch` | `root`, `icon`, `label` | itself (the input): `checked:`, `disabled:` |
 | `Tab` | `icon`, `count` | itself: `aria-selected`, `aria-disabled` |
 | `Table` | `region`, `caption` | `aria-busy`, `data-variant` |
+| `TextField` | `count` | itself: `aria-invalid`; `count`: `data-over` |
+| `Textarea` | `count` | as `TextField` |
 | `TimePicker` | `root`, `inputs`, `button`, `popup`, `list`, `group`, `heading`, `option`, `label`, `icon`, `text`, `description` | as `Listbox` |
 | `TimelineItem` | `marker`, `body`, `head`, `title`, `time`, `content` |  |
-| `Toaster` | `list`, `toast`, `body`, `title`, `message`, `close` | `toast`: `data-tone`; itself: `data-position` |
+| `Toaster` | `list`, `toast`, `body`, `title`, `message`, `close`, `spinner`, `action` | `toast`: `data-tone`, `data-loading`; itself: `data-position` |
 | `ToggleItem` | `root`, `face` | `face`: `peer-checked:` with `class="peer"` on the item |
 | `Tooltip` | `anchor`, `arrow` | itself: `data-placement` |
 | `TreeView` | `row`, `arrow`, `box`, `label`, `retry` | `row`: `aria-selected`, `aria-expanded`, `aria-busy` |

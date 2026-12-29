@@ -1,8 +1,8 @@
 // An app with its own look: the headless kit and Tailwind classes, without the theme and
 // without a line of CSS. What it needs and can't say in classes is a gap in the kit.
 import {
-  Button, Checkbox, Combobox, confirm, Confirmer, DatePicker, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger,
-  Field, Menu, MenuCheckboxItem, MenuContent, MenuItem, MenuSeparator, MenuTrigger, NumberField, Stack, Switch, Tab, Table, TabList, TabPanel, Tabs,
+  Button, Checkbox, Combobox, confirm, Confirmer, CopyButton, DatePicker, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger,
+  Field, Menu, MenuCheckboxItem, MenuContent, MenuItem, MenuSeparator, MenuTrigger, NumberField, SearchField, Stack, Switch, Tab, Table, TabList, TabPanel, Tabs,
   Textarea, TextField, toast, Toaster, Tooltip,
 } from "@opentf/afw-ui";
 import { bare, button, calendar, dialog, field, frame, input, list, menu, tab } from "./classes.js";
@@ -32,12 +32,14 @@ export default function Desk() {
   let tried = $state(false);
   let power = $state(true);
   let left = $state(false);
+  let search = $state("");
+  const shown = $derived(ARRIVALS.filter((a) => a.boat.toLowerCase().includes(search.toLowerCase())));
   onMount(() => (window.__afwDeskReady = true));
 
   const book = (event) => {
     event.preventDefault();
     tried = true;
-    if (boat) toast(`${boat} has berth ${berth.toUpperCase()}.`, { title: "Booked", tone: "success", class: "border-s-8 border-s-emerald-600" });
+    if (boat) toast(`${boat} has berth ${berth.toUpperCase()}.`, { title: "Booked", action: { label: "Undo", onSelect: () => (boat = "") }, tone: "success", class: "border-s-8 border-s-emerald-600" });
   };
   const cancel = async () => {
     if (await confirm({ title: "Cancel all arrivals?", description: "The boats are told by text message.", confirmLabel: "Cancel arrivals", cancelLabel: "Keep them", tone: "danger" })) toast("All arrivals are cancelled.");
@@ -92,9 +94,13 @@ export default function Desk() {
             <Tab value="notes" class={tab}>Notes</Tab>
           </TabList>
           <TabPanel value="today" class="pt-5">
+            <div class="mb-5 flex items-center gap-3">
+              <SearchField aria-label="Search arrivals" class={bare} classes={{ root: frame + " flex-1", clear: list.clear }} value={search} onValueChange={(v) => (search = v)} />
+              <CopyButton text={() => shown.map((a) => a.boat).join(", ")} label="Copy the names" showLabel class={button.plain + " whitespace-nowrap"} classes={{ tip: "bg-teal-950 px-3 py-1.5 text-sm text-white" }} />
+            </div>
             <Table caption="Boats that arrive today" class="w-full border-collapse text-start" classes={{ caption: "pb-3 text-start text-xl font-bold" }}>
               <thead><tr class="border-b-2 border-teal-900 text-start"><th scope="col" class="py-2 text-start">Boat</th><th scope="col" class="text-start">Berth</th><th scope="col" class="text-end">Nights</th></tr></thead>
-              <tbody>{ARRIVALS.map((a) => <tr key={a.boat} class="border-b border-teal-900/30"><td class="py-3 font-semibold">{a.boat}</td><td>{a.berth}</td><td class="text-end tabular-nums">{a.nights}</td></tr>)}</tbody>
+              <tbody>{shown.map((a) => <tr key={a.boat} class="border-b border-teal-900/30"><td class="py-3 font-semibold">{a.boat}</td><td>{a.berth}</td><td class="text-end tabular-nums">{a.nights}</td></tr>)}</tbody>
             </Table>
             <div class="mt-6">
               <Dialog>
@@ -102,7 +108,7 @@ export default function Desk() {
                 <DialogContent class={dialog + " flex flex-col gap-4"} classes={{ close: `grid size-9 place-items-center text-xl hover:bg-amber-300` }}>
                   <DialogTitle class="pe-10 text-2xl font-bold">Message the boats</DialogTitle>
                   <DialogDescription>All three get it by text message.</DialogDescription>
-                  <Field class={field.class} classes={field.classes} label="Message"><Textarea class={input + " py-2"} rows="3" /></Field>
+                  <Field class={field.class} classes={field.classes} label="Message"><Textarea class={input + " py-2"} classes={{ count: "text-sm tabular-nums text-teal-800 data-over:font-bold data-over:text-red-700" }} rows="3" count={160} /></Field>
                   <Checkbox classes={{ root: "flex items-center gap-3" }} class="size-5 accent-teal-900">Send a copy to me</Checkbox>
                   <div class="flex justify-end gap-3">
                     <DialogClose class={button.plain}>Not now</DialogClose>
@@ -117,7 +123,7 @@ export default function Desk() {
           </TabPanel>
         </Tabs>
       </div>
-      <Toaster class="w-80" classes={{ toast: "w-full items-center border-2 border-teal-900 bg-white p-4 text-teal-950 shadow-[6px_6px_0] shadow-teal-900/20", body: "flex-1", title: "font-bold", close: "grid size-8 place-items-center text-xl hover:bg-amber-300" }} />
+      <Toaster class="w-80" classes={{ toast: "w-full items-center border-2 border-teal-900 bg-white p-4 text-teal-950 shadow-[6px_6px_0] shadow-teal-900/20", body: "flex-1", action: "min-h-9 px-2 font-semibold underline underline-offset-4 hover:bg-amber-300", title: "font-bold", close: "grid size-8 place-items-center text-xl hover:bg-amber-300" }} />
       <Confirmer class={dialog} classes={{ title: "text-2xl font-bold", description: "mt-2", actions: "mt-6 gap-3", cancel: button.plain, accept: button.danger, error: "mt-3 font-medium text-red-700" }} />
     </main>
   );

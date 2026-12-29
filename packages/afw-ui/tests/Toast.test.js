@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, test } from "runtime:test";
 import { render } from "@opentf/afw-test";
 import { Page, Placed } from "./fixtures/ToastDemo.jsx";
-import { clearToasts, dismissToast, toast } from "../components/Toast.jsx";
+import { clearToasts, dismissToast, toast, updateToast } from "../components/Toast.jsx";
 
 const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
@@ -120,6 +120,124 @@ describe("Toast", () => {
     await tick();
     expect(v.items().length).toBe(0);
     expect(document.activeElement).toBe(v.getByTestId("origin"));
+  });
+
+  test("an action runs once, closes the toast, and is announced as there", async () => {
+    const v = setup();
+    await tick();
+    let undone = 0;
+    toast("Message deleted", { action: { label: "Undo", onSelect: () => undone++ } });
+    await tick();
+    await frame();
+    expect(document.querySelector('[data-afw-ui-announcer="normal"]').textContent).toBe("Message deleted. Actions available");
+    v.getByTestId("origin").focus();
+    const button = v.items()[0].querySelector(".afw-ui-toast-action");
+    expect(button.textContent).toBe("Undo");
+    button.focus();
+    button.click();
+    await tick();
+    expect(undone).toBe(1);
+    expect(v.items().length).toBe(0);
+    expect(document.activeElement).toBe(v.getByTestId("origin"));
+  });
+
+  test("an action that moves the focus keeps it", async () => {
+    const v = setup();
+    await tick();
+    toast("Other");
+    toast("Deleted", { action: { label: "Show", onSelect: () => v.getByTestId("origin").focus() } });
+    await tick();
+    const button = v.items()[1].querySelector(".afw-ui-toast-action");
+    button.focus();
+    button.click();
+    await tick();
+    expect(document.activeElement).toBe(v.getByTestId("origin"));
+  });
+
+  test("updateToast changes it in place, starts its time, and keeps the focus in it", async () => {
+    const v = setup();
+    await tick();
+    const id = toast("Saving", { loading: true, action: { label: "Stop" } });
+    toast("Other");
+    await tick();
+    const [item] = v.items();
+    expect(item.querySelector(".afw-ui-spinner")).not.toBe(null);
+    item.querySelector(".afw-ui-toast-action").focus();
+    expect(updateToast(id, "Saved", { tone: "success", duration: 20 })).toBe(true);
+    await tick(40);
+    expect(v.items()[0]).toBe(item);
+    expect(item.textContent).toBe("Saved×");
+    expect(item.dataset.tone).toBe("success");
+    expect(document.activeElement).toBe(item.querySelector(".afw-ui-toast-close")); // and it waits
+    v.getByTestId("origin").focus();
+    expect(await until(() => v.items().length === 1)).toBe(true);
+    expect(updateToast(id, "Again")).toBe(false);
+  });
+
+  test("a toast that comes while the time is stopped still goes when it runs again", async () => {
+    const v = setup();
+    await tick();
+    toast("One");
+    await tick();
+    v.items()[0].querySelector("button").focus();
+    toast("Two", { duration: 20 });
+    await tick(40);
+    expect(v.items().length).toBe(2);
+    v.getByTestId("origin").focus();
+    expect(await until(() => v.items().length === 1)).toBe(true);
+  });
+
+  test("toast.promise follows the work, and leaves its result and error to the caller", async () => {
+    const v = setup();
+    await tick();
+    const text = () => v.items().map((t) => t.querySelector(".afw-ui-toast-body").textContent);
+    let finish;
+    const work = toast.promise(() => new Promise((resolve) => (finish = resolve)), { loading: "Saving…", success: (n) => ({ title: "Crew", message: `${n} saved` }), error: "No" });
+    await tick();
+    const [item] = v.items();
+    expect(text()).toEqual(["Saving…"]);
+    finish(3);
+    expect(await work).toBe(3);
+    await tick();
+    expect(text()).toEqual(["Crew3 saved"]);
+    expect(v.items()[0]).toBe(item);
+
+    let error;
+    await toast.promise(() => { throw new Error("offline"); }, { error: (e) => `Not saved: ${e.message}`, duration: 5 }).catch((e) => (error = e.message));
+    await tick(30);
+    expect(error).toBe("offline");
+    expect(text()).toEqual(["Crew3 saved", "Not saved: offline"]); // an error stays
+    expect(v.items()[1].dataset.tone).toBe("danger");
+  });
+
+  test("closed meanwhile, the end of the work still shows; not after clearToasts", async () => {
+    const v = setup();
+    await tick();
+    for (const [leave, left] of [[(b) => b.click(), ["Done"]], [() => clearToasts(), []]]) {
+      clearToasts();
+      let finish;
+      const work = toast.promise(new Promise((resolve) => (finish = resolve)));
+      await tick();
+      leave(v.items()[0].querySelector(".afw-ui-toast-close"));
+      finish();
+      await work;
+      await tick();
+      expect(v.items().map((t) => t.querySelector(".afw-ui-toast-body").textContent)).toEqual(left);
+    }
+  });
+
+  test("one that waits for a dialog can be changed or taken back", async () => {
+    const v = setup();
+    await tick();
+    const modal = v.getByTestId("modal");
+    modal.showModal();
+    const id = toast("Saving", { loading: true });
+    const other = toast("Other");
+    expect(updateToast(id, "Saved")).toBe(true);
+    dismissToast(other);
+    modal.close();
+    expect(await until(() => v.items().length === 1)).toBe(true);
+    expect(v.items()[0].textContent).toBe("Saved×");
   });
 
   test("while a modal dialog is open, toasts wait until it closes", async () => {

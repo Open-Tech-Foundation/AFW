@@ -548,6 +548,50 @@
   .afw-ui-input-affix:has(.afw-ui-select):last-child {
     margin-inline-end: calc(-1 * var(--afw-ui-pad-x));
   }
+  /* The control and its count are two parts in one host. */
+  [class^="afw-"]:not([class^="afw-ui-"]):has(> :is(.afw-ui-input, .afw-ui-textarea)):has(> [class^="afw-"] > .afw-ui-count) {
+    display: contents;
+  }
+  /* The count sits under the end of its control, beside the description or the error. */
+  .afw-ui-field:has(.afw-ui-count):not(:has(.afw-ui-input-group .afw-ui-count)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-auto-flow: row dense;
+    column-gap: 0.75rem;
+  }
+  .afw-ui-field:has(.afw-ui-count):not(:has(.afw-ui-input-group .afw-ui-count)) :is(.afw-ui-field-label, .afw-ui-input, .afw-ui-textarea) {
+    grid-column: 1 / -1;
+  }
+  .afw-ui-field:has(.afw-ui-count):not(:has(.afw-ui-input-group .afw-ui-count)) :is(.afw-ui-field-description, .afw-ui-field-error) {
+    grid-column: 1;
+  }
+  .afw-ui-field .afw-ui-count {
+    grid-column: 2;
+    justify-self: end;
+  }
+  .afw-ui-count {
+    flex: none;
+    white-space: nowrap;
+  }
+  /* SearchField has its own clear button. */
+  .afw-ui-search .afw-ui-input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .afw-ui-search-mark {
+    display: grid;
+    place-items: center;
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+  .afw-ui-copy {
+    display: inline-flex;
+  }
+  .afw-ui-copy-tip {
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .afw-ui-toast > :is(.afw-ui-spinner, .afw-ui-toast-action) {
+    flex: none;
+  }
   .afw-ui-password-slash:not([data-shown]) {
     display: none;
   }

@@ -13,7 +13,9 @@ import { DataTable } from "../../components/DataTable.jsx";
 import { DatePicker, DateRangePicker } from "../../components/DatePicker.jsx";
 import { ContextMenu, ContextMenuTrigger } from "../../components/ContextMenu.jsx";
 import { Dialog, DialogContent, DialogTitle, DrawerContent } from "../../components/Dialog.jsx";
-import { PasswordField } from "../../components/Field.jsx";
+import { PasswordField, Textarea, TextField } from "../../components/Field.jsx";
+import { CopyButton } from "../../components/CopyButton.jsx";
+import { SearchField } from "../../components/SearchField.jsx";
 import { FileUpload } from "../../components/FileUpload.jsx";
 import { MultiSelect } from "../../components/MultiSelect.jsx";
 import { Breadcrumbs, Pagination, SideNav, SideNavItem } from "../../components/Navigation.jsx";
@@ -57,6 +59,10 @@ export function Everything(props) {
         <ContextMenu><ContextMenuTrigger>Ω</ContextMenuTrigger><MenuContent><MenuItem>Ω</MenuItem></MenuContent></ContextMenu>
         <Switch>Ω</Switch>
         <PasswordField aria-label="Ω" />
+        <SearchField aria-label="Ω" />
+        <CopyButton text="Ω" />
+        <Textarea aria-label="Ω" count={5} />
+        <TextField aria-label="Ω" count={1} value="ΩΩ" />
         <NumberField aria-label="Ω" />
         <RangeSlider value={[1, 2]} />
         <Combobox aria-label="Ω" options={[]} />

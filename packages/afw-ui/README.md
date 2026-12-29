@@ -78,6 +78,8 @@ connectTexts(t);
 | --- | --- |
 | `Button`, `VisuallyHidden` | `<button>`; `shape="pill"` for round ends |
 | `ButtonGroup`, `SplitButton` | a named `role="group"`; a `Button` beside a `Menu` |
+| `SearchField` | `<input type="search">` with an icon, a clear button and a search that waits for the typing to stop |
+| `CopyButton` | a `<button>` that copies a text, and says so in sight and to screen readers |
 | `CommandPalette` | a `Dialog` with `<input role="combobox">` over a `listbox`; Ctrl+K, or ⌘K on a Mac |
 | `ActionBar` | a named group, sticky at the bottom of the window or `floating` over the page |
 | `Dialog` (+ `Trigger`, `Content`, `Title`, `Description`, `Close`) | `<dialog>` + `showModal()`; a close button (×) in the corner, except for a question (`closeButton`, `closeLabel`) |

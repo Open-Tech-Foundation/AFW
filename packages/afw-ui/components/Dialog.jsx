@@ -13,6 +13,9 @@
 // A drawer is the same dialog against an edge: `DrawerContent side="end"` in place of
 // `DialogContent`, with the same trigger, title and close button.
 //
+// `size` on DialogContent: "sm", "md" (default), "lg" or "full", which fills the window: for an
+// editor or a long form.
+//
 // The browser provides the modal behavior: the page goes inert, focus is contained and
 // returns to the trigger, `Esc` and the back gesture close it, and it renders in the top
 // layer with a `::backdrop`. So there is no role="dialog", no aria-modal and no focus
@@ -104,7 +107,7 @@ function lightDismiss(dialog) {
   };
 }
 
-export function DialogContent({ closedby = "closerequest", closeButton, closeLabel, swipe, children, classes, ...rest }) {
+export function DialogContent({ closedby = "closerequest", closeButton, closeLabel, swipe, size, children, classes, ...rest }) {
   const dialog = $context(DialogContext);
   const el = $ref();
   const closer = $ref();
@@ -182,6 +185,7 @@ export function DialogContent({ closedby = "closerequest", closeButton, closeLab
       ref={el}
       id={dialog?.contentId}
       class={["afw-ui-dialog", rest.class]}
+      data-size={size}
       aria-labelledby={dialog?.titleId}
       closedby={closedby}
     >

@@ -17,11 +17,19 @@
 //
 //   <Field label="Email"><TextField {...form.register("email")} type="email" /></Field>
 //
+// `count` on a TextField or Textarea shows how much is written: "120 / 200". `count` alone uses
+// `maxlength`, where the browser stops the typing and cuts what is pasted. `count={200}` lets
+// people go over, says by how much, and leaves the error to you.
+//
+//   <Field label="About you"><Textarea count={200} /></Field>
+//
 // Leave out `label` for a control that has its own, such as a Checkbox.
 
 import { ContextProvider, createContext } from "@opentf/afw";
+import { announce } from "../internal/announce.js";
 import { inputHandler, left, problemOf } from "../internal/binding.js";
 import { uiText } from "../internal/texts.js";
+import { VisuallyHidden } from "./Button.jsx";
 
 export const FieldContext = createContext(null);
 export const GroupContext = createContext(null);
@@ -129,6 +137,7 @@ export function PasswordField({ showLabel, hideLabel, value, onValueChange, onin
     >
       <TextField
         {...rest}
+        classes={classes}
         value={value}
         onValueChange={onValueChange}
         oninput={oninput}
@@ -143,52 +152,105 @@ export function PasswordField({ showLabel, hideLabel, value, onValueChange, onin
   );
 }
 
-export function TextField({ value, type = "text", variant, onValueChange, oninput, onblur, error, isTouched, checked, ...rest }) {
-  const field = $context(FieldContext);
-  const group = $context(GroupContext);
-  const ownId = $id();
-  const problem = $derived(problemOf(error, isTouched));
-  onMount(() => field?.report(() => problem));
+// How much is written, for the control with the id `of`. `name` is its own id: as `id` it would land on the host too. Characters are counted as `maxlength`
+// does. Read with the control on focus as what is left, and said aloud near the end, when the
+// person pauses.
+function Count({ name, of, value, limit, classes }) {
+  let typed = $state(null); // newer than `value`, until the app passes it back
+  const length = $derived(String(typed ?? value ?? "").length);
+  const left = $derived(limit ? limit - length : 0);
+  const words = $derived(!limit ? "" : left < 0 ? uiText("charactersOver", { count: -left }) : uiText("charactersLeft", { count: left }));
+  $effect(() => {
+    void value;
+    typed = null;
+  });
+  onMount(() => {
+    const el = document.getElementById(of);
+    if (!el) return;
+    let timer = 0;
+    const read = () => (typed = el.value);
+    const onInput = () => {
+      read();
+      clearTimeout(timer);
+      if (limit && left <= Math.max(10, limit / 10)) timer = setTimeout(() => announce(words), 1000);
+    };
+    const onReset = () => setTimeout(read);
+    const form = el.form;
+    read();
+    el.addEventListener("input", onInput);
+    form?.addEventListener("reset", onReset);
+    return () => {
+      clearTimeout(timer);
+      el.removeEventListener("input", onInput);
+      form?.removeEventListener("reset", onReset);
+    };
+  });
   return (
-    <input
-      {...rest}
-      type={type}
-      id={field?.controlId ?? rest.id ?? ownId}
-      class={["afw-ui-input", rest.class]}
-      data-variant={variant}
-      value={value}
-      aria-describedby={describe(field, group, rest["aria-describedby"])}
-      aria-invalid={field?.invalid() || problem ? "true" : rest["aria-invalid"]}
-      required={field?.required() || "required" in rest || undefined}
-      oninput={(e) => {
-        inputHandler(oninput, isTouched, onValueChange)?.(e);
-        onValueChange?.(e.currentTarget.value);
-      }}
-      onblur={left(onblur, isTouched)}
-    />
+    <span id={name} class={["afw-ui-count", classes?.count]} data-over={limit && left < 0 ? "" : undefined}>
+      <span aria-hidden={limit ? "true" : undefined}>{limit ? `${length} / ${limit}` : length}</span>
+      {limit ? <VisuallyHidden>{words}</VisuallyHidden> : null}
+    </span>
   );
 }
 
-export function Textarea({ value, variant, onValueChange, oninput, onblur, error, isTouched, checked, ...rest }) {
+const limitOf = (count, maxlength) => Number(typeof count === "number" ? count : maxlength) || 0;
+
+export function TextField({ value, type = "text", variant, onValueChange, oninput, onblur, error, isTouched, checked, count, classes, ...rest }) {
   const field = $context(FieldContext);
+  const group = $context(GroupContext);
   const ownId = $id();
+  const countId = $id();
+  const id = field?.controlId ?? rest.id ?? ownId;
   const problem = $derived(problemOf(error, isTouched));
   onMount(() => field?.report(() => problem));
   return (
-    <textarea
-      {...rest}
-      id={field?.controlId ?? rest.id ?? ownId}
-      class={["afw-ui-textarea", rest.class]}
-      data-variant={variant}
-      value={value}
-      aria-describedby={field?.describedBy() ?? rest["aria-describedby"]}
-      aria-invalid={field?.invalid() || problem ? "true" : rest["aria-invalid"]}
-      required={field?.required() || "required" in rest || undefined}
-      oninput={(e) => {
-        inputHandler(oninput, isTouched, onValueChange)?.(e);
-        onValueChange?.(e.currentTarget.value);
-      }}
-      onblur={left(onblur, isTouched)}
-    ></textarea>
+    <>
+      <input
+        {...rest}
+        type={type}
+        id={id}
+        class={["afw-ui-input", rest.class]}
+        data-variant={variant}
+        value={value}
+        aria-describedby={[describe(field, group, rest["aria-describedby"]), count ? countId : null].filter(Boolean).join(" ") || undefined}
+        aria-invalid={field?.invalid() || problem ? "true" : rest["aria-invalid"]}
+        required={field?.required() || "required" in rest || undefined}
+        oninput={(e) => {
+          inputHandler(oninput, isTouched, onValueChange)?.(e);
+          onValueChange?.(e.currentTarget.value);
+        }}
+        onblur={left(onblur, isTouched)}
+      />
+      {count ? <Count name={countId} of={id} value={value} limit={limitOf(count, rest.maxlength)} classes={classes} /> : null}
+    </>
+  );
+}
+
+export function Textarea({ value, variant, onValueChange, oninput, onblur, error, isTouched, checked, count, classes, ...rest }) {
+  const field = $context(FieldContext);
+  const ownId = $id();
+  const countId = $id();
+  const id = field?.controlId ?? rest.id ?? ownId;
+  const problem = $derived(problemOf(error, isTouched));
+  onMount(() => field?.report(() => problem));
+  return (
+    <>
+      <textarea
+        {...rest}
+        id={id}
+        class={["afw-ui-textarea", rest.class]}
+        data-variant={variant}
+        value={value}
+        aria-describedby={[field?.describedBy() ?? rest["aria-describedby"], count ? countId : null].filter(Boolean).join(" ") || undefined}
+        aria-invalid={field?.invalid() || problem ? "true" : rest["aria-invalid"]}
+        required={field?.required() || "required" in rest || undefined}
+        oninput={(e) => {
+          inputHandler(oninput, isTouched, onValueChange)?.(e);
+          onValueChange?.(e.currentTarget.value);
+        }}
+        onblur={left(onblur, isTouched)}
+      ></textarea>
+      {count ? <Count name={countId} of={id} value={value} limit={limitOf(count, rest.maxlength)} classes={classes} /> : null}
+    </>
   );
 }

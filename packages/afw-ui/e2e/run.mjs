@@ -3732,6 +3732,110 @@ try {
   await auditOpen("/forms/", 1100, "#fail", `!!document.querySelector(".afw-ui-field-error")`, "a field error");
 
   {
+    console.log("\n▶ search, copy, counts, dialog sizes, toasts that change");
+    const state = () => js(`document.querySelector("#state").textContent`);
+    const page = () => load({ path: "/essentials/" });
+    const box = (s) => js(`(() => { const r = document.querySelector(${JSON.stringify(s)}).getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; })()`);
+    const write = (text) => cdp.send("Input.insertText", { text });
+    await viewport(1000);
+    await page();
+    check((await js(`window.__removed.length + window.__errors.length`)) === 0, "the server's markup is kept, nothing logged", await js(`[window.__removed, window.__errors]`));
+
+    const plain = await box("input.boats");
+    await click("input.boats");
+    await write("ma");
+    await write("r");
+    check((await state()) === "mar||0", "typing is reported at once, the search waits", await state());
+    check(await until(`document.querySelector("#state").textContent === "mar|mar|0"`), "and runs once when it stops", await state());
+    await js(`window.setBusy(true)`);
+    check((await js(`!!document.querySelector(".afw-ui-search .afw-ui-spinner")`)) && (await box("input.boats")).left === plain.left, "the spinner takes the icon's place, moving nothing");
+    await js(`window.setBusy(false)`);
+    await press("Escape");
+    check((await state()) === "|mar+(all)|0", "Esc empties it and searches at once", await state());
+    await write("se");
+    await press("Enter");
+    check((await state()) === "se|mar+(all)+se|0", "so does Enter", await state());
+    await click(".afw-ui-search .afw-ui-combobox-clear");
+    check((await state()) === "|mar+(all)+se+(all)|0" && (await js(`document.activeElement.classList.contains("boats")`)), "the clear button too, and the focus stays in the field", await state());
+    await js(`window.setQuery("Selkie")`);
+    check(await until(`document.querySelector("input.boats").value === "Selkie" && !document.querySelector(".afw-ui-search .afw-ui-combobox-clear").hidden`), "a new value from the app shows");
+
+    const count = (of) => js(`document.querySelector(".${of}").parentElement.querySelector(".afw-ui-count")?.firstElementChild.textContent`);
+    check((await count("bio")) === "14 / 40" && (await count("sign")) === "0 / 8", "counts say what is written", [await count("bio"), await count("sign")]);
+    const [area, tally, hint] = [await box(".bio"), await box("textarea.bio + * .afw-ui-count, .bio ~ * .afw-ui-count"), await js(`(() => { const r = [...document.querySelectorAll(".afw-ui-field-description")].at(-1).getBoundingClientRect(); return { left: r.left, top: r.top, bottom: r.bottom }; })()`)];
+    check(Math.abs(tally.right - area.right) < 1 && tally.top >= area.bottom && Math.abs(tally.top - hint.top) < 2 && Math.abs(hint.left - area.left) < 1, "under the control's end, level with the description", [area, tally, hint]);
+    const inside = await js(`(() => { const g = document.querySelector(".link").closest(".afw-ui-input-group"), a = g.getBoundingClientRect(), b = g.querySelector(".afw-ui-count").getBoundingClientRect(); return { in: b.right <= a.right && b.left > a.left && b.top >= a.top && b.bottom <= a.bottom, tall: a.height }; })()`);
+    check(inside.in && inside.tall < 50, "or inside the frame of an input group", inside);
+    await click(".sign");
+    await write("MRLN2026X");
+    check((await js(`document.querySelector(".sign").value`)) === "MRLN2026" && (await count("sign")) === "8 / 8", "maxlength stops the typing", await count("sign"));
+    await click(".bio");
+    await write(" And comes back with the evening tide.");
+    check((await js(`document.querySelector(".bio").getAttribute("aria-describedby").split(" ").length`)) === 2 && (await js(`!!document.querySelector(".afw-ui-count[data-over]")`)), "a number lets people go over, and says so", await count("bio"));
+    clean("the page with a field over its limit passes", await audit());
+    await click("#reset");
+    check(await until(`document.querySelector(".sign").parentElement.querySelector(".afw-ui-count").firstElementChild.textContent === "0 / 8"`), "a form's reset sets them back", await count("sign"));
+
+    await cdp.send("Browser.grantPermissions", { permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"], origin });
+    const width = (await box(".copy-words")).width;
+    check((await js(`document.querySelector(".copy-icon").getAttribute("aria-label")`)) === "Copy the booking code" && (await box(".copy-icon")).width < 50, "a copy button is an icon with a name");
+    for (const [button, text] of [["copy-icon", "AFW-2026"], ["copy-words", "https://example.com/crew"]]) {
+      await click(`.${button}`);
+      check(await until(`document.querySelector(".${button}").closest(".afw-ui-copy").dataset.state === "copied"`), `${button} copies`);
+      check((await js(`navigator.clipboard.readText()`)) === text, "the right text", await js(`navigator.clipboard.readText()`));
+      const [tip, at] = await js(`(() => { const c = document.querySelector(".${button}").closest(".afw-ui-copy"); return [c.querySelector(".afw-ui-copy-tip"), c.querySelector("button")].map((e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, text: e.textContent }; }); })()`);
+      check(tip.text === "Copied" && tip.bottom <= at.top && Math.abs((tip.left + tip.right) / 2 - (at.left + at.right) / 2) < 2, "and says so above the button", [tip, at]);
+    }
+    check((await box(".copy-words")).width === width, "the button keeps its width");
+    clean("the message passes", await audit());
+    check(await until(`!document.querySelector(".afw-ui-copy[data-state]") && !document.querySelector(".afw-ui-copy-tip:popover-open")`, 4000), "it goes again");
+    await js(`Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined })`);
+    await click(".copy-icon");
+    check(await until(`document.querySelector(".afw-ui-copy[data-state=failed] .afw-ui-copy-tip")?.textContent === "Couldn't copy"`), "a browser that refuses is shown too");
+
+    await page();
+    await click("#delete");
+    check(await until(`!!document.querySelector(".afw-ui-toast-action")`), "a toast with an action");
+    clean("passes", await audit());
+    await click(".afw-ui-toast-action");
+    check((await state()) === "||1" && (await until(`!document.querySelector(".afw-ui-toast:not([data-leaving])")`)), "runs it once and closes", await state());
+    await click("#save");
+    check(await until(`!!document.querySelector(".afw-ui-toast[data-loading] .afw-ui-spinner")`), "work shows a toast with a spinner");
+    await js(`(window.__toast = document.querySelector(".afw-ui-toast[data-loading]"), 0)`);
+    clean("passes", await audit());
+    await js(`window.settle("resolve", 4)`);
+    check(await until(`window.__toast.isConnected && window.__toast.querySelector(".afw-ui-toast-body").textContent === "CrewSaved 4 people." && window.__toast.dataset.tone === "success"`), "which then says how it ended, in its place");
+    await click("#save");
+    await until(`!!document.querySelector(".afw-ui-toast[data-loading]")`);
+    await js(`window.settle("reject", new Error("the harbour is offline"))`);
+    check(await until(`[...document.querySelectorAll(".afw-ui-toast[data-tone=danger]")].some((t) => t.textContent.includes("Not saved: the harbour is offline"))`), "or what went wrong");
+
+    for (const [w, h] of [[1000, 800], [320, 600]]) {
+      await viewport(w, h);
+      await page();
+      const sizes = {};
+      for (const size of ["sm", "md", "lg", "full"]) {
+        await js(`document.querySelector(".open-${size}").click()`);
+        await until(`!!document.querySelector(".dialog-${size}[open]")`);
+        await sleep(250);
+        const r = await box(`.dialog-${size}`);
+        sizes[size] = r;
+        if (size === "full") check(r.left === 0 && r.top === 0 && r.width === w && r.height === h, `${w}px: full fills the window`, r);
+        else check(Math.abs(r.left - (w - r.right)) < 1.5 && r.left >= 15, `${w}px: ${size} is centered, off the edges`, r);
+        if (size === "full" || w === 320) clean(`${size} passes`, await audit());
+        await press("Escape");
+        await until(`!document.querySelector(".dialog-${size}[open]")`);
+      }
+      if (w === 1000) check(sizes.sm.width < sizes.md.width && sizes.md.width < sizes.lg.width && sizes.lg.width < 1000, "each wider than the one before", sizes);
+    }
+    clean("the page fits a phone", await audit.reflow());
+    await click("#delete");
+    await until(`!!document.querySelector(".afw-ui-toast-action")`);
+    clean("with a toast too", await audit.reflow());
+    check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
+  }
+
+  {
     console.log("\n▶ without the theme: Tailwind classes only");
     const open = async (width) => {
       await viewport(width);
