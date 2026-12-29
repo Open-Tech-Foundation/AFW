@@ -2549,9 +2549,9 @@
     flex: none;
     inline-size: 0.5rem;
     block-size: 0.5rem;
-    border-inline-end: 2px solid currentColor;
+    border-right: 2px solid currentColor;
     border-block-end: 2px solid currentColor;
-    rotate: 45deg;
+    rotate: 45deg; /* `border-right`: this turn is the same in both writing directions */
     translate: 0 -0.125rem;
   }
   .afw-ui-accordion-item[open] > .afw-ui-accordion-summary::after {

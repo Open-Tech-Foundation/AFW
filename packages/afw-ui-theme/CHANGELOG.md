@@ -14,6 +14,7 @@
 ### Fixed
 
 - In a right-to-left page, the date in a `DatePicker` starts at the right, as in the other fields. It was at the left.
+- In a right-to-left page, the arrow of an open `Accordion` section points down. It pointed sideways.
 
 ## [0.5.0] - 2026-12-26
 
