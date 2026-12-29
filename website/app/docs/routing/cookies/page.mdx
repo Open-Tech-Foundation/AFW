@@ -75,8 +75,8 @@ useful when you manage headers manually.
 
 | Option | Description |
 | --- | --- |
-| `path` | Defaults to `"/"`; pass `null` to omit. |
-| `domain` | Cookie `Domain` attribute. |
+| `path` | Defaults to `"/"`; pass `null` to omit. A `;` or a control character throws. |
+| `domain` | Cookie `Domain` attribute. A `;` or a control character throws. |
 | `maxAge` | Lifetime in seconds. |
 | `expires` | `Date`, ISO string, or epoch ms. |
 | `httpOnly` / `secure` | Standard flags. |

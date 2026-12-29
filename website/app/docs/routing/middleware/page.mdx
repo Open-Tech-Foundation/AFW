@@ -95,6 +95,8 @@ API routes, loaders, options, and the immutable-headers wrap pattern.
 - **Non-default locale prefixes are stripped** before matching (same as loaders): `/fr/admin`
   is governed by `app/admin/_middleware.js`. Set the plugin's
   [`i18n` option](/packages/afw-i18n/routing) so the server knows the locales.
+- **Other spellings of a path are matched too:** `/%61dmin`, `//admin` and `/admin;x` are all
+  governed by `app/admin/_middleware.js`. A path with an encoded NUL (`%00`) is answered with `400`.
 - **Static asset handling belongs to the server.** `createMiddleware` does not
   detect files or bypass dotted paths. If assets must be served before middleware,
   implement that order in the server entry or host configuration. A dotted API
@@ -104,6 +106,28 @@ API routes, loaders, options, and the immutable-headers wrap pattern.
   A static esdev browser build deployed to a static host has no server — middleware cannot run there.
   Guarded pages need a request server or an edge/server adapter.
 </Callout>
+
+## Security headers
+
+Every response of the generated server has `X-Content-Type-Options: nosniff`. The others depend on
+your app, so set them in the root middleware:
+
+```js
+// app/_middleware.js
+export default async function (request, context, next) {
+  const res = await next();
+  const wrapped = new Response(res.body, res);
+  wrapped.headers.set("x-frame-options", "SAMEORIGIN");
+  wrapped.headers.set("referrer-policy", "strict-origin-when-cross-origin");
+  wrapped.headers.set("strict-transport-security", "max-age=31536000");
+  return wrapped;
+}
+```
+
+- **`x-frame-options`** stops other sites from showing your pages in a frame.
+- **`strict-transport-security`** makes browsers use only HTTPS for your domain, for as long as
+  `max-age` says. Set it once every page works over HTTPS: visitors cannot go back to HTTP.
+- **A static host** runs no middleware: set these, and `nosniff`, in its own configuration.
 
 ## Where it runs
 

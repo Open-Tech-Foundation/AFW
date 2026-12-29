@@ -319,6 +319,8 @@ Arguments and results use [`@opentf/serialize`](https://github.com/Open-Tech-Fou
 - Request input is read and decoded within limits: 1 MiB (`413` beyond it) and 64 levels of
   nesting (`400`). A `__proto__` key stays an ordinary property.
 - Responses are `Cache-Control: no-store`.
+- A `query()`'s input is part of the URL, so proxies and access logs may keep it. Send passwords,
+  tokens and other secrets through an `action()`.
 - Errors never send server details to the browser.
 
 ## Setup

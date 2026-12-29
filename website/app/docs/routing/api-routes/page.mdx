@@ -3,6 +3,8 @@ title: API Routes
 description: File-based server endpoints under app/api — standard Request/Response handlers, dynamic params, and middleware.
 ---
 
+import { Callout } from "@opentf/afw-docs";
+
 # API Routes
 
 An API route is a **`route.{js,ts}` file** — the server analogue of a page's
@@ -104,6 +106,14 @@ export async function POST(request) {
 ```
 
 Session cookies should still set `sameSite: "Lax"`: see [Cookies](/docs/routing/cookies).
+
+<Callout type="warning" title="Subdomains are trusted, and CORS can undo this check">
+  - **Subdomains count as your own site.** If other people control one (tenant pages, uploaded HTML),
+    check the `Origin` header in your middleware.
+  - **CORS headers with credentials:** answer only the exact origins you trust. Sending back whatever
+    `Origin` arrives, with `Access-Control-Allow-Credentials: true`, lets every site call your API as
+    your user.
+</Callout>
 
 ## Stop when the client leaves
 
