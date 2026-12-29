@@ -32,6 +32,11 @@
 - `size` on `DialogContent`: "sm", "md", "lg" or "full".
 - `action` on a toast ("Undo"), `updateToast()` to change one in its place, and `toast.promise()`, which follows some
   work from "Saving…" to how it ended.
+- `FormSection`: a part of a long form, its title beside the fields where there is room. `FormErrors`: what to fix, each
+  a link to its field. It takes the focus after a refused submit, and works with `@opentf/afw-form` or plain messages.
+- `variant="card"` and `columns` on `RadioGroup` and `CheckboxGroup`, `icon` and `description` on `Radio` and `Checkbox`.
+- `presets` on `DateRangePicker`: quick choices such as "Last 7 days", or your own.
+- `List` and `ListItem`: rows with a picture, two lines and actions. `Stat`: a number and how it changed.
 - `DateTimePicker`: the browser's date and time input, with a calendar and a list of times beside it.
 - `icon` and `count` on `Tab`, and `orientation="vertical"` on `Tabs`: a column of tabs beside the panels.
 - `CommandPalette`: the actions of an app behind one search field, opened with Ctrl+K (⌘K on a Mac) or a button.

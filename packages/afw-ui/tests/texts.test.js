@@ -96,7 +96,7 @@ describe("connectTexts", () => {
 
   test("every text is used, and no component has a default text of its own", async () => {
     const dir = new URL("../components/", import.meta.url).pathname;
-    let source = "";
+    let source = await file(new URL("../internal/dates.js", import.meta.url).pathname).text(); // the names of the date presets
     const own = [];
     for await (const entry of await readDir(dir)) {
       const { name } = entry;

@@ -213,7 +213,7 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `window.__afwDataReady === true`
         : path === "/status/"
         ? `window.__afwStatusReady === true`
-        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/", "/options/", "/commands/", "/tabs/"].includes(path)
+        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/", "/essentials/", "/sections/", "/options/", "/commands/", "/tabs/"].includes(path)
         ? `window.__afwReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
@@ -3657,9 +3657,158 @@ try {
     check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
   }
 
+  {
+    console.log("\n▶ form sections, the list of errors, choice cards, date presets, lists and numbers");
+    const page = (width = 1100) => viewport(width).then(() => load({ path: "/sections/" }));
+    const box = (s) => js(`(() => { const r = document.querySelector(${JSON.stringify(s)}).getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; })()`);
+    const state = () => js(`document.querySelector("#state").textContent`);
+    const links = () => js(`[...document.querySelectorAll(".long-errors li")].map((l) => (l.querySelector("a") ? "@" : "") + l.textContent.trim())`);
+    const on = () => js(`(() => { const e = document.activeElement; return e.name || e.getAttribute("aria-label") || e.className; })()`);
+    await page();
+    check((await js(`window.__removed.length + window.__errors.length`)) === 0, "the server's markup is kept, nothing logged", await js(`[window.__removed, window.__errors]`));
+
+    // Sections
+    const [title, about, fields] = [await box(".who h2"), await box(".who .afw-ui-form-section-description"), await box(".who .afw-ui-form-section-fields")];
+    check(fields.left > title.right && Math.abs(fields.top - title.top) < 4 && about.top >= title.bottom && about.top - title.bottom < 12, "a section's fields are beside its title, the description under it", [title, about, fields]);
+    check((await js(`document.querySelector("fieldset.who").getBoundingClientRect().height`)) < fields.height + 60, "and add no empty rows");
+
+    // The errors
+    check((await box(".long-errors")).height === 0, "no list before a submit");
+    await click("#save");
+    check(await until(`document.activeElement.classList.contains("long-errors")`), "a refused submit puts the focus on the list", await on());
+    check(JSON.stringify(await links()) === JSON.stringify(["@Name: Enter a name", "@City: Choose a city", "@First mate's email: Enter an address", "@Days: Choose the first day", "@Plan: Choose a plan"]), "each error with its field's label, in the order of the page", await links());
+    clean("the list passes", await audit());
+    for (const [n, name] of [[1, "name"], [3, "people.0.email"], [5, "plan"]]) {
+      await click(`.long-errors li:nth-child(${n}) a`);
+      check((await on()) === name, `its link goes to ${name}`, await on());
+    }
+    await click(".long-errors li:nth-child(2) a");
+    check((await js(`document.activeElement.getAttribute("role")`)) === "combobox", "to a list's input", await on());
+    await press("Escape");
+    await click(".long-errors li:nth-child(4) a");
+    check((await js(`document.activeElement.type`)) === "date", "to the first of two dates", await on());
+    await js(`document.querySelector(".long-errors li a").focus()`);
+    await press("Enter");
+    check((await on()) === "name", "also from the keyboard");
+    await cdp.send("Input.insertText", { text: "Ada" });
+    check(await until(`document.querySelectorAll(".long-errors li").length === 4 && document.activeElement.name === "name"`), "a fixed one leaves the list, the focus stays", await links());
+    await click("#reset");
+    check(await until(`document.querySelector(".long-errors").hidden`), "a reset hides it");
+    await click(".long .afw-ui-input, [name=name]");
+    await press("Tab");
+    check((await js(`document.querySelector(".long-errors").hidden`)) && (await js(`!!document.querySelector(".who .afw-ui-field-error")`)), "leaving a field empty shows its error there, not the list");
+
+    // Cards
+    const cards = () => js(`[...document.querySelectorAll(".afw-ui-radio[data-variant=card]")].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); })`);
+    await js(`document.activeElement.blur()`); // its error is there before anything is measured
+    await sleep(50);
+    const row = await cards();
+    check(new Set(row.map((r) => r[1])).size === 1 && new Set(row.map((r) => r[2])).size === 1 && new Set(row.map((r) => r[3])).size === 1, "three cards in a row, alike", row);
+    const team = await box(".afw-ui-radio:has(.team)");
+    await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: team.right - 6, y: team.bottom - 6, button: "left", clickCount: 1 });
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: team.right - 6, y: team.bottom - 6, button: "left", clickCount: 1 });
+    check(await js(`document.querySelector(".team").checked`), "a press in a card's corner chooses it");
+    check(JSON.stringify(await cards()) === JSON.stringify(row), "moving nothing", [row, await cards()]);
+    await press("ArrowLeft");
+    check(await js(`document.querySelector(".free").checked && document.activeElement === document.querySelector(".free")`), "arrow keys go between them");
+    await press("ArrowLeft");
+    check(await js(`document.querySelector(".team").checked`), "past the one that is off");
+    const ax = async (s) => (await cdp.send("Accessibility.getPartialAXTree", { objectId: (await cdp.send("Runtime.evaluate", { expression: `document.querySelector(${JSON.stringify(s)})` })).result.objectId, fetchRelatives: false })).nodes[0];
+    const read = await ax(".team");
+    check(read.name.value === "Team" && read.description.value === "Up to ten boats, with a berth planner", "the name is short, the description apart", [read.name.value, read.description?.value]);
+    clean("the chosen cards pass", await audit());
+    await click("#off");
+    check(await js(`document.querySelector(".team").matches(":disabled") && document.querySelector(".power").matches(":disabled")`), "a section turns off all of its controls");
+    clean("and passes", await audit());
+    await click("#off");
+
+    // All right but for the server
+    await js(`document.querySelector(".who [name=name]").focus()`);
+    await cdp.send("Input.insertText", { text: "Ada" });
+    await js(`document.querySelector(".who [role=combobox]").focus()`);
+    await cdp.send("Input.insertText", { text: "Oslo" });
+    await press("ArrowDown");
+    await press("Enter");
+    await js(`document.querySelector("[name='people.0.email']").focus()`);
+    await cdp.send("Input.insertText", { text: "a@b.c" });
+    await click(".what .afw-ui-date-button");
+    await until(`!!document.querySelector(".what .afw-ui-date-popup:popover-open")`);
+    check((await js(`document.querySelectorAll(".what .afw-ui-date-preset").length`)) === 0, "no presets where none were asked for");
+    await press("Enter");
+    await press("Enter");
+    await click("#save");
+    check(await until(`document.querySelectorAll(".long-errors li").length === 1`) && (await links())[0] === "The server is offline", "an error of the whole form is text, not a link", await links());
+    check(await until(`document.activeElement.classList.contains("long-errors")`), "and has the focus");
+
+    await click("#send");
+    check(await until(`document.activeElement.classList.contains("own-errors")`), "without a form object: the focus after the submit", await on());
+    await click(".own-errors a");
+    check((await on()) === "boat", "and its link", await on());
+
+    // Presets
+    await click(".report .afw-ui-date-button");
+    check(await until(`!!document.querySelector(".report .afw-ui-date-popup:popover-open")`), "the calendar opens");
+    const [quick, month] = [await box(".report .afw-ui-date-presets"), await box(".report .afw-ui-calendar")];
+    check(quick.right <= month.left + 1 && (await js(`document.activeElement.classList.contains("afw-ui-calendar-day")`)), "presets beside it, the focus on a day", [quick, month]);
+    clean("with presets it passes", await audit());
+    await click(".report .afw-ui-date-preset:nth-child(3)");
+    const week = await js(`(() => { const d = (n) => { const t = new Date(); t.setDate(t.getDate() - n); return t.toLocaleDateString("sv"); }; return "|" + d(6) + "|" + d(0); })()`);
+    check(await until(`!document.querySelector(".report .afw-ui-date-popup:popover-open")`) && (await state()) === week, "one sets both days and closes", [await state(), week]);
+    check((await js(`document.activeElement.classList.contains("afw-ui-date-button")`)), "the focus goes back to the button");
+    await click(".report .afw-ui-date-button");
+    await until(`!!document.querySelector(".report .afw-ui-date-popup:popover-open")`);
+    check((await js(`[...document.querySelectorAll(".report .afw-ui-date-preset")].map((b) => b.getAttribute("aria-pressed")).join()`)) === "false,false,true,false,false,false", "it is marked the next time");
+    await press("Escape");
+    await click(".season .afw-ui-date-button");
+    await until(`!!document.querySelector(".season .afw-ui-date-popup:popover-open")`);
+    check((await js(`[...document.querySelectorAll(".season .afw-ui-date-preset")].map((b) => b.disabled).join()`)) === "false,false,true", "one before min is off");
+    clean("which passes too", await audit());
+    await click(".season .afw-ui-date-preset");
+    check(/^\|\d{4}-04-01\|\d{4}-12-31$/.test(await state()), "one that starts before min is cut", await state());
+
+    // List and Stat
+    await js(`document.querySelector(".crew").scrollIntoView({ block: "center" })`);
+    const [ada, remove] = [await box(".ada"), await box("#remove")];
+    await click("#remove");
+    check((await state()).startsWith("remove|") && (await js(`location.pathname`)) === "/sections/", "an action in a row is only the action", await state());
+    const bo = await box(".bo");
+    await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: bo.left + bo.width / 2, y: bo.bottom - 4, button: "left", clickCount: 1 });
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: bo.left + bo.width / 2, y: bo.bottom - 4, button: "left", clickCount: 1 });
+    check((await state()).startsWith("bo|"), "a press anywhere on a row is its title's", await state());
+    check(remove.top > ada.top && remove.bottom < ada.bottom && ada.right - remove.right < 24, "actions sit at the end of their row", [ada, remove]);
+    const trend = await js(`[".up", ".less"].map((s) => getComputedStyle(document.querySelector(s + " .afw-ui-stat-change")).color)`);
+    check(trend[0] === trend[1], "tone makes fewer refunds good", trend);
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: bo.left + 40, y: bo.top + 10 });
+    clean("a hovered row passes", await audit());
+    await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: ada.left + ada.width / 2, y: ada.bottom - 4, button: "left", clickCount: 1 });
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: ada.left + ada.width / 2, y: ada.bottom - 4, button: "left", clickCount: 1 });
+    check(await until(`location.pathname === "/forms/"`), "a row with an address goes there");
+
+    // A phone, and right to left
+    await page(320);
+    const small = [await box(".who h2"), await box(".who .afw-ui-form-section-fields")];
+    check(small[1].top > small[0].bottom && Math.abs(small[1].left - small[0].left) < 1, "on a phone the fields are under the title", small);
+    check(new Set((await cards()).map((r) => r[0])).size === 1, "and the cards one under another", await cards());
+    await click("#save");
+    await until(`!document.querySelector(".long-errors").hidden`);
+    clean("the list of errors fits", await audit.reflow());
+    await click(".report .afw-ui-date-button");
+    await until(`!!document.querySelector(".report .afw-ui-date-popup:popover-open")`);
+    const sheet = [await box(".report .afw-ui-date-presets"), await box(".report .afw-ui-calendar"), await box(".report .afw-ui-date-popup")];
+    check(sheet[0].bottom <= sheet[1].top + 1 && sheet[2].left >= 0 && sheet[2].right <= 320 && sheet[2].width < 310, "presets are above the calendar, inside the screen", sheet);
+    clean("which fits", await audit.reflow());
+    clean("and passes", await audit());
+    await page();
+    await js(`(document.documentElement.dir = "rtl", 0)`);
+    const turned = [await box(".who h2"), await box(".who .afw-ui-form-section-fields"), await box(".ada .afw-ui-list-icon"), await box("#remove")];
+    check(turned[1].right < turned[0].left && turned[2].left > turned[3].right, "right to left all of it is turned round", turned);
+    await js(`(document.documentElement.dir = "", 0)`);
+    check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
+  }
+
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/", "/options/", "/commands/", "/tabs/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/", "/essentials/", "/sections/", "/options/", "/commands/", "/tabs/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());

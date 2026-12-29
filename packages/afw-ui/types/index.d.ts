@@ -381,7 +381,17 @@ export const RangeSlider: Component<Classes<"pair" | "rail" | "input" | "value">
   onValueCommit?: (value: [number, number]) => void;
 }>;
 export const Textarea: Component<Classes<"count"> & Counted & { value?: string; variant?: ControlVariant; onValueChange?: (value: string) => void }>;
-export const Checkbox: Component<Classes<"root" | "label"> & { checked?: boolean; indeterminate?: boolean; onCheckedChange?: (checked: boolean) => void; children?: Child }>;
+export const Checkbox: Component<Classes<"root" | "icon" | "label" | "description"> & {
+  checked?: boolean;
+  indeterminate?: boolean;
+  onCheckedChange?: (checked: boolean) => void;
+  /** A second line, read after the name. */
+  description?: Child;
+  icon?: Child;
+  /** "card" frames it. A group's variant is the default. */
+  variant?: "card" | (string & {});
+  children?: Child;
+}>;
 interface ToggleGroupProps {
   /** Names the group. Leave it out inside a `Field`. */
   label?: string;
@@ -412,6 +422,10 @@ export const CheckboxGroup: Component<Classes<"label" | "description" | "error">
   value?: string[];
   description?: Child;
   error?: Child;
+  /** "card" frames each choice. */
+  variant?: "card" | (string & {});
+  /** At most this many side by side; fewer where there is no room. Default 1. */
+  columns?: number;
   onValueChange?: (value: string[]) => void;
   children?: Child;
 }>;
@@ -432,10 +446,20 @@ export const RadioGroup: Component<Classes<"label" | "description" | "error"> & 
   value?: string;
   description?: Child;
   error?: Child;
+  /** "card" frames each choice. */
+  variant?: "card" | (string & {});
+  /** At most this many side by side; fewer where there is no room. Default 1. */
+  columns?: number;
   onValueChange?: (value: string) => void;
   children?: Child;
 }>;
-export const Radio: Component<Classes<"root" | "label"> & { value: string; children?: Child }>;
+export const Radio: Component<Classes<"root" | "icon" | "label" | "description"> & {
+  value: string;
+  /** A second line, read after the name. */
+  description?: Child;
+  icon?: Child;
+  children?: Child;
+}>;
 export const Select: Component<Classes<"body" | "icon" | "text" | "label" | "description"> & {
   /** The options, instead of `<option>`s as children. Icons and descriptions show where the browser can draw them. */
   options?: ListOption[];
@@ -588,7 +612,7 @@ export const Calendar: Component<
 >;
 /** The browser's date input with a calendar beside it. */
 export const DatePicker: Component<
-  Classes<"root" | "inputs" | "button" | "popup" | "month" | "head" | "turn" | "title" | "select" | "grid" | "cell" | "day"> & DateFieldProps & {
+  Classes<"root" | "inputs" | "button" | "popup" | "panel" | "month" | "head" | "turn" | "title" | "select" | "grid" | "cell" | "day"> & DateFieldProps & {
     value?: string | null;
     /** The initial date when uncontrolled. */
     defaultValue?: string | null;
@@ -636,15 +660,20 @@ export const TimePicker: Component<Classes<"root" | "inputs" | "button" | "popup
   locale?: string;
   labels?: { choose?: string; unavailable?: string };
 }>;
+export type DateRangePreset =
+  | "today" | "yesterday" | "thisWeek" | "lastWeek" | "thisMonth" | "lastMonth" | "thisYear" | `last${number}Days`
+  | { label: string; range: { start: string; end: string } | (() => { start: string; end: string }) };
 /** Two date inputs that share a calendar. */
 export const DateRangePicker: Component<
-  Classes<"root" | "inputs" | "button" | "popup" | "dash" | "month" | "head" | "turn" | "title" | "select" | "grid" | "cell" | "day"> & DateFieldProps & {
+  Classes<"root" | "inputs" | "button" | "popup" | "panel" | "presets" | "preset" | "dash" | "month" | "head" | "turn" | "title" | "select" | "grid" | "cell" | "day"> & DateFieldProps & {
     value?: DateRange | null;
     defaultValue?: DateRange;
     onValueChange?: (value: DateRange) => void;
     /** Form names of the two dates. */
     startName?: string;
     endName?: string;
+    /** Quick choices beside the calendar: a common set, or your own list. */
+    presets?: boolean | DateRangePreset[];
   }
 >;
 /** Choose or drop files. Your app does the uploading and reports it with `status`. */
@@ -830,6 +859,64 @@ export const AvatarGroup: Component<Classes<"avatar" | "more" | "frame" | "statu
   shape?: "circle" | "square";
 }>;
 /** What happened, in order. */
+/** A part of a long form: a `<fieldset>` named by its title. */
+export const FormSection: Component<Classes<"root" | "legend" | "title" | "description" | "fields"> & {
+  title: Child;
+  description?: Child;
+  /** The title's heading level. Default 2. */
+  level?: number;
+  /** "aside" (default) puts the fields beside the title where there is room, "stacked" always under it. */
+  layout?: "aside" | "stacked";
+  /** Turns off every control in it. */
+  disabled?: boolean;
+  children?: Child;
+}>;
+type FormProblems = { [name: string]: unknown };
+/** What to fix in a form, each a link to its field. Takes the focus after a refused submit. */
+export const FormErrors: Component<Classes<"title" | "list" | "item" | "link" | "label"> & {
+  /** The form of `createForm()` in @opentf/afw-form. */
+  form?: { readonly errors: object; readonly formError?: unknown; readonly isSubmitting: boolean };
+  /** Without one: messages by the `name` of the field; "" is the whole form. */
+  errors?: FormProblems | null;
+  /** Default "2 things to fix". */
+  title?: Child;
+  level?: number;
+}>;
+/** Rows with a picture, a title, a second line and actions. */
+export const List: Component<{
+  label?: string;
+  /** "lines" between the rows (default), "outlined" with a frame, or "plain". */
+  variant?: "lines" | "outlined" | "plain" | (string & {});
+  children?: Child;
+}>;
+export const ListItem: Component<Classes<"icon" | "body" | "title" | "description" | "meta" | "actions"> & {
+  title: Child;
+  description?: Child;
+  /** An icon or an Avatar; not read by screen readers. */
+  icon?: Child;
+  /** Short text at the end: a time, a role. */
+  meta?: Child;
+  /** Buttons at the end, apart from the row's own link. */
+  actions?: Child;
+  /** Makes the row a link. */
+  href?: string;
+  /** Makes the row a button. */
+  onSelect?: (event: MouseEvent) => void;
+  children?: Child;
+}>;
+/** A number, what it is, and how it changed. */
+export const Stat: Component<Classes<"label" | "icon" | "value" | "foot" | "change" | "arrow" | "description"> & {
+  label: Child;
+  value: Child;
+  icon?: Child;
+  /** How much it changed: "12%". */
+  change?: Child;
+  trend?: "up" | "down" | "flat";
+  /** Default: up is "success", down "danger". */
+  tone?: Tone;
+  description?: Child;
+  size?: "sm" | "md" | "lg";
+}>;
 export const Timeline: Component<{ label?: string; children?: Child }>;
 export const TimelineItem: Component<Classes<"marker" | "body" | "head" | "title" | "time" | "content"> & {
   title: Child;
@@ -1367,6 +1454,14 @@ export interface UITexts {
   minimum?: string;
   /** Maximum */
   maximum?: string;
+  /** {count, plural, one {# thing to fix} other {# things to fix}} */
+  thingsToFix?: string;
+  /** Up */
+  trendUp?: string;
+  /** Down */
+  trendDown?: string;
+  /** No change */
+  trendFlat?: string;
   /** No results */
   noResults?: string;
   /** {count, plural, one {# result} other {# results}} */
@@ -1395,6 +1490,24 @@ export interface UITexts {
   month?: string;
   /** Year */
   year?: string;
+  /** Quick choices */
+  datePresets?: string;
+  /** Today */
+  today?: string;
+  /** Yesterday */
+  yesterday?: string;
+  /** {count, plural, one {Last day} other {Last # days}} */
+  lastDays?: string;
+  /** This week */
+  thisWeek?: string;
+  /** Last week */
+  lastWeek?: string;
+  /** This month */
+  thisMonth?: string;
+  /** Last month */
+  lastMonth?: string;
+  /** This year */
+  thisYear?: string;
   /** Select all rows */
   selectAllRows?: string;
   /** Select {name} */

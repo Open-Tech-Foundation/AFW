@@ -82,8 +82,8 @@ A component that isn't here has no parts inside: `class` is all it takes.
 | `Breadcrumbs` | `list`, `item`, `more`, `hidden`, `hiddenList`, `hiddenLink`, `link` |  |
 | `Button` | `spinner` | `aria-busy`, `aria-disabled`, `data-variant`, `data-tone`, `data-size` |
 | `Calendar` | `month`, `head`, `turn`, `title`, `select`, `grid`, `cell`, `day` | `day`: `aria-pressed`, `aria-current="date"` (today), `aria-disabled`, `data-within` (in the range) |
-| `Checkbox` | `root`, `label` | itself (the input): `checked:`, `indeterminate:` |
-| `CheckboxGroup` | `label`, `description`, `error` |  |
+| `Checkbox` | `root`, `icon`, `label`, `description` | `root`: `data-variant`, `data-rich` (an icon or a description), `has-checked:`; itself (the input): `checked:`, `indeterminate:` |
+| `CheckboxGroup` | `label`, `description`, `error` | `data-variant`, `data-columns` |
 | `Chip` | `start`, `label`, `remove` | `data-tone`, `data-variant`, `data-disabled` |
 | `CircularProgress` | `native`, `svg`, `track`, `fill`, `middle` |  |
 | `Combobox` | `root`, `end`, `popup`, `list`, `group`, `heading`, `option`, `empty`, `icon`, `text`, `label`, `description`, `clear` | `option`: `data-active` (the arrows are on it), `aria-selected`, `aria-disabled` |
@@ -91,17 +91,20 @@ A component that isn't here has no parts inside: `class` is all it takes.
 | `Confirmer` | `title`, `description`, `actions`, `cancel`, `accept`, `spinner`, `label`, `error` | `accept`: `aria-busy`, `data-tone` |
 | `CopyButton` | `root`, `icon`, `tip` | `root`: `data-state` ("copied", "failed") |
 | `DataTable` | `bar`, `selection`, `actions`, `columns`, `select`, `sort`, `label`, `sortIcon`, `resize`, `steps`, `empty`, `region`, `caption`, `header`, `row`, `cell` | `row`: `data-selected`, `data-even`; `header`: `aria-sort`; `cell`: `data-align`, `data-type` |
-| `DatePicker` | `root`, `inputs`, `button`, `popup`, `month`, `head`, `turn`, `title`, `select`, `grid`, `cell`, `day` | as `Calendar`; `root`: `data-range` |
-| `DateRangePicker` | `root`, `inputs`, `button`, `popup`, `dash`, `month`, `head`, `turn`, `title`, `select`, `grid`, `cell`, `day` | as `DatePicker` |
+| `DatePicker` | `root`, `inputs`, `button`, `popup`, `panel`, `month`, `head`, `turn`, `title`, `select`, `grid`, `cell`, `day` | as `Calendar`; `root`: `data-range` |
+| `DateRangePicker` | `root`, `inputs`, `button`, `popup`, `panel`, `presets`, `preset`, `dash`, `month`, `head`, `turn`, `title`, `select`, `grid`, `cell`, `day` | as `DatePicker`; `preset`: `aria-pressed`, `disabled:` |
 | `DateTimePicker` | `root`, `inputs`, `button`, `popup`, `panel`, `times`, `list`, `month`, `head`, `turn`, `title`, `select`, `grid`, `cell`, `day`, `group`, `heading`, `option`, `label`, `icon`, `text`, `description` | as `Calendar` and `Listbox` |
 | `DialogContent` | `close` | `data-size` |
 | `DrawerContent` | `close` | `data-side` |
 | `EmptyState` | `icon`, `description`, `actions` |  |
 | `Field` | `label`, `description`, `error` | `data-invalid` |
 | `FileUpload` | `root`, `drop`, `icon`, `prompt`, `hint`, `rejected`, `error`, `files`, `file`, `info`, `name`, `meta`, `done`, `retry`, `remove`, `thumb` | `drop`: `data-dragging`, `data-disabled`; `file`: `data-error` |
+| `FormErrors` | `title`, `list`, `item`, `link`, `label` | `focus:` (it takes the focus) |
+| `FormSection` | `root`, `legend`, `title`, `description`, `fields` | `root`: `data-layout`; itself: `disabled:` |
 | `IconButton` | `spinner` | as `Button` |
 | `InputGroup` | `affix` |  |
 | `Kbd` | `step`, `separator`, `key` |  |
+| `ListItem` | `icon`, `body`, `title`, `description`, `meta`, `actions` | `data-pressable` (it has a link or a button) |
 | `Listbox` | `group`, `heading`, `option`, `label`, `icon`, `text`, `description` | as `Combobox` |
 | `MenuCheckboxItem` | `icon`, `text`, `label`, `description`, `shortcut` | itself: `aria-checked` |
 | `MenuContent` | `popup` | `popup`: `data-placement` |
@@ -124,8 +127,8 @@ A component that isn't here has no parts inside: `class` is all it takes.
 | `PasswordField` | `affix`, `toggle`, `slash`, `count` | `toggle`: `aria-pressed` |
 | `PopoverContent` | `arrow`, `body` |  |
 | `Progress` | `head`, `value`, `bar` | `data-tone`, `data-indeterminate` |
-| `Radio` | `root`, `label` | itself (the input): `checked:` |
-| `RadioGroup` | `label`, `description`, `error` |  |
+| `Radio` | `root`, `icon`, `label`, `description` | as `Checkbox` |
+| `RadioGroup` | `label`, `description`, `error` | `data-variant`, `data-columns` |
 | `RangeSlider` | `pair`, `rail`, `input`, `value` |  |
 | `Rating` | `root`, `stars`, `row`, `star` | `row`: `data-filled` (the coloured one) |
 | `ResizablePanel` | `root` |  |
@@ -139,6 +142,7 @@ A component that isn't here has no parts inside: `class` is all it takes.
 | `Skeleton` | `part` |  |
 | `Slider` | `root`, `value` |  |
 | `SplitButton` | `root`, `arrow`, `spinner`, `popup` |  |
+| `Stat` | `label`, `icon`, `value`, `foot`, `change`, `arrow`, `description` | `data-tone`, `data-size` |
 | `Stepper` | `list`, `step`, `body`, `now`, `label`, `note`, `marker`, `skip`, `text` | `step`: `data-state` ("done", "current", "skipped"), `data-error` |
 | `Switch` | `root`, `icon`, `label` | itself (the input): `checked:`, `disabled:` |
 | `Tab` | `icon`, `count` | itself: `aria-selected`, `aria-disabled` |

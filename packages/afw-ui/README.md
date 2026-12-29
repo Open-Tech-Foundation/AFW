@@ -60,6 +60,17 @@ With [`@opentf/afw-form`](https://www.npmjs.com/package/@opentf/afw-form), sprea
 <Field label="Seats"><NumberField {...form.register("seats")} min={1} /></Field>
 ```
 
+In a long form, list what is wrong at the top, with a link to each field. `focusError: false` leaves the focus to the list:
+
+```jsx
+const form = createForm({ initialValues, schema, focusError: false });
+
+<form novalidate onsubmit={form.handleSubmit(save)}>
+  <FormErrors form={form} />
+  …
+</form>
+```
+
 ## Translations
 
 English is built in. For other languages, put the kit's texts under `ui` in your messages and connect your translate
@@ -80,6 +91,10 @@ connectTexts(t);
 | `ButtonGroup`, `SplitButton` | a named `role="group"`; a `Button` beside a `Menu` |
 | `SearchField` | `<input type="search">` with an icon, a clear button and a search that waits for the typing to stop |
 | `CopyButton` | a `<button>` that copies a text, and says so in sight and to screen readers |
+| `FormSection` | a `<fieldset>` named by its title, with the fields beside it where there is room |
+| `FormErrors` | a list of links to the fields to fix; it takes the focus after a refused submit |
+| `List`, `ListItem` | rows with a picture, two lines and actions; the whole row is its link or button |
+| `Stat` | a `<dl>` with a number and how it changed, the trend said in words |
 | `CommandPalette` | a `Dialog` with `<input role="combobox">` over a `listbox`; Ctrl+K, or ⌘K on a Mac |
 | `ActionBar` | a named group, sticky at the bottom of the window or `floating` over the page |
 | `Dialog` (+ `Trigger`, `Content`, `Title`, `Description`, `Close`) | `<dialog>` + `showModal()`; a close button (×) in the corner, except for a question (`closeButton`, `closeLabel`) |

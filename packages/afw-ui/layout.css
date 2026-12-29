@@ -1799,4 +1799,95 @@
     align-items: start;
     gap: 0.75rem;
   }
+
+  /* A choice with an icon or a second line, in columns: the control, the icon, the text. */
+  :is(.afw-ui-checkbox, .afw-ui-radio)[data-rich] {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-content: start;
+    column-gap: 0;
+  }
+  :is(.afw-ui-checkbox, .afw-ui-radio)[data-rich] input {
+    margin-inline-end: var(--afw-ui-gap);
+  }
+  .afw-ui-choice-icon {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+    margin-inline-end: var(--afw-ui-gap);
+  }
+  [data-rich] > :is(.afw-ui-checkbox-label, .afw-ui-radio-label, .afw-ui-choice-description) {
+    grid-column: 3;
+  }
+  /* Side by side, as many as fit and never more than --afw-ui-cols. */
+  :is(.afw-ui-choice-group, .afw-ui-radio-group)[data-columns] {
+    grid-template-columns: repeat(auto-fit, minmax(max(min(100%, 11rem), (100% - (var(--afw-ui-cols) - 1) * var(--afw-ui-gap)) / var(--afw-ui-cols)), 1fr));
+  }
+  :is(.afw-ui-choice-group, .afw-ui-radio-group)[data-columns] > :is(.afw-ui-field-description, .afw-ui-field-error) {
+    grid-column: 1 / -1;
+  }
+
+  /* A part of a form: its title beside the fields where there is room. A floated legend is laid
+     out like any other box; left alone it would sit on the fieldset's border. */
+  .afw-ui-form-section {
+    container-type: inline-size;
+  }
+  .afw-ui-form-section-set {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+  }
+  .afw-ui-form-section-legend {
+    float: inline-start;
+  }
+  .afw-ui-form-section-fields {
+    min-inline-size: 0;
+  }
+  @container (min-width: 40rem) {
+    .afw-ui-form-section[data-layout="aside"] > .afw-ui-form-section-set {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      grid-template-rows: auto 1fr;
+      column-gap: 2rem;
+    }
+    .afw-ui-form-section[data-layout="aside"] .afw-ui-form-section-fields {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+  }
+
+  /* A press anywhere on a row reaches its title; what is beside it lies above. */
+  .afw-ui-list-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .afw-ui-list-body {
+    flex: 1;
+    display: grid;
+    justify-items: start;
+    min-inline-size: 0;
+  }
+  .afw-ui-list-item[data-pressable] .afw-ui-list-title::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .afw-ui-list-item[data-pressable] .afw-ui-list-body > :not(.afw-ui-list-title, .afw-ui-list-description),
+  .afw-ui-list-actions {
+    position: relative;
+    z-index: 1;
+  }
+  .afw-ui-list-actions {
+    display: flex;
+    flex: none;
+  }
+
+  .afw-ui-form-errors[hidden] {
+    display: none !important;
+  }
+
+  .afw-ui-date-panel {
+    display: flex;
+    flex-wrap: wrap;
+  }
 }

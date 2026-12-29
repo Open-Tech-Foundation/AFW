@@ -42,6 +42,26 @@ export const clampDate = (date, min, max) => (min && date < min ? min : max && d
 /** The first or last day of the week `date` is in. `first`: 1 Monday … 7 Sunday. */
 export const weekEdge = (date, first, end = false) => shift(date, { days: (end ? 6 : 0) - ((at(date).dayOfWeek - first + 7) % 7) });
 
+export const LAST_DAYS = /^last(\d+)Days$/;
+
+/** The range a preset names, around `now`. Weeks start on `first`, as in `weekEdge`. */
+export function presetRange(name, now, first) {
+  const count = Number(LAST_DAYS.exec(name)?.[1]);
+  if (count) return { start: shift(now, { days: 1 - count }), end: now }; // today is one of them
+  const month = firstOfMonth(now);
+  const until = (start, by) => ({ start, end: shift(shift(start, by), { days: -1 }) });
+  switch (name) {
+    case "today": return { start: now, end: now };
+    case "yesterday": return { start: shift(now, { days: -1 }), end: shift(now, { days: -1 }) };
+    case "thisWeek": return { start: weekEdge(now, first), end: weekEdge(now, first, true) };
+    case "lastWeek": return presetRange("thisWeek", shift(now, { days: -7 }), first);
+    case "thisMonth": return until(month, { months: 1 });
+    case "lastMonth": return { start: shift(month, { months: -1 }), end: shift(month, { days: -1 }) };
+    case "thisYear": return { start: `${now.slice(0, 4)}-01-01`, end: `${now.slice(0, 4)}-12-31` };
+    default: throw new TypeError(`DateRangePicker: there is no preset "${name}"`);
+  }
+}
+
 /** Six weeks for the month of `date`, always six so its height stays; null outside the month. */
 export function monthWeeks(date, first) {
   const start = firstOfMonth(date);

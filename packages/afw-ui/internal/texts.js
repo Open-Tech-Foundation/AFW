@@ -74,6 +74,12 @@ export const TEXTS = {
   maximum: "Maximum",
   ratingValue: "{value} out of {max}",
   notRated: "Not rated",
+  // FormErrors
+  thingsToFix: "{count, plural, one {# thing to fix} other {# things to fix}}",
+  // Stat
+  trendUp: "Up",
+  trendDown: "Down",
+  trendFlat: "No change",
   // Combobox and MultiSelect
   noResults: "No results",
   results: "{count, plural, one {# result} other {# results}}",
@@ -93,6 +99,15 @@ export const TEXTS = {
   nextMonth: "Next month",
   month: "Month",
   year: "Year",
+  datePresets: "Quick choices",
+  today: "Today",
+  yesterday: "Yesterday",
+  lastDays: "{count, plural, one {Last day} other {Last # days}}",
+  thisWeek: "This week",
+  lastWeek: "Last week",
+  thisMonth: "This month",
+  lastMonth: "Last month",
+  thisYear: "This year",
   // DataTable
   selectAllRows: "Select all rows",
   selectRow: "Select {name}",

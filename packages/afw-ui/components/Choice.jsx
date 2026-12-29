@@ -14,31 +14,50 @@
 //     <Radio value="free">Free</Radio>
 //     <Radio value="team">Team</Radio>
 //   </RadioGroup>
+//
+// `description` is a second line and `icon` a picture, for either. `variant="card"` on a group (or
+// on one Checkbox) frames each choice, and a press anywhere in the frame chooses it. `columns`
+// puts the choices side by side, fewer where there is no room:
+//
+//   <RadioGroup label="Plan" variant="card" columns={3} value={plan} onValueChange={(v) => (plan = v)}>
+//     <Radio value="team" icon={<TeamIcon />} description="Up to 10 people">Team</Radio>
+//   </RadioGroup>
+//
 //   <Field label="Country"><Select name="country" value={c} onValueChange={(v) => (c = v)}>…<option/>…</Select></Field>
 
 import { ContextProvider, createContext } from "@opentf/afw";
 import { arrange, sections } from "./Option.jsx";
 import { FieldContext } from "./Field.jsx";
 import { given, inputHandler, left, leftAll, problemOf } from "../internal/binding.js";
+import { styles } from "../internal/style.js";
 import { supportsSwitch } from "../internal/support.js";
 import { uiText } from "../internal/texts.js";
 
 const RadioContext = createContext(null);
 const CheckboxContext = createContext(null);
 
+// What the look of a group needs. `--afw-ui-cols` is how many fit at most.
+const columnsOf = (columns, style) => (columns > 1 ? styles({ "--afw-ui-cols": Math.trunc(columns) }, style) : style);
+
+// With a description the control is named by its label alone, and the description read after it.
+const named = (description, labelId, field) => (description ? [field?.labelId, labelId].filter(Boolean).join(" ") : undefined);
+
 // `indeterminate` is a property only (no attribute), so it is applied from script.
 // In a form, `oninput` reports it: the form reads a checkbox's `checked`.
-export function Checkbox({ checked, value, indeterminate = false, onCheckedChange, onValueChange, onblur, error, isTouched, children, classes, ...rest }) {
+export function Checkbox({ checked, value, indeterminate = false, onCheckedChange, onValueChange, onblur, error, isTouched, description, icon, variant, children, classes, ...rest }) {
   const field = $context(FieldContext);
   const problem = $derived(problemOf(error, isTouched));
   onMount(() => field?.report(() => problem));
   const group = $context(CheckboxContext);
+  const labelId = $id();
+  const descriptionId = $id();
+  const look = $derived(variant ?? group?.variant());
   const input = $ref();
   $effect(() => {
     if (input) input.indeterminate = Boolean(indeterminate);
   });
   return (
-    <label class={["afw-ui-checkbox", classes?.root]}>
+    <label class={["afw-ui-checkbox", classes?.root]} data-variant={look} data-rich={description || icon ? "" : undefined}>
       <input
         {...rest}
         ref={input}
@@ -47,7 +66,8 @@ export function Checkbox({ checked, value, indeterminate = false, onCheckedChang
         id={field?.controlId ?? rest.id}
         name={rest.name ?? group?.name()}
         checked={group?.value() ? group.value().includes(value) : checked}
-        aria-describedby={field?.describedBy() ?? rest["aria-describedby"]}
+        aria-labelledby={named(description, labelId, field) ?? rest["aria-labelledby"]}
+        aria-describedby={[description ? descriptionId : null, field?.describedBy() ?? rest["aria-describedby"]].filter(Boolean).join(" ") || undefined}
         aria-invalid={field?.invalid() || group?.invalid() || problem ? "true" : rest["aria-invalid"]}
         onchange={(e) => {
           group?.toggle(value, e.currentTarget.checked);
@@ -55,7 +75,9 @@ export function Checkbox({ checked, value, indeterminate = false, onCheckedChang
         }}
         onblur={left(onblur, isTouched)}
       />
-      <span class={["afw-ui-checkbox-label", classes?.label]}>{children}</span>
+      {icon ? <span class={["afw-ui-choice-icon", classes?.icon]} aria-hidden="true">{icon}</span> : null}
+      <span id={labelId} class={["afw-ui-checkbox-label", classes?.label]}>{children}</span>
+      {description ? <span id={descriptionId} class={["afw-ui-choice-description", classes?.description]}>{description}</span> : null}
     </label>
   );
 }
@@ -63,13 +85,14 @@ export function Checkbox({ checked, value, indeterminate = false, onCheckedChang
 // Several choices under one label: a <fieldset> named by its <legend>. `value` is the list of
 // chosen values; each `Checkbox` inside carries one, and submits it under the group's `name`.
 // `error` marks every box invalid and is read with the group.
-export function CheckboxGroup({ label, name, value, onValueChange, description, error, isTouched, oninput, onblur, checked, children, classes, ...rest }) {
+export function CheckboxGroup({ label, name, value, onValueChange, description, variant, columns, style, error, isTouched, oninput, onblur, checked, children, classes, ...rest }) {
   const descriptionId = $id();
   const errorId = $id();
   const problem = $derived(problemOf(error, isTouched));
   const chosen = $derived(given(value, isTouched) ?? (isTouched ? [] : null));
   const api = {
     name: () => name,
+    variant: () => variant,
     value: () => chosen,
     invalid: () => Boolean(problem),
     toggle: (v, on) => {
@@ -82,6 +105,9 @@ export function CheckboxGroup({ label, name, value, onValueChange, description, 
       <fieldset
         {...rest}
         class={["afw-ui-choice-group", rest.class]}
+        style={columnsOf(columns, style)}
+        data-variant={variant}
+        data-columns={columns > 1 ? "" : undefined}
         onfocusout={leftAll(onblur, isTouched)}
         aria-describedby={[description ? descriptionId : null, problem ? errorId : null].filter(Boolean).join(" ") || undefined}
       >
@@ -142,20 +168,21 @@ export function Switch({ checked, value, onLabel, offLabel, onIcon, offIcon, onC
 
 // A <fieldset> named by its <legend>; native radios with one `name` give the group its
 // arrow-key behavior and single Tab stop.
-export function RadioGroup({ label, name, value, onValueChange, description, error, isTouched, oninput, onblur, checked, children, classes, ...rest }) {
+export function RadioGroup({ label, name, value, onValueChange, description, variant, columns, style, error, isTouched, oninput, onblur, checked, children, classes, ...rest }) {
   const ownName = $id();
   const problem = $derived(problemOf(error, isTouched));
   const descriptionId = $id();
   const errorId = $id();
   const api = {
     name: name ?? ownName,
+    variant: () => variant,
     value: () => value,
     choose: (v) => onValueChange?.(v),
     invalid: () => Boolean(problem),
   };
   return (
     <ContextProvider context={RadioContext} value={api}>
-      <fieldset {...rest} class={["afw-ui-radio-group", rest.class]} onfocusout={leftAll(onblur, isTouched)} aria-describedby={[description ? descriptionId : null, problem ? errorId : null].filter(Boolean).join(" ") || undefined}>
+      <fieldset {...rest} class={["afw-ui-radio-group", rest.class]} style={columnsOf(columns, style)} data-variant={variant} data-columns={columns > 1 ? "" : undefined} onfocusout={leftAll(onblur, isTouched)} aria-describedby={[description ? descriptionId : null, problem ? errorId : null].filter(Boolean).join(" ") || undefined}>
         <legend class={["afw-ui-radio-group-label", classes?.label]}>{label}</legend>
         {description ? (
           <p id={descriptionId} class={["afw-ui-field-description", classes?.description]}>
@@ -173,20 +200,26 @@ export function RadioGroup({ label, name, value, onValueChange, description, err
   );
 }
 
-export function Radio({ value, children, classes, ...rest }) {
+export function Radio({ value, description, icon, children, classes, ...rest }) {
   const group = $context(RadioContext);
+  const labelId = $id();
+  const descriptionId = $id();
   return (
-    <label class={["afw-ui-radio", classes?.root]}>
+    <label class={["afw-ui-radio", classes?.root]} data-variant={group?.variant()} data-rich={description || icon ? "" : undefined}>
       <input
         {...rest}
         type="radio"
         name={group?.name}
         value={value}
         checked={group ? group.value() === value : undefined}
+        aria-labelledby={named(description, labelId) ?? rest["aria-labelledby"]}
+        aria-describedby={description ? descriptionId : rest["aria-describedby"]}
         aria-invalid={group?.invalid() ? "true" : undefined}
         onchange={(e) => e.currentTarget.checked && group?.choose(value)}
       />
-      <span class={["afw-ui-radio-label", classes?.label]}>{children}</span>
+      {icon ? <span class={["afw-ui-choice-icon", classes?.icon]} aria-hidden="true">{icon}</span> : null}
+      <span id={labelId} class={["afw-ui-radio-label", classes?.label]}>{children}</span>
+      {description ? <span id={descriptionId} class={["afw-ui-choice-description", classes?.description]}>{description}</span> : null}
     </label>
   );
 }
