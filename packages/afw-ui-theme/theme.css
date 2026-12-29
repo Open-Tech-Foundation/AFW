@@ -1196,12 +1196,57 @@
     border-inline-start: 2px solid transparent;
     border-radius: 4px;
   }
+  .afw-ui-select option::checkmark {
+    color: var(--afw-ui-accent-text);
+  }
   .afw-ui-select option:is(:hover, :focus-visible) {
+    outline: none; /* the edge and the wash mark it, as in the menu */
     background: var(--afw-ui-subtle);
     border-inline-start-color: var(--afw-ui-accent-edge);
   }
   .afw-ui-select option:checked {
     font-weight: 600;
+  }
+  .afw-ui-select optgroup {
+    color: var(--afw-ui-muted);
+    font-size: var(--afw-ui-text-sm);
+  }
+  .afw-ui-select optgroup option {
+    color: var(--afw-ui-ink);
+    font-size: var(--afw-ui-text-md);
+  }
+  .afw-ui-select option:disabled {
+    color: var(--afw-ui-muted);
+  }
+  /* With icons it has a button of its own, which shows the chosen one's. */
+  .afw-ui-select-value {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    min-block-size: 1.5rem;
+    margin-block: -0.125rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+  }
+  .afw-ui-select-body {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+  }
+  .afw-ui-select-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .afw-ui-select:has(> option[value=""][hidden]:checked) {
+    color: var(--afw-ui-muted);
   }
 
   /* Checkbox, radio and switch: native, tinted. */
@@ -1599,12 +1644,75 @@
     text-decoration: none;
     cursor: pointer;
   }
+  /* What items and options are made of: an icon, a name over a quieter line, a shortcut. */
+  [class^="afw-"]:not([class^="afw-ui-"]):has(> .afw-ui-item-text) {
+    display: contents; /* the component's own element around them */
+  }
+  .afw-ui-item-icon {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1.25em;
+    font-size: 1rem;
+    color: var(--afw-ui-muted);
+  }
+  .afw-ui-item-icon svg {
+    display: block;
+  }
+  .afw-ui-item-icon svg:not([width]) {
+    inline-size: 1em;
+    block-size: 1em;
+  }
+  .afw-ui-item-text {
+    flex: 1;
+    display: grid;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .afw-ui-item-text:has(> .afw-ui-item-note) {
+    padding-block: 0.375rem;
+    line-height: 1.35;
+  }
+  .afw-ui-item-note {
+    color: var(--afw-ui-muted);
+    font-size: var(--afw-ui-text-sm);
+    font-weight: 400;
+  }
+  .afw-ui-item-keys {
+    flex: none;
+    margin-inline-start: 1rem;
+    color: var(--afw-ui-muted);
+    font-size: var(--afw-ui-text-sm);
+  }
+  .afw-ui-option-heading {
+    padding: 0.5rem var(--afw-ui-pad-x) 0.25rem;
+    color: var(--afw-ui-muted);
+    font-size: var(--afw-ui-text-sm);
+    font-weight: 600;
+    line-height: 1.35;
+    cursor: default;
+  }
+  /* A group's first option brings its title into view with it. */
+  .afw-ui-option-heading + * {
+    scroll-margin-block-start: 2.25rem;
+  }
+
   /* Leading slot for the check mark, so labels align with or without one. */
   .afw-ui-menu-item::before {
     content: "";
     flex: none;
     inline-size: 1rem;
     text-align: center;
+  }
+  /* An icon takes the slot of an item that is never checked. */
+  .afw-ui-menu-item:not([aria-checked]):has(.afw-ui-item-icon)::before {
+    content: none;
+  }
+  .afw-ui-menu-item:not([aria-checked]) .afw-ui-item-icon {
+    inline-size: 1rem;
+  }
+  .afw-ui-menu-item[data-tone="danger"] .afw-ui-item-icon {
+    color: inherit;
   }
   .afw-ui-menu-item[aria-checked="true"]::before {
     content: "✓";
@@ -1925,6 +2033,46 @@
   .afw-ui-combobox-option[aria-disabled="true"] {
     color: var(--afw-ui-muted);
     cursor: not-allowed;
+  }
+  /* What stands at the end of the field: a spinner, the button that empties it. */
+  .afw-ui-combobox[data-end],
+  .afw-ui-multiselect-box[data-end] {
+    position: relative;
+  }
+  .afw-ui-combobox[data-end] .afw-ui-combobox-input {
+    padding-inline-end: calc(var(--afw-ui-target) + 0.5rem);
+  }
+  .afw-ui-multiselect-box[data-end] {
+    padding-inline-end: calc(var(--afw-ui-target) + 0.5rem);
+  }
+  .afw-ui-combobox-end {
+    position: absolute;
+    inset-block: 1px;
+    inset-inline-end: 0.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    pointer-events: none;
+  }
+  .afw-ui-combobox-clear {
+    display: grid;
+    place-items: center;
+    inline-size: var(--afw-ui-target);
+    block-size: var(--afw-ui-target);
+    padding: 0;
+    border: 0;
+    border-radius: calc(var(--afw-ui-radius-control) - 2px);
+    background: transparent;
+    color: var(--afw-ui-muted);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .afw-ui-combobox-clear[hidden] {
+    display: none;
+  }
+  .afw-ui-combobox-clear:hover {
+    background: var(--afw-ui-subtle);
+    color: var(--afw-ui-ink);
   }
   .afw-ui-combobox-empty {
     margin: 0;
