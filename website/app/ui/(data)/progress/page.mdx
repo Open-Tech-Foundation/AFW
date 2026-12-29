@@ -6,6 +6,7 @@ description: How far along a task is.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import StatesDemo, { source as statesSource } from "./states.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Progress
 
@@ -16,6 +17,12 @@ For an upload, an export or a task with steps.
 ## Your own text, and unknown length
 
 <Demo source={statesSource} label="Progress states" align="form"><StatesDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Progress, right to left" align="form" rtl><RtlDemo /></Demo>
 
 ## Props
 

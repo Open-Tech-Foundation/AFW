@@ -6,6 +6,7 @@ description: Pick one of a few options that are all visible.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import ErrorDemo, { source as errorSource } from "./error.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Radio group
 
@@ -16,6 +17,12 @@ For one choice from a few. With more than about six, use a [Select](/ui/select).
 ## With an error
 
 <Demo source={errorSource} label="Radio group with an error" align="form"><ErrorDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Radio group, right to left" align="form" rtl><RtlDemo /></Demo>
 
 ## Props
 

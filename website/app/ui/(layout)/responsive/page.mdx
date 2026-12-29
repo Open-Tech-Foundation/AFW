@@ -5,6 +5,7 @@ description: Change a layout by the space it has, not by the size of the window.
 
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Responsive layout
 
@@ -30,6 +31,12 @@ import { viewport } from "@opentf/afw-ui";
 
 - `viewport.below("md")` is the opposite.
 - Both are `false` on the server, so prefer the props where you can.
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Responsive layout, right to left" align="stretch" rtl><RtlDemo /></Demo>
 
 ## Props
 

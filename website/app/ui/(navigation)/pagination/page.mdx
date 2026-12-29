@@ -6,6 +6,7 @@ description: Moves between the pages of a long list.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import SizeDemo, { source as sizeSource } from "./size.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Pagination
 
@@ -26,6 +27,12 @@ Search engines can follow these, and each page can be shared:
 ```jsx
 <Pagination page={page} pageCount={12} href={(p) => `/invoices?page=${p}`} />
 ```
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Pagination, right to left" rtl><RtlDemo /></Demo>
 
 ## Props
 

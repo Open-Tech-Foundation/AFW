@@ -6,6 +6,7 @@ description: Pick one option from a list.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import GroupsDemo, { source as groupsSource } from "./groups.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Select
 
@@ -16,6 +17,12 @@ The browser's own `<select>`, styled. The list itself is styled where the browse
 ## Groups and variants
 
 <Demo source={groupsSource} label="Select with groups" align="form"><GroupsDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Select, right to left" align="form" rtl><RtlDemo /></Demo>
 
 ## Props
 

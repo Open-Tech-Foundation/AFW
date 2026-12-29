@@ -5,12 +5,19 @@ description: A link in text, always underlined.
 
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Text link
 
 A link inside a sentence.
 
 <Demo source={basicSource} label="Text link example" align="form"><BasicDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Text link, right to left" align="form" rtl><RtlDemo /></Demo>
 
 ## Props
 

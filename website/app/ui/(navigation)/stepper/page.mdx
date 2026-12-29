@@ -6,6 +6,7 @@ description: Shows where someone is in a task of several steps.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import VerticalDemo, { source as verticalSource } from "./vertical.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Stepper
 
@@ -20,6 +21,12 @@ With `onStepChange`, finished steps are buttons. `free` makes every step one.
 ## Top to bottom, with an error
 
 <Demo source={verticalSource} label="Vertical stepper with an error" align="form"><VerticalDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Stepper, right to left" align="stretch" rtl><RtlDemo /></Demo>
 
 ## Props
 

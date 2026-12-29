@@ -7,6 +7,7 @@ import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import CheckboxesDemo, { source as checkboxesSource } from "./checkboxes.demo.jsx";
 import LoadingDemo, { source as loadingSource } from "./loading.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Tree view
 
@@ -38,6 +39,12 @@ With `multiple`, ticking a folder ticks everything in it. The value lists the it
 Give the folder `hasChildren`, and put what you load in your data. The row shows a spinner meanwhile, and "Try again" if it fails.
 
 <Demo source={loadingSource} label="Tree that loads a folder" align="form"><LoadingDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Tree view, right to left" align="form" rtl><RtlDemo /></Demo>
 
 ## Props
 

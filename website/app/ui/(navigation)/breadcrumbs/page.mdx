@@ -6,6 +6,7 @@ description: Shows where a page sits, with links back up.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import LongDemo, { source as longSource } from "./long.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Breadcrumbs
 
@@ -18,6 +19,12 @@ For sites with several levels.
 A trail that doesn't fit on one line shows its first and last two pages. The "…" button holds the rest.
 
 <Demo source={longSource} label="Long breadcrumbs" align="form"><LongDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Breadcrumbs, right to left" rtl><RtlDemo /></Demo>
 
 ## Props
 

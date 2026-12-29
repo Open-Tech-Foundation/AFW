@@ -5,12 +5,19 @@ description: What to show when there is nothing yet.
 
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Empty state
 
 Says why a list is empty, and what to do next.
 
 <Demo source={basicSource} label="Empty state example" align="stretch"><BasicDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Empty state, right to left" align="stretch" rtl><RtlDemo /></Demo>
 
 ## Props
 

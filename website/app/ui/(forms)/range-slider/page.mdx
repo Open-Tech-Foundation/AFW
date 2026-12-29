@@ -6,6 +6,7 @@ description: Pick a low and a high value on one track.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import StatesDemo, { source as statesSource } from "./states.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Range slider
 
@@ -16,6 +17,14 @@ For a range, such as a price filter.
 ## Names and states
 
 <Demo source={statesSource} label="Range slider states" align="form"><StatesDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Range slider, right to left" align="form" rtl><RtlDemo /></Demo>
+
+- The smallest value is at the right, and the left arrow key makes it larger.
 
 ## Props
 

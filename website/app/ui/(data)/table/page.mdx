@@ -7,6 +7,7 @@ import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import VariantsDemo, { source as variantsSource } from "./variants.demo.jsx";
 import StickyDemo, { source as stickySource } from "./sticky.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Table
 
@@ -23,6 +24,12 @@ A plain HTML table with the kit's look. For sorting and selection, use a [Data t
 `maxHeight` scrolls the rows under the header.
 
 <Demo source={stickySource} label="Table with a header that stays" align="stretch"><StickyDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Table, right to left" align="stretch" rtl><RtlDemo /></Demo>
 
 ## Props
 

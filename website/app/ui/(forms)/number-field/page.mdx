@@ -6,6 +6,7 @@ description: A quantity to type or step, with limits and units.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import UnitsDemo, { source as unitsSource } from "./units.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Number field
 
@@ -16,6 +17,12 @@ For a quantity, such as seats, a price or a weight.
 ## Units and steps
 
 <Demo source={unitsSource} label="Number fields with units" align="form"><UnitsDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Number field, right to left" align="form" rtl><RtlDemo /></Demo>
 
 ## Props
 

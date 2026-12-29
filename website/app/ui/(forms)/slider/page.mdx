@@ -6,6 +6,7 @@ description: Pick a value by dragging, where the exact number matters less.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import StepsDemo, { source as stepsSource } from "./steps.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Slider
 
@@ -16,6 +17,14 @@ For a value like volume or opacity. If people know the number they want, use a [
 ## Range and steps
 
 <Demo source={stepsSource} label="Slider steps" align="form"><StepsDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Slider, right to left" align="form" rtl><RtlDemo /></Demo>
+
+- The smallest value is at the right, and the left arrow key makes it larger.
 
 ## Props
 

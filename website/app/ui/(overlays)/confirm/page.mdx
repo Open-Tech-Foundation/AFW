@@ -7,6 +7,7 @@ import { Confirmer } from "@opentf/afw-ui";
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import SlowDemo, { source as slowSource } from "./slow.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Confirm
 
@@ -37,6 +38,12 @@ export default function Layout({ children }) {
 - If it throws, the message is shown and people can try again. The first try fails here.
 
 <Demo source={slowSource} label="Confirm with a slow action"><SlowDemo /></Demo>
+
+## Right to left
+
+It follows the direction of the page, which you set on `<html>`. The switch turns this page, as `dir="rtl"` does in your app.
+
+<Demo source={rtlSource} label="Confirm, right to left" rtl><RtlDemo /></Demo>
 
 ## Props
 

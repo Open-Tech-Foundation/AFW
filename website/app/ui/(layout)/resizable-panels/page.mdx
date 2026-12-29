@@ -6,6 +6,7 @@ description: Areas with lines between them that people can move.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import StackedDemo, { source as stackedSource } from "./stacked.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Resizable panels
 
@@ -24,6 +25,12 @@ With `direction="column"`, give the group a height.
 `onSizesChange` gives you the percentages after each change. Save them, and pass them back as `defaultSize`.
 
 On a phone, panels side by side get cramped. Stack them there, or show one at a time.
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Resizable panels, right to left" align="stretch" rtl><RtlDemo /></Demo>
 
 ## Props
 

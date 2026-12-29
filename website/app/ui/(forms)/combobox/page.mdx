@@ -6,6 +6,7 @@ description: A text field that filters a list of options as you type.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import ServerDemo, { source as serverSource } from "./server.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Combobox
 
@@ -18,6 +19,12 @@ For one choice from a long list.
 With `filter={false}` it shows `options` as given. Fetch new ones in `onInputChange`.
 
 <Demo source={serverSource} label="Combobox with server search" align="form"><ServerDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Combobox, right to left" align="form" rtl><RtlDemo /></Demo>
 
 ## Props
 

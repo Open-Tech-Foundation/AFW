@@ -7,6 +7,7 @@ import Demo from "../../../components/ui/Demo.jsx";
 import StackDemo, { source as stackSource } from "./stack.demo.jsx";
 import InlineDemo, { source as inlineSource } from "./inline.demo.jsx";
 import GridDemo, { source as gridSource } from "./grid.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Stack, Inline and Grid
 
@@ -31,6 +32,12 @@ As many columns as fit, each at least `min` wide.
 <Demo source={gridSource} label="Grid example" align="stretch"><GridDemo /></Demo>
 
 `gap`, `align`, `justify`, `direction` and `columns` also take one value for each width. See [Responsive layout](/ui/responsive).
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Stack, Inline and Grid, right to left" align="form" rtl><RtlDemo /></Demo>
 
 ## Props
 

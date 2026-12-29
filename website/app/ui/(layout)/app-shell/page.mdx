@@ -5,6 +5,7 @@ description: The frame of an app: a header, a sidebar and the page.
 
 import Demo from "../../../components/ui/Demo.jsx";
 import SidenavDemo, { source as sidenavSource } from "./sidenav.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # App shell
 
@@ -67,6 +68,12 @@ Give the items an `icon`, and put the button in the sidebar's footer:
 - Collapsed, each name shows beside its icon when you point at it or Tab to it.
 - To remember the choice, save it in a cookie. The server can read it and pass `defaultCollapsed`, so the page doesn't jump.
 - On a narrow screen the sidebar is a drawer, always with its full text.
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="App shell, right to left" align="form" rtl><RtlDemo /></Demo>
 
 ## Props
 

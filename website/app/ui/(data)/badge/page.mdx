@@ -6,6 +6,7 @@ description: A small label for a status or a count.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import VariantsDemo, { source as variantsSource } from "./variants.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Badge
 
@@ -16,6 +17,12 @@ Shows a status or a count beside something.
 ## Variants and tones
 
 <Demo source={variantsSource} label="Badge variants" align="stretch"><VariantsDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Badge, right to left" rtl><RtlDemo /></Demo>
 
 ## Props
 

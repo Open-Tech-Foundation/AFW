@@ -7,6 +7,7 @@ import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import PositionsDemo, { source as positionsSource } from "./positions.demo.jsx";
 import TonesDemo, { source as tonesSource } from "./tones.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Toast
 
@@ -38,6 +39,12 @@ export default function Layout({ children }) {
 Give the `Toaster` a `position`. A new toast goes below the others.
 
 <Demo source={positionsSource} label="Toast positions"><PositionsDemo /></Demo>
+
+## Right to left
+
+It follows the direction of the page, which you set on `<html>`. The switch turns this page, as `dir="rtl"` does in your app.
+
+<Demo source={rtlSource} label="Toast, right to left" rtl><RtlDemo /></Demo>
 
 ## Props
 

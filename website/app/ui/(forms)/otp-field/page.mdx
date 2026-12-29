@@ -6,6 +6,7 @@ description: A field for a login code from a message or an app.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import LettersDemo, { source as lettersSource } from "./letters.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # One-time code
 
@@ -18,6 +19,14 @@ It looks like separate boxes but is one input, so pasting and autofill work.
 `letters` allows A–Z. `length` sets how many characters there are.
 
 <Demo source={lettersSource} label="Backup code with letters" align="form"><LettersDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="One-time code, right to left" align="form" rtl><RtlDemo /></Demo>
+
+- A code keeps its order: the first box is at the left.
 
 ## Props
 

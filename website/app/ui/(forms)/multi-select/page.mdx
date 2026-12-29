@@ -6,6 +6,7 @@ description: Pick several options, shown as removable tags in the field.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import CustomDemo, { source as customSource } from "./custom.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Multi-select
 
@@ -16,6 +17,12 @@ For several choices from a long list.
 ## Your own tags, and a limit
 
 <Demo source={customSource} label="Multi-select with custom tags" align="form"><CustomDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Multi-select, right to left" align="form" rtl><RtlDemo /></Demo>
 
 ## Props
 

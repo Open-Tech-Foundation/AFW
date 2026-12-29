@@ -6,6 +6,7 @@ description: Sections that open and close under their headings.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import BoxedDemo, { source as boxedSource } from "./boxed.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Accordion
 
@@ -18,6 +19,12 @@ For questions and answers, or settings most people skip.
 Here several can be open at once.
 
 <Demo source={boxedSource} label="Boxed accordion" align="stretch"><BoxedDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Accordion, right to left" align="stretch" rtl><RtlDemo /></Demo>
 
 ## Props
 

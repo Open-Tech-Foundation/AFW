@@ -7,6 +7,7 @@ import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import RangeDemo, { source as rangeSource } from "./range.demo.jsx";
 import LimitsDemo, { source as limitsSource } from "./limits.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Date picker
 
@@ -23,6 +24,14 @@ The browser's own date input, with the kit's calendar beside it.
 A blocked date that is typed anyway stops the form from submitting.
 
 <Demo source={limitsSource} label="Date picker limits" align="form"><LimitsDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Date picker, right to left" align="form" rtl><RtlDemo /></Demo>
+
+- `locale` sets the language of the calendar. Without it, the page's language is used.
 
 ## Props
 

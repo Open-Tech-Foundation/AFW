@@ -12,6 +12,7 @@ import WithIcon, { source as icon } from "./icon.demo.jsx";
 import Loading, { source as loading } from "./loading.demo.jsx";
 import Disabled, { source as disabled } from "./disabled.demo.jsx";
 import AsLink, { source as link } from "./link.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Button
 
@@ -57,6 +58,14 @@ their place.
 With `href` it is a real link: it opens in a new tab and works without JavaScript.
 
 <Demo source={link} label="Buttons that are links"><AsLink /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Button, right to left" rtl><RtlDemo /></Demo>
+
+- An icon isn't mirrored for you. Turn the ones that point along the text, such as arrows.
 
 ## Props
 

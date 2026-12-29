@@ -7,6 +7,7 @@ import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import GroupDemo, { source as groupSource } from "./group.demo.jsx";
 import StatesDemo, { source as statesSource } from "./states.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Checkbox
 
@@ -23,6 +24,12 @@ One checkbox for a yes or no. Several under one label for a list of choices.
 ## States
 
 <Demo source={statesSource} label="Checkbox states"><StatesDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Checkbox, right to left" rtl><RtlDemo /></Demo>
 
 ## Props
 

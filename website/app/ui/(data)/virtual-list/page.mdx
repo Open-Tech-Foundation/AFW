@@ -6,6 +6,7 @@ description: A long list that draws only the rows near the view.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import MoreDemo, { source as moreSource } from "./more.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Virtual list
 
@@ -26,6 +27,12 @@ For thousands of rows, such as messages or logs. Below a few hundred, a plain li
 - The browser's own search only finds rows that are drawn.
 - What a row keeps in `$state` is gone once it scrolls away. Keep it in your data.
 - For rows with columns, use [Data table](/ui/data-table) with `virtual`.
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Virtual list, right to left" align="stretch" rtl><RtlDemo /></Demo>
 
 ## Props
 

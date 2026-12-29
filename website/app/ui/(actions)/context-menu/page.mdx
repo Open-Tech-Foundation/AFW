@@ -5,6 +5,7 @@ description: Actions on a right click or a long press.
 
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Context menu
 
@@ -16,6 +17,12 @@ Nobody can see that it is there, so offer the same actions somewhere visible too
 
 - The items are the ones of [Menu](/ui/menu), submenus included.
 - Text fields inside keep the browser's own menu, so pasting still works.
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Context menu, right to left" align="form" rtl><RtlDemo /></Demo>
 
 ## Props
 

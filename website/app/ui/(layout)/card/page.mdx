@@ -6,6 +6,7 @@ description: A framed group of related things.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import VariantsDemo, { source as variantsSource } from "./variants.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Card
 
@@ -18,6 +19,12 @@ Holds a heading, some content and its actions.
 ## Variants
 
 <Demo source={variantsSource} label="Card variants" align="stretch"><VariantsDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Card, right to left" align="form" rtl><RtlDemo /></Demo>
 
 ## Props
 

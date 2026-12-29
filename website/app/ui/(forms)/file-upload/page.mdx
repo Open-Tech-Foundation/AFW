@@ -6,6 +6,7 @@ description: Choose or drop files, with limits, previews and upload progress.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import UploadingDemo, { source as uploadingSource } from "./uploading.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # File upload
 
@@ -18,6 +19,12 @@ The browser's own file input with a drop area and a list of the chosen files.
 Your app sends the files and passes back how each one is doing. In this example nothing leaves the page, and each file fails once so you can try again.
 
 <Demo source={uploadingSource} label="Upload progress" align="form"><UploadingDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="File upload, right to left" align="form" rtl><RtlDemo /></Demo>
 
 ## Props
 

@@ -7,6 +7,7 @@ import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import ArrowDemo, { source as arrowSource } from "./arrow.demo.jsx";
 import PlacementDemo, { source as placementSource } from "./placement.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Popover
 
@@ -23,6 +24,12 @@ It flips to the other side when it doesn't fit.
 ## Arrow
 
 <Demo source={arrowSource} label="Popover and tooltip with an arrow"><ArrowDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Popover, right to left" rtl><RtlDemo /></Demo>
 
 ## Props
 

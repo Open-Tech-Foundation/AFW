@@ -6,6 +6,7 @@ description: Shows that something is loading.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import TonesDemo, { source as tonesSource } from "./tones.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Spinner
 
@@ -16,6 +17,12 @@ For a short wait. When you know how far along it is, use [Progress](/ui/progress
 ## Tones and text
 
 <Demo source={tonesSource} label="Spinner tones"><TonesDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Spinner, right to left" rtl><RtlDemo /></Demo>
 
 ## Props
 

@@ -6,6 +6,7 @@ description: Labels and values, side by side.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import ColumnsDemo, { source as columnsSource } from "./columns.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Description list
 
@@ -18,6 +19,12 @@ For the details of one thing, such as an order. For many things, use a [Table](/
 `columns` stacks each value under its label, in that many columns. It can change with the width.
 
 <Demo source={columnsSource} label="Description list in columns" align="stretch"><ColumnsDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Description list, right to left" align="stretch" rtl><RtlDemo /></Demo>
 
 ## Props
 

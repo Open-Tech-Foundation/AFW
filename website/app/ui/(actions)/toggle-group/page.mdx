@@ -6,6 +6,7 @@ description: Buttons that stay pressed, one of them or several.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import MultipleDemo, { source as multipleSource } from "./multiple.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Toggle group
 
@@ -18,6 +19,14 @@ For switching a view or a format, when all the choices fit side by side.
 With `multiple`, each button turns on and off by itself, and the value is a list.
 
 <Demo source={multipleSource} label="Toggle group with several choices"><MultipleDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Toggle group, right to left" rtl><RtlDemo /></Demo>
+
+- The left arrow key goes to the next one.
 
 ## Props
 
