@@ -8,6 +8,7 @@
   `CircularProgress`, `Timeline`, `QRCode`, `AvatarGroup`, `Surface`, `AspectRatio` and `ActionBar`.
 - Styles for round buttons, icons on a switch, a loading alert, an avatar's status and badge, tree lines, a skipped
   step, and a select in an input group.
+- Styles for `CommandPalette`, `ButtonGroup` and `SplitButton`.
 - Styles for icons, descriptions and groups in lists, selects and menus, shortcuts in menus, and the clear button and
   spinner of `Combobox` and `MultiSelect`.
 - `--afw-ui-table-head` and `--afw-ui-table-head-ink`: the colors of a table's header.
