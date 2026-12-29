@@ -22,7 +22,8 @@
     "server.js",
     "document.js",
     "prerender.js",
-    "server-functions.js"
+    "server-functions.js",
+    "server-only.js"
   ],
   "keywords": [
     "afw",

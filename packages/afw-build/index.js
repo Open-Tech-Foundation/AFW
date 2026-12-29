@@ -25,6 +25,7 @@ export {
   injectMarkup, injectRouteData, localizePath, modulepreloadTags, renderDocument, renderNotFound, splitLocale,
   stampHydrateSentinel, stampRenderedPath, withHtmlLang,
 } from "./document.js";
+export { SERVER_ONLY_IMPORT, serverOnlyImportError } from "./server-only.js";
 export { createLinkCheck, findBrokenLinks, formatBrokenLinks, sourceLinks } from "./links.js";
 export { prerender, robotsTxt, sitemapXml } from "./prerender.js";
 export {

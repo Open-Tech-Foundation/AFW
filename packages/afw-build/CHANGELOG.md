@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- `SERVER_ONLY_IMPORT` and `serverOnlyImportError`: the shared check for server-only modules in browser code.
+
 ### Fixed
 
 - `createHandler` passes `env` and `ctx` to loaders and to `renderPage`, so a loader reads Workers bindings

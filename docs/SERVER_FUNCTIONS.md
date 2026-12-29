@@ -26,6 +26,7 @@ planned. §9 lists what each decision settled. User guide: the website's
 // app/todos/todos.server.js — runs only on the server
 import { action, query } from "@opentf/afw/server";
 import * as v from "valibot"; // any Standard Schema library: zod, valibot, arktype…
+import { db } from "../db.server.js";
 
 export const listTodos = query(async ({ done }, { locals }) => {
   return db.todos.list({ owner: locals.user.id, done });
@@ -35,7 +36,7 @@ export const addTodo = action(v.object({ title: v.string() }), async ({ title },
   return db.todos.insert({ owner: locals.user.id, title });
 });
 
-const db = connect(process.env.DATABASE_URL); // not exported: never reachable from the client
+// `db`: your database client, from a `db.server.js` (site guide: Data Fetching → Databases)
 ```
 
 ```jsx
@@ -74,6 +75,8 @@ export default function Todos() {
 - Only exports wrapped in `query()` or `action()` become endpoints. Other exports of a
   `.server` module are server-only helpers: importing one from client code is a build
   error, never a silent RPC.
+- Browser code that statically imports `node:*` or `runtime:*` is a build error in both
+  toolchains (`packages/afw-build/server-only.js`), so a helper file outside the convention is caught too.
 - `query` — reads. Idempotent, may be called with `GET`, safe to retry and to cache.
 - `action` — writes. `POST` only, never retried automatically.
 - A `.server` module may sit anywhere under `app/`; it is not a route.
