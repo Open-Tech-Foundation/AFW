@@ -120,28 +120,22 @@ establish that a request is for a public asset.
 
 ## 5. Where it runs
 
-A project build can call `emitApiBundle` from `@opentf/afw-cli/ssg` to emit:
-
-- `middleware` — the pipeline runner (`createMiddleware`).
-- `apiRoutes` — the routes-only API dispatcher, for servers that run middleware
-  themselves.
-- `apiHandler` — routes with middleware composed in. Do not combine this handler
-  with the middleware runner a second time.
-
-An app-owned server composes middleware around API dispatch, loader endpoints,
-SSR and its fallback. `createFetchHandler` accepts a middleware runner and wraps
-its fallback too:
+The generated `@afw/server` module composes it: `createHandler()` runs middleware around
+API routes, server functions, loader data, built files and pages. A build driver of its
+own gets the same module, without page rendering, from `emitApiBundle`
+(`@opentf/afw-cli/ssg` → `dist/server/api.js`):
 
 ```js
-import { apiRoutes, middleware } from "./dist/server/api.js";
-import { createFetchHandler } from "@opentf/afw/server";
+import { createHandler } from "./dist/server/api.js";
 export default {
-  fetch: createFetchHandler(apiRoutes, {
-    middleware,
-    fallback: (request, env) => env.ASSETS.fetch(request),
-  }),
+  fetch: createHandler({ fallback: (request, env) => env.ASSETS.fetch(request) }),
 };
 ```
+
+**Composing by hand.** The module also exports the parts. `apiRoutes`, `serverFunctions`
+and `loaders` do not run the pipeline's middleware: call them inside `middleware.run`, or
+through `createFetchHandler(handler, { middleware })`. One called outside it serves its data
+without the folder's guard. `apiHandler` composes middleware itself; do not wrap it again.
 
 `esdev start` can run and restart that server target. A static build or
 `esdev preview` has no request server, so server middleware cannot run there.

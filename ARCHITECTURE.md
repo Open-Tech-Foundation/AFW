@@ -374,9 +374,8 @@ Each backend is a **pure function of the IRs / Project Graph**. Adding a target
 - **SSR** _(implemented — app-owned server entry)_ — per-request HTML, rendered through
   the **same** SSG render path (`renderRoute` from `@opentf/afw/server`) rather than a
   separate backend; the server is JS at request time (esrun/Node/Workers), the compiler/toolchain
-  stays build-time-only. Phase 1 ships the server markup + client bundle, so the page is
-  interactive via a CSR mount. Hydration (adopt the server DOM, no re-render) and
-  streaming are later phases, gated on the Hydrate backend.
+  stays build-time-only. The client adopts the server DOM (the Hydrate backend) without
+  re-rendering it. Streaming is a later phase.
 - **API** _(Phase A implemented — designed in [`docs/API.md`](docs/API.md))_ —
   file-based `Request → Response` endpoints (SPEC §11). An endpoint is a
   `route.{js,ts}` file (the API analogue of `page.{jsx,tsx}`; folder = URL), so a
@@ -384,9 +383,9 @@ Each backend is a **pure function of the IRs / Project Graph**. Adding a target
   Next.js). Phase A routes are **plain server modules** (method-named exports
   `GET`/`POST`/…, standard Fetch `Request`/`Response`, `[param]`/`[...rest]`, nested
   `_middleware`), discovered and bundled by the JS toolchain rather than DOM-compiled
-  by the Rust front end; the app's server entry dispatches them through
-  `createApiHandler`, or a prerender step emits a self-contained `dist/server/api.js`
-  for deploy adapters (Node/CF Workers). Typed **server functions** callable from
+  by the Rust front end; the app's server entry serves them through the
+  generated `@afw/server` module (`createHandler`), which a build driver of its own can
+  emit as `dist/server/api.js` for deploy adapters (Node/CF Workers). Typed **server functions** callable from
   components ship as a file convention (`*.server.{js,ts}` exporting `query()` /
   `action()`, [`docs/SERVER_FUNCTIONS.md`](docs/SERVER_FUNCTIONS.md)): the compiler only
   lists a module's exports, and the toolchains swap the module for fetch stubs in

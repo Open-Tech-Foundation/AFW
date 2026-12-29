@@ -56,7 +56,7 @@ with a loader still needs it to prerender.
 ### Where it runs (D2: a separate server bundle)
 
 Loaders bundle like API routes — plain server ESM, no DOM transform, npm/node
-imports external (`buildLoaderBundle`/`emitLoaderBundle` → `dist/server/loaders.js`)
+imports external (`emitLoaderBundle` → `loaders.js`)
 — NOT into the SSG server bundle, so DB drivers stay external and a loader edit
 never rebuilds the SSG graph. Consequence: the loader bundle is a separate module
 graph from the render bundle, so:
@@ -123,12 +123,11 @@ HTTP 404, its inline data marked `{"__afwNotFound":true}` so first paint adopts 
 as the 404 page (inside the root layout, not the route's layouts); the data
 endpoint 404s, and client navigation shows the 404 page; prerender records the
 path as failed. Any
-other throw → 500 (page and endpoint). Redirects from loaders are **out of
-scope** until actions/Phase B.
+other throw → 500 (page and endpoint). A thrown `Response` is the answer:
+a redirect reaches the client router as `x-afw-redirect` on the data response, with its cookies.
 
 ### Known limits (MVP)
 
-- Page-level only; no layout loaders.
 - Query-dependent loaders need a request server — static `__data.json` files are
   rendered with an empty query.
 - No streaming; the navigation waits for the data.
@@ -296,7 +295,7 @@ renders, keeping hydration adoption aligned.
 The compiler will later parse a co-located `export async function loader()` in
 `page.jsx`, strip it from CSR/SSG/hydrate outputs (Server IR,
 `crates/afw_ir/src/server.rs`), and emit a synthetic server module registered
-into the **same** `loaderEntrySource` map. Everything downstream is discovery-
+into the **same** loader map (`serverModule`, `@opentf/afw-build`). Everything downstream is discovery-
 agnostic and stays stable: the wire format (`<path>/__data.json`, `#__afw_data`),
 the runtime API (`router.data`, `registerLoaderRoutes`, `createLoaderRegistry`),
 and the bundling path. Sibling `loader.{js,ts}` files remain supported. Actions

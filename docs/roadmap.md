@@ -63,7 +63,8 @@ Both workflows compile the same `app/` through `@opentf/afw-build` (ARCHITECTURE
 * [ ] Revalidation and cache headers per route (`revalidate`, `cache`; refused by `_config.js` until then).
 * [x] Vite dev server renders static pages on request. Left: a fully static esdev site in development (no dev server to render; needs dev-only targets in esdev).
 * [ ] `@opentf/afw-docs/vite` finishing steps for a docs site with server pages (today: fully static only).
-* [ ] `afw-cli`'s server entry (`apiEntrySource`, `serverEntrySource`) on `afw-build`'s `serverModule`.
+* [x] `afw-cli`'s server and loader bundles (`emitApiBundle`, `emitLoaderBundle`) on `afw-build`'s `serverModule`.
+* [ ] The esdev prerender's page bundle (`serverEntrySource`) on it too.
 
 ## Streaming (for future review)
 * [ ] Streamed SSR. Today `renderRoute()` returns one complete HTML string and loaders block rendering.

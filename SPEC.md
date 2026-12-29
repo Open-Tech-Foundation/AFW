@@ -1051,19 +1051,19 @@ AFW provides a lightweight, standards-compliant server-side routing system for b
 AFW strictly adheres to the standard **Fetch API** for server-side handlers. This ensures that API routes are portable across modern JS runtimes (Bun, Node 20+, Cloudflare Workers, Deno).
 
 - **Input**: The handler receives a standard `Request` object.
-- **Output**: The handler MUST return a standard `Response` object.
+- **Output**: The handler returns a standard `Response`. A plain value is sent as JSON; returning nothing is an error (`500`).
 
 ### 11.2 File-Based Dispatching
-API routes are defined within the `app/api/` directory. The framework uses a file-based routing system mapped to the `/api/*` prefix.
+An endpoint is a `route.{js,ts}` file; its folder is the URL, as for pages. It works in any folder under `app/`, by convention `app/api/`. A folder holds a page or a route, not both.
 
-- **Static Routes**: `app/api/status.js` → `/api/status`
-- **Dynamic Routes**: `app/api/users/[id].js` → `/api/users/:id`
+- **Static Routes**: `app/api/status/route.js` → `/api/status`
+- **Dynamic Routes**: `app/api/users/[id]/route.js` → `/api/users/:id`
 
 ### 11.3 Method-Based Handlers
 Routes are defined by exporting named functions corresponding to HTTP methods.
 
 ```javascript
-// app/api/users.js
+// app/api/users/route.js
 
 export async function GET(request) {
   // Use standard Request methods
@@ -1087,7 +1087,7 @@ AFW provides its own high-performance **Regex Router** to ensure consistent rout
 
 - **Internal Router**: The framework-provided router matches incoming URLs against compiled regex patterns and dispatches them to the appropriate named exports (`GET`, `POST`, etc.).
 - **Platform-Agnostic**: Because the router is built into the AFW runtime, routing logic remains identical whether running on Bun, Node.js, or Edge workers.
-- **HTTP Server Utilization**: AFW utilizes the native HTTP server of the underlying runtime (e.g., `Bun.serve` or Node's `http` module) via specialized **Adapters**. These adapters translate the platform's native request/response into the standard `Request`/`Response` objects used by AFW handlers.
+- **Runtimes**: The generated handler is a Fetch handler, which Bun, Deno, Workers and ES-Runtime serve directly. Node has the one **adapter**, `toNodeListener` (`@opentf/afw/server/adapters/node`), which translates `node:http` requests and responses.
 
 ### 11.5 Middleware & Errors
 - **Shared Middleware**: Files named `_middleware.{js,ts}` anywhere under `app/` apply to their folder and subfolders — governing **all requests** in that scope equally: pages (SSR), API routes, route-loader `__data.json` requests, and 404s. `app/_middleware.js` is the global middleware. Middleware runs **before routing** (so it can also rewrite the request via `next(new Request(...))`); multiple files compose outermost-first. See `docs/MIDDLEWARE.md` for the full contract.
@@ -1139,11 +1139,11 @@ To trace which signal caused a DOM update:
 ---
 
 ## 13. Build Output
-The AFW build pipeline (`waf build`) produces a production-ready bundle:
-- **`dist/public/`**: Contains the static assets and the client-side JS bundle.
-- **`dist/server/`**: Contains the SSR/API route handlers.
+`esdev build` or `vite build` produces a production-ready bundle. An app with a server has two outputs:
+- **`dist/client/`**: The static assets and the client-side JS bundle (`dist/` for a site without a server).
+- **The server**: `dist/server/` with Vite; the server target's file with esdev (`dist/server.js` in the starters).
 - **Code Splitting**: Each route is automatically code-split. The main bundle contains only the runtime and shared layouts; pages are loaded dynamically.
-- **Asset Handling**: Images and fonts imported in JSX are hashed and moved to `dist/public/assets/`.
+- **Asset Handling**: Images and fonts imported in JSX are hashed and moved to the client output's `assets/`.
 
 ## 14. Environment Variables
 Public values are compiled in at build time; secrets are read at run time on the server.

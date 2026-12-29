@@ -1,7 +1,8 @@
 # API Routes
 
 > **Status:** Phase A (file-based `Request → Response` handlers) — implemented.
-> Phase B (typed server functions / loaders via the Server IR) — designed in
+> Typed server functions shipped as `*.server.{js,ts}` files
+> ([SERVER_FUNCTIONS.md](SERVER_FUNCTIONS.md)); co-locating them in components (Server IR) is designed in
 > [`ARCHITECTURE.md`](../ARCHITECTURE.md) §6, not yet built. This document is the
 > authoritative usage guide for Phase A; the user-facing contract originates in
 > [`SPEC.md`](../SPEC.md) §11.
@@ -125,12 +126,16 @@ The server composes API dispatch, loader data and page rendering explicitly;
 `esdev build` bundles its entry, and esdev starts/restarts the configured server
 in development. Static `esdev preview` serves built files; it does not run APIs.
 
-A build driver calling `emitApiBundle` emits `dist/server/api.js`, exporting:
+A build driver calling `emitApiBundle` emits `dist/server/api.js`: the generated
+`@afw/server` module, without page rendering. It exports:
 
-- `apiRoutes(request) => Response | null` — routes only.
-- `middleware` — the request-middleware runner (see [MIDDLEWARE.md](MIDDLEWARE.md)).
-- `apiHandler(request) => Response | null` — routes with middleware composed in
-  for standalone use. Do not pair it with `middleware`, or middleware runs twice.
+- `createHandler({ fallback })` — the whole Fetch handler: middleware around API routes,
+  server functions and loader data. Use this one.
+- `apiRoutes`, `serverFunctions`, `loaders`, `middleware` — its parts. The first three run
+  no pipeline middleware: a server that calls them itself must wrap them in `middleware`,
+  or guarded data is public.
+- `apiHandler(request) => Response | null` — API routes with middleware composed in. Do
+  not pair it with `middleware`, or middleware runs twice.
 
 ### Adapters
 
@@ -142,11 +147,9 @@ too, so page URLs served from `ASSETS` are still guarded:
 
 ```js
 // Cloudflare Workers / Bun / Deno
-import { apiRoutes, middleware } from "./dist/server/api.js";
-import { createFetchHandler } from "@opentf/afw/server";
+import { createHandler } from "./dist/server/api.js";
 export default {
-  fetch: createFetchHandler(apiRoutes, {
-    middleware, // omit if the app has none
+  fetch: createHandler({
     fallback: (request, env) => env.ASSETS.fetch(request), // static assets / SPA
   }),
 };
@@ -156,9 +159,9 @@ Node uses the `node:http` adapter:
 
 ```js
 import { createServer } from "node:http";
-import { apiHandler } from "./dist/server/api.js";
+import { createHandler } from "./dist/server/api.js";
 import { toNodeListener } from "@opentf/afw/server/adapters/node";
-createServer(toNodeListener(apiHandler)).listen(3000);
+createServer(toNodeListener(createHandler())).listen(3000);
 ```
 
 For a full full-stack Fetch-handler setup (entry file, static assets, platform bindings,
@@ -187,14 +190,11 @@ its own. In the esdev workflow `@opentf/afw-cli` static generation compiles the 
 values (`runtime:build`'s `mode`, esdev 0.28), `esdev test` provides them with `MODE`
 `"test"`, and `@opentf/esrun-types` types them. See SPEC.md §14.
 
-## 8. Phase B (planned)
+## 8. Beyond endpoints
 
-Typed **server functions** and **actions** callable from components. The plan is in
-[docs/SERVER_FUNCTIONS.md](SERVER_FUNCTIONS.md): `query()` and `action()` exports in
-`*.server.{js,ts}` modules, served under each folder's middleware, with compiler
-co-location (Server IR, ARCHITECTURE §4.4) as a later phase.
-
-Page **loaders** shipped ahead of Phase B in runtime/toolchain form — a
-`loader.{js,ts}` file sibling to a page, feeding the reactive `router.data`
-(see [docs/DATA.md](DATA.md)). Phase B adds the co-located `export loader`
-spelling on top of the same wire format and runtime API.
+- **Server functions** (shipped): `query()` and `action()` exports in `*.server.{js,ts}`
+  modules, served under each folder's middleware — [SERVER_FUNCTIONS.md](SERVER_FUNCTIONS.md).
+- **Page loaders** (shipped): a `loader.{js,ts}` beside a page, and `layout.loader.{js,ts}`
+  beside a layout, feeding `router.data` — [DATA.md](DATA.md).
+- **Co-location** (planned): server functions and `export loader` inside components, split by
+  the compiler (Server IR, ARCHITECTURE §4.4), on the same wire format and runtime API.
