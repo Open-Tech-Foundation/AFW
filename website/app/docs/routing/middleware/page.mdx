@@ -93,7 +93,8 @@ API routes, loaders, options, and the immutable-headers wrap pattern.
 - **`<path>/__data.json` uses the page's scope.** A guard on `/admin` also gates
   `/admin/__data.json`, so protected loader data cannot be fetched around the middleware.
 - **Non-default locale prefixes are stripped** before matching (same as loaders): `/fr/admin`
-  is governed by `app/admin/_middleware.js`.
+  is governed by `app/admin/_middleware.js`. Set the plugin's
+  [`i18n` option](/packages/afw-i18n/routing) so the server knows the locales.
 - **Static asset handling belongs to the server.** `createMiddleware` does not
   detect files or bypass dotted paths. If assets must be served before middleware,
   implement that order in the server entry or host configuration. A dotted API

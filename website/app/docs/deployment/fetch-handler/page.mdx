@@ -169,7 +169,7 @@ Same order in dev (via the proxy) and production (in your Fetch handler):
 | --- | --- |
 | `/api/todos` | `middleware` → `apiRoutes` → your `route.{js,ts}` |
 | `/dashboard` (guarded page) | `middleware` → redirect or static layer → `index.html` |
-| `/dashboard/__data.json` | `middleware` → your fallback; add loader-registry handling there for live data |
+| `/dashboard/__data.json` | `middleware` → the page's `loader.{js,ts}` |
 | `/assets/app-*.js`, `/favicon.ico` | Static layer directly (often bypasses middleware) |
 | `/`, any SPA route | `middleware` → static layer → `index.html` (SPA fallback) |
 

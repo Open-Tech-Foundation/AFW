@@ -108,9 +108,24 @@ dist/
 
 ## Server rendering (SSR) + detection
 
+Give the plugin the same locales, so the generated [`@afw/server`](/docs/deployment/server)
+answers locale URLs:
+
+```json esdev.json
+{ "plugins": [{ "module": "@opentf/esdev-plugin-afw", "options": { "i18n": { "locales": ["en", "fr", "ja"], "defaultLocale": "en" } } }] }
+```
+
+```js vite.config.js
+export default defineConfig({ plugins: [afw({ i18n: { locales: ["en", "fr", "ja"], defaultLocale: "en" } })] });
+```
+
+- **Pages** render in the locale of their URL.
+- **Loaders** run for `/fr/pricing` and get `locale: "fr"`.
+- **Middleware** that guards `/admin` also guards `/fr/admin`.
+
 An app-provided request server can derive the locale from the URL prefix and use
 `Accept-Language` or an `afw_locale` cookie to redirect a bare path to a non-default
-locale. This requires server wiring; the native compiler plugin does not install
+locale. This requires server wiring; the plugins do not install
 locale-detection middleware automatically.
 
 ## Programmatic control
