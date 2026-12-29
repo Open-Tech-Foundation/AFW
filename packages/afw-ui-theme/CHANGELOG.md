@@ -8,6 +8,7 @@
   `CircularProgress`, `Timeline`, `QRCode`, `AvatarGroup`, `Surface`, `AspectRatio` and `ActionBar`.
 - Styles for round buttons, icons on a switch, a loading alert, an avatar's status and badge, tree lines, a skipped
   step, and a select in an input group.
+- Styles for `SearchField`, `CopyButton`, character counts, dialog sizes, and an action or a spinner in a toast.
 - Styles for `DateTimePicker`, icons and counts in tabs, and vertical tabs.
 - Styles for `CommandPalette`, `ButtonGroup` and `SplitButton`.
 - Styles for icons, descriptions and groups in lists, selects and menus, shortcuts in menus, and the clear button and

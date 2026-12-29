@@ -339,6 +339,39 @@
     font-size: var(--afw-ui-text-sm);
     font-weight: 600;
   }
+  /* The control and its count are two parts in one host. */
+  [class^="afw-"]:not([class^="afw-ui-"]):has(> :is(.afw-ui-input, .afw-ui-textarea)):has(> [class^="afw-"] > .afw-ui-count) {
+    display: contents;
+  }
+  /* The count sits under the end of its control, beside the description or the error. */
+  .afw-ui-field:has(.afw-ui-count):not(:has(.afw-ui-input-group .afw-ui-count)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-auto-flow: row dense;
+    column-gap: 0.75rem;
+  }
+  .afw-ui-field:has(.afw-ui-count):not(:has(.afw-ui-input-group .afw-ui-count)) :is(.afw-ui-field-label, .afw-ui-input, .afw-ui-textarea) {
+    grid-column: 1 / -1;
+  }
+  .afw-ui-field:has(.afw-ui-count):not(:has(.afw-ui-input-group .afw-ui-count)) :is(.afw-ui-field-description, .afw-ui-field-error) {
+    grid-column: 1;
+  }
+  .afw-ui-field .afw-ui-count {
+    grid-column: 2;
+    justify-self: end;
+  }
+  .afw-ui-count {
+    flex: none;
+    white-space: nowrap;
+  }
+  .afw-ui-count {
+    color: var(--afw-ui-muted);
+    font-size: var(--afw-ui-text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+  .afw-ui-count[data-over] {
+    color: var(--afw-ui-danger);
+    font-weight: 600;
+  }
   .afw-ui-field-description {
     margin: 0;
     font-size: var(--afw-ui-text-sm);
@@ -429,6 +462,19 @@
     border: 0;
     background: transparent;
     outline: none;
+  }
+  /* SearchField has its own clear button. */
+  .afw-ui-search .afw-ui-input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .afw-ui-search-mark {
+    display: grid;
+    place-items: center;
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+  .afw-ui-search .afw-ui-input {
+    appearance: none;
   }
   .afw-ui-input-group:has(.afw-ui-input:focus-visible) {
     border-color: var(--afw-ui-accent-edge);
@@ -1433,6 +1479,22 @@
   /* A column, not a grid: a sticky part (the close button) can then follow the whole scroll. */
   .afw-ui-dialog[open] {
     display: flex;
+  }
+  .afw-ui-dialog[data-size="sm"]:not(.afw-ui-drawer) {
+    inline-size: min(24rem, calc(100vw - 2rem));
+  }
+  .afw-ui-dialog[data-size="lg"]:not(.afw-ui-drawer) {
+    inline-size: min(52rem, calc(100vw - 2rem));
+  }
+  .afw-ui-dialog[data-size="full"]:not(.afw-ui-drawer) {
+    inline-size: 100%;
+    max-inline-size: none;
+    block-size: 100dvh;
+    max-block-size: none;
+    margin: 0;
+    padding: max(1.25rem, env(safe-area-inset-top, 0px)) max(1.25rem, env(safe-area-inset-right, 0px)) max(1.25rem, env(safe-area-inset-bottom, 0px)) max(1.25rem, env(safe-area-inset-left, 0px));
+    border: 0;
+    border-radius: 0;
   }
   /* Too tall is for the dialog to scroll, not for a table or a text box in it to give way. */
   :where(.afw-ui-dialog > *, .afw-ui-dialog > * > *, .afw-ui-dialog > * > * > *) {
@@ -2726,6 +2788,27 @@
     padding: 0.25rem 0.5rem;
     border-radius: var(--afw-ui-radius-control);
     font-size: var(--afw-ui-text-sm);
+  }
+
+  /* Copy button: the word shows above it for a moment. */
+  .afw-ui-copy {
+    display: inline-flex;
+  }
+  .afw-ui-copy-icon {
+    flex: none;
+  }
+  .afw-ui-copy[data-state="copied"] .afw-ui-copy-icon {
+    color: var(--afw-ui-success);
+  }
+  .afw-ui-copy[data-state="failed"] .afw-ui-copy-icon {
+    color: var(--afw-ui-danger);
+  }
+  .afw-ui-copy-button[data-variant="filled"] .afw-ui-copy-icon {
+    color: inherit;
+  }
+  .afw-ui-copy-tip {
+    pointer-events: none;
+    white-space: nowrap;
   }
 
   /* Open/close motion for everything in the top layer: a short fade and lift. One class each:
@@ -5674,6 +5757,26 @@
   .afw-ui-toast-message {
     margin: 0;
     overflow-wrap: anywhere;
+  }
+  .afw-ui-toast > .afw-ui-spinner {
+    flex: none;
+    margin-block-start: calc((max(1.75rem, var(--afw-ui-target)) - 1em) / 2);
+  }
+  .afw-ui-toast-action {
+    flex: none;
+    max-inline-size: 10rem;
+    min-block-size: max(1.75rem, var(--afw-ui-target));
+    padding-inline: 0.625rem;
+    border: 1px solid var(--afw-ui-control-border);
+    border-radius: var(--afw-ui-radius-control);
+    background: transparent;
+    color: var(--afw-ui-ink);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .afw-ui-toast-action:hover {
+    background: var(--afw-ui-subtle);
   }
   .afw-ui-toast-close {
     flex: none;
