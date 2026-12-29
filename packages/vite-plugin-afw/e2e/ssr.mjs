@@ -143,6 +143,12 @@ export default function LazyPage() {
   await page("asset/page.jsx", `import logo from "./logo.svg";
 export default function AssetPage() { return <img id="logo" src={logo} alt="logo" />; }
 `);
+  // cors(): `localhost` and `127.0.0.1` are two origins (and two sites) for one server.
+  await page("api/shared/_middleware.js", `import { cors } from "@opentf/afw/server";
+export default cors({ origin: (origin) => new URL(origin).hostname === "localhost", credentials: true, exposeHeaders: ["x-total"] });
+`);
+  await page("api/shared/route.js", `export const PUT = async (request) => Response.json(await request.json(), { headers: { "x-total": "7" } });
+`);
   // PUBLIC_* env: the server render and the hydrated component read the same value;
   // a secret from the same .env never reaches either.
   await writeFile(join(dir, ".env"), "PUBLIC_GREETING=hello-from-env\nSECRET_TOKEN=do-not-ship-me\n");
@@ -574,6 +580,14 @@ export default function Dashboard() {
     seen.push(!!(await until(`${slot} === 'fixed /keep/fixed 0'`)) && (await evaluate("window.__keep === document.getElementById('keep')")));
     check(seen.every(Boolean), `a layout keeps its state and scroll between pages, starting at /keep/${start} (${JSON.stringify(seen)})`);
   }
+  const putTo = (url) => `fetch("${url}", { method: "PUT", credentials: "include", headers: { "content-type": "application/json" }, body: '{"n":1}' }).then(async (r) => [(await r.json()).n, r.headers.get("x-total")].join(), (e) => e.name)`;
+  const other = origin.replace("127.0.0.1", "localhost");
+  await send("Page.navigate", { url: `${other}/about` });
+  check(await until("location.hostname === 'localhost' && document.readyState === 'complete'"), "the app opens on a second origin");
+  check((await evaluate(putTo(`${origin}/api/shared`))) === "1,7", "cors(): an allowed origin sends JSON with credentials and reads an exposed header");
+  await send("Page.navigate", { url: `${origin}/about` });
+  await until("location.hostname === '127.0.0.1' && document.readyState === 'complete'");
+  check((await evaluate(putTo(`${other}/api/shared`))) === "TypeError", "cors(): the browser blocks an origin that is not allowed");
   check(errors.length === 0, `no browser errors or warnings: ${JSON.stringify(errors)}`);
 } catch (error) {
   check(false, `unexpected error: ${error?.stack ?? error}`);
