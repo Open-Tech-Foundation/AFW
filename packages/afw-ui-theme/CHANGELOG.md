@@ -9,6 +9,7 @@
 - Styles for round buttons, icons on a switch, a loading alert, an avatar's status and badge, tree lines, a skipped
   step, and a select in an input group.
 - Styles for `SearchField`, `CopyButton`, character counts, dialog sizes, and an action or a spinner in a toast.
+- Styles for `FormSection`, `FormErrors`, `List`, `Stat`, choice cards and the presets of a `DateRangePicker`.
 - Styles for `DateTimePicker`, icons and counts in tabs, and vertical tabs.
 - Styles for `CommandPalette`, `ButtonGroup` and `SplitButton`.
 - Styles for icons, descriptions and groups in lists, selects and menus, shortcuts in menus, and the clear button and
@@ -24,6 +25,7 @@
 
 ### Fixed
 
+- The label of a `RadioGroup` or `CheckboxGroup` is level with its choices. It was 2px off.
 - In a right-to-left page, the date in a `DatePicker` starts at the right, as in the other fields. It was at the left.
 - In a right-to-left page, the arrow of an open `Accordion` section points down. It pointed sideways.
 

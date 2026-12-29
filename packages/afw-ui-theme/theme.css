@@ -114,7 +114,7 @@
   /* Tones: what a part means, as five colors its variants pick from. --afw-ui-t-fill with
      --afw-ui-t-on on it, --afw-ui-t-text on the page or on --afw-ui-t-wash, and
      --afw-ui-t-line for a boundary. contrast.test.js checks every pair. */
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip, .afw-ui-ring, .afw-ui-timeline-item) {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip, .afw-ui-ring, .afw-ui-stat, .afw-ui-timeline-item) {
     --afw-ui-t-fill: var(--afw-ui-accent);
     --afw-ui-t-on: var(--afw-ui-accent-ink);
     --afw-ui-t-text: var(--afw-ui-accent-text);
@@ -123,7 +123,7 @@
     --afw-ui-t-shade: black; /* a filled part's hover mixes toward it */
   }
   .afw-ui-button:is([data-variant="outline"], [data-variant="secondary"], [data-variant="ghost"]):not([data-tone]),
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip, .afw-ui-ring, .afw-ui-timeline-item)[data-tone="neutral"] {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip, .afw-ui-ring, .afw-ui-stat, .afw-ui-timeline-item)[data-tone="neutral"] {
     --afw-ui-t-fill: var(--afw-ui-ink);
     --afw-ui-t-on: var(--afw-ui-surface);
     --afw-ui-t-text: var(--afw-ui-ink);
@@ -131,7 +131,7 @@
     --afw-ui-t-line: var(--afw-ui-control-border);
     --afw-ui-t-shade: var(--afw-ui-surface);
   }
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip, .afw-ui-ring, .afw-ui-timeline-item)[data-tone="info"] {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip, .afw-ui-ring, .afw-ui-stat, .afw-ui-timeline-item)[data-tone="info"] {
     --afw-ui-t-fill: var(--afw-ui-info);
     --afw-ui-t-on: var(--afw-ui-surface);
     --afw-ui-t-text: var(--afw-ui-info);
@@ -139,7 +139,7 @@
     --afw-ui-t-line: var(--afw-ui-info);
     --afw-ui-t-shade: var(--afw-ui-ink);
   }
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip, .afw-ui-ring, .afw-ui-timeline-item)[data-tone="success"] {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip, .afw-ui-ring, .afw-ui-stat, .afw-ui-timeline-item)[data-tone="success"] {
     --afw-ui-t-fill: var(--afw-ui-success);
     --afw-ui-t-on: var(--afw-ui-surface);
     --afw-ui-t-text: var(--afw-ui-success);
@@ -147,7 +147,7 @@
     --afw-ui-t-line: var(--afw-ui-success);
     --afw-ui-t-shade: var(--afw-ui-ink);
   }
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip, .afw-ui-ring, .afw-ui-timeline-item)[data-tone="warning"] {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip, .afw-ui-ring, .afw-ui-stat, .afw-ui-timeline-item)[data-tone="warning"] {
     --afw-ui-t-fill: var(--afw-ui-warning);
     --afw-ui-t-on: var(--afw-ui-surface);
     --afw-ui-t-text: var(--afw-ui-warning);
@@ -156,7 +156,7 @@
     --afw-ui-t-shade: var(--afw-ui-ink);
   }
   .afw-ui-button[data-variant="danger"],
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip, .afw-ui-ring, .afw-ui-timeline-item)[data-tone="danger"] {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip, .afw-ui-ring, .afw-ui-stat, .afw-ui-timeline-item)[data-tone="danger"] {
     --afw-ui-t-fill: var(--afw-ui-danger);
     --afw-ui-t-on: var(--afw-ui-on-danger);
     --afw-ui-t-text: var(--afw-ui-danger);
@@ -1342,6 +1342,96 @@
     margin: 0;
     padding: 0;
     border: 0;
+  }
+
+  /* A choice with an icon or a second line, in columns: the control, the icon, the text. */
+  :is(.afw-ui-checkbox, .afw-ui-radio)[data-rich] {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-content: start;
+    column-gap: 0;
+  }
+  :is(.afw-ui-checkbox, .afw-ui-radio)[data-rich] input {
+    margin-inline-end: var(--afw-ui-gap);
+  }
+  .afw-ui-choice-icon {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+    margin-inline-end: var(--afw-ui-gap);
+  }
+  [data-rich] > :is(.afw-ui-checkbox-label, .afw-ui-radio-label, .afw-ui-choice-description) {
+    grid-column: 3;
+  }
+  /* Side by side, as many as fit and never more than --afw-ui-cols. */
+  :is(.afw-ui-choice-group, .afw-ui-radio-group)[data-columns] {
+    grid-template-columns: repeat(auto-fit, minmax(max(min(100%, 11rem), (100% - (var(--afw-ui-cols) - 1) * var(--afw-ui-gap)) / var(--afw-ui-cols)), 1fr));
+  }
+  :is(.afw-ui-choice-group, .afw-ui-radio-group)[data-columns] > :is(.afw-ui-field-description, .afw-ui-field-error) {
+    grid-column: 1 / -1;
+  }
+  :is(.afw-ui-checkbox, .afw-ui-radio)[data-rich] {
+    row-gap: 0.125rem;
+  }
+  [data-rich] > :is(.afw-ui-checkbox-label, .afw-ui-radio-label) {
+    font-weight: 500;
+  }
+  :is(.afw-ui-choice-group-label, .afw-ui-radio-group-label) {
+    padding-inline: 0; /* level with the choices */
+  }
+  :is(.afw-ui-choice-group, .afw-ui-radio-group)[data-variant="card"] > legend {
+    padding-block-end: 0.375rem;
+  }
+  :is(.afw-ui-choice-group, .afw-ui-radio-group)[data-variant="card"] > .afw-ui-field-description {
+    margin-block-start: -0.375rem;
+  }
+  .afw-ui-choice-description {
+    color: var(--afw-ui-muted);
+    font-size: var(--afw-ui-text-sm);
+    line-height: var(--afw-ui-leading);
+  }
+  .afw-ui-choice-icon {
+    display: grid;
+    font-size: 1.25rem;
+    color: var(--afw-ui-muted);
+  }
+  /* A card: the chosen one has the accent edge, and its box or dot is filled. */
+  :is(.afw-ui-checkbox, .afw-ui-radio)[data-variant="card"] {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: var(--afw-ui-target);
+    padding: calc(0.75rem * var(--afw-ui-space));
+    border: 1px solid var(--afw-ui-control-border);
+    border-radius: var(--afw-ui-radius-overlay);
+    background: var(--afw-ui-surface);
+    transition: background-color var(--afw-ui-fast) var(--afw-ui-ease), border-color var(--afw-ui-fast) var(--afw-ui-ease);
+  }
+  :is(.afw-ui-checkbox, .afw-ui-radio)[data-variant="card"]:is(:hover, :has(:checked)) {
+    /* The muted text is too faint on a fill. */
+    --afw-ui-muted: color-mix(in srgb, var(--afw-ui-ink) 72%, var(--afw-ui-surface));
+  }
+  :is(.afw-ui-checkbox, .afw-ui-radio)[data-variant="card"]:hover:not(:has(:disabled)) {
+    background: var(--afw-ui-subtle);
+  }
+  :is(.afw-ui-checkbox, .afw-ui-radio)[data-variant="card"]:has(:checked) {
+    border-color: var(--afw-ui-accent-edge);
+    outline: 1px solid var(--afw-ui-accent-edge); /* a thicker edge, moving nothing */
+    background: var(--afw-ui-accent-wash);
+  }
+  :is(.afw-ui-checkbox, .afw-ui-radio)[data-variant="card"]:has([aria-invalid="true"]) {
+    border-color: var(--afw-ui-danger);
+  }
+  :is(.afw-ui-checkbox, .afw-ui-radio)[data-variant="card"]:has(:focus-visible) {
+    outline: var(--afw-ui-focus-width) solid var(--afw-ui-accent-edge);
+    outline-offset: 2px;
+  }
+  :is(.afw-ui-checkbox, .afw-ui-radio)[data-variant="card"] input:focus-visible {
+    outline: none;
+  }
+  :is(.afw-ui-checkbox, .afw-ui-radio)[data-variant="card"]:has(:disabled) {
+    border-color: var(--afw-ui-line);
+    color: var(--afw-ui-muted);
+    cursor: not-allowed;
   }
 
   /* Switch: one look whether the native `switch` exists or the fallback role is used.
@@ -2614,6 +2704,61 @@
     }
   }
 
+  /* Quick choices beside the calendar; above it, in a row that wraps, on a phone. */
+  .afw-ui-date-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-block-end: 0.5rem;
+    padding-block-end: 0.5rem;
+    border-block-end: 1px solid var(--afw-ui-line);
+  }
+  .afw-ui-date-preset {
+    min-block-size: max(1.75rem, var(--afw-ui-target));
+    padding: 0 0.625rem;
+    border: 0;
+    border-radius: var(--afw-ui-radius-control);
+    background: transparent;
+    color: var(--afw-ui-ink);
+    font-size: var(--afw-ui-text-sm);
+    text-align: start;
+    cursor: pointer;
+  }
+  .afw-ui-date-preset:hover {
+    background: var(--afw-ui-subtle);
+  }
+  .afw-ui-date-preset[aria-pressed="true"] {
+    background: var(--afw-ui-accent-wash);
+    color: var(--afw-ui-accent-text);
+    font-weight: 600;
+  }
+  .afw-ui-date-preset:disabled {
+    background: transparent;
+    color: var(--afw-ui-muted);
+    cursor: not-allowed;
+  }
+  @media (width < 48rem) {
+    .afw-ui-date-panel:has(.afw-ui-date-presets) {
+      inline-size: min-content;
+      min-inline-size: 100%;
+    }
+  }
+  @media (width >= 48rem) {
+    .afw-ui-date-panel {
+      display: flex;
+    }
+    .afw-ui-date-presets {
+      flex-flow: column;
+      min-inline-size: 8.5rem;
+      margin-block-end: 0;
+      margin-inline-end: 0.5rem;
+      padding-block-end: 0;
+      padding-inline-end: 0.5rem;
+      border-block-end: 0;
+      border-inline-end: 1px solid var(--afw-ui-line);
+    }
+  }
+
   /* File upload: the native input lies over the whole drop area, unseen. */
   .afw-ui-upload {
     display: grid;
@@ -3396,6 +3541,256 @@
     .afw-ui-collapsible-content[hidden] {
       overflow: clip;
     }
+  }
+
+  /* A part of a form: its title beside the fields where there is room. A floated legend is laid
+     out like any other box; left alone it would sit on the fieldset's border. */
+  .afw-ui-form-section {
+    container-type: inline-size;
+  }
+  .afw-ui-form-section-set {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+  }
+  .afw-ui-form-section-legend {
+    float: inline-start;
+  }
+  .afw-ui-form-section-fields {
+    min-inline-size: 0;
+  }
+  @container (min-width: 40rem) {
+    .afw-ui-form-section[data-layout="aside"] > .afw-ui-form-section-set {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      grid-template-rows: auto 1fr;
+      column-gap: 2rem;
+    }
+    .afw-ui-form-section[data-layout="aside"] .afw-ui-form-section-fields {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+  }
+  .afw-ui-form-section-set {
+    margin: 0;
+    padding: calc(1.5rem * var(--afw-ui-space)) 0;
+    border: 0;
+    row-gap: 0.25rem;
+    color: var(--afw-ui-ink);
+  }
+  [class^="afw-"]:has(> .afw-ui-form-section) + [class^="afw-"] > .afw-ui-form-section {
+    border-block-start: 1px solid var(--afw-ui-line);
+  }
+  .afw-ui-form-section-legend {
+    padding: 0;
+  }
+  .afw-ui-form-section-description {
+    margin: 0;
+    color: var(--afw-ui-muted);
+    font-size: var(--afw-ui-text-sm);
+    line-height: var(--afw-ui-leading);
+    text-wrap: pretty;
+  }
+  .afw-ui-form-section-fields {
+    display: grid;
+    gap: calc(1rem * var(--afw-ui-space));
+    grid-template-columns: minmax(0, 1fr);
+    margin-block-start: 0.75rem;
+  }
+  @container (min-width: 40rem) {
+    .afw-ui-form-section[data-layout="aside"] .afw-ui-form-section-fields {
+      margin-block-start: 0;
+    }
+  }
+
+  /* What to fix in a form. */
+  .afw-ui-form-errors {
+    display: grid;
+    gap: 0.375rem;
+    padding: calc(0.875rem * var(--afw-ui-space)) calc(1rem * var(--afw-ui-space));
+    border: 1px solid var(--afw-ui-danger);
+    border-radius: var(--afw-ui-radius-overlay);
+    background: var(--afw-ui-danger-wash);
+    color: var(--afw-ui-ink);
+    font-size: var(--afw-ui-text-md);
+    line-height: var(--afw-ui-leading);
+  }
+  .afw-ui-form-errors[hidden] {
+    display: none !important;
+  }
+  .afw-ui-form-errors-list {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding-inline-start: 1.25rem;
+    list-style: disc;
+  }
+  .afw-ui-form-errors-link {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--afw-ui-danger);
+    text-underline-offset: 0.2em;
+  }
+  .afw-ui-form-errors-link:hover {
+    text-decoration-thickness: 2px;
+  }
+  .afw-ui-form-errors-label {
+    font-weight: 600;
+  }
+  @media (pointer: coarse) {
+    .afw-ui-form-errors-link {
+      display: inline-block;
+      padding-block: 0.625rem;
+    }
+  }
+
+  /* List: rows with a picture, two lines and actions. */
+  /* A press anywhere on a row reaches its title; what is beside it lies above. */
+  .afw-ui-list-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .afw-ui-list-body {
+    flex: 1;
+    display: grid;
+    justify-items: start;
+    min-inline-size: 0;
+  }
+  .afw-ui-list-item[data-pressable] .afw-ui-list-title::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .afw-ui-list-item[data-pressable] .afw-ui-list-body > :not(.afw-ui-list-title, .afw-ui-list-description),
+  .afw-ui-list-actions {
+    position: relative;
+    z-index: 1;
+  }
+  .afw-ui-list-actions {
+    display: flex;
+    flex: none;
+  }
+  .afw-ui-list {
+    display: grid;
+    color: var(--afw-ui-ink);
+    font-size: var(--afw-ui-text-md);
+    line-height: var(--afw-ui-leading);
+  }
+  .afw-ui-list-item {
+    gap: 0.75rem;
+    padding: calc(0.625rem * var(--afw-ui-space)) 0.5rem;
+  }
+  .afw-ui-list:not([data-variant="plain"]) > * + * > .afw-ui-list-item {
+    border-block-start: 1px solid var(--afw-ui-line);
+  }
+  .afw-ui-list[data-variant="outlined"] {
+    border: 1px solid var(--afw-ui-line);
+    border-radius: var(--afw-ui-radius-overlay);
+    background: var(--afw-ui-surface);
+  }
+  .afw-ui-list[data-variant="outlined"] .afw-ui-list-item {
+    padding-inline: 1rem;
+  }
+  .afw-ui-list[data-variant="outlined"] > :first-child > .afw-ui-list-item {
+    border-start-start-radius: calc(var(--afw-ui-radius-overlay) - 1px);
+    border-start-end-radius: calc(var(--afw-ui-radius-overlay) - 1px);
+  }
+  .afw-ui-list[data-variant="outlined"] > :last-child > .afw-ui-list-item {
+    border-end-start-radius: calc(var(--afw-ui-radius-overlay) - 1px);
+    border-end-end-radius: calc(var(--afw-ui-radius-overlay) - 1px);
+  }
+  .afw-ui-list-icon {
+    display: grid;
+    flex: none;
+    color: var(--afw-ui-muted);
+  }
+  .afw-ui-list-title {
+    max-inline-size: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    text-align: start;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  button.afw-ui-list-title {
+    cursor: pointer;
+  }
+  .afw-ui-list-title:focus-visible {
+    outline: none;
+  }
+  .afw-ui-list-title:focus-visible::after {
+    outline: var(--afw-ui-focus-width) solid var(--afw-ui-accent-edge);
+    outline-offset: -2px;
+    border-radius: var(--afw-ui-radius-control);
+  }
+  .afw-ui-list-item[data-pressable]:hover {
+    background: var(--afw-ui-subtle);
+    --afw-ui-muted: color-mix(in srgb, var(--afw-ui-ink) 72%, var(--afw-ui-subtle));
+  }
+  :is(.afw-ui-list-description, .afw-ui-list-meta) {
+    color: var(--afw-ui-muted);
+    font-size: var(--afw-ui-text-sm);
+    overflow-wrap: anywhere;
+  }
+  .afw-ui-list-meta {
+    flex: none;
+    max-inline-size: 40%;
+    text-align: end;
+  }
+  .afw-ui-list-actions {
+    gap: 0.25rem;
+  }
+
+  /* Stat: the number is the loudest thing in it. */
+  .afw-ui-stat {
+    display: grid;
+    gap: 0.125rem;
+    align-content: start;
+    margin: 0;
+    color: var(--afw-ui-ink);
+    font-size: var(--afw-ui-text-sm);
+    line-height: var(--afw-ui-leading);
+    --afw-ui-stat-size: var(--afw-ui-text-3xl);
+  }
+  .afw-ui-stat[data-size="sm"] {
+    --afw-ui-stat-size: var(--afw-ui-text-2xl);
+  }
+  .afw-ui-stat[data-size="lg"] {
+    --afw-ui-stat-size: var(--afw-ui-text-display);
+  }
+  .afw-ui-stat-label {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: var(--afw-ui-muted);
+    font-weight: 500;
+  }
+  .afw-ui-stat dd {
+    margin: 0;
+  }
+  .afw-ui-stat-value {
+    font-size: var(--afw-ui-stat-size);
+    font-weight: 600;
+    line-height: var(--afw-ui-leading-tight);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  .afw-ui-stat-foot {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.375rem;
+    color: var(--afw-ui-muted);
+  }
+  .afw-ui-stat-change {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--afw-ui-t-text);
+    font-weight: 600;
   }
 
   /* Timeline: a mark for each event and the line between them. */
