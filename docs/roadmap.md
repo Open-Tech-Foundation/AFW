@@ -107,6 +107,7 @@ Both workflows compile the same `app/` through `@opentf/afw-build` (ARCHITECTURE
     * [x] Lists and menus: icons, descriptions, groups, shortcuts, clearable and loading.
     * [x] CommandPalette, ButtonGroup, SplitButton.
     * [x] Your own look with Tailwind alone: `classes` for every part, `layout.css`, STYLING.md and an app that proves it.
+    * [x] SearchField, CopyButton, character counts, dialog sizes, and toasts with an action or that follow some work.
     * [x] DateTimePicker; tabs with icons and counts, vertical, or scrolling.
     * [ ] Input and layout: ColorPicker, transfer list, mentions, Toolbar, virtualized grid.
     * [x] NavBar; a sidebar that collapses to icons; ResizablePanels; VirtualList.
