@@ -29,7 +29,8 @@ export function createAfwAppPlugin({ appDir = "app", exclude = [], routes = true
   };
   const compiler = createAfwPlugin({ ...options, failOnError, getCompiler, shapeOf: shapeOfModule });
   const routing = createAfwRoutes({ appDir, exclude, shapeOf: shapeOfRoot, typedRoutes });
-  const server = createAfwServer({ appDir, exclude, getCompiler, shapeOf: shapeOfRoot, i18n });
+  const stubbed = new Set(); // `.server` modules this build's browser code calls
+  const server = createAfwServer({ appDir, exclude, getCompiler, shapeOf: shapeOfRoot, i18n, onStub: (file) => stubbed.add(file) });
   return {
     ...compiler,
     transform: {
@@ -49,6 +50,11 @@ export function createAfwAppPlugin({ appDir = "app", exclude = [], routes = true
         const report = await links.report({ locales: i18n?.locales });
         if (report && links.fails) ctx.error(report);
         if (report) ctx.warn(report);
+        // Not an error, as in the Vite plugin: another tool may bundle the server, and
+        // `--target` builds a part. Without one, every call fails in the browser.
+        if (stubbed.size && Object.values(targets).every((target) => target.platform === "browser")) {
+          ctx.warn(`server functions need a server, and this build has no server target: ${[...stubbed].sort().join(", ")}`);
+        }
         if (!prerender) return;
         const [shape, ...others] = await shapes.built();
         if (!shape || others.length) return; // several apps in one build: which is the site is not ours to say
@@ -61,6 +67,7 @@ export function createAfwAppPlugin({ appDir = "app", exclude = [], routes = true
     start: {
       handler() {
         shapes.reset();
+        stubbed.clear();
       },
     },
     resolve: {

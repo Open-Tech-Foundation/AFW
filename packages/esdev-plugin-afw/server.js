@@ -36,9 +36,10 @@ export const SERVER_RESOLVE_IDS = [SERVER_ID, DOCUMENT_ID];
 /**
  * `resolve` / `load` handlers. `getCompiler()` returns the running `afwc serve`
  * client, shared with the JSX transform. `i18n`: the locale prefixes the server's
- * middleware, loaders and pages strip.
+ * middleware, loaders and pages strip. `onStub(file)` hears of each `.server` module
+ * browser code imports.
  */
-export function createAfwServer({ appDir = "app", exclude = [], getCompiler, pages = false, shapeOf = null, i18n = null }) {
+export function createAfwServer({ appDir = "app", exclude = [], getCompiler, pages = false, shapeOf = null, i18n = null, onStub = null }) {
   const listExports = async (file) => serverExports(await getCompiler(), file, await esdevHost.readText(file));
   return {
     async resolve(source, importer, ctx) {
@@ -67,6 +68,7 @@ export function createAfwServer({ appDir = "app", exclude = [], getCompiler, pag
       if (!SERVER_MODULE_FILE.test(id) || ctx?.platform !== "browser") return null;
       const root = await resolveAppRoot(esdevHost, appDir, id);
       if (!id.startsWith(`${root}/`)) throw new Error(`${id}: server modules must be inside the app directory (${root})`);
+      onStub?.(id);
       return { code: serverFunctionStub(root, id, await listExports(id)), type: "js" };
     },
   };

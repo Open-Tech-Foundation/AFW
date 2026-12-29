@@ -15,7 +15,7 @@ import { closeCompilers, resolveCompiler, startCompilerServer } from "../compile
 import { esdevHost } from "../host.js";
 import { afwPlugin } from "../plugin.js";
 import { isUnpublishedPage } from "../routes.js";
-import { clientRouteFiles, discoverRouteConfigs, readRouteConfigs, resolveRoutePolicies, staticPathConfigs } from "@opentf/afw-build";
+import { clientRouteFiles, discoverParams, discoverRouteConfigs, discoverServerModules, readRouteConfigs, resolveRoutePolicies, serverExports, serverModule, staticPathConfigs } from "@opentf/afw-build";
 
 export { closeCompilers, resolveCompiler };
 
@@ -301,12 +301,6 @@ export function loaderRoutePath(filePath, appDir) {
   return r === "" ? "/" : r;
 }
 
-/** The route of every `page.*` under `appDir` (folder = URL). */
-async function pageRoutesOf(appDir, exclude) {
-  const pages = (await discoverPages(appDir, exclude)).filter((p) => /\/page\.[^/]+$/.test(p));
-  return pages.map((p) => stripAppPrefix(p, appDir).replace(/\/page\.[^/]+$/, "") || "/").sort();
-}
-
 /**
  * Detect folders that hold both a `page.*` and a `route.*` — they'd resolve to the
  * same URL. Returns the conflicting `{ path, page, route }` entries (empty = none).
@@ -379,136 +373,83 @@ export async function assertNoRouteConflicts(appDir, exclude = new Set()) {
 }
 
 /**
- * Entry source for the API/middleware server bundle: statically import every
- * route + middleware module (keyed by absolute path so scopes/routes derive from
- * the path), then export three composed handlers. Mirrors `serverEntrySource`
- * for the page/SSG bundle.
- *
- *   apiHandler  — routes with the API-scoped middleware composed in (standalone /
- *                 legacy adapter use, where nothing else runs the middleware);
- *   apiRoutes   — routes only, for servers that run `middleware` themselves at
- *                 pipeline level — middleware must not run twice;
- *   middleware  — the `createMiddleware` runner governing the whole request
- *                 pipeline (pages, endpoints, loader data — docs/MIDDLEWARE.md).
- */
-export function apiEntrySource({ routes, middleware }, appDir, i18n = null) {
-  const rImports = routes.map((p, i) => `import * as r${i} from ${JSON.stringify(p)};`).join("\n");
-  const mImports = middleware.map((p, i) => `import * as m${i} from ${JSON.stringify(p)};`).join("\n");
-  const rMap = routes.map((p, i) => `  [${JSON.stringify(p)}]: r${i},`).join("\n");
-  const mMap = middleware.map((p, i) => `  [${JSON.stringify(p)}]: m${i},`).join("\n");
-  // `appDir` pins the exact prefix to strip from the keys — route derivation stays
-  // correct for folders whose name starts with "app" and for nested app/app dirs.
-  // `i18n` lets middleware scope matching strip a non-default locale prefix.
-  const i18nOpt =
-    i18n && Array.isArray(i18n.locales) && i18n.locales.length
-      ? `, i18n: ${JSON.stringify({ locales: i18n.locales, defaultLocale: i18n.defaultLocale })}`
-      : "";
-  const opts = appDir ? `{ appDir: ${JSON.stringify(appDir)}${i18nOpt} }` : `{${i18nOpt.replace(/^,\s*/, " ")} }`;
-  return (
-    `import { createApiHandler, createMiddleware } from "@opentf/afw/server";\n` +
-    `${rImports}\n${mImports}\n` +
-    `const routeModules = {\n${rMap}\n};\n` +
-    `const middlewareModules = {\n${mMap}\n};\n` +
-    `export const apiHandler = createApiHandler(routeModules, middlewareModules, ${opts});\n` +
-    `export const apiRoutes = createApiHandler(routeModules, {}, ${opts});\n` +
-    `export const middleware = createMiddleware(middlewareModules, ${opts});\n`
-  );
-}
-
-/**
- * Emit the API handler bundle to `outDir/api.js` for production/deploy (SPEC §13,
- * `dist/server/`). This writes a persistent, self-contained ESM module that
- * exports `apiHandler` / `apiRoutes` / `middleware` (see `apiEntrySource`) — the
- * runtime dispatchers are bundled in; npm/node deps stay external and resolve at
- * the deploy target. A deploy adapter (`server/adapters/`) imports this file and
- * hands requests to the handlers. Returns `{ routes, middleware }`, or `null`
- * when the project has neither API routes nor middleware.
- */
-export async function emitApiBundle({ root, appDir, afwEntry, exclude, i18n, outDir }) {
-  const discovered = await discoverApiRoutes(appDir, exclude);
-  if (discovered.routes.length === 0 && discovered.middleware.length === 0) return null;
-
-  const tmp = join(root, ".afw-api-build");
-  await mkdirp(tmp);
-  const entry = join(tmp, "api-entry.js");
-  await writeFile(entry, apiEntrySource(discovered, appDir, i18n));
-
-  await mkdirp(outDir);
-  const bundle = await build({
-    input: entry,
-    platform: "node",
-    resolve: { alias: await afwAliases(afwEntry), extensions: EXTENSIONS },
-    external: (id) => !id.startsWith(".") && !id.startsWith("/") && !id.startsWith("@opentf/afw"),
-    ...ENV_COMPILE(root),
-  });
-  try {
-    await bundle.write({ dir: outDir, format: "esm", entryFileNames: "api.js" });
-  } finally {
-    await bundle.close();
-  }
-  await rmrf(tmp);
-  return { routes: discovered.routes, middleware: discovered.middleware };
-}
-
-/**
- * `import.meta.env` for a server bundle, as `esdev build` compiles it into the browser one:
  * `MODE`, `DEV`, `PROD` and the `PUBLIC_*` values from the project's `.env`, then the
  * environment (`runtime:build`'s `mode`). `cwd` is the project root: the build's default is
  * the entry's own directory, a temporary one here. Other variables are never compiled in.
  */
 const ENV_COMPILE = (root) => ({ mode: "production", cwd: root });
 
-/**
- * Entry source for the loader bundle (docs/DATA.md): statically import every
- * `loader.{js,ts}` module (keyed by absolute path so the registry derives each
- * route from it) and export the composed registry. Mirrors `apiEntrySource`.
- */
-export function loaderEntrySource(loaderFiles, appDir, i18n = null, pageRoutes = []) {
-  const imports = loaderFiles.map((p, i) => `import * as l${i} from ${JSON.stringify(p)};`).join("\n");
-  const map = loaderFiles.map((p, i) => `  [${JSON.stringify(p)}]: l${i},`).join("\n");
-  const i18nOpt =
-    i18n && Array.isArray(i18n.locales) && i18n.locales.length
-      ? `, i18n: ${JSON.stringify({ locales: i18n.locales, defaultLocale: i18n.defaultLocale })}`
-      : "";
-  // `pageRoutes`: a page beneath a layout.loader.* matches without a loader of its own.
-  const pagesOpt = pageRoutes.length ? `, pageRoutes: ${JSON.stringify(pageRoutes)}` : "";
-  const opts = `\n{ appDir: ${JSON.stringify(appDir ?? "")}${i18nOpt}${pagesOpt} },\n`;
-  return (
-    `import { createLoaderRegistry } from "@opentf/afw/server";\n` +
-    `${imports}\n` +
-    `export const loaders = createLoaderRegistry(\n{\n${map}\n},${opts});\n`
-  );
+// Bundled into a server bundle: the framework, and its codec, which an app does not install.
+const isBundled = (id) => id.startsWith(".") || id.startsWith("/") || id.startsWith("@opentf/afw") || id === "@opentf/serialize";
+
+/** The host as the server module's discovery sees the app: without `exclude`d folders, at any
+ *  depth, and without the files `hides` names. */
+const appView = (exclude = new Set(), hides = null) => ({
+  ...esdevHost,
+  readDir: async (dir) => (await esdevHost.readDir(dir)).filter((e) => (e.isDir ? !exclude.has(e.name) : !hides?.test(e.name))),
+});
+
+/** Bundle the generated server module (`serverModule`, what `@afw/server` is) to `outDir/file`. */
+async function emitServerModule({ root, appDir, afwEntry, i18n, outDir, host, file, tmpName, listExports }) {
+  const { code } = await serverModule(host, appDir, { i18n, listExports });
+  const tmp = join(root, tmpName);
+  await mkdirp(tmp);
+  try {
+    const entry = join(tmp, `entry-${file}`);
+    await writeFile(entry, code);
+    await mkdirp(outDir);
+    const bundle = await build({
+      input: entry,
+      platform: "node",
+      resolve: { alias: await afwAliases(afwEntry), extensions: EXTENSIONS },
+      external: (id) => !isBundled(id),
+      ...ENV_COMPILE(root),
+    });
+    try {
+      await bundle.write({ dir: outDir, format: "esm", entryFileNames: file });
+    } finally {
+      await bundle.close();
+    }
+  } finally {
+    await rmrf(tmp);
+  }
 }
 
 /**
- * Emit the loader bundle to `outDir/loaders.js` for production (`dist/server/`,
- * next to `api.js`). The prerender runs these loaders at build time; a deploy
- * server can import the same file to serve `<path>/__data.json`. Returns `{ files }`, or `null` when
- * the app has no loader files.
+ * Emit the app's server to `outDir/api.js`, for a deploy adapter: the module a server target
+ * gets as `@afw/server`, without page rendering. `createHandler` is the whole Fetch handler
+ * (middleware, API routes, server functions, loader data); `apiHandler`, `apiRoutes`,
+ * `middleware`, `serverFunctions` and `loaders` are its parts. npm and node dependencies stay
+ * external and resolve at the deploy target. Returns `{ routes, middleware }`, or null when the
+ * app has nothing for a server to run.
+ *
+ * An app with server functions starts a compiler: call `closeCompilers()` when the build is done.
+ */
+export async function emitApiBundle({ root, appDir, afwEntry, exclude, i18n, outDir }) {
+  const host = appView(exclude);
+  const [discovered, loaders, functions] = await Promise.all([
+    discoverApiRoutes(appDir, exclude), discoverLoaders(appDir, exclude), discoverServerModules(host, appDir),
+  ]);
+  if (![discovered.routes, discovered.middleware, loaders, functions].some((files) => files.length)) return null;
+  let compiler = null;
+  const listExports = async (file) => {
+    compiler ??= resolveCompiler().then(({ afwc }) => startCompilerServer(afwc));
+    return serverExports(await compiler, file, await readText(file));
+  };
+  await emitServerModule({ root, appDir, afwEntry, i18n, outDir, host, file: "api.js", tmpName: ".afw-api-build", listExports });
+  return discovered;
+}
+
+/**
+ * Emit the loader registry to `outDir/loaders.js` (its `loaders` export), which the prerender
+ * runs at build time. API routes and middleware are left out, so a build never runs their
+ * code. Returns `{ files }`, or null when the app has no loader files.
  */
 export async function emitLoaderBundle({ root, appDir, afwEntry, exclude, i18n, outDir }) {
   const files = await discoverLoaders(appDir, exclude);
   if (files.length === 0) return null;
-
-  const tmp = join(root, ".afw-loaders-build");
-  await mkdirp(tmp);
-  const entry = join(tmp, "loaders-entry.js");
-  await writeFile(entry, loaderEntrySource(files, appDir, i18n, await pageRoutesOf(appDir, exclude ?? new Set())));
-
-  await mkdirp(outDir);
-  const bundle = await build({
-    input: entry,
-    platform: "node",
-    resolve: { alias: await afwAliases(afwEntry), extensions: EXTENSIONS },
-    external: (id) => !id.startsWith(".") && !id.startsWith("/") && !id.startsWith("@opentf/afw"),
-    ...ENV_COMPILE(root),
-  });
-  try {
-    await bundle.write({ dir: outDir, format: "esm", entryFileNames: "loaders.js" });
-  } finally {
-    await bundle.close();
-  }
-  await rmrf(tmp);
+  const host = appView(exclude, /^(?:route|_middleware)\.(?:jsx?|tsx?)$/);
+  await emitServerModule({ root, appDir, afwEntry, i18n, outDir, host, file: "loaders.js", tmpName: ".afw-loaders-build" });
   return { files };
 }
 
@@ -547,11 +488,16 @@ export function cssPlugin() {
  * The prerender bundle's entry. `clientFiles` (route files whose folder's `_config.js`
  * says `render: "client"`) are registered as `clientRoute()` and never imported, so their
  * browser-only code stays out of the server bundle; `staticPaths` (`[route, configFile]`)
- * registers each `_config.js`'s `paths`.
+ * registers each `_config.js`'s `paths`; `params` lists the `_params` files, whose schemas
+ * check a page's params as they do in the browser and on a server.
  */
-export function serverEntrySource(pages, i18n = null, { clientFiles = new Set(), staticPaths = [] } = {}) {
+export function serverEntrySource(pages, i18n = null, { clientFiles = new Set(), staticPaths = [], params = [] } = {}) {
   const imports = pages.map((p, i) => (clientFiles.has(p) ? null : `import * as p${i} from ${JSON.stringify(p)};`)).filter(Boolean).join("\n");
-  const map = pages.map((p, i) => `  [${JSON.stringify(p)}]: ${clientFiles.has(p) ? "clientRoute()" : `p${i}`},`).join("\n");
+  const map = [
+    ...pages.map((p, i) => `  [${JSON.stringify(p)}]: ${clientFiles.has(p) ? "clientRoute()" : `p${i}`},`),
+    ...params.map((p, i) => `  [${JSON.stringify(p)}]: q${i},`),
+  ].join("\n");
+  const checks = params.map((p, i) => `import * as q${i} from ${JSON.stringify(p)};\n`).join("");
   const paths = staticPaths.map(([, file], i) => `import sp${i} from ${JSON.stringify(file)};`).join("\n");
   // i18n: the server-side router needs the locales too — so renderRoute can strip
   // a `/fr/...` prefix to match the route table and set router.locale for `t()`
@@ -565,6 +511,7 @@ export function serverEntrySource(pages, i18n = null, { clientFiles = new Set(),
   return (
     `${imports}\n` +
     (paths ? `${paths}\n` : "") +
+    checks +
     `import { ${named} } from "@opentf/afw/server";\n` +
     `export { renderRoute, renderHead, collectRoutePaths, resolveMetadata } from "@opentf/afw/server";\n` +
     i18nCall +
@@ -607,7 +554,8 @@ export async function buildServerBundle({
   const tmp = join(root, tmpName);
   await mkdirp(tmp);
   const entry = join(tmp, "ssg-entry.js");
-  await writeFile(entry, serverEntrySource(pages, i18n, policies ?? await routePolicies({ appDir, pages, afwc })));
+  const params = (await discoverParams(esdevHost, appDir)).map(([, file]) => file);
+  await writeFile(entry, serverEntrySource(pages, i18n, { ...(policies ?? await routePolicies({ appDir, pages, afwc })), params }));
 
   const bundle = await build({
     input: entry,

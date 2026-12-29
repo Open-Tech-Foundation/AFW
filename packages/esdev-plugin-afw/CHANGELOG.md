@@ -12,6 +12,16 @@
 
 - `i18n` also gives the broken-link check its locales, and a static site the pages of each locale. A static
   site without the option still reads `i18n` from `afw.config.js`.
+- `emitApiBundle` writes the whole server: `dist/server/api.js` also exports `createHandler`,
+  `serverFunctions` and `loaders`, and is written for an app that has only loaders or server functions.
+- A build whose browser code calls server functions, but that has no server target, says so.
+
+### Fixed
+
+- `emitApiBundle` left out server functions, so a deployment built with it answered them with `404`. The
+  middleware of a route group (`app/(app)/_middleware.js`) covered every page instead of the group's.
+- A static site's pages and loaders get params checked by `_params.{js,ts}`, as in the browser and on a
+  server. They got the raw strings.
 
 ## [0.17.0] - 2026-12-26
 

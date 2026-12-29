@@ -159,6 +159,26 @@ test("an app with API routes but no server in this build is not prerendered, and
   });
 });
 
+test("server functions called from a build with no server target are named", async () => {
+  const files = {
+    "app/_config.js": 'export default { render: "client" };',
+    "app/data.server.js": 'import { query } from "@opentf/afw/server"; export const one = query(async () => 1);',
+    "app/page.jsx": 'import { one } from "./data.server.js"; export default function Home() { return <button onclick={() => one()}>1</button>; }',
+  };
+  await project({ files }, async ({ build }) => {
+    const { ok, log } = await build();
+    if (!ok) throw new Error(log);
+    expect(log).toContain("server functions need a server");
+    expect(log).toContain("app/data.server.js");
+  });
+  const server = { "server.js": 'import { createHandler } from "@afw/server"; export default { fetch: createHandler({}) };' };
+  await project({ files: { ...files, ...server }, targets: { ...WEB, server: { entry: "server.js", out: "out/server.js" } } }, async ({ build }) => {
+    const { ok, log } = await build();
+    if (!ok) throw new Error(log);
+    expect(log.includes("server functions need a server")).toBe(false);
+  });
+});
+
 // esdev 0.32 holds a command for a second when a plugin's modules use top-level `await`.
 test("no module the plugin loads uses top-level await", async () => {
   const dirs = ["packages/esdev-plugin-afw", "packages/esdev-plugin-afw/site", "packages/afw-build", "packages/afw-cli/src", "packages/afw-docs/build", "packages/afw-docs/build/hosts"];

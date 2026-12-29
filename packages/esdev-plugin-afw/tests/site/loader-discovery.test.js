@@ -1,6 +1,6 @@
 // Unit tests for the route-loader toolchain plumbing (docs/DATA.md): discovery of
 // `loader.{js,ts}` files, route derivation, misplacement detection, the generated
-// loader entry source, and the `#__afw_data` shell injection.
+// and the `#__afw_data` shell injection. The bundles are in server-bundle.test.js.
 
 import { join } from "runtime:path";
 
@@ -11,7 +11,6 @@ import {
   detectLoaderConflicts,
   discoverLoaders,
   injectRouteData,
-  loaderEntrySource,
   loaderRoutePath,
 } from "../../site/shared.js";
 
@@ -77,21 +76,6 @@ describe("detectLoaderConflicts", () => {
   });
 });
 
-describe("generated entry sources", () => {
-  test("loaderEntrySource imports every loader and builds the registry", () => {
-    const src = loaderEntrySource(["/a/app/todos/loader.js", "/a/app/x/loader.ts"], "/a/app", {
-      locales: ["en", "fr"],
-      defaultLocale: "en",
-    });
-    expect(src).toContain(`import { createLoaderRegistry } from "@opentf/afw/server";`);
-    expect(src).toContain(`import * as l0 from "/a/app/todos/loader.js";`);
-    expect(src).toContain(`["/a/app/x/loader.ts"]: l1,`);
-    expect(src).toContain(`appDir: "/a/app"`);
-    expect(src).toContain(`"defaultLocale":"en"`);
-    expect(src).toContain(`export const loaders = createLoaderRegistry(`);
-  });
-});
-
 describe("injectRouteData", () => {
   const SHELL = `<html><body><div id="app"></div></body></html>`;
 
@@ -137,10 +121,5 @@ describe("layout loaders", () => {
     await lfile("lonely/page.jsx", "export default () => {}");
     const conflicts = await detectLoaderConflicts(lapp);
     expect(conflicts.map((c) => [c.route, c.reason])).toEqual([["/lonely", "has no sibling layout.* to feed"]]);
-  });
-
-  test("the loader entry passes the page routes to the registry", () => {
-    const src = loaderEntrySource([join(lapp, "dash/layout.loader.js")], lapp, null, ["/", "/dash", "/dash/settings"]);
-    expect(src).toContain('pageRoutes: ["/","/dash","/dash/settings"]');
   });
 });
