@@ -16,6 +16,11 @@
   `serverFunctions` and `loaders`, and is written for an app that has only loaders or server functions.
 - A build whose browser code calls server functions, but that has no server target, says so.
 
+### Changed
+
+- Browser code that imports `node:*` or `runtime:*`, itself or through a package such as a database driver, is an
+  error that names the file. The page did not load. `import("node:fs")` behind a check still works.
+
 ### Fixed
 
 - `emitApiBundle` left out server functions, so a deployment built with it answered them with `404`. The

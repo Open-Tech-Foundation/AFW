@@ -196,3 +196,30 @@ test("loaders get env and ctx, for the page and for its data; a page may import 
     await remove(dir, { recursive: true });
   }
 });
+
+test("browser code that imports a server-only module fails the build, and names the file", async () => {
+  const { dir, app } = await fixture();
+  try {
+    const client = (code) => write(join(dir, "client.js"), code);
+    await mkdir(join(dir, "node_modules/fakepg"), { recursive: true });
+    await write(join(dir, "node_modules/fakepg/package.json"), '{"name":"fakepg","type":"module","main":"index.js"}');
+    await write(join(dir, "node_modules/fakepg/index.js"), 'import net from "node:net"; export default net;');
+    await mkdir(join(app, "lib"), { recursive: true });
+    await write(join(app, "lib/db.js"), 'import { connect } from "runtime:db"; export const db = () => connect("x"); export const name = (u) => u.first;');
+    await client('import { name } from "./app/lib/db.js"; console.log(name({}));');
+    await expect(bundleCode(join(dir, "client.js"), "browser")).rejects.toThrow(/"runtime:db", imported by .*app\/lib\/db\.js/);
+    // A package that needs the server, such as a database driver.
+    await client('import pg from "fakepg"; console.log(pg);');
+    await expect(bundleCode(join(dir, "client.js"), "browser")).rejects.toThrow(/"node:net", imported by .*fakepg\/index\.js/);
+    // Fine: a guarded dynamic import, the same file in a server build, and a .server module.
+    await client('export const read = () => (globalThis.process ? import("node:fs") : null); console.log(read);');
+    expect(await bundleCode(join(dir, "client.js"), "browser")).toContain("node:fs");
+    await client('import { name } from "./app/lib/db.js"; console.log(name({}));');
+    expect(await bundleCode(join(dir, "client.js"), "server")).toContain("runtime:db");
+    await write(join(app, "db.server.js"), 'import { connect } from "runtime:db"; import { query } from "@opentf/afw/server"; export const rows = query(async () => connect("x"));');
+    await client('import { rows } from "./app/db.server.js"; console.log(rows);');
+    expect(await bundleCode(join(dir, "client.js"), "browser")).not.toContain("runtime:db");
+  } finally {
+    await remove(dir, { recursive: true });
+  }
+});

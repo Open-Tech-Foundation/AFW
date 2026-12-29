@@ -4,7 +4,7 @@ import { SERVER_LOAD_FILTER, SERVER_RESOLVE_IDS, createAfwServer } from "./serve
 import { createAppShape, devRenders } from "./policy.js";
 import { esdevHost } from "./host.js";
 import { env } from "runtime:process";
-import { SOURCE_FILTER, createLinkCheck, resolveAppRoot } from "@opentf/afw-build";
+import { SERVER_ONLY_IMPORT, SOURCE_FILTER, createLinkCheck, resolveAppRoot, serverOnlyImportError } from "@opentf/afw-build";
 
 // The default package entry is the plugin a starter lists in esdev.json.
 // Named compiler/routes factories remain available for custom build drivers.
@@ -31,6 +31,7 @@ export function createAfwAppPlugin({ appDir = "app", exclude = [], routes = true
   const routing = createAfwRoutes({ appDir, exclude, shapeOf: shapeOfRoot, typedRoutes });
   const stubbed = new Set(); // `.server` modules this build's browser code calls
   const server = createAfwServer({ appDir, exclude, getCompiler, shapeOf: shapeOfRoot, i18n, onStub: (file) => stubbed.add(file) });
+  const serverOnly = new Map(); // server-only specifier → the browser modules that import it
   return {
     ...compiler,
     transform: {
@@ -41,6 +42,22 @@ export function createAfwAppPlugin({ appDir = "app", exclude = [], routes = true
           links.record(getLinkCompiler, await resolveAppRoot(esdevHost, appDir, file), file, code);
         }
         return compiler.transform.handler(code, id, ctx);
+      },
+    },
+    // What the browser build still imports from outside itself. Only static imports are
+    // listed, so a guarded `import("node:fs")` passes.
+    bundle: {
+      handler(files, ctx) {
+        if (ctx?.platform !== "browser" || ctx.command === "test") return;
+        const found = new Map();
+        for (const chunk of files) {
+          for (const source of chunk.imports ?? []) {
+            if (!SERVER_ONLY_IMPORT.test(source)) continue;
+            const importers = [...(serverOnly.get(source) ?? [])].filter((file) => chunk.moduleIds.includes(file));
+            found.set(source, new Set([...(found.get(source) ?? []), ...importers]));
+          }
+        }
+        if (found.size) ctx.error(serverOnlyImportError([...found].map(([source, importers]) => ({ source, importers: [...importers] })), esdevHost.cwd()));
       },
     },
     // `esdev build`, once every target is built: links no page answers, then a static
@@ -68,11 +85,16 @@ export function createAfwAppPlugin({ appDir = "app", exclude = [], routes = true
       handler() {
         shapes.reset();
         stubbed.clear();
+        serverOnly.clear();
       },
     },
     resolve: {
-      filter: { id: /^(?:@afw\/routes|@afw\/server|@opentf\/afw-build\/document|@opentf\/afw(?:\/runtime)?)$/ },
+      filter: { id: new RegExp(`^(?:@afw/routes|@afw/server|@opentf/afw-build/document|@opentf/afw(?:/runtime)?)$|${SERVER_ONLY_IMPORT.source}`) },
       handler(source, importer, ctx) {
+        if (SERVER_ONLY_IMPORT.test(source)) {
+          if (ctx?.platform === "browser" && importer) serverOnly.set(source, (serverOnly.get(source) ?? new Set()).add(importer));
+          return null; // recorded only: an alias or a package of that name may answer it
+        }
         if (source === "@afw/routes") return routing.resolve.handler(source, importer);
         if (SERVER_RESOLVE_IDS.includes(source)) return server.resolve(source, importer, ctx);
         return compiler.resolve.handler(source, importer, ctx);
