@@ -42,6 +42,7 @@ export { Combobox } from "./components/Combobox.jsx";
 export { Listbox } from "./components/Listbox.jsx";
 export { Calendar } from "./components/Calendar.jsx";
 export { DatePicker, DateRangePicker } from "./components/DatePicker.jsx";
+export { DateTimePicker } from "./components/DateTimePicker.jsx";
 export { TimePicker } from "./components/TimePicker.jsx";
 export { FileUpload } from "./components/FileUpload.jsx";
 export { MultiSelect } from "./components/MultiSelect.jsx";

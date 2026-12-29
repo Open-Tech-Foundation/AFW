@@ -20,6 +20,8 @@
 - Options of `Combobox`, `MultiSelect` and `Listbox` take an `icon`, a `description` and a `group`. Typing finds the
   description too.
 - `Select` takes the same `options`, and a `placeholder`. Browsers that cannot draw icons in a select show the names.
+- `DateTimePicker`: the browser's date and time input, with a calendar and a list of times beside it.
+- `icon` and `count` on `Tab`, and `orientation="vertical"` on `Tabs`: a column of tabs beside the panels.
 - `CommandPalette`: the actions of an app behind one search field, opened with Ctrl+K (⌘K on a Mac) or a button.
 - `ButtonGroup`: buttons drawn as one. `SplitButton`: an action, and beside it a menu of others like it.
 - `clearable` and `loading` on `Combobox` and `MultiSelect`.
@@ -28,6 +30,7 @@
 ### Changed
 
 - `MenuRadioGroup` shows its `label` above the choices. It was only read by screen readers.
+- A `TabList` that doesn't fit brings the selected tab into view, also when it is selected from script.
 - The list of `Combobox` and `MultiSelect` is made of `<div>`s, not `<ul>` and `<li>`. The class names are the same.
 
 ### Fixed

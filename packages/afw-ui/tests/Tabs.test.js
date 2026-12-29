@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "runtime:test";
 import { render } from "@opentf/afw-test";
-import { Basic } from "./fixtures/TabsDemo.jsx";
+import { Basic, Column } from "./fixtures/TabsDemo.jsx";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const key = (el, k) => el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
@@ -83,5 +83,30 @@ describe("Tabs", () => {
     view.panels()[3].dispatchEvent(new Event("beforematch"));
     await tick();
     expectSelected(view, 3);
+  });
+});
+
+describe("Tabs in a column, with icons and counts", () => {
+  test("up and down move, left and right don't", async () => {
+    const view = render(Column, {});
+    await tick();
+    const list = view.container.querySelector('[role="tablist"]');
+    expect(list.getAttribute("aria-orientation")).toBe("vertical");
+    expect(list.getAttribute("focusgroup")).toBe("tablist nomemory block");
+    const [a, b] = view.container.querySelectorAll('[role="tab"]');
+    a.focus();
+    key(a, "ArrowRight");
+    expect(document.activeElement).toBe(a);
+    key(a, "ArrowDown");
+    expect(document.activeElement).toBe(b);
+    key(b, "ArrowDown");
+    expect(document.activeElement).toBe(a); // wraps
+  });
+  test("an icon is silent, a count of 0 shows, and a plain tab has neither", () => {
+    const view = render(Column, {});
+    const [a, b] = view.container.querySelectorAll('[role="tab"]');
+    expect(a.querySelector(".afw-ui-tab-icon").getAttribute("aria-hidden")).toBe("true");
+    expect(a.textContent).toBe("General 0");
+    expect(b.children.length).toBe(0);
   });
 });

@@ -201,7 +201,7 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `window.__afwDataReady === true`
         : path === "/status/"
         ? `window.__afwStatusReady === true`
-        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/", "/options/", "/commands/"].includes(path)
+        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/", "/options/", "/commands/", "/tabs/"].includes(path)
         ? `window.__afwReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
@@ -3547,9 +3547,107 @@ try {
     check(!(await js(isOpen)), "and where there is no palette, the shortcut is free");
   }
 
+  {
+    console.log("\n▶ tabs: icons, counts, a column, a row that scrolls");
+    await viewport(1100);
+    await load({ path: "/tabs/" });
+    check((await js(`window.__removed.length + window.__errors.length`)) === 0, "the server's markup is kept, nothing logged", await js(`[window.__removed, window.__errors]`));
+    const focused = () => js(`document.activeElement.textContent.trim()`);
+    const names = await js(`[...document.querySelectorAll("#mail [role=tab]")].map((t) => t.textContent.trim()).join()`);
+    check(names === "Inbox 12,Drafts 0,Sent", "a count is part of the name, 0 too", names);
+    const lefts = () => js(`[...document.querySelectorAll("#mail [role=tab]")].map((t) => t.getBoundingClientRect().left).join()`);
+    const before = await lefts();
+    await click("#mail [role=tab]:nth-of-type(1)");
+    await press("ArrowRight");
+    check((await focused()) === "Drafts 0" && (await lefts()) === before, "selecting one moves none of them", [before, await lefts()]);
+
+    const inView = (list) => `(() => { const l = document.querySelector("${list}").getBoundingClientRect(); const t = document.querySelector("${list} [aria-selected=true]").getBoundingClientRect(); return t.left >= l.left - 1 && t.right <= l.right + 1; })()`;
+    check(await until(inView("#months")), "a selected tab far along the row starts in view");
+    check((await js(`scrollY`)) === 0, "without moving the page", await js(`scrollY`));
+    await js(`document.querySelector("#first").click()`);
+    check(await until(`document.querySelector("#months").scrollLeft === 0 && ${inView("#months")}`), "and one selected from script comes into view");
+    await js(`document.querySelector("#months [role=tab][aria-selected=true]").focus()`);
+    await press("End");
+    check((await focused()) === "December" && (await until(inView("#months"))), "End goes to the last, in view", await focused());
+    const fades = await js(`(() => { const c = getComputedStyle(document.querySelector("#months")); return [c.getPropertyValue("--afw-ui-fade-start"), getComputedStyle(document.querySelector("#mail")).getPropertyValue("--afw-ui-fade-end")]; })()`);
+    check(parseFloat(fades[0]) > 0 && parseFloat(fades[1]) === 0, "the edge with more behind it fades, and a row that fits has none", fades);
+    await js(`document.querySelectorAll("#months [role=tab]")[4].click()`);
+    await until(inView("#months"));
+    await viewport(320);
+    check(await until(inView("#months")), "a narrower window keeps the selected tab in view");
+    await viewport(1100);
+    await js(`document.querySelector("#rtl-months [role=tab]").focus()`);
+    await press("End");
+    check(await until(inView("#rtl-months")), "right to left, the last one comes into view too");
+
+    const grid = await js(`(() => { const l = document.querySelector("#grid [role=tablist]"); return [l.clientWidth, l.scrollWidth]; })()`);
+    check(grid[0] === 240 && grid[1] > 240, "in a plain grid, a long row scrolls and leaves the column its width", grid);
+
+    const column = await js(`(() => { const [a, b] = [...document.querySelectorAll("#settings [role=tab]")].map((t) => t.getBoundingClientRect()); const p = document.querySelector("#settings").closest(".afw-ui-tabs").querySelector("[role=tabpanel]:not([hidden])").getBoundingClientRect(); return { below: b.top >= a.bottom, beside: p.left > a.right && p.top < b.top, orientation: document.querySelector("#settings").getAttribute("aria-orientation") }; })()`);
+    check(column.below && column.beside && column.orientation === "vertical", "vertical tabs are a column beside their panel", column);
+    await js(`document.querySelector("#settings [role=tab]").focus()`);
+    await press("ArrowDown");
+    check((await focused()).startsWith("People"), "down moves in it", await focused());
+    await press("ArrowDown");
+    // The browser's own arrows stop on a disabled tab, our fallback's go past it.
+    if ((await focused()) === "Billing") {
+      check((await js(`document.activeElement.getAttribute("aria-selected")`)) === "false", "a disabled one is not selected");
+      await press("ArrowDown");
+    }
+    check((await focused()) === "Danger zone", "and on to the last", await focused());
+    await press("ArrowRight");
+    check((await focused()) === "Danger zone", "right does not move", await focused());
+    check((await js(`document.querySelector("#rtl [role=tabpanel]").getBoundingClientRect().right < document.querySelector("#rtl [role=tablist]").getBoundingClientRect().left`)), "right to left, the column is at the right");
+
+    console.log("\n▶ date and time");
+    const popup = `document.querySelector(".afw-ui-date-popup:popover-open")`;
+    const state = async (i) => (await js(`document.querySelector("#state").textContent`)).split("|")[i];
+    const time = (label) => js(`(() => { const o = [...${popup}.querySelectorAll('[role="option"]')].find((o) => o.textContent.trim() === "${label}"); return o ? o.getAttribute("aria-disabled") ?? "on" : "none"; })()`);
+    await click("#form .afw-ui-date-button");
+    check(await until(`document.activeElement.dataset.date === "2026-12-23"`), "it opens on the day it has", await js(`document.activeElement.outerHTML.slice(0, 120)`));
+    await sleep(100);
+    check(await js(`(() => { const l = ${popup}.querySelector('[role="listbox"]').getBoundingClientRect(); const o = ${popup}.querySelector('[role="option"][aria-selected="true"]')?.getBoundingClientRect(); return !!o && o.top >= l.top && o.bottom <= l.bottom; })()`), "with its time in view");
+    check((await time("7:30 AM")) === "none" && (await time("8:00 AM")) === "on" && (await time("12:00 PM")) === "true", "the times run from dayStart, one of them blocked");
+    await press("ArrowRight");
+    await press("Enter");
+    check((await state(0)) === "2026-12-24T14:30", "a new day keeps the time", await state(0));
+    check(await js(`!!${popup} && document.activeElement.getAttribute("role") === "listbox"`), "and goes on to the times");
+    await press("ArrowDown");
+    await press("Enter");
+    check((await until(`!${popup}`)) && (await state(0)) === "2026-12-24T15:00", "picking a time closes it", await state(0));
+    check(await js(`document.activeElement.matches("#form .afw-ui-date-button")`), "with the focus back on the button");
+    await click("#form .afw-ui-date-button");
+    await until(`!!${popup}`);
+    await click('.afw-ui-date-popup:popover-open [data-date="2026-12-10"]');
+    check((await time("9:30 AM")) === "true" && (await time("10:00 AM")) === "on", "on the first day, times before min are off");
+    await press("Escape");
+    await until(`!${popup}`);
+
+    await click(".fresh");
+    await js(`document.querySelector(".fresh").closest(".afw-ui-date").querySelector(".afw-ui-date-button").click()`);
+    await until(`!!${popup}`);
+    check((await js(`${popup}.querySelector('[role="listbox"]').getAttribute("aria-disabled")`)) === "true", "without a day, the times wait");
+    await press("Enter");
+    check((await state(1)) === "null" && (await js(`document.activeElement.getAttribute("role")`)) === "listbox", "a day alone reports nothing, and goes on to the times", await state(1));
+    await press("Escape");
+    await until(`!${popup}`);
+    await js(`document.querySelector(".fresh").closest(".afw-ui-date").querySelector(".afw-ui-date-button").click()`);
+    await until(`!!${popup}`);
+    check(await js(`!${popup}.querySelector('.afw-ui-calendar-day[aria-pressed="true"]')`), "a day left without a time is forgotten");
+    await press("Enter");
+    await press("Enter");
+    check((await until(`!${popup}`)) && /^\d{4}-\d\d-\d\dT00:00$/.test(await state(1)), "a day and a time make a value", await state(1));
+    check((await js(`new FormData(document.querySelector("#form")).get("at")`)) === (await state(0)), "a form submits it");
+    const set = (v) => js(`(() => { const i = document.querySelector('[name="at"]'); i.value = "${v}"; i.dispatchEvent(new Event("input", { bubbles: true })); return i.validationMessage; })()`);
+    check((await set("2026-12-24T12:00")) === "This time isn't available", "a typed time that is blocked says so");
+    check((await set("2026-12-25T11:00")) === "This date isn't available", "and a day");
+    check((await set("2026-12-10T09:00")) !== "" && (await set("2026-12-24T11:07")) === "", "before min is refused, any other minute is fine");
+    check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
+  }
+
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/", "/options/", "/commands/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/", "/options/", "/commands/", "/tabs/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());
@@ -3602,6 +3700,10 @@ try {
   await auditOpen("/commands/", 320, '[data-name="open"]', `!!document.querySelector(".afw-ui-command:modal")`, "the command palette on a phone");
   clean("it fits the phone", await audit.reflow());
   await auditOpen("/commands/", 1100, "#splits .afw-ui-split-arrow", `!!document.querySelector("#splits .afw-ui-menu:popover-open")`, "a split button's menu");
+  const picking = `!!document.querySelector(".afw-ui-date-popup:popover-open .afw-ui-datetime")`;
+  await auditOpen("/tabs/", 1100, "#form .afw-ui-date-button", picking, "the calendar with times");
+  await auditOpen("/tabs/", 320, "#form .afw-ui-date-button", picking, "the calendar with times on a phone");
+  clean("it fits the phone", await audit.reflow());
   await auditOpen("/extras/", 1100, '[data-pop="bottom-start"]', `document.querySelector(".pop-bottom-start").matches(":popover-open")`, "a popover with an arrow");
   await auditOpen("/extras/", 320, "#trail button", `document.querySelector("#trail .afw-ui-popover").matches(":popover-open")`, "the pages a trail left out");
   await auditOpen("/", 1100, ".afw-ui-popover-trigger", `document.querySelector(".afw-ui-popover").matches(":popover-open")`, "the popover");

@@ -30,7 +30,7 @@ const texts = () => ({
   unavailable: uiText("dateUnavailable"),
 });
 
-// `type="time"` is TimePicker's.
+// `type="time"` is TimePicker's, "datetime-local" DateTimePicker's.
 export function DateInput({ type = "date", value, min, max, blocked, disabled, readonly, required, invalid, variant, message, onValueChange, oninput, ...rest }) {
   const input = $ref();
   const initial = value ?? "";
@@ -57,7 +57,7 @@ export function DateInput({ type = "date", value, min, max, blocked, disabled, r
       data-empty={value ? undefined : ""}
       value={initial}
       min={min}
-      max={max ?? (type === "date" ? "9999-12-31" : undefined)}
+      max={max ?? (type === "date" ? "9999-12-31" : type === "datetime-local" ? "9999-12-31T23:59" : undefined)}
       disabled={disabled}
       readonly={readonly}
       required={required || undefined}
@@ -74,7 +74,7 @@ export function DateInput({ type = "date", value, min, max, blocked, disabled, r
   );
 }
 
-const CALENDAR = "M2.5 4.5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1zM2.5 6.75h11M5.25 2v2.5M10.75 2v2.5";
+export const CALENDAR = "M2.5 4.5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1zM2.5 6.75h11M5.25 2v2.5M10.75 2v2.5";
 
 // A date's frame: what is picked closes it, for a range its second day.
 function DateFrame({ label, disabled, range, months, calendar, value, onPick, onLeave, children }) {

@@ -202,10 +202,19 @@ export const Tabs: Component<{
   /** "automatic": selection follows focus. "manual": Enter/Space select. */
   activation?: "automatic" | "manual";
   variant?: "line" | "segmented" | (string & {});
+  /** "vertical": a column of tabs beside the panels. */
+  orientation?: "horizontal" | "vertical";
   children?: Child;
 }>;
 export const TabList: Component<{ children?: Child }>;
-export const Tab: Component<{ value: string; disabled?: boolean; children?: Child }>;
+export const Tab: Component<{
+  value: string;
+  disabled?: boolean;
+  icon?: Child;
+  /** Shown after the name, such as how many are in it. */
+  count?: number | string;
+  children?: Child;
+}>;
 export const TabPanel: Component<{ value: string; children?: Child }>;
 
 export const Accordion: Component<{ type?: "single" | "multiple"; variant?: "line" | "boxed" | (string & {}); children?: Child }>;
@@ -544,6 +553,29 @@ export const DatePicker: Component<
     onValueChange?: (value: string | null) => void;
   }
 >;
+/** The browser's date and time input, with a calendar and a list of times beside it. Values are text, "2026-12-23T14:30". */
+export const DateTimePicker: Component<{
+  value?: string | null;
+  defaultValue?: string | null;
+  onValueChange?: (value: string | null) => void;
+  /** "2026-12-23T08:00". */
+  min?: string;
+  max?: string;
+  /** The times on the list are from here on, each day. "08:00". */
+  dayStart?: string;
+  dayEnd?: string;
+  /** Minutes between the times on the list. Default 30. */
+  interval?: number;
+  isDateDisabled?: (date: string) => boolean;
+  isTimeDisabled?: (time: string, date: string) => boolean;
+  disabled?: boolean;
+  readonly?: boolean;
+  required?: boolean;
+  variant?: ControlVariant;
+  locale?: string;
+  firstDayOfWeek?: number;
+  labels?: DateLabels & { chooseTime?: string };
+}>;
 /** The browser's time input with a list of times beside it. Times are text, "14:30". */
 export const TimePicker: Component<{
   value?: string | null;
@@ -1336,6 +1368,8 @@ export interface UITexts {
   chooseTime?: string;
   /** This time isn't available */
   timeUnavailable?: string;
+  /** Choose a date and time */
+  chooseDateTime?: string;
   /** Drop a file here or choose a file */
   dropFile?: string;
   /** Drop files here or choose files */

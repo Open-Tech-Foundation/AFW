@@ -88,6 +88,7 @@ connectTexts(t);
 | `Rating` | `<input type="range">` under the stars; `readonly` is one image |
 | `Listbox` | `role="listbox"` with one Tab stop and `aria-activedescendant` |
 | `TimePicker` | `<input type="time">` with a `Listbox` in a popover |
+| `DateTimePicker` | `<input type="datetime-local">` with a `Calendar` and a `Listbox` in a popover |
 | `Checkbox`, `Switch`, `RadioGroup`, `Radio`, `Select` | native inputs, `<fieldset>`, `<select>` |
 | `ToggleGroup`, `ToggleItem` | native radios, or checkboxes with `multiple` |
 | `Stepper` | `<ol>` with `aria-current="step"`; finished steps are `<button>`s with `onStepChange` |

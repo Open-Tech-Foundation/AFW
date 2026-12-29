@@ -81,6 +81,7 @@ export const TEXTS = {
   dateUnavailable: "This date isn't available",
   chooseTime: "Choose a time",
   timeUnavailable: "This time isn't available",
+  chooseDateTime: "Choose a date and time",
   previousMonth: "Previous month",
   nextMonth: "Next month",
   month: "Month",

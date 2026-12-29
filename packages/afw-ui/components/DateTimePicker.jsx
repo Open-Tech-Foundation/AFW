@@ -1,0 +1,161 @@
+// DateTimePicker — a date and time typed in the browser's own input, or picked from a
+// <Calendar> and a list of times beside it.
+//
+//   <Field label="Starts"><DateTimePicker name="at" min="2026-12-01T00:00" dayStart="08:00" dayEnd="18:00" value={at} onValueChange={(d) => (at = d)} /></Field>
+//
+// - Values are text, "2026-12-23T14:30", or `null`: what a form submits. It is the time on the
+//   wall, without a zone. `Temporal.PlainDateTime.from(value)` reads it.
+// - The list has a time every `interval` minutes, from `dayStart` to `dayEnd`, and within `min`
+//   and `max` on their days. Any minute can be typed. One that `isDateDisabled(date)` or
+//   `isTimeDisabled(time, date)` blocks is reported as typed, and the form won't submit it.
+// - Picking a day goes on to the times, picking a time closes. A new day keeps the time it had.
+//   Without one, nothing is reported until a time is picked: the picker makes none up.
+
+import { router, untracked } from "@opentf/afw";
+import { inputHandler, leftAll, problemOf } from "../internal/binding.js";
+import { validDate } from "../internal/dates.js";
+import { minutesOf, timeFormat, timesBetween } from "../internal/times.js";
+import { uiText } from "../internal/texts.js";
+import { Calendar } from "./Calendar.jsx";
+import { CALENDAR, DateInput, PickerFrame } from "./DatePicker.jsx";
+import { describe, FieldContext } from "./Field.jsx";
+import { Listbox } from "./Listbox.jsx";
+
+const dateOf = (value) => validDate(value?.slice(0, 10)) ?? null;
+const timeIn = (value) => {
+  const time = value?.slice(11, 16);
+  return minutesOf(time) === null ? null : time;
+};
+
+export function DateTimePicker({ value, defaultValue, onValueChange, min, max, dayStart, dayEnd, interval = 30, isDateDisabled, isTimeDisabled, disabled = false, readonly = false, variant, locale, firstDayOfWeek, labels, oninput, onblur, error, isTouched, checked, ...rest }) {
+  const field = $context(FieldContext);
+  const problem = $derived(problemOf(error, isTouched));
+  onMount(() => field?.report(() => problem));
+  const ownId = $id();
+  let current = $state((value || defaultValue) ?? null);
+  let given = value;
+  $effect(() => {
+    const next = value; // null is a value too, so the picker's own state follows it
+    untracked(() => {
+      if (next === given) return;
+      given = next;
+      current = next || null;
+    });
+  });
+  const set = (next) => {
+    current = next;
+    onValueChange?.(next);
+  };
+  const date = $derived(dateOf(current));
+  const time = $derived(timeIn(current));
+  const blockedDate = $derived(Boolean(date && isDateDisabled?.(date)));
+  const blockedTime = $derived(Boolean(date && time && isTimeDisabled?.(time, date)));
+
+  return (
+    <PickerFrame
+      label={labels?.choose ?? uiText("chooseDateTime")}
+      disabled={disabled || readonly}
+      icon={CALENDAR}
+      first='.afw-ui-calendar-day[tabindex="0"]'
+      onLeave={leftAll(onblur, isTouched)}
+      panel={(opened, close) => (
+        <DateTimePanel
+          opened={opened()}
+          date={date}
+          time={time}
+          onPick={set}
+          onDone={close}
+          min={min}
+          max={max}
+          dayStart={dayStart}
+          dayEnd={dayEnd}
+          interval={interval}
+          isDateDisabled={isDateDisabled}
+          isTimeDisabled={isTimeDisabled}
+          locale={locale}
+          firstDayOfWeek={firstDayOfWeek}
+          labels={labels}
+        />
+      )}
+    >
+      <DateInput
+        {...rest}
+        type="datetime-local"
+        id={field?.controlId ?? rest.id ?? ownId}
+        value={current}
+        min={min}
+        max={max}
+        blocked={blockedDate || blockedTime}
+        message={labels?.unavailable ?? uiText(blockedDate ? "dateUnavailable" : "timeUnavailable")}
+        disabled={disabled}
+        readonly={readonly}
+        variant={variant}
+        required={field?.required() || "required" in rest}
+        invalid={field?.invalid() || problem || rest["aria-invalid"] === "true"}
+        aria-describedby={describe(field, null, rest["aria-describedby"])}
+        oninput={inputHandler(oninput, isTouched, onValueChange)}
+        onValueChange={set}
+      />
+    </PickerFrame>
+  );
+}
+
+function DateTimePanel({ opened, date, time, onPick, onDone, min, max, dayStart, dayEnd, interval, isDateDisabled, isTimeDisabled, locale, firstDayOfWeek, labels }) {
+  const root = $ref();
+  let day = $state(date); // the day picked here, which waits for a time
+  // Each time it opens, and when the field changes, from what the field has.
+  $effect(() => {
+    opened;
+    day = date;
+  });
+  // The list opens with its time in the middle, once the browser shows the popup.
+  $effect(() => {
+    if (!opened) return;
+    const frame = requestAnimationFrame(() => {
+      const list = root?.querySelector('[role="listbox"]');
+      const row = list?.querySelector("[data-active]");
+      if (row) list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - row.offsetHeight) / 2;
+    });
+    return () => cancelAnimationFrame(frame);
+  });
+  const format = $derived(timeFormat(locale || router.locale || undefined));
+  const isOff = (t, on) => Boolean(on && ((min && `${on}T${t}` < min.slice(0, 16)) || (max && `${on}T${t}` > max.slice(0, 16)) || isTimeDisabled?.(t, on)));
+  const options = $derived(timesBetween(dayStart, dayEnd, interval).map((t) => ({ value: t, label: format(t), disabled: isOff(t, day) })));
+  const chosen = $derived(day === date ? time : null);
+  const near = $derived(options.find((o) => !o.disabled && time && o.value >= time)?.value);
+
+  const pickDay = (next) => {
+    day = next;
+    if (time && !isOff(time, next)) onPick(`${next}T${time}`);
+    root.querySelector('[role="listbox"]')?.focus();
+  };
+  return (
+    <div ref={root} class="afw-ui-datetime">
+      <Calendar
+        opened={opened}
+        value={day}
+        onValueChange={pickDay}
+        min={min?.slice(0, 10)}
+        max={max?.slice(0, 10)}
+        isDateDisabled={isDateDisabled}
+        locale={locale}
+        firstDayOfWeek={firstDayOfWeek}
+        labels={labels}
+      />
+      <div class="afw-ui-datetime-times">
+        <Listbox
+          class="afw-ui-time-list"
+          label={labels?.chooseTime ?? uiText("chooseTime")}
+          options={options}
+          disabled={!day}
+          value={chosen}
+          startAt={near}
+          onValueChange={(t) => {
+            onPick(`${day}T${t}`);
+            onDone();
+          }}
+        />
+      </div>
+    </div>
+  );
+}

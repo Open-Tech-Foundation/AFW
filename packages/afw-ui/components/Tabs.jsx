@@ -17,6 +17,9 @@
 // - The initial state is in the server HTML: `aria-selected` on the selected tab and
 //   `hidden="until-found"` on every other panel, so nothing overlaps before hydration and
 //   find-in-page can still reveal (and select) a hidden panel.
+// - A Tab can have an `icon`, and a `count` after its name, which is part of the name.
+// - `orientation="vertical"` puts the tabs in a column beside the panels: up and down move.
+// - Tabs that don't fit scroll on one row, and the selected one is brought into view.
 // - Not for page navigation: use links for that.
 
 import { ContextProvider, createContext } from "@opentf/afw";
@@ -27,11 +30,12 @@ const TabsContext = createContext(null);
 // A value as an id fragment (values are author strings: "billing info" → "billing-info").
 const slug = (value) => String(value).replace(/[^\w-]+/g, "-");
 
-export function Tabs({ value, defaultValue, onValueChange, activation = "automatic", variant, children }) {
+export function Tabs({ value, defaultValue, onValueChange, activation = "automatic", orientation = "horizontal", variant, children }) {
   const base = $id();
   let internal = $state(defaultValue);
   const api = {
     activation,
+    isVertical: () => orientation === "vertical",
     selected: () => (value === undefined || value === null ? internal : value),
     select: (next) => {
       internal = next;
@@ -42,7 +46,7 @@ export function Tabs({ value, defaultValue, onValueChange, activation = "automat
   };
   return (
     <ContextProvider context={TabsContext} value={api}>
-      <div class="afw-ui-tabs" data-variant={variant}>{children}</div>
+      <div class="afw-ui-tabs" data-variant={variant} data-orientation={orientation === "vertical" ? "vertical" : undefined}>{children}</div>
     </ContextProvider>
   );
 }
@@ -59,6 +63,18 @@ export function TabList({ children, ...rest }) {
     if (!group) return;
     for (const t of items()) t.toggleAttribute("focusgroupstart", t.getAttribute("aria-selected") === "true");
     group.sync();
+    reveal();
+  };
+  // Scroll the selected tab into view, clear of the faded edge, so part of the next one shows.
+  // By hand: `scrollIntoView` would move the page as well, for a list further down it.
+  const reveal = () => {
+    const tab = items().find((t) => t.getAttribute("aria-selected") === "true");
+    if (!tab || list.scrollWidth <= list.clientWidth) return;
+    const at = tab.getBoundingClientRect();
+    const view = list.getBoundingClientRect();
+    const edge = Math.min(48, Math.max(0, (view.width - at.width) / 2));
+    if (at.left < view.left + edge) list.scrollBy({ left: at.left - view.left - edge });
+    else if (at.right > view.right - edge) list.scrollBy({ left: at.right - view.right + edge });
   };
   $effect(() => {
     tabs?.selected();
@@ -72,20 +88,23 @@ export function TabList({ children, ...rest }) {
       current: () => items().find((t) => t.getAttribute("aria-selected") === "true"),
     });
     syncStop();
+    const resized = new ResizeObserver(reveal);
+    resized.observe(list);
     return () => {
+      resized.disconnect();
       group.cleanup();
       group = null;
     };
   });
 
   return (
-    <div {...rest} ref={list} role="tablist" class={["afw-ui-tab-list", rest.class]} focusgroup="tablist nomemory">
+    <div {...rest} ref={list} role="tablist" aria-orientation={tabs?.isVertical() ? "vertical" : undefined} class={["afw-ui-tab-list", rest.class]} focusgroup={tabs?.isVertical() ? "tablist nomemory block" : "tablist nomemory"}>
       {children}
     </div>
   );
 }
 
-export function Tab({ value, disabled = false, children, ...rest }) {
+export function Tab({ value, disabled = false, icon, count, children, ...rest }) {
   const tabs = $context(TabsContext);
   const isSelected = $derived(tabs?.selected() === value);
 
@@ -113,7 +132,9 @@ export function Tab({ value, disabled = false, children, ...rest }) {
       onkeydown={onKeyDown}
       onfocus={onFocus}
     >
+      {icon ? <span class="afw-ui-tab-icon" aria-hidden="true">{icon}</span> : null}
       {children}
+      {count != null ? <span class="afw-ui-tab-count">{" "}{count}</span> : null}
     </button>
   );
 }
