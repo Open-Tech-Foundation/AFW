@@ -330,3 +330,19 @@ describe("createMiddleware — the router's locales", () => {
     }
   });
 });
+
+describe("createMiddleware — paths that servers read differently", () => {
+  const guard = () => createMiddleware({ "/app/admin/_middleware.js": mw(() => new Response("no", { status: 401 })) });
+
+  test("matrix params do not hide a folder", async () => {
+    for (const path of ["/admin;x", "/admin;a=1/users", "/admin%3Bx", "/x/..;/admin", "/;a/admin", "/admin;x/__data.json"]) {
+      expect([path, (await guard().run(req(path), echo)).status]).toEqual([path, 401]);
+    }
+    for (const path of ["/blog;x=/admin", "/administrator;x", "/a;b"]) expect([path, (await guard().run(req(path), echo)).status]).toEqual([path, 200]);
+  });
+
+  test("a NUL is refused before any route sees it", async () => {
+    for (const path of ["/admin%00", "/ad%00min", "/blog/%00"]) expect([path, (await guard().run(req(path), echo)).status]).toEqual([path, 400]);
+    expect((await guard().run(req("/a%2500"), echo)).status).toBe(200);
+  });
+});

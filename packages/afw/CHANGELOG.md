@@ -7,11 +7,17 @@
 - A folder's `_middleware` also guards its pages' locale URLs when only the router knows the locales
   (`configureI18n`). `/fr/admin` was served as `/admin` without running `app/admin/_middleware.js`, unless
   `createMiddleware` had the same `i18n` option. Loaders match those URLs too.
+- A folder's `_middleware` also covers `/admin;x`, which some proxies and servers read as `/admin`. A path
+  with an encoded NUL (`%00`) is answered with `400`.
+- `setCookie`, `serializeCookie` and `deleteCookie` refuse a `path` or `domain` with a `;` or a control
+  character. It could add attributes to the cookie.
 
 ### Added
 
 - Loaders get `env` and `ctx`, the platform's `fetch` arguments (Workers bindings), like API routes and
   server functions. Needs the matching `@opentf/afw-build`, and a rebuild.
+- `createFetchHandler`, and so the generated `createHandler`, sends `X-Content-Type-Options: nosniff` with
+  every response that does not set the header.
 
 ### Fixed
 

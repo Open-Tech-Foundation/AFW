@@ -109,6 +109,8 @@ Two normalizations happen before a pathname is matched against folder scopes:
   loader data from `<path>/__data.json`; a guard on `/admin` also gates
   `/admin/__data.json`, so the data a protected page renders can't be fetched
   around the guard.
+- **Other spellings are matched too:** `/%61dmin`, `//admin` and `/admin;x` (matrix params, which some
+  proxies drop) are governed by `/admin`. A path with `%00` is a `400`.
 - **A non-default locale prefix is stripped** (mirroring the loader registry):
   `/fr/admin` is governed by `app/admin/_middleware.js` too. The locales are the `i18n`
   option's, by default those the router has (`configureI18n`).

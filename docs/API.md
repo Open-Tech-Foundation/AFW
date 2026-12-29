@@ -73,6 +73,11 @@ export async function POST(request, { params }) {
 - A `POST` from another site that carries cookies and a type a plain form can send is refused
   with `403`. It is judged by `Sec-Fetch-Site`, else by the `Origin` host. A route that takes such
   posts (a sign-in provider's callback) exports `crossSite = true`.
+- Subdomains are trusted: `same-site` posts pass. Server functions are stricter and accept only the
+  same origin. An app whose subdomains hold other people's pages checks `Origin` itself.
+- Other types (JSON) are not refused: a browser asks first (preflight), and the automatic `OPTIONS`
+  answer grants nothing. A CORS middleware that reflects any origin with credentials removes that.
+- Every response has `X-Content-Type-Options: nosniff`, unless it sets the header itself.
 - On Node, `request.signal` aborts when the client disconnects before its answer is sent.
 
 ## 4. Middleware

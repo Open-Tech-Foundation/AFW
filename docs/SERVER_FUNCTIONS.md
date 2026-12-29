@@ -130,6 +130,8 @@ Functions receive `(input, context)`:
 - Cross-site calls are refused: `POST` requires a same-origin `Origin` (or `Sec-Fetch-Site:
   same-origin`) and a non-form content type; `GET` queries must not have side effects,
   which the `query`/`action` split states.
+- `GET` query inputs are in the URL, so proxies and access logs may keep them: secrets go through an
+  `action()`.
 - The comparison uses the public URL: `createHandler({ origin })`, or `trustProxy` to read
   `X-Forwarded-*` (`packages/afw/server/origin.js`). Neither is on by default.
 - A body is read no further than `maxBodyBytes` (1 MiB), whatever its declared length.

@@ -32,9 +32,11 @@ export const normalizePath = (p) => (p || "/").replace(/(.)\/+$/, "$1");
 /**
  * The path a file server would resolve `pathname` to: percent-decoded, with repeated
  * slashes, backslashes and dot segments resolved. `/%61dmin/`, `//admin` and
- * `/x/..%2fadmin` are all `/admin`. `null` when the encoding is malformed.
+ * `/x/..%2fadmin` are all `/admin`. `null` when the encoding is malformed. With
+ * `matrix: false`, also without the `;params` that some proxies and servers drop
+ * (`/admin;x` and `/x/..;/admin` are `/admin`).
  */
-export function resolvedPath(pathname) {
+export function resolvedPath(pathname, { matrix = true } = {}) {
   let decoded;
   try {
     decoded = decodeURIComponent(pathname);
@@ -42,7 +44,8 @@ export function resolvedPath(pathname) {
     return null;
   }
   const out = [];
-  for (const segment of decoded.split(/[\\/]+/)) {
+  for (const part of decoded.split(/[\\/]+/)) {
+    const segment = matrix ? part : part.replace(/;.*$/s, "");
     if (segment === "" || segment === ".") continue;
     if (segment === "..") out.pop();
     else out.push(segment);

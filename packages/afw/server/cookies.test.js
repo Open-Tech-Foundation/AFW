@@ -120,3 +120,14 @@ describe("cookies named like an object's own members", () => {
     expect(getCookies("constructor=y; constructor=z").constructor).toBe("y");
   });
 });
+
+describe("path and domain cannot add attributes", () => {
+  test("a separator or control character is refused, on write and on delete", () => {
+    for (const path of ["/; Domain=evil.test", "/a\r\nx: y", "/a\0"]) {
+      expect(() => serializeCookie("a", "1", { path })).toThrow(/invalid cookie path/);
+      expect(() => deleteCookie(new Headers(), "a", { path })).toThrow(/invalid cookie path/);
+    }
+    expect(() => serializeCookie("a", "1", { domain: "a.test; Secure" })).toThrow(/invalid cookie domain/);
+    expect(serializeCookie("a", "1", { path: "/shop/a b=c,d", domain: ".a.test" })).toBe("a=1; Path=/shop/a b=c,d; Domain=.a.test");
+  });
+});

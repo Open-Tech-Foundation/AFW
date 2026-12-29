@@ -409,3 +409,23 @@ describe("form posts from other sites", () => {
     expect(await status({ origin: "https://idp.example", "sec-fetch-site": "cross-site" }, { ...paid, crossSite: true })).toBe(200);
   });
 });
+
+describe("createFetchHandler — nosniff", () => {
+  const header = async (respond, options) => {
+    const res = await createFetchHandler(respond, options)(new Request("http://x/a"));
+    return [res.status, res.headers.get("x-content-type-options")];
+  };
+
+  test("every response has it: a route, a redirect with read-only headers, the fallback, the 404", async () => {
+    expect(await header(() => new Response("a"))).toEqual([200, "nosniff"]);
+    expect(await header(() => Response.redirect("http://x/b"))).toEqual([302, "nosniff"]);
+    expect(await header(() => null, { fallback: () => new Response("shell") })).toEqual([200, "nosniff"]);
+    expect(await header(() => null)).toEqual([404, "nosniff"]);
+    expect(await header(() => new Response("a"), { origin: "https://a.test" })).toEqual([200, "nosniff"]);
+  });
+
+  test("a response's own value stays, and Response.error() passes through", async () => {
+    expect(await header(() => new Response("a", { headers: { "x-content-type-options": "custom" } }))).toEqual([200, "custom"]);
+    expect(await header(() => Response.error())).toEqual([0, null]);
+  });
+});

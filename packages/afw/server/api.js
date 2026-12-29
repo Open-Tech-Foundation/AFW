@@ -187,6 +187,20 @@ export function createApiHandler(routeModules = {}, middlewareModules = {}, { ap
   };
 }
 
+/** `res` with `X-Content-Type-Options: nosniff`, unless it already has the header. */
+function noSniff(res) {
+  // Status 0 (`Response.error()`) and 101 (a WebSocket) cannot be copied, and have no body to sniff.
+  if (!(res instanceof Response) || res.status < 200 || res.headers.has("x-content-type-options")) return res;
+  try {
+    res.headers.set("x-content-type-options", "nosniff");
+    return res;
+  } catch {
+    const copy = new Response(res.body, res); // read-only headers: a fetched response, `Response.redirect()`
+    copy.headers.set("x-content-type-options", "nosniff");
+    return copy;
+  }
+}
+
 /**
  * Wrap an API handler (`(request) => Response | null`) into a total Fetch handler
  * that always returns a `Response` — a `null` (no route matched) becomes the
@@ -210,6 +224,8 @@ export function createApiHandler(routeModules = {}, middlewareModules = {}, { ap
  *
  * Behind a TLS-terminating proxy, `origin` (the public origin) or `trustProxy` (read
  * `X-Forwarded-Proto`/`-Host`) gives every step the URL the browser is on (origin.js).
+ *
+ * Every response gets `X-Content-Type-Options: nosniff`, unless it sets the header itself.
  */
 export function createFetchHandler(handler, { fallback, middleware, origin, trustProxy = false } = {}) {
   if (origin) parseOrigin(origin); // a bad setting fails at startup, not per request
@@ -221,6 +237,7 @@ export function createFetchHandler(handler, { fallback, middleware, origin, trus
   const handle = middleware && middleware.size > 0
     ? (request, env, ctx) => middleware.run(request, (req, context) => terminal(req, env, ctx, context), { env, ctx })
     : (request, env, ctx) => terminal(request, env, ctx);
-  if (!origin && !trustProxy) return handle;
-  return (request, env, ctx) => handle(withPublicUrl(request, { origin, trustProxy }), env, ctx);
+  const direct = !origin && !trustProxy;
+  return async (request, env, ctx) =>
+    noSniff(await handle(direct ? request : withPublicUrl(request, { origin, trustProxy }), env, ctx));
 }

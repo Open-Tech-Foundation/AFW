@@ -21,6 +21,13 @@
 
 // RFC 6265 cookie-name: an HTTP token (no separators/whitespace/control chars).
 const NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
+// A `;` or a control character in `path` or `domain` would start another attribute.
+const UNSAFE_ATTRIBUTE = /[;\x00-\x1f\x7f]/;
+
+function attribute(option, value) {
+  if (UNSAFE_ATTRIBUTE.test(value)) throw new TypeError(`invalid cookie ${option}: ${JSON.stringify(value)}`);
+  return value;
+}
 
 const decode = (s) => {
   try {
@@ -79,8 +86,8 @@ export function serializeCookie(name, value, options = {}) {
   if (!NAME.test(name)) throw new TypeError(`invalid cookie name: ${JSON.stringify(name)}`);
   const { path = "/", domain, maxAge, expires, httpOnly, secure, sameSite, partitioned } = options;
   let out = `${name}=${encodeURIComponent(value)}`;
-  if (path != null) out += `; Path=${path}`;
-  if (domain) out += `; Domain=${domain}`;
+  if (path != null) out += `; Path=${attribute("path", path)}`;
+  if (domain) out += `; Domain=${attribute("domain", domain)}`;
   if (maxAge != null) {
     if (!Number.isFinite(maxAge)) throw new TypeError(`invalid cookie maxAge: ${maxAge}`);
     out += `; Max-Age=${Math.trunc(maxAge)}`;

@@ -18,7 +18,9 @@
 //   • a non-default locale prefix is stripped (`/fr/admin` is governed by `/admin`
 //     middleware), mirroring the loader registry (loader.js `match`);
 //   • the path is also matched as a file server would resolve it, so `/%61dmin/` and
-//     `//admin` are governed by `/admin` middleware too, whatever serves the files.
+//     `//admin` are governed by `/admin` middleware too, whatever serves the files. So
+//     is `/admin;x`, which a proxy or server that knows matrix params reads as `/admin`.
+// A path with a NUL is refused (400): no browser sends one, and servers disagree on it.
 
 import { bodyTooLarge, isBodyTooLarge } from "./body-limit.js";
 import { localeSplitter } from "./locale.js";
@@ -98,10 +100,12 @@ export function createMiddleware(middlewareModules = {}, { appDir, i18n, groupSc
    */
   async function run(request, terminal, { env, ctx } = {}) {
     const url = new URL(request.url);
+    if (/%00/.test(url.pathname)) return new Response("Bad Request", { status: 400 });
     const context = { url, locals: {}, env, ctx };
     const paths = [scopePath(url.pathname)];
-    const resolved = resolvedPath(url.pathname);
-    if (resolved !== null) paths.push(scopePath(resolved));
+    for (const resolved of [resolvedPath(url.pathname), resolvedPath(url.pathname, { matrix: false })]) {
+      if (resolved !== null) paths.push(scopePath(resolved));
+    }
     const chain = entries.filter((e) => paths.some((path) => e.matcher.test(path)));
     let next = (req) => terminal(req, context);
     for (let i = chain.length - 1; i >= 0; i--) {
