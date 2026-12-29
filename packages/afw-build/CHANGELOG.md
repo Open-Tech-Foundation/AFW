@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-29
+
 ### Added
 
 - The `revalidate` route policy: `routeRevalidates`, and the page cache in the generated `@afw/server`. A static

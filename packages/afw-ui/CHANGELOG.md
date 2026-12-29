@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-29
+
 ### Added
 
 - `Menubar`: the menus of an application in a row. One Tab stop, left and right go between them, and with one

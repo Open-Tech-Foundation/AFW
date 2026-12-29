@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-29
+
 ### Security
 
 - The production server does not serve a file that a symlink in `dist/client` points to outside it. For a
