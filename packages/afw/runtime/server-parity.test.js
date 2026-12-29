@@ -14,7 +14,7 @@ const BROWSER_ONLY = new Set([
   "bracketAdopted", "HOLE_START", "HOLE_END", "REGION_START", "REGION_END", "SLOT_START",
   "SLOT_END", "HydrationMismatch", "HiddenContent", "renderedForPath", "runBuild",
   "runHydration", "beginHydration", "endHydration", "afterHydration", "HydrationPayloadError",
-  "hydrationProps", "awaitHydrationProps", "hydrationPropSet", "__resetHydrationPayload",
+  "hydrationProps", "awaitHydrationProps", "defineComponent", "hydrationPropSet", "__resetHydrationPayload",
   "cursor", "skipNode", "claimElement", "hydrateParagraph", "claimText", "claimRawText",
   "hydrateHole", "claimRegionStart", "claimRegionEnd", "skipSlot", "slotChildren",
   "hydrateSlot", "routes", "LOADING_DELAY", "registerLoaderRoutes", "setRouteData",

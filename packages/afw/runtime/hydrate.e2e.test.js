@@ -41,6 +41,7 @@ import {
   adoptedChildren,
   afterHydration,
   awaitHydrationProps,
+  defineComponent,
   hydrationPropSet,
   beginHydration,
   bindAttr,
@@ -124,7 +125,7 @@ function loadComponent(code, name, bindings) {
   // Helpers every hydrate build may reference, supplied unless a test overrides them.
   // Every component brackets its connect with the host stack (`enterHost`/`exitHost`).
   // A server build renders a component's slot through `ssgSlot`.
-  bindings = { hydratableNode, adoptedChildren, enterHost, exitHost, awaitHydrationProps, hydrationPropSet, restOr, restProps, ssgChildren, ssgHtml, ssgSlot, setHandler, runCleanups, ...bindings };
+  bindings = { hydratableNode, adoptedChildren, enterHost, exitHost, awaitHydrationProps, defineComponent, hydrationPropSet, restOr, restProps, ssgChildren, ssgHtml, ssgSlot, setHandler, runCleanups, ...bindings };
   const names = Object.keys(bindings);
   return new Function(...names, `${body}\n; return ${name};`)(...names.map((n) => bindings[n]));
 }
@@ -144,7 +145,7 @@ function loadModule(code, bindings) {
     .replace(/export class /g, "class ")
     .replace(/^export default \w+;$/gm, "");
   // Helpers every hydrate build may reference, supplied unless a test overrides them.
-  bindings = { hydratableNode, adoptedChildren, awaitHydrationProps, hydrationPropSet, ssgChildren, ssgHtml, ssgSlot, setHandler, runCleanups, ...bindings };
+  bindings = { hydratableNode, adoptedChildren, awaitHydrationProps, defineComponent, hydrationPropSet, ssgChildren, ssgHtml, ssgSlot, setHandler, runCleanups, ...bindings };
   const names = Object.keys(bindings);
   const ret =
     "\n; return {" +
@@ -1869,5 +1870,36 @@ describe.skipIf(!hasBin)("a served conditional whose condition's result holds", 
       console.error = original;
       container.remove();
     }
+  });
+});
+
+describe.skipIf(!hasBin)("a component a build uses first, while the page hydrates", () => {
+  const source = 'export default function Mark(){ return <button type="button">x</button>; }';
+
+  test("its served hosts adopt, and the built one builds", async () => {
+    const ssgFn = loadComponent(await compile(source, "ssg", true), "Mark_ssg", { defineSSG });
+    const Mark = loadComponent(await compile(source, "hydrate", true), "MarkElement", {
+      signal, template, cursor, claimElement, skipNode, hydrationProps, isHydrating, runBuild, HydrationMismatch, reportError, handleError,
+    });
+    const container = document.createElement("div");
+    container.innerHTML = ssgComponent(ssgFn.tag, {}, () => "");
+    document.body.appendChild(container);
+    const served = container.querySelector("button");
+    let built;
+    beginHydration();
+    try {
+      runBuild(() => {
+        built = document.createElement(Mark.tag); // the first read of the tag registers it
+        document.body.appendChild(built);
+        expect(isHydrating()).toBe(false);
+      });
+      expect(isHydrating()).toBe(true);
+    } finally {
+      endHydration();
+    }
+    expect([...container.querySelectorAll("button")]).toEqual([served]);
+    expect(built.querySelectorAll("button").length).toBe(1);
+    container.remove();
+    built.remove();
   });
 });

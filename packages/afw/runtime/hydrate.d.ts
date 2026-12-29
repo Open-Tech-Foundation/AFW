@@ -18,6 +18,9 @@ export function renderedForPath(el: Element | null | undefined, pathname?: strin
  * never await — so a plain global save/restore is correct even when builds nest.
  */
 export function runBuild(fn: any): any;
+/** Register a compiled component. Its hosts already in the page adopt their served markup,
+ * also when a build during hydration is what first uses it. */
+export function defineComponent(tag: string, component: any): void;
 /** Run `fn` with the hydration flag set, restoring the prior value (nesting-safe).
  * Synchronous only — for the async first-paint pass use {@link beginHydration} /
  * {@link endHydration}, which span the route module's `import()`. */

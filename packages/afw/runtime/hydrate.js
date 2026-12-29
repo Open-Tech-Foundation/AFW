@@ -133,6 +133,9 @@ function canonicalPath(path) {
   return decoded.replace(/(.)\/+$/, "$1") || "/";
 }
 
+// Whether the page is in its first-paint pass, also while `runBuild` clears the flag above.
+let _inPass = _hydrating;
+
 /** Is the client mid-hydration right now? */
 export function isHydrating() {
   return _hydrating;
@@ -163,6 +166,23 @@ export function runBuild(fn) {
   }
 }
 
+/**
+ * Register a compiled component (the first read of its `.tag`). The browser upgrades every
+ * host of it already in the page, right here. While the page hydrates those are the server's,
+ * so they must see the flag even when a fresh build is what first uses the component
+ * ({@link runBuild} clears it): otherwise each builds a second copy after its served markup.
+ */
+export function defineComponent(tag, component) {
+  if (typeof customElements === "undefined" || customElements.get(tag)) return;
+  const prev = _hydrating;
+  _hydrating = _inPass;
+  try {
+    customElements.define(tag, component);
+  } finally {
+    _hydrating = prev;
+  }
+}
+
 /** Run `fn` with the hydration flag set, restoring the prior value (nesting-safe).
  * Synchronous only — for the async first-paint pass use {@link beginHydration} /
  * {@link endHydration}, which span the route module's `import()`. */
@@ -187,13 +207,13 @@ export function runHydration(fn) {
  * the route module is imported so every server host upgrading at `customElements.define`
  * observes it and adopts (docs/HYDRATION.md §3.4). */
 export function beginHydration() {
-  _hydrating = true;
+  _hydrating = _inPass = true;
 }
 
 /** End the first-paint hydration pass — subsequent client navigations build fresh.
  * Also flushes any {@link afterHydration} callbacks queued during the pass. */
 export function endHydration() {
-  _hydrating = false;
+  _hydrating = _inPass = false;
   if (_postHydration) {
     const queued = _postHydration;
     _postHydration = null;

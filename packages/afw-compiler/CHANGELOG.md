@@ -10,6 +10,11 @@
 
 - Requires esdev `>=0.30.0`, as the documented setup does. The package said an older one would do.
 
+### Fixed
+
+- A component that a fresh build uses first during hydration no longer doubles the others in the page: compiled
+  components register through the runtime. Needs the matching `@opentf/afw`.
+
 ## [0.32.0] - 2026-12-26
 
 ### Fixed

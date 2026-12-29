@@ -305,7 +305,9 @@ since those helpers already operate on existing nodes. Only acquisition (the cla
     subtree before the claim returns. No import-time side effect, so a bundler drops unused
     components. (Earlier, every module ended with `customElements.define(...)` and both
     toolchain plugins forced `moduleSideEffects: true`, which pulled every component of a
-    library barrel into every page.) A hot (dev) build keeps a plain `static tag`, because
+    library barrel into every page.) A build can be what first reads `X.tag` (`runBuild`, the
+    flag cleared), so the getter registers through `defineComponent`, which restores the
+    pass's flag for the define: the hosts it upgrades are the server's. A hot (dev) build keeps a plain `static tag`, because
     `registerHotModule` defines the element itself.
   - **Framework built-ins still register at import**: `<Link>` (addressed by its literal
     `afw-link` tag, so `@opentf/afw`'s index bare-imports it) and the hand-written runtime

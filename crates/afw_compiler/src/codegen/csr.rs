@@ -104,6 +104,7 @@ struct Uses {
     rest_props: bool,
     rest_or: bool,
     await_hydration_props: bool,
+    define_component: bool,
     hydration_prop_set: bool,
     hot: bool,
     /// An element declares an enter/exit transition (`setTransition`).
@@ -140,6 +141,7 @@ impl Uses {
         self.rest_props |= o.rest_props;
         self.rest_or |= o.rest_or;
         self.await_hydration_props |= o.await_hydration_props;
+        self.define_component |= o.define_component;
         self.hydration_prop_set |= o.hydration_prop_set;
         self.hot |= o.hot;
         self.transition |= o.transition;
@@ -317,6 +319,9 @@ fn import_header(uses: &Uses, runtime_imports: &[String]) -> String {
     }
     if uses.await_hydration_props {
         names.push("awaitHydrationProps");
+    }
+    if uses.define_component {
+        names.push("defineComponent");
     }
     if uses.hydration_prop_set {
         names.push("hydrationPropSet");
@@ -549,6 +554,13 @@ fn component_body_ex<'a>(
     let builtin = tags::builtin_tag(&lowered.name).is_some();
     if hot || builtin {
         code.push_str(&format!("  static tag = {};\n", js_string(&tag)));
+    } else if hydratable {
+        // Served hosts of it adopt, even if a build during hydration reads the tag first.
+        e.uses.define_component = true;
+        code.push_str(&format!(
+            "  static get tag() {{\n    defineComponent({t}, {class});\n    return {t};\n  }}\n",
+            t = js_string(&tag)
+        ));
     } else {
         code.push_str(&format!(
             "  static get tag() {{\n    if (typeof customElements !== \"undefined\" && !customElements.get({t})) customElements.define({t}, {class});\n    return {t};\n  }}\n",

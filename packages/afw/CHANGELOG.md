@@ -26,6 +26,9 @@
 
 ### Fixed
 
+- A component could show twice on a server-rendered page. When code that ran during hydration built one, the
+  others of that component in the page built a second copy beside their served markup. Needs the matching
+  `@opentf/afw-compiler`.
 - A server-rendered page can import `optimistic` and `setQueryData`. The server build failed with
   `"optimistic" is not exported`.
 

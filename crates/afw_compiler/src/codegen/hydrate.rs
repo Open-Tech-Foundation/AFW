@@ -2092,10 +2092,13 @@ mod tests {
             m.code
         );
         assert!(
-            m.code.contains("import { signal, bindText, handleError, runCleanups, enterHost, exitHost, isHydrating, runBuild, HydrationMismatch, reportError, awaitHydrationProps }"),
+            m.code.contains("import { signal, bindText, handleError, runCleanups, enterHost, exitHost, isHydrating, runBuild, HydrationMismatch, reportError, awaitHydrationProps, defineComponent }"),
             "hydration helpers imported:\n{}",
             m.code
         );
+        // Registered through the runtime, so served hosts adopt also when a build reads the tag first.
+        assert!(m.code.contains("static get tag() {\n    defineComponent(\"afw-counter-"), "registered by the runtime:\n{}", m.code);
+        assert!(!m.code.contains("customElements.define("), "never directly:\n{}", m.code);
         // No standalone `hydrate` export — a component hydrates via its class, not a factory.
         assert!(!m.code.contains("export function hydrate"), "no page factory:\n{}", m.code);
         // A server-rendered host waits for function props its parent sets (callbacks).
