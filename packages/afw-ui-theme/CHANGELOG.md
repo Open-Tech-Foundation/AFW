@@ -8,11 +8,18 @@
   `CircularProgress`, `Timeline`, `QRCode`, `AvatarGroup`, `Surface`, `AspectRatio` and `ActionBar`.
 - Styles for round buttons, icons on a switch, a loading alert, an avatar's status and badge, tree lines, a skipped
   step, and a select in an input group.
+- Styles for `DateTimePicker`, icons and counts in tabs, and vertical tabs.
 - Styles for `CommandPalette`, `ButtonGroup` and `SplitButton`.
 - Styles for icons, descriptions and groups in lists, selects and menus, shortcuts in menus, and the clear button and
   spinner of `Combobox` and `MultiSelect`.
 - `--afw-ui-table-head` and `--afw-ui-table-head-ink`: the colors of a table's header.
 - `--afw-ui-rating-color`: the color of the stars.
+
+### Changed
+
+- A row of tabs that doesn't fit fades at the edge with more behind it, where the browser can. It had a scrollbar.
+- A long row of tabs in a grid scrolls. It made the column wider.
+- The selected tab is not heavier than the others, which moved them. The line and the darker text mark it.
 
 ### Fixed
 

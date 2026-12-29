@@ -54,6 +54,28 @@
   }
 }
 
+/* How far the edge of a scrolling row fades: see .afw-ui-tab-list. */
+@property --afw-ui-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --afw-ui-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes afw-ui-fade-start {
+  to {
+    --afw-ui-fade-start: 3rem;
+  }
+}
+@keyframes afw-ui-fade-end {
+  from {
+    --afw-ui-fade-end: 3rem;
+  }
+}
+
 /* ── components ───────────────────────────────────────────────────────────────────── */
 
 @layer afw-ui.components {
@@ -2499,6 +2521,36 @@
     max-inline-size: calc(100vw - 1rem);
     cursor: auto;
   }
+  /* A day and a time: the list is as tall as the calendar beside it, or under it on a phone. */
+  .afw-ui-popover:has(.afw-ui-datetime) {
+    padding: var(--afw-ui-pad-x);
+  }
+  .afw-ui-datetime {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .afw-ui-datetime .afw-ui-time-list {
+    --afw-ui-listbox-h: 9rem;
+    border-block-start: 1px solid var(--afw-ui-line);
+    border-radius: 0;
+  }
+  @media (width >= 30rem) {
+    .afw-ui-datetime {
+      grid-template-columns: auto auto;
+    }
+    .afw-ui-datetime-times {
+      position: relative;
+      inline-size: 8.5rem;
+    }
+    .afw-ui-datetime .afw-ui-time-list {
+      --afw-ui-listbox-h: none;
+      position: absolute;
+      inset: 0;
+      min-inline-size: 0;
+      border-block-start: 0;
+      border-inline-start: 1px solid var(--afw-ui-line);
+    }
+  }
 
   /* File upload: the native input lies over the whole drop area, unseen. */
   .afw-ui-upload {
@@ -2724,6 +2776,11 @@
   }
 
   /* Tabs ------------------------------------------------------------------------------ */
+  /* In a grid or a flex row, a long row of tabs scrolls: it doesn't widen the column. */
+  .afw-ui-tabs,
+  .afw-tabs:has(> * > .afw-ui-tabs) {
+    min-inline-size: 0;
+  }
   .afw-ui-tab-list {
     display: flex;
     gap: 0.25rem;
@@ -2731,9 +2788,68 @@
     /* Too many tabs scroll sideways on one row (never wrap); never vertically. */
     overflow: auto hidden;
     scrollbar-width: thin;
+    scroll-padding-inline: 3rem;
+  }
+  /* The edge that has more tabs behind it fades, in place of a scrollbar. */
+  @supports (animation-timeline: scroll(self inline)) {
+    .afw-ui-tabs:not([data-orientation="vertical"]) .afw-ui-tab-list {
+      --afw-ui-fade-to: right;
+      --afw-ui-fade-a: 0;
+      --afw-ui-fade-b: 100%;
+      scrollbar-width: none;
+      mask:
+        linear-gradient(black, black) no-clip subtract,
+        linear-gradient(to var(--afw-ui-fade-to), black, transparent) var(--afw-ui-fade-a) 0 / var(--afw-ui-fade-start) 100% no-repeat no-clip,
+        linear-gradient(to var(--afw-ui-fade-to), transparent, black) var(--afw-ui-fade-b) 0 / var(--afw-ui-fade-end) 100% no-repeat no-clip;
+      animation: afw-ui-fade-start linear both, afw-ui-fade-end linear both;
+      animation-timeline: scroll(self inline);
+      animation-range: 0 3rem, calc(100% - 3rem) 100%;
+    }
+    .afw-ui-tabs:not([data-orientation="vertical"]) .afw-ui-tab-list:dir(rtl) {
+      --afw-ui-fade-to: left;
+      --afw-ui-fade-a: 100%;
+      --afw-ui-fade-b: 0;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .afw-ui-tab-list {
+      scroll-behavior: smooth;
+    }
+  }
+  .afw-ui-tab-icon {
+    display: inline-grid;
+    font-size: 1rem;
+  }
+  .afw-ui-tab-icon svg {
+    display: block;
+  }
+  .afw-ui-tab-icon svg:not([width]) {
+    inline-size: 1em;
+    block-size: 1em;
+  }
+  .afw-ui-tab-count {
+    min-inline-size: 1.25rem;
+    padding: 0.125rem 0.375rem;
+    border: 1px solid transparent; /* drawn in forced colors */
+    border-radius: 999px;
+    background: var(--afw-ui-subtle);
+    color: color-mix(in srgb, var(--afw-ui-muted) 80%, var(--afw-ui-ink));
+    font-size: var(--afw-ui-text-sm);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    text-align: center;
+  }
+  [aria-selected="true"] > .afw-ui-tab-count {
+    background: var(--afw-ui-accent-wash);
+    color: var(--afw-ui-accent-text);
   }
   .afw-ui-tab {
     position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    white-space: nowrap;
     flex: none;
     min-block-size: var(--afw-ui-control-h);
     padding: 0 var(--afw-ui-pad-x);
@@ -2753,11 +2869,10 @@
     outline-offset: -2px;
     border-radius: var(--afw-ui-radius-control);
   }
-  /* Selected: ink, heavier, and the accent edge — a border on a pseudo-element, which
-     forced colors keep (a box-shadow or background would vanish). */
+  /* Selected: ink and the accent edge — a border on a pseudo-element, which forced colors
+     keep (a box-shadow or background would vanish). Not heavier: the others would move. */
   .afw-ui-tab[aria-selected="true"] {
     color: var(--afw-ui-ink);
-    font-weight: 600;
   }
   .afw-ui-tab[aria-selected="true"]::after {
     content: "";
@@ -2792,6 +2907,48 @@
   }
   .afw-ui-tabs[data-variant="segmented"] .afw-ui-tab[aria-selected="true"]::after {
     content: none;
+  }
+  /* Vertical: a column of tabs, with the edge between them and the panels. */
+  .afw-ui-tabs[data-orientation="vertical"] {
+    display: grid;
+    grid-template-columns: fit-content(min(16rem, 45%)) minmax(0, 1fr);
+    column-gap: 1.25rem;
+  }
+  /* The list is in the first column, every panel in the second, on top of each other. */
+  .afw-ui-tabs[data-orientation="vertical"] > * {
+    grid-area: 1 / 2;
+    min-inline-size: 0;
+  }
+  .afw-ui-tabs[data-orientation="vertical"] > :is(.afw-ui-tab-list, :has(> .afw-ui-tab-list)) {
+    grid-area: 1 / 1;
+  }
+  .afw-ui-tabs[data-orientation="vertical"] .afw-ui-tab-list {
+    flex-direction: column;
+    overflow: visible;
+    border-block-end: 0;
+    border-inline-end: 1px solid var(--afw-ui-line);
+  }
+  .afw-ui-tabs[data-orientation="vertical"] .afw-ui-tab {
+    justify-content: flex-start;
+    inline-size: 100%;
+    padding-block: 0.375rem;
+    line-height: 1.35;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .afw-ui-tabs[data-orientation="vertical"] .afw-ui-tab-count {
+    flex: none;
+    margin-inline-start: auto;
+  }
+  .afw-ui-tabs[data-orientation="vertical"] .afw-ui-tab[aria-selected="true"]::after {
+    inset-block: 0.25rem;
+    inset-inline: auto -1px;
+    border-block-end: 0;
+    border-inline-end: 2px solid var(--afw-ui-accent-edge);
+  }
+  .afw-ui-tabs[data-orientation="vertical"] .afw-ui-tab-panel > :first-child {
+    margin-block-start: 0.375rem;
   }
   /* No padding or border on the panel itself: `hidden=until-found` keeps a hidden panel's
      box, so its spacing would show as an empty strip. */
