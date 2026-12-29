@@ -3,11 +3,11 @@
 // chrome does not leak into it.
 import "@opentf/afw-ui-theme";
 import {
-  Accordion, AccordionItem, Button, Checkbox, Combobox,
+  Accordion, AccordionItem, Button, ButtonGroup, Checkbox, Combobox, CommandPalette,
   Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger,
   Field, Menu, MenuCheckboxItem, MenuContent, MenuItem, MenuRadioGroup, MenuRadioItem,
   MenuSeparator, MenuSub, MenuSubTrigger, MenuTrigger, Popover, PopoverClose, PopoverContent, PopoverTrigger,
-  Radio, RadioGroup, Select, Switch, Tab, TabList, TabPanel, Tabs, Textarea, TextField,
+  Radio, RadioGroup, Select, SplitButton, Switch, Tab, TabList, TabPanel, Tabs, Textarea, TextField,
   Toaster, toast, Tooltip,
   Code, CodeBlock, Heading, Kbd, Text, TextLink,
   Card, Container, Grid, Stack, viewport,
@@ -18,6 +18,7 @@ export const metadata = { title: "UI Kit" };
 export default function UiKit() {
   let theme = $state("light");
   let density = $state("comfortable");
+  let searching = $state(false);
   let grid = $state(true);
   let sort = $state("name");
   let email = $state("");
@@ -62,6 +63,15 @@ export default function UiKit() {
         <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
           <Button variant="primary" loading={saving} onclick={save}>Save changes</Button>
           <Button>Cancel</Button>
+          <SplitButton menuLabel="More ways to publish" onSelect={() => toast("Published")} menu={<><MenuItem onSelect={() => toast("Scheduled")}>Schedule…</MenuItem><MenuItem onSelect={() => toast("Draft saved")}>Save as a draft</MenuItem></>}>Publish</SplitButton>
+          <ButtonGroup label="History"><Button onclick={() => toast("Undone")}>Undo</Button><Button onclick={() => toast("Redone")}>Redo</Button></ButtonGroup>
+          <Button onclick={() => (searching = true)}>Commands <Kbd>Ctrl+K</Kbd></Button>
+          <CommandPalette open={searching} onOpenChange={(o) => (searching = o)} options={[
+            { value: "save", label: "Save changes", group: "Project", onSelect: save },
+            { value: "grid", label: "Show or hide the grid", group: "Project", onSelect: () => (grid = !grid) },
+            { value: "form", label: "Book a room", description: "A form with every field", group: "Go to", href: "/ui-kit/form" },
+            { value: "rtl", label: "Right to left", group: "Go to", href: "/ui-kit/rtl" },
+          ]} />
           <Button variant="ghost">More</Button>
           <Tooltip content="Copy the share link to the clipboard">
             <button class="afw-ui-button" onclick={() => toast("Link copied", { duration: 3000 })}>Share</button>

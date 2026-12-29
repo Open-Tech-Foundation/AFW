@@ -3,8 +3,8 @@
 import "@opentf/afw-ui-theme";
 import {
   ActionBar, Alert, AspectRatio, Avatar, AvatarGroup, Button, CircularProgress, Collapsible, CollapsibleContent, CollapsibleTrigger,
-  Combobox, Field, Heading, IconButton, Inline, InputGroup, Listbox, MaskField, Menu, Menubar, MenuContent, MenuItem, MenuSub, MenuSubTrigger, MenuTrigger,
-  NavBarLink, NavBarMenu, NavigationMenu, QRCode, Rating, Select, Stack, Stepper, Surface, Switch, Table, Text, TextField, TimePicker,
+  ButtonGroup, Combobox, CommandPalette, Field, Heading, IconButton, Inline, InputGroup, Listbox, MaskField, Menu, Menubar, MenuContent, MenuItem, MenuSub, MenuSubTrigger, MenuTrigger,
+  NavBarLink, NavBarMenu, NavigationMenu, QRCode, Rating, Select, SplitButton, Stack, Stepper, Surface, Switch, Table, Text, TextField, TimePicker,
   Timeline, TimelineItem, TreeView,
 } from "@opentf/afw-ui";
 
@@ -35,6 +35,7 @@ function Part({ title, children }) {
 }
 
 export default function RightToLeft() {
+  let searching = $state(false);
   let theme = $state("light");
   let team = $state("المالية");
   let time = $state("09:30");
@@ -84,6 +85,19 @@ export default function RightToLeft() {
           </NavBarMenu>
           <NavBarLink href="/ui-kit/rtl">من اليمين إلى اليسار</NavBarLink>
         </NavigationMenu>
+      </Part>
+
+      <Part title="الأزرار والأوامر">
+        <Inline gap="sm">
+          <SplitButton variant="filled" menuLabel="طرق أخرى للحفظ" menu={<><MenuItem>حفظ باسم…</MenuItem><MenuItem>حفظ نسخة</MenuItem></>}>حفظ</SplitButton>
+          <ButtonGroup label="السجل"><Button>تراجع</Button><Button>إعادة</Button></ButtonGroup>
+          <Button onclick={() => (searching = true)}>الأوامر</Button>
+        </Inline>
+        <CommandPalette open={searching} onOpenChange={(o) => { searching = o; }} label="الأوامر" placeholder="ابحث عن أمر" emptyText="لا نتائج" options={[
+          { value: "new", label: "ملف جديد", description: "في هذا المجلد", group: "ملف", shortcut: "Ctrl+N" },
+          { value: "save", label: "حفظ", group: "ملف", shortcut: "Ctrl+S" },
+          { value: "form", label: "حجز غرفة", group: "الانتقال إلى", href: "/ui-kit/form" },
+        ]} />
       </Part>
 
       <Part title="الحقول">
