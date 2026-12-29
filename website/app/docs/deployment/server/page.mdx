@@ -177,9 +177,16 @@ as `context.env`/`context.ctx`. Node servers read `process.env`. Configure envir
 Public values for components (`PUBLIC_*`) are compiled in at build time instead; see
 [Environment Variables](/docs/core-concepts/environment-variables).
 
-Keep database clients and secrets in `loader.*`, `route.*`, `_middleware.*` and
-server entries. The compiler does not provide a guarantee that arbitrary imports
-placed in client components stay server-only.
+Keep database clients and secrets in `*.server.js`, `loader.*`, `route.*`, `_middleware.*` and
+server entries:
+
+- **A `*.server.js` file never reaches the browser.** Importing a plain helper from one into a page
+  fails the build.
+- **`node:*` and `runtime:*` imports in browser code** fail the build too, naming the file. A
+  `import("node:fs")` behind a check is allowed.
+- **Any other file a page imports is public,** secrets included.
+
+See [Databases](/docs/data-fetching/databases) for a full example.
 
 See [API Routes](/docs/routing/api-routes), [Middleware](/docs/routing/middleware)
 and [Data Fetching](/docs/data-fetching).

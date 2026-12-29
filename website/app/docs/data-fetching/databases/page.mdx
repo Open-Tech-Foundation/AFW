@@ -1,0 +1,191 @@
+---
+title: Databases
+description: Connect an AFW app to PostgreSQL on Node (pg) or ES-Runtime (runtime:db), and use it from loaders, server functions and API routes.
+---
+
+import { Callout } from "@opentf/afw-docs";
+
+# Databases
+
+AFW has no database layer of its own: use any driver or ORM your server can run. This guide
+connects PostgreSQL in both workflows.
+
+- **One file owns the connection:** `app/db.server.js`.
+- **Loaders, server functions, API routes and middleware** import its functions.
+- **It never reaches the browser.** A page that imports from it fails the build.
+
+The examples use this table:
+
+```sql
+CREATE TABLE todos (
+  id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  title text NOT NULL
+);
+```
+
+## Vite + Node: `pg`
+
+```bash
+pnpm add pg
+```
+
+```js
+// app/db.server.js
+import pg from "pg";
+
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+// Without a listener, an idle connection the database drops ends the process.
+pool.on("error", (error) => console.error("database:", error.message));
+
+export async function allTodos() {
+  const { rows } = await pool.query("SELECT id, title FROM todos ORDER BY id");
+  return rows;
+}
+
+export async function insertTodo(title) {
+  const { rows } = await pool.query("INSERT INTO todos (title) VALUES ($1) RETURNING id, title", [title]);
+  return rows[0];
+}
+```
+
+## esdev + ES-Runtime: `runtime:db`
+
+The PostgreSQL driver is built in, so there is nothing to install.
+
+```js
+// app/db.server.js
+import { connect, postgres, sql } from "runtime:db";
+import { env } from "runtime:process";
+
+const pool = await connect(env.DATABASE_URL, { driver: postgres, pool: true });
+
+export async function allTodos() {
+  const rows = await pool.query(sql`SELECT id, title FROM todos ORDER BY id`);
+  return (await rows.toArray()).map((row) => row.toObject());
+}
+
+export async function insertTodo(title) {
+  const rows = await pool.query(sql`INSERT INTO todos (title) VALUES (${title}) RETURNING id, title`);
+  return (await rows.first()).toObject();
+}
+```
+
+- **`sql` binds its values** as parameters. They never become part of the SQL text.
+- **`toObject()`** turns a row into a plain object, which a loader or a server function can send.
+- MySQL, SQLite and MongoDB drivers are built in too: see
+  [`runtime:db`](https://esrun.opentechf.org/api/db).
+
+## Use it in the app
+
+The rest is the same in both workflows.
+
+```js
+// app/todos/loader.js
+import { allTodos } from "../db.server.js";
+
+export default async function loader() {
+  return { todos: await allTodos() };
+}
+```
+
+```js
+// app/todos/todos.server.js
+import { action, query } from "@opentf/afw/server";
+import { allTodos, insertTodo } from "../db.server.js";
+
+export const listTodos = query(() => allTodos());
+
+export const addTodo = action(async ({ title }) => insertTodo(title));
+```
+
+```js
+// app/api/todos/route.js
+import { allTodos } from "../../db.server.js";
+
+export async function GET() {
+  return Response.json(await allTodos());
+}
+```
+
+- **Check input and access.** Give `query()` and `action()` a
+  [schema](/docs/server-functions), and guard private folders with
+  [middleware](/docs/routing/middleware).
+- **Static pages** run their loader at build time, so the build needs the database. For data that
+  changes, render the folder on the [server](/docs/deployment/server).
+
+## Transactions
+
+```js
+// Vite + Node
+export async function renameAll(changes) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    for (const { id, title } of changes) {
+      await client.query("UPDATE todos SET title = $1 WHERE id = $2", [title, id]);
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+```
+
+```js
+// esdev + ES-Runtime: commits when the function returns, rolls back when it throws
+export const renameAll = (changes) =>
+  pool.transaction(async (tx) => {
+    for (const { id, title } of changes) {
+      await tx.execute(sql`UPDATE todos SET title = ${title} WHERE id = ${id}`);
+    }
+  });
+```
+
+## Set `DATABASE_URL`
+
+<Callout type="warning" title="The dev servers do not give .env to your server code">
+  From `.env`, components get the `PUBLIC_*` names. `DATABASE_URL` must be in the environment of the
+  command itself.
+</Callout>
+
+| | Vite + Node | esdev + ES-Runtime |
+| --- | --- | --- |
+| Development | `node --env-file=.env node_modules/vite/bin/vite.js` | `set -a; . ./.env; set +a; esdev start` |
+| Production | `node --env-file=.env dist/server/index.js`, or the host's settings | The `start` script, with the access below |
+
+- Keep `.env` out of git.
+- In a file the shell reads, quote a URL that contains `&`, `$` or other special characters.
+
+On ES-Runtime, the production server also needs access to the database's address and to the
+variable:
+
+```bash
+esrun --allow-read=dist --allow-listen=0.0.0.0:3000 \
+  --allow-net=db.example.com:5432 \
+  --allow-env=PORT,ORIGIN,TRUST_PROXY,MAX_BODY_BYTES,DATABASE_URL \
+  --allow-imports dist/server.js
+```
+
+## Migrations
+
+AFW does not run migrations. Run plain SQL files with `psql`, or your ORM's own tool, as a
+deploy step before the new server starts.
+
+## When it does not connect
+
+| Message | Cause |
+| --- | --- |
+| `capability denied: Net` | The address is missing from `--allow-net` |
+| `a connection string is required` | `DATABASE_URL` is not set, or is missing from `--allow-env` |
+| `the server refused TLS and sslmode is 'require'` | ES-Runtime asks for TLS by default. For a local database, add `?sslmode=disable` to the URL |
+| `Browser code imports modules that only a server has` | A page reaches the driver through a file that is not `*.server.js` |
+| `"allTodos" is not exported by "app/db.server.js"` | A page imports a plain helper. Call it through a loader or a server function |
+
+## Related
+
+- [Route loaders](/docs/data-fetching/route-loaders)
+- [Server functions](/docs/server-functions)
+- [Environment variables](/docs/core-concepts/environment-variables)
