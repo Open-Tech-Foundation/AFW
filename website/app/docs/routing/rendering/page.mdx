@@ -65,6 +65,7 @@ app/
 | --- | --- | --- |
 | `render` | every folder | `"server"`, `"static"` or `"client"`; inherited when left out |
 | `paths` | a dynamic static page (`[slug]/page.jsx`) | `() => [{ slug: "hello" }, …]`, may be async; the pages to build |
+| `revalidate` | server and static pages | Seconds to keep a page before rendering it again: see [Keeping pages](#keeping-pages-revalidate) |
 | `data` | client pages | `"server"` (default): the loader runs on the server and its data comes with the page; `"client"`: the page fetches its own |
 
 - `paths` sits in the `_config.js` beside the dynamic page it lists; anywhere else is an error.
@@ -104,6 +105,62 @@ app/
   `x-afw-render` label are the same.
 </Callout>
 
+## Keeping pages: `revalidate`
+
+A page that is the same for every visitor need not be rendered each time. `revalidate` keeps it:
+
+```js
+// app/blog/_config.js
+import { defineRoute } from "@opentf/afw";
+
+export default defineRoute({ render: "static", revalidate: 60 }); // seconds
+```
+
+- **A `static` page** starts from the one the build made, and is then refreshed without a new build.
+- **A `server` page** is rendered for its first visitor, then reused.
+- **After 60 seconds** the next visitor still gets the old page at once, and a new one is rendered
+  behind it.
+- **If that render fails,** the old page stays and the error is logged.
+- **Only `200` pages are kept.** Redirects, `404`s and errors are not.
+- **Each query string** of a `server` page is a page of its own. A `static` page ignores it.
+- **In-app navigation** gets the loader data of the kept page, so both show one version.
+
+### Refresh a page now
+
+Call `revalidatePath()` after changing what the page shows:
+
+```js
+// app/blog/posts.server.js
+import { action, revalidatePath } from "@opentf/afw/server";
+
+export const editPost = action(async ({ slug, title }) => {
+  await savePost(slug, title);
+  revalidatePath(`/blog/${slug}`);
+  revalidatePath("/blog"); // the list shows the title too
+});
+```
+
+- It covers the path's query strings and locales. The next visitor gets a new page.
+- It also works in API routes, for a CMS webhook.
+
+<Callout type="warning" title="No personal data on a kept page">
+  Every visitor gets the same page, so its loaders cannot read cookies, headers or `locals`: doing so
+  is an error that names the page. Load the personal part in the browser, or leave `revalidate` out.
+</Callout>
+
+### Good to know
+
+- **Middleware still runs** on every request, so a login guard also protects kept pages.
+- **A folder with its own `render`** does not inherit `revalidate`, so a private section stays out.
+- **It is a number literal,** such as `3600`. `60 * 60` is an error.
+- **It needs a server,** also when every page is `static`.
+- **Pages are kept in memory.** A restart empties it, and with several servers `revalidatePath()`
+  reaches only the one that ran it.
+- **In development** pages are rendered every time.
+- **`x-afw-cache`** in the response says `hit`, `stale` or `miss`.
+- **For one slow query** on a page that cannot be kept,
+  [keep its result](/docs/data-fetching/databases#keep-the-result-of-a-slow-query) instead.
+
 ## Loading, error and 404 files
 
 - `loading.jsx` and `error.jsx` follow the policy of the folder they are in.
@@ -124,6 +181,7 @@ app/
 
 - **`routes.json`** beside the client build (Vite workflow) lists each route, its policy and
   the file that set it, for tools and deploy adapters.
+- **A kept page** shows its seconds in the table: `static (60s)`.
 - **Every rendered page response carries `x-afw-render`** (`server`, `static` or `client`),
   in development and production.
 - **Development works like production:** both dev servers render each page by its policy,

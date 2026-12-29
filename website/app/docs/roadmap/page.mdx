@@ -42,9 +42,11 @@ These items need compiler or runtime support, so a third-party package cannot ad
   - Each folder's [`_config.js`](/docs/routing/rendering) picks how its pages render; the build prints a route table and each response says what produced it.
   - Left: static pages prebuilt in esdev apps that have a server (they render per request today), and `routes.json` from esdev builds.
   - Others: Nuxt `routeRules`, SvelteKit page options, Next.js route segment config.
-- [ ] **Revalidation and caching per route.**
-  - `revalidate` for static pages (on a schedule or on demand, by path or tag) and cache headers per route.
-  - Others: Next.js ISR and `revalidateTag`, Nuxt `routeRules` caching.
+- [x] **Pages kept and refreshed without a build.**
+  - [`revalidate`](/docs/routing/rendering#keeping-pages-revalidate) in a folder's `_config.js`, and `revalidatePath()`.
+- [ ] **A shared page cache and cache headers per route.**
+  - A store hook for apps with several servers.
+  - Others: Next.js cache handlers, Nuxt `routeRules` with storage drivers.
 - [x] **Server-rendered pages in development.**
   - `esdev start` and the Vite dev server render server pages on the server and the client [adopts them](/docs/deployment/hydration#in-development); edits still refresh in place. Vite renders static pages on request too.
   - Left: static pages in esdev development for a fully static site (no server), which render in the browser.

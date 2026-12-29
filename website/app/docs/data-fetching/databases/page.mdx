@@ -144,6 +144,34 @@ export const renameAll = (changes) =>
   });
 ```
 
+## Keep the result of a slow query
+
+Some data is slow to get and the same for everyone, on a page that is not. Keep it in a variable:
+
+```js
+// app/top-posts.server.js
+import { queryTopPosts } from "./db.server.js";
+
+const MAX_AGE = 60_000; // ms
+let cached = null; // { at, value }, value being a promise
+
+export function topPosts() {
+  if (!cached || Date.now() - cached.at > MAX_AGE) {
+    const entry = { at: Date.now(), value: queryTopPosts() };
+    entry.value.catch(() => { if (cached === entry) cached = null; }); // failed: ask again next time
+    cached = entry;
+  }
+  return cached.value;
+}
+```
+
+- **Visitors who arrive together share one query,** as the promise itself is kept.
+- **After a change,** set `cached = null` to ask again.
+- **Never keep one user's data** this way: everyone gets it.
+- **With several servers,** use a shared store such as Redis, with an expiry time on the key.
+- **When the whole page is the same for everyone,** use
+  [`revalidate`](/docs/routing/rendering#keeping-pages-revalidate) instead.
+
 ## Set `DATABASE_URL`
 
 <Callout type="warning" title="The dev servers do not give .env to your server code">
