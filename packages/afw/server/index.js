@@ -35,6 +35,7 @@ export { createMiddleware } from "./middleware.js";
 export { isFilePath } from "../runtime/route-match.js";
 export * from "./cookies.js";
 export { cors } from "./cors.js";
+export { createPageCache, revalidatePath } from "./page-cache.js";
 export { redirect } from "./redirect.js";
 export { notFoundResponse } from "./not-found.js";
 export * from "./loader.js";

@@ -14,6 +14,9 @@
 
 ### Added
 
+- `revalidate` in a folder's `_config.js` keeps its server and static pages for that many seconds, and
+  `revalidatePath(path)` from `@opentf/afw/server` refreshes one at once. Loaders of such a page cannot read
+  cookies, headers or `locals`. Needs the matching `@opentf/afw-compiler`, `@opentf/afw-build` and toolchain plugin.
 - `cors({ origin, credentials, … })` from `@opentf/afw/server`: a middleware that lets the origins you name
   call a folder's API routes from a browser.
 - Loaders get `env` and `ctx`, the platform's `fetch` arguments (Workers bindings), like API routes and

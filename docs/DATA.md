@@ -126,6 +126,16 @@ path as failed. Any
 other throw → 500 (page and endpoint). A thrown `Response` is the answer:
 a redirect reaches the client router as `x-afw-redirect` on the data response, with its cookies.
 
+### Kept pages (`revalidate`)
+
+- A folder's `_config.js` may set `revalidate: <seconds>` (server and static routes). `createHandler` then answers
+  the page and its `__data.json` from one entry (`packages/afw/server/page-cache.js`), inside the middleware.
+- The key is origin, path and query string (a static route has no query). Stale entries are sent and refreshed behind
+  the visitor; concurrent renders of one key are shared; 64 MiB of HTML are kept, least recently used out first.
+- Loaders get a request without the visitor's headers, and no `locals`: reading either throws, in development too.
+- `revalidatePath(path)` drops the path in every locale and query string, renders in progress included.
+- In memory, per process. A prebuilt page is used once per process, as a stale entry, then never again.
+
 ### Known limits (MVP)
 
 - Query-dependent loaders need a request server — static `__data.json` files are

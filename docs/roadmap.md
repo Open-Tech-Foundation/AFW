@@ -60,7 +60,9 @@ Both workflows compile the same `app/` through `@opentf/afw-build` (ARCHITECTURE
 * [x] Server-rendered pages in the dev server in both workflows: the client adopts them (compiler `hydrate-hot` target) and component/page/layout refresh keeps working on adopted views.
 * [x] Per-route render policies: a folder's `_config.js` (`defineRoute({ render, paths, data })`) picks server, static or client; route table, `routes.json` (Vite), `x-afw-render`; both workflows and their dev servers.
 * [ ] esdev: prebuild the static pages of an app with a server (today rendered per request) and write `routes.json`.
-* [ ] Revalidation and cache headers per route (`revalidate`, `cache`; refused by `_config.js` until then).
+* [x] Page cache: `revalidate` in `_config.js` (server and static routes) and `revalidatePath()`; in memory, per process (`packages/afw/server/page-cache.js`).
+* [ ] A shared store for the page cache (several servers, Workers): a `get`/`set`/`delete` hook, when an app needs it. Data caching is left to apps.
+* [ ] Cache headers per route (`cache`; refused by `_config.js` until then).
 * [x] Vite dev server renders static pages on request. Left: a fully static esdev site in development (no dev server to render; needs dev-only targets in esdev).
 * [ ] `@opentf/afw-docs/vite` finishing steps for a docs site with server pages (today: fully static only).
 * [x] `afw-cli`'s server and loader bundles (`emitApiBundle`, `emitLoaderBundle`) on `afw-build`'s `serverModule`.

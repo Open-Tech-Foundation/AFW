@@ -5,6 +5,14 @@
 export * from "./api.js";
 export * from "./cookies.js";
 export * from "./cors.js";
+/**
+ * Drop the cached page at `path` (a folder with `revalidate` in its `_config.js`), so the next
+ * visitor gets a new one. It covers every query string and locale of the path.
+ *
+ *   await savePost(slug, input);
+ *   revalidatePath(`/blog/${slug}`);
+ */
+export function revalidatePath(path: string): void;
 export { redirect } from "./redirect.js";
 export { notFoundResponse } from "./not-found.js";
 export * from "../core/signals.js";

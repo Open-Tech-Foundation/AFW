@@ -18,6 +18,13 @@ export interface RouteConfig {
    */
   render?: RenderStrategy;
   /**
+   * `server` and `static` routes only: keep each page for this many seconds and send it to
+   * every visitor. After that the next visitor still gets it, and a new one is rendered behind
+   * it. A number literal. Inherited, except by a folder with a `render` of its own.
+   * The page's loaders cannot read cookies, headers or `locals`.
+   */
+  revalidate?: number;
+  /**
    * `client` routes only: `"server"` (the default) runs the route's loaders on the server
    * and sends their data with the page; `"client"` leaves fetching to the page.
    */
