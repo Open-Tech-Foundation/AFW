@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Requires esdev `>=0.30.0`, as the documented setup does. The package said an older one would do.
+
 ### Fixed
 
 - `emitApiBundle` includes server functions and loader data, and exports `createHandler`, the whole Fetch
