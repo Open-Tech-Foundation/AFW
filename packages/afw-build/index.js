@@ -17,7 +17,7 @@ export {
 } from "./routes.js";
 export {
   CONFIG_FILE, RENDERS,
-  clientRouteFiles, discoverRouteConfigs, folderRoute, formatRouteTable, readRouteConfigs, resolveRoutePolicies, routeManifest, routeRenders, staticPathConfigs, appRender,
+  clientRouteFiles, discoverRouteConfigs, folderRoute, formatRouteTable, readRouteConfigs, resolveRoutePolicies, routeManifest, routeRenders, routeRevalidates, staticPathConfigs, appRender,
 } from "./route-policy.js";
 export { SERVER_ID, discoverServerFiles, hasServerFiles, serverConflicts, serverModule } from "./server.js";
 export {

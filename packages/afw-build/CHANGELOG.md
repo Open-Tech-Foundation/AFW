@@ -4,6 +4,8 @@
 
 ### Added
 
+- The `revalidate` route policy: `routeRevalidates`, and the page cache in the generated `@afw/server`. A static
+  route with it makes the app a server app.
 - `SERVER_ONLY_IMPORT` and `serverOnlyImportError`: the shared check for server-only modules in browser code.
 
 ### Fixed

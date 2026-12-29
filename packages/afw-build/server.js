@@ -145,11 +145,14 @@ export function serverConflicts(host, dir, files) {
  * `hydrate: false` serves rendered pages without the `data-afw-hydrate` marker, for a
  * browser build that cannot adopt server DOM (one compiled with the `csr` target).
  *
+ * `revalidates` (route → seconds) puts those routes behind the page cache; `dev` renders them
+ * every time.
+ *
  * @param {{ exclude?: string[], i18n?: { locales: string[], defaultLocale?: string } | null,
  *           pages?: boolean, drafts?: boolean, hydrate?: boolean }} [options]
  * @returns {Promise<{ code: string, files: string[] }>}
  */
-export async function serverModule(host, root, { exclude = [], i18n = null, pages = false, drafts = true, hydrate = true, listExports, clientFiles = new Set(), renders = null, staticPaths = [] } = {}) {
+export async function serverModule(host, root, { exclude = [], i18n = null, pages = false, drafts = true, hydrate = true, listExports, clientFiles = new Set(), renders = null, revalidates = {}, dev = false, staticPaths = [] } = {}) {
   const files = await discoverServerFiles(host, root, { exclude });
   const problems = serverConflicts(host, root, files);
   if (problems.length) throw new Error(`AFW server routes:\n  ${problems.join("\n  ")}`);
@@ -191,8 +194,9 @@ export async function serverModule(host, root, { exclude = [], i18n = null, page
     return clientFiles.has(f) ? `  [${key}]: clientRoute(),` : `  [${key}]: p${serverPageFiles.indexOf(f)},`;
   });
   params.forEach(([, file], i) => registered.push(`  [${JSON.stringify(routeKey(file, root))}]: q${i},`));
+  const cached = pages && Object.keys(revalidates).length > 0;
   const renderPart = pages
-    ? `import { clientRoute, collectRoutePaths, configureI18n, matchRoute, registerRoutes, registerStaticPaths, renderHead, renderRoute, resolveMetadata } from "@opentf/afw/server";\n` +
+    ? `import { clientRoute, collectRoutePaths, configureI18n, createPageCache, matchRoute, registerRoutes, registerStaticPaths, renderHead, renderRoute, resolveMetadata } from "@opentf/afw/server";\n` +
       staticPaths.map(([, file], i) => `import sp${i} from ${JSON.stringify(file)};\n`).join("") +
       `import { renderDocument, stampHydrateSentinel } from "@opentf/afw-build/document";\n` +
       (p.imports ? `${p.imports}\n` : "") +
@@ -203,6 +207,7 @@ export async function serverModule(host, root, { exclude = [], i18n = null, page
       // Each route's resolved render policy (route pattern → strategy), for the response's
       // `x-afw-render` header: what decided how this page was produced.
       `const renders = ${JSON.stringify(renders ?? {})};\n` +
+      `const pageCache = ${cached ? `createPageCache({ seconds: ${JSON.stringify(revalidates)}, renders, matchRoute, i18n: options.i18n ?? null, store: ${!dev} })` : "null"};\n` +
       `/**\n` +
       ` * A \`renderPage\` step: server-render page requests (\`GET\`/\`HEAD\`) into \`shell\`, the client's index.html.\n` +
       ` * \`readStatic(pathname)\` returns the HTML the build prerendered for a static route (or null), which is\n` +
@@ -212,10 +217,16 @@ export async function serverModule(host, root, { exclude = [], i18n = null, page
       // Without `hydrate` (a browser build compiled for `csr`) the page is still
       // server-rendered, but not marked for adoption: the client builds it fresh.
       `  const shell = ${hydrate ? "stampHydrateSentinel(html)" : "html"};\n` +
-      `  return async (request, { locals = {}, env, ctx } = {}) => {\n` +
+      `  const document = (url, search, context) => renderDocument(render, {\n` +
+      `    shell, url: url.pathname, search, loaders, baseUrl, i18n: options.i18n ?? null, errors: "render",\n` +
+      `    loaderContext: { query: Object.fromEntries(new URLSearchParams(search)), ...context },\n` +
+      `  });\n` +
+      `  const source = { render: (url, context) => document(url, url.search, context), built: readStatic };\n` +
+      `  const renderPage = async (request, { locals = {}, env, ctx } = {}) => {\n` +
       `    const method = request.method.toUpperCase();\n` +
       `    if (method !== "GET" && method !== "HEAD") return null;\n` +
       `    const url = new URL(request.url);\n` +
+      `    if (pageCache?.covers(url.pathname)) return pageCache.page(request, { env, ctx }, source);\n` +
       `    if (readStatic && isFilePath(url.pathname) && renders[matchRoute(url.pathname)?.route] === "static") {\n` +
       `      const built = await readStatic(url.pathname);\n` +
       `      if (built != null) return new Response(method === "HEAD" ? null : built, {\n` +
@@ -224,10 +235,7 @@ export async function serverModule(host, root, { exclude = [], i18n = null, page
       `    }\n` +
       `    let doc;\n` +
       `    try {\n` +
-      `      doc = await renderDocument(render, {\n` +
-      `        shell, url: url.pathname, search: url.search, loaders, baseUrl, i18n: options.i18n ?? null, errors: "render",\n` +
-      `        loaderContext: { request, query: Object.fromEntries(url.searchParams), locals, env, ctx },\n` +
-      `      });\n` +
+      `      doc = await document(url, url.search, { request, locals, env, ctx });\n` +
       `    } catch (e) {\n` +
       `      if (e instanceof Response) return e; // a loader redirected or refused (throw new Response)\n` +
       `      throw e;\n` +
@@ -237,6 +245,9 @@ export async function serverModule(host, root, { exclude = [], i18n = null, page
       `      status: doc.status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", ...(renders[doc.route] ? { "x-afw-render": renders[doc.route] } : {}) },\n` +
       `    });\n` +
       `  };\n` +
+      // How \`createHandler\` gets a cached page's loader data from the same entry.
+      `  renderPage.source = source;\n` +
+      `  return renderPage;\n` +
       `}\n`
     // No page renders on the server: still export the name, as `undefined`, so a server
     // entry that checks `app.createPageRenderer` (the app starter's) bundles without an
@@ -278,6 +289,7 @@ export async function serverModule(host, root, { exclude = [], i18n = null, page
     `    const locals = init?.locals ?? {};\n` +
     `    return (await apiRoutes(request, env, ctx, init)) ??\n` +
     `      (await serverFunctions.handle(request, { locals, env, ctx })) ??\n` +
+    (cached ? `      (await pageCache.data(request, { env, ctx }, renderPage?.source, loaders)) ??\n` : "") +
     `      (await loaders.handle(request, { locals, env, ctx })) ??\n` +
     `      (files && isPublicFile(request) ? await files(request) : null) ??\n` +
     `      (renderPage ? await renderPage(request, { locals, env, ctx }) : null);\n` +

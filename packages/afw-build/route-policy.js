@@ -74,7 +74,7 @@ export async function discoverRouteConfigs(host, root, { exclude = [] } = {}) {
 
 /**
  * Read each discovered config through the compiler (without running it). Returns a map
- * from folder to `{ file, render, data, paths }`. A config the compiler rejects throws
+ * from folder to `{ file, render, data, paths, revalidate }`. A config the compiler rejects throws
  * its diagnostic, which names the file and position.
  */
 export async function readRouteConfigs(host, compiler, configs) {
@@ -82,7 +82,7 @@ export async function readRouteConfigs(host, compiler, configs) {
   for (const [folder, file] of configs) {
     const raw = await compiler.compile(file, await host.readText(file), false, "route-config");
     const parsed = JSON.parse(typeof raw === "string" ? raw : raw.code);
-    out.set(folder, { file, render: parsed.render ?? null, data: parsed.data ?? null, paths: !!parsed.paths });
+    out.set(folder, { file, render: parsed.render ?? null, data: parsed.data ?? null, paths: !!parsed.paths, revalidate: parsed.revalidate ?? null });
   }
   return out;
 }
@@ -94,11 +94,11 @@ export async function readRouteConfigs(host, compiler, configs) {
  *
  * Returns `{ defaultRender, routes, policyOf, warnings }`:
  * - `routes`: one entry per page, sorted by route — `{ route, folder, file, render, data,
- *   from }`, where `from` is the config file that decided `render` ("default" without one).
+ *   from, revalidate? }`, where `from` is the config file that decided `render` ("default" without one).
  * - `policyOf(folder)`: the same resolution for any folder (a layout's, say).
  * - `warnings`: config files that govern no page.
  * Throws on a conflict the app must fix: `paths` outside a static folder, `data` outside a
- * client folder, a server or static page inside a client layout.
+ * client folder, `revalidate` inside one, a server or static page inside a client layout.
  */
 export function resolveRoutePolicies({ root, pages, configs }) {
   const rootConfig = configs.get("");
@@ -106,14 +106,17 @@ export function resolveRoutePolicies({ root, pages, configs }) {
   const defaultFrom = rootConfig?.render ? rootConfig.file : "default";
 
   function policyOf(folder) {
-    let render = null, from = null, data = null;
+    let render = null, from = null, data = null, revalidate = null;
     for (const f of ancestry(folder)) {
       const c = configs.get(f);
       if (!c) continue;
+      // A folder that sets its own `render` starts over: a private section must not inherit
+      // caching from the folders above it.
+      if (!render && !revalidate) revalidate = c.revalidate;
       if (!render && c.render) { render = c.render; from = c.file; }
       if (!data && c.data) data = c.data;
     }
-    return { render: render ?? defaultRender, from: from ?? defaultFrom, data: (render ?? defaultRender) === "client" ? data ?? "server" : null };
+    return { render: render ?? defaultRender, from: from ?? defaultFrom, data: (render ?? defaultRender) === "client" ? data ?? "server" : null, ...(revalidate ? { revalidate } : {}) };
   }
 
   // A key only means something under the strategy it belongs to.
@@ -121,6 +124,9 @@ export function resolveRoutePolicies({ root, pages, configs }) {
     const { render } = policyOf(folder);
     if (c.paths && render !== "static") {
       throw new Error(`${c.file}: \`paths\` lists the pages a static route builds, but this folder renders "${render}". Remove it, or set render: "static".`);
+    }
+    if (c.revalidate && render === "client") {
+      throw new Error(`${c.file}: \`revalidate\` caches pages the server renders, but this folder renders "client". Remove it, or set render: "server" or "static".`);
     }
     if (c.data && render !== "client") {
       throw new Error(`${c.file}: \`data\` applies to client routes, but this folder renders "${render}". Remove it, or set render: "client".`);
@@ -176,11 +182,12 @@ export function clientRouteFiles({ policyOf }, root, files) {
 }
 
 /**
- * How the app renders overall: `server` when any route renders per request, else `static`
+ * How the app renders overall: `server` when any route renders per request (or again after
+ * the build: a static one with `revalidate`), else `static`
  * when any is built, else `client` (the default, also for an app without pages).
  */
 export function appRender({ defaultRender, routes }) {
-  const strategies = new Set(routes.map((r) => r.render));
+  const strategies = new Set(routes.map((r) => (r.revalidate ? "server" : r.render)));
   if (strategies.size === 0) strategies.add(defaultRender);
   return strategies.has("server") ? "server" : strategies.has("static") ? "static" : "client";
 }
@@ -195,10 +202,15 @@ export function routeRenders({ routes }) {
   return Object.fromEntries(routes.map((r) => [r.folder ? `/${r.folder}` : "/", r.render]));
 }
 
+/** The routes with a `revalidate`, as route-table pattern → seconds, for the server module. */
+export function routeRevalidates({ routes }) {
+  return Object.fromEntries(routes.filter((r) => r.revalidate).map((r) => [r.folder ? `/${r.folder}` : "/", r.revalidate]));
+}
+
 /** The resolved policies as the build prints them: route, render, and the file that decided it. */
 export function formatRouteTable(routes, root = "") {
   const from = (f) => (root && f.startsWith(`${root}/`) ? `app/${f.slice(root.length + 1)}` : f);
-  const rows = [["Route", "Render", "From"], ...routes.map((r) => [r.route, r.render + (r.data === "client" ? " (data: client)" : ""), from(r.from)])];
+  const rows = [["Route", "Render", "From"], ...routes.map((r) => [r.route, r.render + (r.data === "client" ? " (data: client)" : "") + (r.revalidate ? ` (${r.revalidate}s)` : ""), from(r.from)])];
   const widths = [0, 1].map((i) => Math.max(...rows.map((row) => row[i].length)));
   return rows.map((row) => `${row[0].padEnd(widths[0])}  ${row[1].padEnd(widths[1])}  ${row[2]}`).join("\n");
 }
@@ -209,6 +221,6 @@ export function routeManifest({ defaultRender, routes }, root = "") {
   return {
     version: 1,
     default: defaultRender,
-    routes: routes.map((r) => ({ route: r.route, render: r.render, ...(r.data ? { data: r.data } : {}), page: rel(r.file), from: rel(r.from) })),
+    routes: routes.map((r) => ({ route: r.route, render: r.render, ...(r.data ? { data: r.data } : {}), ...(r.revalidate ? { revalidate: r.revalidate } : {}), page: rel(r.file), from: rel(r.from) })),
   };
 }

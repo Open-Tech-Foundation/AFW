@@ -2,7 +2,7 @@ import { describe, expect, test } from "runtime:test";
 
 import {
   clientRouteFiles, discoverRouteConfigs, folderRoute, formatRouteTable, readRouteConfigs, resolveRoutePolicies, routeManifest,
-  routeRenders, staticPathConfigs,
+  appRender, routeRenders, routeRevalidates, staticPathConfigs,
 } from "../index.js";
 import { memoryHost } from "./memory-host.js";
 
@@ -163,5 +163,27 @@ describe("route policies and the bundles", () => {
     expect(renders["/"]).toBe("server");
     expect(renders["/(legal)/privacy"]).toBe("static");
     expect(renders["/admin/editor"]).toBe("client");
+  });
+});
+
+describe("revalidate", () => {
+  const files = { "_config.js": "", "page.jsx": "", "blog/page.jsx": "", "blog/[slug]/_config.js": "", "blog/[slug]/page.jsx": "", "account/_config.js": "", "account/page.jsx": "" };
+
+  test("is inherited, except by a folder with a render of its own", async () => {
+    const resolved = await resolveApp(files, {
+      "_config.js": { render: "static", revalidate: 60 }, "blog/[slug]/_config.js": { revalidate: 5 }, "account/_config.js": { render: "server" },
+    });
+    expect(routeRevalidates(resolved)).toEqual({ "/": 60, "/blog": 60, "/blog/[slug]": 5 });
+    expect(formatRouteTable(resolved.routes, ROOT)).toMatch(/\/blog\/\[slug\]\s+static \(5s\)/);
+    expect(routeManifest(resolved, ROOT).routes.map((r) => r.revalidate)).toEqual([60, undefined, 60, 5]);
+  });
+
+  test("a static app with it needs a server; without it, none", async () => {
+    const app = async (revalidate) => appRender(await resolveApp({ "_config.js": "", "page.jsx": "" }, { "_config.js": { render: "static", revalidate } }));
+    expect([await app(60), await app(null)]).toEqual(["server", "static"]);
+  });
+
+  test("a client folder with it is an error", async () => {
+    await expect(resolveApp({ "_config.js": "", "page.jsx": "" }, { "_config.js": { revalidate: 60 } })).rejects.toThrow(/`revalidate` caches pages the server renders/);
   });
 });
