@@ -92,7 +92,7 @@
   /* Tones: what a part means, as five colors its variants pick from. --afw-ui-t-fill with
      --afw-ui-t-on on it, --afw-ui-t-text on the page or on --afw-ui-t-wash, and
      --afw-ui-t-line for a boundary. contrast.test.js checks every pair. */
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip) {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip, .afw-ui-ring, .afw-ui-timeline-item) {
     --afw-ui-t-fill: var(--afw-ui-accent);
     --afw-ui-t-on: var(--afw-ui-accent-ink);
     --afw-ui-t-text: var(--afw-ui-accent-text);
@@ -101,7 +101,7 @@
     --afw-ui-t-shade: black; /* a filled part's hover mixes toward it */
   }
   .afw-ui-button:is([data-variant="outline"], [data-variant="secondary"], [data-variant="ghost"]):not([data-tone]),
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip)[data-tone="neutral"] {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip, .afw-ui-ring, .afw-ui-timeline-item)[data-tone="neutral"] {
     --afw-ui-t-fill: var(--afw-ui-ink);
     --afw-ui-t-on: var(--afw-ui-surface);
     --afw-ui-t-text: var(--afw-ui-ink);
@@ -109,7 +109,7 @@
     --afw-ui-t-line: var(--afw-ui-control-border);
     --afw-ui-t-shade: var(--afw-ui-surface);
   }
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip)[data-tone="info"] {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip, .afw-ui-ring, .afw-ui-timeline-item)[data-tone="info"] {
     --afw-ui-t-fill: var(--afw-ui-info);
     --afw-ui-t-on: var(--afw-ui-surface);
     --afw-ui-t-text: var(--afw-ui-info);
@@ -117,7 +117,7 @@
     --afw-ui-t-line: var(--afw-ui-info);
     --afw-ui-t-shade: var(--afw-ui-ink);
   }
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip)[data-tone="success"] {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip, .afw-ui-ring, .afw-ui-timeline-item)[data-tone="success"] {
     --afw-ui-t-fill: var(--afw-ui-success);
     --afw-ui-t-on: var(--afw-ui-surface);
     --afw-ui-t-text: var(--afw-ui-success);
@@ -125,7 +125,7 @@
     --afw-ui-t-line: var(--afw-ui-success);
     --afw-ui-t-shade: var(--afw-ui-ink);
   }
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip)[data-tone="warning"] {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip, .afw-ui-ring, .afw-ui-timeline-item)[data-tone="warning"] {
     --afw-ui-t-fill: var(--afw-ui-warning);
     --afw-ui-t-on: var(--afw-ui-surface);
     --afw-ui-t-text: var(--afw-ui-warning);
@@ -134,7 +134,7 @@
     --afw-ui-t-shade: var(--afw-ui-ink);
   }
   .afw-ui-button[data-variant="danger"],
-  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip)[data-tone="danger"] {
+  :is(.afw-ui-button, .afw-ui-badge, .afw-ui-alert, .afw-ui-spinner, .afw-ui-progress, .afw-ui-avatar, .afw-ui-chip, .afw-ui-ring, .afw-ui-timeline-item)[data-tone="danger"] {
     --afw-ui-t-fill: var(--afw-ui-danger);
     --afw-ui-t-on: var(--afw-ui-on-danger);
     --afw-ui-t-text: var(--afw-ui-danger);
@@ -196,6 +196,12 @@
     min-block-size: calc(var(--afw-ui-control-h) + 0.25rem);
     padding-inline: calc(var(--afw-ui-pad-x) * 1.25);
     font-size: var(--afw-ui-text-lg);
+  }
+  .afw-ui-button[data-shape="pill"] {
+    border-radius: var(--afw-ui-radius-pill);
+  }
+  .afw-ui-button[data-shape="pill"]:not(.afw-ui-icon-button, [data-size]:not([data-size="md"])) {
+    padding-inline: calc(var(--afw-ui-pad-x) * 1.25); /* the round ends take some of it */
   }
   .afw-ui-icon-button {
     inline-size: var(--afw-ui-control-h);
@@ -426,6 +432,40 @@
     display: inline-flex;
     align-items: center;
     color: color-mix(in srgb, var(--afw-ui-muted) 80%, var(--afw-ui-ink)); /* readable on the filled tint too */
+  }
+  /* A select beside the control: a part of the frame, with a line between the two. */
+  .afw-ui-input-group .afw-ui-select {
+    inline-size: auto;
+    min-block-size: calc(var(--afw-ui-control-h) - 2px);
+    padding-inline: var(--afw-ui-pad-x) 0.5rem;
+    border: 0;
+    border-radius: calc(var(--afw-ui-radius-control) - 1px);
+    background: transparent;
+    cursor: pointer;
+  }
+  .afw-ui-input-group .afw-ui-select:hover {
+    background: var(--afw-ui-subtle);
+  }
+  .afw-ui-input-group .afw-ui-select:focus-visible {
+    outline-offset: -2px;
+  }
+  .afw-ui-input-affix:has(.afw-ui-select) {
+    align-self: stretch;
+    color: var(--afw-ui-ink);
+  }
+  .afw-ui-input-affix:has(.afw-ui-select):first-child {
+    margin-inline-start: calc(-1 * var(--afw-ui-pad-x));
+    border-inline-end: 1px solid var(--afw-ui-line);
+  }
+  .afw-ui-input-affix:has(.afw-ui-select):last-child {
+    margin-inline-end: calc(-1 * var(--afw-ui-pad-x));
+    border-inline-start: 1px solid var(--afw-ui-line);
+  }
+  /* A mask, a date and a time are written left to right, and still lines up with the other fields. */
+  .afw-ui-mask,
+  .afw-ui-date-input {
+    text-align: -webkit-match-parent;
+    text-align: match-parent;
   }
   .afw-ui-password-toggle {
     display: inline-grid;
@@ -892,6 +932,16 @@
     background: var(--afw-ui-surface);
     color: var(--afw-ui-danger);
   }
+  .afw-ui-step[data-state="skipped"]:not([data-error]) .afw-ui-step-marker {
+    border-style: dashed;
+    color: var(--afw-ui-muted);
+  }
+  .afw-ui-step[data-state="skipped"] .afw-ui-step-label {
+    color: var(--afw-ui-muted);
+  }
+  .afw-ui-step-skip:dir(rtl) {
+    scale: -1 1;
+  }
   .afw-ui-step-text {
     display: grid;
     align-content: start;
@@ -1092,6 +1142,23 @@
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
+  /* Lines: one under the arrow of each folder a row is in, all drawn by the row. */
+  .afw-ui-tree[data-lines] .afw-ui-tree-row {
+    position: relative;
+  }
+  .afw-ui-tree[data-lines] .afw-ui-tree-row::before {
+    --afw-ui-tree-line: color-mix(in srgb, var(--afw-ui-muted) 55%, transparent);
+    content: "";
+    position: absolute;
+    inset-block: 0 -1px; /* over the gap to the next row */
+    inset-inline-start: calc(0.25rem + max(1.25rem, var(--afw-ui-target)) / 2);
+    inline-size: calc((var(--afw-ui-tree-level) - 1) * var(--afw-ui-tree-indent, 1.25rem));
+    background: repeating-linear-gradient(to right, var(--afw-ui-tree-line) 0 1px, transparent 1px var(--afw-ui-tree-indent, 1.25rem));
+    pointer-events: none;
+  }
+  .afw-ui-tree[data-lines] .afw-ui-tree-row:dir(rtl)::before {
+    background: repeating-linear-gradient(to left, var(--afw-ui-tree-line) 0 1px, transparent 1px var(--afw-ui-tree-indent, 1.25rem));
+  }
   @media (prefers-reduced-motion: no-preference) {
     .afw-ui-tree-arrow svg {
       transition: rotate var(--afw-ui-fast) var(--afw-ui-ease);
@@ -1220,7 +1287,35 @@
     inset-inline: 0.5rem auto;
     color: var(--afw-ui-accent-ink);
   }
+  /* Icons ride on the thumb, one for each state. */
+  .afw-ui-switch:has(> .afw-ui-switch-icon) {
+    position: relative;
+  }
+  .afw-ui-switch-icon {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: calc(50% - 0.5rem);
+    inset-inline-start: 3px;
+    display: grid;
+    place-items: center;
+    inline-size: 1rem;
+    block-size: 1rem;
+    font-size: 0.6875rem;
+    line-height: 1;
+    pointer-events: none;
+  }
+  .afw-ui-switch-icon[data-when="on"] {
+    inset-inline-start: calc(3.25rem - 3px - 1rem);
+    color: var(--afw-ui-accent-text);
+  }
+  .afw-ui-switch input:checked ~ .afw-ui-switch-icon[data-when="off"],
+  .afw-ui-switch input:not(:checked) ~ .afw-ui-switch-icon[data-when="on"] {
+    opacity: 0;
+  }
   @media (prefers-reduced-motion: no-preference) {
+    .afw-ui-switch-icon {
+      transition: opacity var(--afw-ui-fast) var(--afw-ui-ease);
+    }
     .afw-ui-switch input::before {
       transition: inset-inline-start var(--afw-ui-fast) var(--afw-ui-ease);
     }
@@ -1549,6 +1644,232 @@
     margin: 0.25rem 0;
     border: 0;
     border-block-start: 1px solid var(--afw-ui-line);
+  }
+
+  /* Menu bar: one strip, so its menus read as one widget and not as separate buttons. */
+  .afw-ui-menubar {
+    display: flex;
+    flex-wrap: wrap;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    padding: 2px;
+    border: 1px solid var(--afw-ui-line);
+    border-radius: var(--afw-ui-radius-control);
+    background: var(--afw-ui-surface);
+    color: var(--afw-ui-ink);
+  }
+  .afw-ui-menubar .afw-ui-menu-trigger {
+    min-block-size: max(calc(var(--afw-ui-control-h) - 6px), var(--afw-ui-target));
+    padding-inline: calc(var(--afw-ui-pad-x) - 0.125rem);
+    border-color: transparent;
+    border-radius: 4px;
+    background: transparent;
+  }
+  .afw-ui-menubar .afw-ui-menu-trigger:is(:hover, [aria-expanded="true"]) {
+    background: var(--afw-ui-subtle);
+  }
+  .afw-ui-menubar .afw-ui-menu-trigger[aria-expanded="true"] {
+    box-shadow: inset 0 -2px 0 var(--afw-ui-accent-edge);
+  }
+  .afw-ui-menubar .afw-ui-menu-trigger:focus-visible {
+    outline-offset: -2px;
+  }
+  /* From one open menu to the next there is no fade, as in a desktop app. */
+  .afw-ui-menubar:has(.afw-ui-menu:popover-open) .afw-ui-menu {
+    transition: none;
+  }
+  @media (forced-colors: active) {
+    .afw-ui-menubar .afw-ui-menu-trigger[aria-expanded="true"] {
+      border-color: Highlight;
+    }
+  }
+
+  /* Listbox: the frame of a control, the rows of a menu. The accent edge is on the row the keys
+     are on, only while the list has the focus. */
+  .afw-ui-listbox {
+    display: grid;
+    align-content: start;
+    inline-size: 100%;
+    max-block-size: var(--afw-ui-listbox-h, 15rem);
+    padding: 0.25rem;
+    overflow: auto;
+    scroll-padding-block: 0.25rem;
+    overscroll-behavior: contain;
+    border: 1px solid var(--afw-ui-control-border);
+    border-radius: var(--afw-ui-radius-control);
+    background: var(--afw-ui-surface);
+    color: var(--afw-ui-ink);
+    font-size: var(--afw-ui-text-md);
+    line-height: var(--afw-ui-leading);
+  }
+  .afw-ui-listbox:focus-visible {
+    outline-offset: 0;
+    border-color: var(--afw-ui-accent-edge);
+  }
+  .afw-ui-listbox[aria-invalid="true"] {
+    border-color: var(--afw-ui-danger);
+    box-shadow: inset 0 0 0 1px var(--afw-ui-danger);
+  }
+  .afw-ui-listbox-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: var(--afw-ui-row-h);
+    padding-inline: calc(var(--afw-ui-pad-x) - 2px) var(--afw-ui-pad-x);
+    border-inline-start: 2px solid transparent;
+    border-radius: 4px;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .afw-ui-listbox-option::before {
+    content: "";
+    flex: none;
+    inline-size: 1rem;
+  }
+  .afw-ui-listbox-option[aria-selected="true"] {
+    font-weight: 600;
+  }
+  .afw-ui-listbox-option[aria-selected="true"]::before {
+    content: "✓";
+    content: "✓" / "";
+    color: var(--afw-ui-accent-text);
+  }
+  .afw-ui-listbox-option:hover,
+  .afw-ui-listbox:focus-visible .afw-ui-listbox-option[data-active] {
+    background: var(--afw-ui-subtle);
+  }
+  .afw-ui-listbox:focus-visible .afw-ui-listbox-option[data-active] {
+    border-inline-start-color: var(--afw-ui-accent-edge);
+  }
+  .afw-ui-listbox-option:active:not([aria-disabled="true"]) {
+    background: var(--afw-ui-pressed);
+  }
+  .afw-ui-listbox-option[aria-disabled="true"] {
+    background: none;
+    color: var(--afw-ui-muted);
+    cursor: not-allowed;
+  }
+  .afw-ui-listbox-label {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .afw-ui-popover:has(.afw-ui-time-list) {
+    padding: 0;
+  }
+  .afw-ui-time-list {
+    --afw-ui-listbox-h: 14rem;
+    min-inline-size: 9rem;
+    border: 0;
+    background: transparent;
+    outline: none; /* the row with the accent edge is the indicator */
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Rating: the range input lies over the stars unseen, one step wider at the start: that is
+     where its thumb is at 0, and a step is as wide as the part of a star it stands for. */
+  .afw-ui-rating {
+    --afw-ui-rating-cell: 1.75rem;
+    position: relative;
+    display: inline-block;
+    inline-size: fit-content;
+    border-radius: 4px;
+    overflow: clip;
+    vertical-align: middle;
+    color: var(--afw-ui-rating-color, var(--afw-ui-accent-edge));
+  }
+  .afw-ui-rating[data-size="sm"] {
+    --afw-ui-rating-cell: 1.5rem;
+  }
+  .afw-ui-rating[data-size="lg"] {
+    --afw-ui-rating-cell: 2.5rem;
+  }
+  .afw-ui-rating[role="img"] {
+    --afw-ui-rating-cell: 1.25rem; /* nothing to press */
+  }
+  .afw-ui-rating[role="img"][data-size="sm"] {
+    --afw-ui-rating-cell: 1rem;
+  }
+  .afw-ui-rating[role="img"][data-size="lg"] {
+    --afw-ui-rating-cell: 1.75rem;
+  }
+  @media (pointer: coarse) {
+    .afw-ui-rating:not([role="img"]) {
+      --afw-ui-rating-cell: 2.75rem;
+    }
+  }
+  .afw-ui-rating-stars {
+    position: relative;
+    display: block;
+  }
+  .afw-ui-rating-row {
+    display: flex;
+    color: var(--afw-ui-control-border);
+  }
+  .afw-ui-rating-row[data-filled] {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: var(--afw-ui-rating-part);
+    overflow: clip;
+    color: inherit;
+  }
+  .afw-ui-rating-star {
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: var(--afw-ui-rating-cell);
+    block-size: var(--afw-ui-rating-cell);
+    font-size: calc(var(--afw-ui-rating-cell) * 0.86);
+    line-height: 1;
+  }
+  .afw-ui-rating-star svg {
+    fill: none;
+  }
+  .afw-ui-rating-row[data-filled] svg {
+    fill: currentColor;
+  }
+  .afw-ui-rating-input {
+    --afw-ui-rating-thumb: calc(var(--afw-ui-rating-step) * var(--afw-ui-rating-cell));
+    appearance: none;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: calc(100% + var(--afw-ui-rating-thumb));
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .afw-ui-rating-input::-webkit-slider-thumb {
+    appearance: none;
+    inline-size: var(--afw-ui-rating-thumb);
+    block-size: var(--afw-ui-rating-cell);
+  }
+  .afw-ui-rating-input::-moz-range-thumb {
+    box-sizing: border-box;
+    inline-size: var(--afw-ui-rating-thumb);
+    block-size: var(--afw-ui-rating-cell);
+    border: 0;
+  }
+  .afw-ui-rating:has(.afw-ui-rating-input:focus-visible) {
+    outline: var(--afw-ui-focus-width) solid var(--afw-ui-accent-edge);
+    outline-offset: 2px;
+  }
+  .afw-ui-rating:has([aria-invalid="true"]) .afw-ui-rating-row:not([data-filled]) {
+    color: var(--afw-ui-danger);
+  }
+  .afw-ui-rating[data-disabled] {
+    opacity: 0.55;
+  }
+  .afw-ui-rating[data-disabled] .afw-ui-rating-input {
+    cursor: not-allowed;
+  }
+  @media (forced-colors: active) {
+    .afw-ui-rating {
+      color: Highlight;
+    }
   }
 
   /* Combobox: the popup matches the menu; the highlighted option (aria-activedescendant,
@@ -2497,6 +2818,286 @@
     border-inline-start: 1px solid var(--afw-ui-line);
   }
 
+  /* Collapsible: the plain trigger is a row of text with the sign that turns; with Button's look
+     it is a button with the same sign. */
+  .afw-ui-collapsible {
+    color: var(--afw-ui-ink);
+    font-size: var(--afw-ui-text-md);
+    line-height: var(--afw-ui-leading);
+  }
+  .afw-ui-collapsible-trigger:not(.afw-ui-button) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--afw-ui-gap);
+    min-block-size: var(--afw-ui-row-h);
+    padding: 0 0.25rem;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-align: start;
+    cursor: pointer;
+  }
+  .afw-ui-collapsible-trigger:not(.afw-ui-button):hover {
+    background: var(--afw-ui-subtle);
+  }
+  .afw-ui-collapsible-trigger:disabled {
+    color: var(--afw-ui-muted);
+    cursor: not-allowed;
+  }
+  .afw-ui-collapsible-trigger::after {
+    content: "";
+    flex: none;
+    inline-size: 0.4rem;
+    block-size: 0.4rem;
+    margin-inline-start: 0.125rem;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    rotate: 45deg;
+    translate: 0 -0.125rem;
+  }
+  .afw-ui-collapsible-trigger[aria-expanded="true"]::after {
+    rotate: 225deg;
+    translate: 0 0.0625rem;
+  }
+  .afw-ui-collapsible-content[hidden] {
+    block-size: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .afw-ui-collapsible-trigger::after {
+      transition: rotate 180ms var(--afw-ui-ease), translate 180ms var(--afw-ui-ease);
+    }
+    /* Its height, where the browser can move to `auto`; elsewhere it opens at once. */
+    .afw-ui-collapsible-content {
+      interpolate-size: allow-keywords;
+      transition: block-size, content-visibility;
+      transition-duration: 180ms;
+      transition-timing-function: var(--afw-ui-ease);
+      transition-behavior: allow-discrete;
+    }
+    .afw-ui-collapsible-content[hidden] {
+      overflow: clip;
+    }
+  }
+
+  /* Timeline: a mark for each event and the line between them. */
+  .afw-ui-timeline {
+    --afw-ui-timeline-mark: 0.75rem;
+    display: grid;
+    color: var(--afw-ui-ink);
+    font-size: var(--afw-ui-text-md);
+    line-height: var(--afw-ui-leading);
+  }
+  .afw-ui-timeline:has(.afw-ui-timeline-marker[data-icon]) {
+    --afw-ui-timeline-mark: 1.75rem;
+  }
+  .afw-ui-timeline-item {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--afw-ui-timeline-mark) minmax(0, 1fr);
+    column-gap: 0.75rem;
+    padding-block-end: calc(1.25rem * var(--afw-ui-space));
+  }
+  .afw-ui-timeline-item::before {
+    content: "";
+    position: absolute;
+    inset-block: calc((max(1lh, var(--afw-ui-timeline-mark)) + var(--afw-ui-timeline-mark)) / 2 + 0.25rem) calc((var(--afw-ui-timeline-mark) - max(1lh, var(--afw-ui-timeline-mark))) / 2 + 0.25rem);
+    inset-inline-start: calc(var(--afw-ui-timeline-mark) / 2 - 1px);
+    border-inline-start: 2px solid var(--afw-ui-line);
+  }
+  .afw-ui-timeline > :last-child > .afw-ui-timeline-item,
+  .afw-ui-timeline > .afw-ui-timeline-item:last-child {
+    padding-block-end: 0;
+  }
+  .afw-ui-timeline > :last-child > .afw-ui-timeline-item::before,
+  .afw-ui-timeline > .afw-ui-timeline-item:last-child::before {
+    content: none;
+  }
+  .afw-ui-timeline-marker {
+    justify-self: center;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    margin-block: calc((max(1lh, var(--afw-ui-timeline-mark)) - 0.75rem) / 2);
+    border: 2px solid var(--afw-ui-t-line);
+    border-radius: 50%;
+    background: var(--afw-ui-surface);
+  }
+  .afw-ui-timeline-item:not([data-tone="neutral"]) .afw-ui-timeline-marker:not([data-icon]) {
+    background: var(--afw-ui-t-line);
+  }
+  .afw-ui-timeline-marker[data-icon] {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    margin-block: 0;
+    border: 1px solid var(--afw-ui-t-line);
+    background: var(--afw-ui-t-wash);
+    color: var(--afw-ui-t-text);
+    font-size: 0.875rem;
+    line-height: 1;
+  }
+  .afw-ui-timeline-body {
+    min-inline-size: 0;
+    padding-block-start: calc((max(1lh, var(--afw-ui-timeline-mark)) - 1lh) / 2);
+    overflow-wrap: anywhere;
+  }
+  .afw-ui-timeline-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: 1rem;
+  }
+  .afw-ui-timeline-title {
+    font-weight: 600;
+  }
+  .afw-ui-timeline-time {
+    color: var(--afw-ui-muted);
+    font-size: var(--afw-ui-text-sm);
+  }
+  .afw-ui-timeline-content > p {
+    margin: 0;
+  }
+
+  /* Action bar: it floats over what scrolls, so it has the overlays' depth. */
+  .afw-ui-action-bar {
+    position: sticky;
+    z-index: 10;
+    inset-block-end: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    box-sizing: border-box;
+    padding-block: 0.5rem;
+    padding-inline: 1rem 0.5rem;
+    border: 1px solid var(--afw-ui-line);
+    border-radius: var(--afw-ui-radius-overlay);
+    background: var(--afw-ui-raised);
+    color: var(--afw-ui-ink);
+    box-shadow: var(--afw-ui-shadow);
+    font-size: var(--afw-ui-text-md);
+    line-height: var(--afw-ui-leading);
+  }
+  .afw-ui-action-bar[hidden] {
+    display: none;
+  }
+  .afw-ui-action-bar[data-floating] {
+    position: fixed;
+    inset-inline: max(0.75rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+    inline-size: fit-content;
+    margin-inline: auto;
+  }
+  .afw-ui-action-bar-start {
+    min-inline-size: 0;
+    font-weight: 500;
+  }
+  .afw-ui-action-bar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--afw-ui-gap);
+    margin-inline-start: auto;
+  }
+  /* What gets the focus stops above the bar, not under it (WCAG 2.4.11). */
+  :root:has(.afw-ui-action-bar:not([hidden])) {
+    scroll-padding-block-end: 5.5rem;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .afw-ui-action-bar[data-floating] {
+      opacity: 1;
+      translate: 0 0;
+      transition: opacity, translate, display;
+      transition-duration: var(--afw-ui-fast);
+      transition-timing-function: var(--afw-ui-ease);
+      transition-behavior: allow-discrete;
+      @starting-style {
+        opacity: 0;
+        translate: 0 0.5rem;
+      }
+    }
+    .afw-ui-action-bar[data-floating][hidden] {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+
+  /* A code is scanned dark on white, whatever the page's colors. */
+  .afw-ui-qr {
+    display: block;
+    max-inline-size: 100%;
+    aspect-ratio: 1;
+    border-radius: 4px;
+    forced-color-adjust: none;
+  }
+
+  /* Surface: how a panel lies on the page. */
+  .afw-ui-surface {
+    box-sizing: border-box;
+    padding: calc(1rem * var(--afw-ui-space));
+    border: 1px solid transparent;
+    border-radius: var(--afw-ui-radius-overlay);
+    background: var(--afw-ui-surface);
+    color: var(--afw-ui-ink);
+    font-size: var(--afw-ui-text-md);
+    line-height: var(--afw-ui-leading);
+  }
+  .afw-ui-surface[data-level="raised"] {
+    background: var(--afw-ui-raised);
+    box-shadow: var(--afw-ui-shadow);
+  }
+  .afw-ui-surface[data-level="sunken"] {
+    background: var(--afw-ui-subtle);
+    --afw-ui-muted: color-mix(in srgb, var(--afw-ui-ink) 72%, var(--afw-ui-subtle));
+  }
+  .afw-ui-surface[data-level="accent"] {
+    background: var(--afw-ui-accent-wash);
+    --afw-ui-muted: color-mix(in srgb, var(--afw-ui-ink) 72%, var(--afw-ui-accent-wash));
+  }
+  .afw-ui-surface[data-border] {
+    border-color: var(--afw-ui-line);
+  }
+  .afw-ui-surface[data-level="sunken"][data-border] {
+    border-color: color-mix(in srgb, var(--afw-ui-ink) 14%, var(--afw-ui-subtle)); /* the line is its fill in dark */
+  }
+  .afw-ui-surface[data-level="accent"][data-border] {
+    border-color: var(--afw-ui-accent-edge);
+  }
+  .afw-ui-surface[data-padding="none"] { padding: 0; }
+  .afw-ui-surface[data-padding="xs"] { padding: calc(0.25rem * var(--afw-ui-space)); }
+  .afw-ui-surface[data-padding="sm"] { padding: calc(0.5rem * var(--afw-ui-space)); }
+  .afw-ui-surface[data-padding="lg"] { padding: calc(1.5rem * var(--afw-ui-space)); }
+  .afw-ui-surface[data-padding="xl"] { padding: calc(2rem * var(--afw-ui-space)); }
+
+  /* Aspect ratio: what is inside fills the box, whatever its own size. */
+  .afw-ui-ratio {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    inline-size: 100%;
+    min-block-size: 0;
+    overflow: clip;
+  }
+  .afw-ui-ratio > * {
+    grid-area: 1 / 1;
+    inline-size: 100%;
+    block-size: 100%;
+    min-block-size: 0;
+    border: 0;
+  }
+  .afw-ui-ratio :is(img, video) {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    max-inline-size: none;
+    object-fit: cover;
+  }
+  .afw-ui-ratio[data-fit="contain"] :is(img, video) {
+    object-fit: contain;
+  }
+
   /* Card: a panel in the page — a line, no shadow. Regions are its direct children. */
   .afw-ui-card {
     container-type: inline-size;
@@ -2946,6 +3547,48 @@
   .afw-ui-navbar-sub-items {
     display: grid;
     gap: 2px;
+    align-content: start;
+  }
+  /* Side by side, and something beside them, while the window has the room. */
+  .afw-ui-navbar-aside {
+    margin-block-start: 0.25rem;
+    padding: 0.625rem;
+    border-block-start: 1px solid var(--afw-ui-line);
+    font-size: var(--afw-ui-text-sm);
+  }
+  .afw-ui-navbar-sub[popover]:is([data-columns], :has(> .afw-ui-navbar-aside)) {
+    max-inline-size: min(44rem, calc(100vw - 1rem));
+  }
+  @media (min-width: 40rem) {
+    .afw-ui-navbar-sub[popover][data-columns] .afw-ui-navbar-sub-items {
+      grid-template-columns: repeat(var(--afw-ui-nav-cols), minmax(11rem, 1fr));
+    }
+    .afw-ui-navbar-sub[popover]:has(> .afw-ui-navbar-aside):popover-open {
+      display: flex;
+      gap: 0.25rem;
+    }
+    .afw-ui-navbar-sub[popover]:has(> .afw-ui-navbar-aside) .afw-ui-navbar-sub-items {
+      flex: 1;
+    }
+    .afw-ui-navbar-sub[popover] > .afw-ui-navbar-aside {
+      flex: 0 0 13rem;
+      margin-block-start: 0;
+      border-block-start: 0;
+      border-inline-start: 1px solid var(--afw-ui-line);
+    }
+  }
+  .afw-ui-navmenu {
+    color: var(--afw-ui-ink);
+    font-size: var(--afw-ui-text-md);
+    line-height: var(--afw-ui-leading);
+  }
+  .afw-ui-navmenu > .afw-ui-navbar-items {
+    display: flex;
+    flex-flow: row wrap;
+    gap: 2px;
+  }
+  .afw-ui-navmenu > .afw-ui-navbar-items .afw-ui-navbar-trigger {
+    white-space: nowrap;
   }
 
   /* Resizable panels ----------------------------------------------------------------------- */
@@ -3825,6 +4468,79 @@
     object-fit: cover;
   }
 
+  /* Its status and badge sit on its edge, so they are outside what clips the picture. Each status
+     has its own shape: a disc, a crescent, a bar, a ring. */
+  .afw-ui-avatar-frame {
+    --afw-ui-avatar-dot: 0.625rem;
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    vertical-align: middle;
+  }
+  .afw-ui-avatar-frame:is([data-size="xs"], [data-size="sm"]) { --afw-ui-avatar-dot: 0.5rem; }
+  .afw-ui-avatar-frame[data-size="lg"] { --afw-ui-avatar-dot: 0.75rem; }
+  .afw-ui-avatar-frame[data-size="xl"] { --afw-ui-avatar-dot: 1rem; }
+  .afw-ui-avatar-status {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    box-sizing: border-box;
+    inline-size: var(--afw-ui-avatar-dot);
+    block-size: var(--afw-ui-avatar-dot);
+    border-radius: 50%;
+    background: var(--afw-ui-success);
+    box-shadow: 0 0 0 2px var(--afw-ui-surface);
+    forced-color-adjust: none;
+  }
+  .afw-ui-avatar-status[data-status="away"] {
+    background: radial-gradient(circle at 25% 25%, var(--afw-ui-surface) 45%, var(--afw-ui-warning) calc(45% + 0.5px));
+  }
+  .afw-ui-avatar-status[data-status="busy"] {
+    background: linear-gradient(var(--afw-ui-surface), var(--afw-ui-surface)) center / 56% 22% no-repeat var(--afw-ui-danger);
+  }
+  .afw-ui-avatar-status[data-status="offline"] {
+    border: calc(var(--afw-ui-avatar-dot) / 4) solid var(--afw-ui-muted);
+    background: var(--afw-ui-surface);
+  }
+  .afw-ui-avatar-frame[data-shape="square"] .afw-ui-avatar-status {
+    translate: 25% 25%;
+  }
+  .afw-ui-avatar-frame[data-shape="square"] .afw-ui-avatar-status:dir(rtl) {
+    translate: -25% 25%;
+  }
+  .afw-ui-avatar-badge {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 100%;
+    display: grid;
+    border-radius: var(--afw-ui-radius-pill);
+    background: var(--afw-ui-surface);
+    box-shadow: 0 0 0 2px var(--afw-ui-surface);
+    line-height: 1;
+    translate: -65% -30%;
+  }
+  .afw-ui-avatar-badge:dir(rtl) {
+    translate: 65% -30%;
+  }
+  .afw-ui-avatar-group {
+    --afw-ui-avatar-lap: -0.3125rem; /* the initials stay whole */
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .afw-ui-avatar-group:is([data-size="xs"], [data-size="sm"]) { --afw-ui-avatar-lap: -0.1875rem; }
+  .afw-ui-avatar-group:is([data-size="lg"], [data-size="xl"]) { --afw-ui-avatar-lap: -0.4375rem; }
+  .afw-ui-avatar-group > li {
+    display: flex;
+  }
+  .afw-ui-avatar-group > li + li {
+    margin-inline-start: var(--afw-ui-avatar-lap);
+  }
+  .afw-ui-avatar-group .afw-ui-avatar {
+    box-shadow: 0 0 0 2px var(--afw-ui-surface); /* told from the one it lies on */
+  }
+
   /* Alert ---------------------------------------------------------------------------- */
   .afw-ui-alert {
     display: flex;
@@ -3874,6 +4590,17 @@
   }
   .afw-ui-alert[data-tone="danger"] .afw-ui-alert-icon {
     border-radius: 0.25rem; /* told from a warning by its shape */
+  }
+  /* Under way: the spinner has the sign's place and size. */
+  .afw-ui-alert-busy {
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+  .afw-ui-alert[data-variant="filled"] .afw-ui-spinner {
+    color: inherit;
   }
   .afw-ui-alert-body {
     flex: 1;
@@ -3982,6 +4709,74 @@
     }
     from { translate: -100%; }
     to { translate: 100cqi; }
+  }
+  /* A ring: the native <progress> is there for screen readers, unseen. */
+  .afw-ui-ring {
+    --afw-ui-ring-size: 3rem;
+    --afw-ui-ring-width: 4;
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--afw-ui-ring-size);
+    block-size: var(--afw-ui-ring-size);
+    color: var(--afw-ui-ink);
+    font-size: var(--afw-ui-text-xs);
+    font-weight: 600;
+    line-height: 1.1;
+    vertical-align: middle;
+  }
+  .afw-ui-ring[data-size="sm"] { --afw-ui-ring-size: 1.5rem; --afw-ui-ring-width: 5; }
+  .afw-ui-ring[data-size="lg"] { --afw-ui-ring-size: 5rem; --afw-ui-ring-width: 3.5; font-size: var(--afw-ui-text-lg); }
+  .afw-ui-ring[data-size="xl"] { --afw-ui-ring-size: 8rem; --afw-ui-ring-width: 3; font-size: var(--afw-ui-text-2xl); }
+  .afw-ui-ring > * {
+    grid-area: 1 / 1;
+  }
+  .afw-ui-ring-native {
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
+  }
+  .afw-ui-ring-svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    rotate: -90deg;
+    stroke-width: var(--afw-ui-ring-width);
+  }
+  .afw-ui-ring-track {
+    stroke: var(--afw-ui-line);
+  }
+  .afw-ui-ring-fill {
+    stroke: var(--afw-ui-t-line);
+    stroke-linecap: round;
+  }
+  .afw-ui-ring-fill[data-empty] {
+    stroke: none; /* round ends would leave a dot at nothing */
+  }
+  .afw-ui-ring-middle {
+    max-inline-size: 72%;
+    text-align: center;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .afw-ui-ring-fill {
+      transition: stroke-dasharray 0.3s;
+    }
+  }
+  .afw-ui-ring[data-indeterminate] .afw-ui-ring-svg {
+    animation: afw-ui-ring 1.1s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .afw-ui-ring[data-indeterminate] .afw-ui-ring-svg {
+      animation-duration: 8s; /* slower, not still: a still ring looks stuck */
+    }
+  }
+  @keyframes afw-ui-ring {
+    to { rotate: 270deg; }
+  }
+  @media (forced-colors: active) {
+    .afw-ui-ring-track { stroke: GrayText; }
+    .afw-ui-ring-fill { stroke: Highlight; }
   }
   .afw-ui-meter-bar::-webkit-meter-bar {
     grid-row: 1 / -1; /* the browser gives it the middle half of its grid */
@@ -4128,11 +4923,24 @@
     border-block-end: 0;
   }
   .afw-ui-table thead :is(th, td) {
-    background: var(--afw-ui-surface);
-    color: var(--afw-ui-muted);
+    background: var(--afw-ui-table-head, var(--afw-ui-surface));
+    color: var(--afw-ui-table-head-ink, var(--afw-ui-muted));
     font-size: var(--afw-ui-text-sm);
     font-weight: 600;
     white-space: nowrap;
+  }
+  /* Looks of the header. The two properties take any other pair of colors. */
+  .afw-ui-table[data-head="dark"] {
+    --afw-ui-table-head: light-dark(#1e293b, #020617);
+    --afw-ui-table-head-ink: #e2e8f0; /* 11.9:1 and more */
+  }
+  .afw-ui-table[data-head="accent"] {
+    --afw-ui-table-head: var(--afw-ui-accent);
+    --afw-ui-table-head-ink: var(--afw-ui-accent-ink);
+  }
+  .afw-ui-table[data-head="subtle"] {
+    --afw-ui-table-head: var(--afw-ui-subtle);
+    --afw-ui-table-head-ink: var(--afw-ui-ink);
   }
   .afw-ui-table tbody th {
     font-weight: 600;
@@ -4232,10 +5040,10 @@
   }
   .afw-ui-table-sort:hover,
   th[aria-sort] > .afw-ui-table-sort {
-    color: var(--afw-ui-ink);
+    color: var(--afw-ui-table-head-ink, var(--afw-ui-ink));
   }
   .afw-ui-table-sort:focus-visible {
-    outline: var(--afw-ui-focus-width) solid var(--afw-ui-accent-edge);
+    outline: var(--afw-ui-focus-width) solid var(--afw-ui-table-head-ink, var(--afw-ui-accent-edge));
     outline-offset: calc(-1 * var(--afw-ui-focus-width)); /* the region clips outside it */
   }
   .afw-ui-table-sort-icon {
@@ -4273,11 +5081,11 @@
     position: absolute;
     inset-block: 25%;
     inset-inline-start: calc(50% - 1px);
-    border-inline-start: 1px solid var(--afw-ui-control-border);
+    border-inline-start: 1px solid var(--afw-ui-table-head-ink, var(--afw-ui-control-border));
   }
   .afw-ui-table-resize:is(:hover, :focus-visible, [data-dragging])::after {
     inset-block: 0;
-    border-inline-start: 3px solid var(--afw-ui-accent-edge);
+    border-inline-start: 3px solid var(--afw-ui-table-head-ink, var(--afw-ui-accent-edge));
   }
   .afw-ui-table-resize:focus-visible {
     outline: none; /* the line is the indicator */

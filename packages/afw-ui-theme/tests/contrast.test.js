@@ -113,6 +113,14 @@ describe("theme contrast", () => {
     }
   });
 
+  test("a dark table header is readable in both modes", async () => {
+    const css = await file(join(dirname(TOKENS), "theme.css")).text();
+    const rule = css.match(/\.afw-ui-table\[data-head="dark"\] \{([^}]*)\}/)[1];
+    const [, light, dark] = rule.match(/light-dark\((#\w+), (#\w+)\)/);
+    const ink = rule.match(/table-head-ink: (#\w+)/)[1];
+    for (const back of [light, dark]) expect(contrast(ink, back)).toBeGreaterThan(7);
+  });
+
   test("the system-preference dark block matches the data-theme one", async () => {
     const css = await file(TOKENS).text();
     expect(tokens(css, ':root:not([data-theme="light"])')).toEqual(tokens(css, '[data-theme="dark"]'));

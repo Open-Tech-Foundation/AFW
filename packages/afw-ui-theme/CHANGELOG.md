@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Added
+
+- Styles for `Menubar`, `NavigationMenu`, `Collapsible`, `Listbox`, `TimePicker`, `MaskField`, `Rating`,
+  `CircularProgress`, `Timeline`, `QRCode`, `AvatarGroup`, `Surface`, `AspectRatio` and `ActionBar`.
+- Styles for round buttons, icons on a switch, a loading alert, an avatar's status and badge, tree lines, a skipped
+  step, and a select in an input group.
+- `--afw-ui-table-head` and `--afw-ui-table-head-ink`: the colors of a table's header.
+- `--afw-ui-rating-color`: the color of the stars.
+
+### Fixed
+
+- In a right-to-left page, the date in a `DatePicker` starts at the right, as in the other fields. It was at the left.
+
 ## [0.5.0] - 2026-12-26
 
 ### Added
