@@ -122,6 +122,12 @@ export const MenuItem: Component<{
   disabled?: boolean;
   /** "danger" for a destructive command. */
   tone?: "danger";
+  /** An icon before the name. */
+  icon?: Child;
+  /** A quieter second line. */
+  description?: string;
+  /** Shown at the end, such as "Ctrl+S". Listen for the keys yourself. */
+  shortcut?: string;
   /** Runs on activation; call `event.preventDefault()` to keep the menu open. */
   onSelect?: (event: Event) => void;
   children?: Child;
@@ -129,15 +135,40 @@ export const MenuItem: Component<{
 export const MenuCheckboxItem: Component<{
   checked?: boolean;
   disabled?: boolean;
+  /** An icon before the name. */
+  icon?: Child;
+  /** A quieter second line. */
+  description?: string;
+  /** Shown at the end, such as "Ctrl+S". Listen for the keys yourself. */
+  shortcut?: string;
   onCheckedChange?: (checked: boolean) => void;
   children?: Child;
 }>;
+/** Items under a title. */
+export const MenuGroup: Component<{ label: string; children?: Child }>;
 export const MenuRadioGroup: Component<{ label: string; value?: string; onValueChange?: (value: string) => void; children?: Child }>;
-export const MenuRadioItem: Component<{ value: string; disabled?: boolean; children?: Child }>;
+export const MenuRadioItem: Component<{
+  value: string;
+  disabled?: boolean;
+  /** An icon before the name. */
+  icon?: Child;
+  /** A quieter second line. */
+  description?: string;
+  /** Shown at the end, such as "Ctrl+S". Listen for the keys yourself. */
+  shortcut?: string;
+  children?: Child;
+}>;
 export const MenuSeparator: Component<{}>;
 /** A menu inside a menu: wraps a `MenuSubTrigger` and its `MenuContent`. */
 export const MenuSub: Component<{ children?: Child }>;
-export const MenuSubTrigger: Component<{ disabled?: boolean; children?: Child }>;
+export const MenuSubTrigger: Component<{
+  disabled?: boolean;
+  /** An icon before the name. */
+  icon?: Child;
+  /** A quieter second line. */
+  description?: string;
+  children?: Child;
+}>;
 
 /** `Menu`s in a row that are one widget: File, Edit, View. */
 export const Menubar: Component<{ label: string; children?: Child }>;
@@ -336,9 +367,32 @@ export const RadioGroup: Component<{
   children?: Child;
 }>;
 export const Radio: Component<{ value: string; children?: Child }>;
-export const Select: Component<{ value?: string; variant?: ControlVariant; onValueChange?: (value: string) => void; children?: Child }>;
+export const Select: Component<{
+  /** The options, instead of `<option>`s as children. Icons and descriptions show where the browser can draw them. */
+  options?: ListOption[];
+  /** Shown until one is chosen. */
+  placeholder?: string;
+  value?: string | null;
+  variant?: ControlVariant;
+  onValueChange?: (value: string) => void;
+  children?: Child;
+}>;
 
-export type ComboboxOption = string | { value: string; label?: string; disabled?: boolean };
+/** An option of `Combobox`, `MultiSelect`, `Listbox` and `Select`. */
+export type ListOption =
+  | string
+  | {
+      value: string;
+      label?: string;
+      /** A quieter second line. Typing in a Combobox or MultiSelect finds it too. */
+      description?: string;
+      /** Draws the icon: a function, as an option can show in more than one place. */
+      icon?: () => Child;
+      /** The title it is listed under. */
+      group?: string;
+      disabled?: boolean;
+    };
+export type ComboboxOption = ListOption;
 export const Combobox: Component<{
   options: ComboboxOption[];
   value?: string;
@@ -354,6 +408,10 @@ export const Combobox: Component<{
   /** Submit the chosen option's value under this name. */
   name?: string;
   placeholder?: string;
+  /** A button that empties the field. */
+  clearable?: boolean;
+  /** Options are on their way: shows a spinner. */
+  loading?: boolean;
   emptyText?: string;
   resultsText?: (count: number) => string;
 }>;
@@ -520,6 +578,10 @@ export const MultiSelect: Component<{
   placeholder?: string;
   variant?: ControlVariant;
   disabled?: boolean;
+  /** A button that empties the field. */
+  clearable?: boolean;
+  /** Options are on their way: shows a spinner. */
+  loading?: boolean;
   emptyText?: string;
   resultsText?: (count: number) => string;
   /** Read with the field: what is chosen. */

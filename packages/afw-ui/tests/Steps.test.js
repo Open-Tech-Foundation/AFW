@@ -93,7 +93,7 @@ describe("ContextMenu", () => {
     expect(menuKey(view.getByText("Report"))).toBe(true);
     await tick();
     expect(menu.matches(":popover-open")).toBe(true);
-    view.getByText("Open", { selector: ".afw-ui-menu-item" }).click();
+    view.getByText("Open", { selector: ".afw-ui-menu-item *" }).closest(".afw-ui-menu-item").click();
     await tick();
     expect([opened, menu.matches(":popover-open")]).toEqual([1, false]);
   });

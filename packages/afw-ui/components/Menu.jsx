@@ -20,6 +20,10 @@
 //     </MenuContent>
 //   </Menu>
 //
+// An item can have an `icon`, a `description` under its name and a `shortcut` at its end
+// ("Ctrl+S"). The shortcut is only shown: listen for the keys yourself. `MenuGroup` puts a
+// title over some of the items.
+//
 // Keyboard and focus (the platform's menu-button behavior):
 // - The trigger is an ordinary button and Tab stop; focusing it does not open the menu.
 // - Enter/Space/click toggle it natively (an invoker). A keyboard open focuses the first
@@ -271,7 +275,7 @@ export function MenuSub({ children }) {
   );
 }
 
-export function MenuSubTrigger({ disabled = false, children, ...rest }) {
+export function MenuSubTrigger({ disabled = false, icon, description, children, ...rest }) {
   const menu = $context(MenuContext);
   // `commandfor` opens it before this script runs; from here on a click opens, and never
   // closes what hovering has just opened.
@@ -302,7 +306,7 @@ export function MenuSubTrigger({ disabled = false, children, ...rest }) {
       onclick={onClick}
       onkeydown={onKeyDown}
     >
-      {children}
+      <ItemBody icon={icon} description={description}>{children}</ItemBody>
     </button>
   );
 }
@@ -420,13 +424,31 @@ export function MenuContent({ placement, children, ...rest }) {
   );
 }
 
+// "Ctrl+Shift+S" as `aria-keyshortcuts` writes it: "Control+Shift+S".
+const KEYS = { ctrl: "Control", cmd: "Meta", "⌘": "Meta", "⌃": "Control", option: "Alt", opt: "Alt", "⌥": "Alt", "⇧": "Shift", esc: "Escape", del: "Delete" };
+const ariaKeys = (shortcut) => shortcut?.split(/\+(?=.)/).map((k) => KEYS[k.trim().toLowerCase()] ?? k.trim()).join("+");
+
+// What is in an item. The shortcut is not part of its name: `aria-keyshortcuts` tells it.
+function ItemBody({ icon, description, shortcut, children }) {
+  return (
+    <>
+      {icon ? <span class="afw-ui-item-icon" aria-hidden="true">{icon}</span> : null}
+      <span class="afw-ui-item-text">
+        <span class="afw-ui-item-label">{children}</span>
+        {description ? <span class="afw-ui-item-note">{" "}{description}</span> : null}
+      </span>
+      {shortcut ? <span class="afw-ui-item-keys" dir="ltr" aria-hidden="true">{shortcut}</span> : null}
+    </>
+  );
+}
+
 // Activate an item: run its handler, then (unless it called preventDefault) close.
 function activate(menu, event, run, { close = true } = {}) {
   run?.(event);
   if (close && !event.defaultPrevented) menu?.close({ fromPointer: event.detail > 0 });
 }
 
-export function MenuItem({ href, disabled = false, tone, onSelect, children, ...rest }) {
+export function MenuItem({ href, disabled = false, tone, icon, description, shortcut, onSelect, children, ...rest }) {
   const menu = $context(MenuContext);
   const onClick = (event) => {
     if (disabled) {
@@ -443,10 +465,11 @@ export function MenuItem({ href, disabled = false, tone, onSelect, children, ...
       role="menuitem"
       class={["afw-ui-menu-item", rest.class]}
       data-tone={tone}
+      aria-keyshortcuts={ariaKeys(shortcut)}
       aria-disabled={disabled ? "true" : undefined}
       onclick={onClick}
     >
-      {children}
+      <ItemBody icon={icon} description={description} shortcut={shortcut}>{children}</ItemBody>
     </a>
   ) : (
     <button
@@ -455,15 +478,16 @@ export function MenuItem({ href, disabled = false, tone, onSelect, children, ...
       role="menuitem"
       class={["afw-ui-menu-item", rest.class]}
       data-tone={tone}
+      aria-keyshortcuts={ariaKeys(shortcut)}
       aria-disabled={disabled ? "true" : undefined}
       onclick={onClick}
     >
-      {children}
+      <ItemBody icon={icon} description={description} shortcut={shortcut}>{children}</ItemBody>
     </button>
   );
 }
 
-export function MenuCheckboxItem({ checked = false, disabled = false, onCheckedChange, children, ...rest }) {
+export function MenuCheckboxItem({ checked = false, disabled = false, icon, description, shortcut, onCheckedChange, children, ...rest }) {
   const menu = $context(MenuContext);
   let space = false;
   const onKeyDown = (e) => (space = e.key === " ");
@@ -480,11 +504,12 @@ export function MenuCheckboxItem({ checked = false, disabled = false, onCheckedC
       role="menuitemcheckbox"
       class={["afw-ui-menu-item", rest.class]}
       aria-checked={checked ? "true" : "false"}
+      aria-keyshortcuts={ariaKeys(shortcut)}
       aria-disabled={disabled ? "true" : undefined}
       onkeydown={onKeyDown}
       onclick={onClick}
     >
-      {children}
+      <ItemBody icon={icon} description={description} shortcut={shortcut}>{children}</ItemBody>
     </button>
   );
 }
@@ -493,14 +518,23 @@ export function MenuRadioGroup({ label, value, onValueChange, children }) {
   const api = { value: () => value, choose: (v) => onValueChange?.(v) };
   return (
     <ContextProvider context={RadioContext} value={api}>
-      <div role="group" aria-label={label} class="afw-ui-menu-group">
-        {children}
-      </div>
+      <MenuGroup label={label}>{children}</MenuGroup>
     </ContextProvider>
   );
 }
 
-export function MenuRadioItem({ value, disabled = false, children, ...rest }) {
+// Items that belong together, under a title.
+export function MenuGroup({ label, children }) {
+  const id = $id();
+  return (
+    <div role="group" aria-labelledby={id} class="afw-ui-menu-group">
+      <div id={id} role="presentation" class="afw-ui-option-heading">{label}</div>
+      {children}
+    </div>
+  );
+}
+
+export function MenuRadioItem({ value, disabled = false, icon, description, shortcut, children, ...rest }) {
   const menu = $context(MenuContext);
   const radio = $context(RadioContext);
   const onClick = (event) => {
@@ -514,10 +548,11 @@ export function MenuRadioItem({ value, disabled = false, children, ...rest }) {
       role="menuitemradio"
       class={["afw-ui-menu-item", rest.class]}
       aria-checked={radio?.value() === value ? "true" : "false"}
+      aria-keyshortcuts={ariaKeys(shortcut)}
       aria-disabled={disabled ? "true" : undefined}
       onclick={onClick}
     >
-      {children}
+      <ItemBody icon={icon} description={description} shortcut={shortcut}>{children}</ItemBody>
     </button>
   );
 }

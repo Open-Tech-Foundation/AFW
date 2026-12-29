@@ -17,14 +17,17 @@
 // - With `name`, a form submits one entry per value, like a native `<select multiple>`.
 // - With `filter={false}` the options come from your query; tags keep the label of an option
 //   that is no longer in the results.
+// - `options`, `clearable` and `loading` are as in Combobox. A tag shows its option's icon.
 
 import { given, inputHandler, left, problemOf } from "../internal/binding.js";
 import { announce } from "../internal/announce.js";
 import { tether } from "../internal/position.js";
 import { uiText } from "../internal/texts.js";
 import { VisuallyHidden } from "./Button.jsx";
-import { normalize, slug } from "./Combobox.jsx";
+import { ClearButton } from "./Combobox.jsx";
 import { describe, FieldContext } from "./Field.jsx";
+import { arrange, OptionBody, search, sections } from "./Option.jsx";
+import { Spinner } from "./Status.jsx";
 
 export function MultiSelect({
   options = [],
@@ -34,6 +37,8 @@ export function MultiSelect({
   onInputChange,
   filter = true,
   allowCustomValue = false,
+  clearable = false,
+  loading = false,
   max,
   name,
   placeholder,
@@ -64,21 +69,22 @@ export function MultiSelect({
 
   let internal = $state(defaultValue ?? []);
   const current = $derived(given(value, isTouched) ?? (isTouched ? [] : internal));
-  const labels = new Map(); // of every option seen, for tags whose option left the results
+  const seen = new Map(); // every option there was, for tags whose option left the results
   const all = $derived(
-    (options ?? []).map(normalize).map((o) => {
-      labels.set(o.value, o.label);
+    arrange(options).map((o) => {
+      seen.set(o.value, o);
       return o;
     }),
   );
-  const tags = $derived(all && current.map((v) => ({ value: v, label: labels.get(v) ?? String(v) })));
+  const tags = $derived(all && current.map((v) => ({ value: v, label: seen.get(v)?.label ?? String(v), icon: seen.get(v)?.icon })));
   const full = $derived(max != null && current.length >= max);
   let query = $state("");
   let open = $state(false);
   let active = $state(null); // the highlighted option's value
 
-  const shown = $derived(!filter || !query.trim() ? all : all.filter((o) => o.label.toLowerCase().includes(query.trim().toLowerCase())));
-  const optionId = (v) => `${listId}-${slug(v)}`;
+  const shown = $derived(filter ? search(all, query) : all);
+  const groups = $derived(sections(shown));
+  const optionId = (o) => `${listId}-${o.index}`;
   const isOff = (o) => Boolean(o.disabled) || (full && !current.includes(o.value));
   const highlighted = $derived(open ? shown.find((o) => o.value === active) : undefined);
 
@@ -101,6 +107,14 @@ export function MultiSelect({
     if (document.activeElement !== input && box.contains(document.activeElement)) input.focus();
     setValue(current.filter((v) => v !== tag.value));
     announce(removedText?.(tag.label) ?? uiText("itemRemoved", { name: tag.label }));
+  };
+  const clear = () => {
+    const names = tags.map((t) => t.label).join(", ");
+    setQuery("");
+    input.focus();
+    if (!names) return;
+    setValue([]);
+    announce(removedText?.(names) ?? uiText("itemRemoved", { name: names }));
   };
   const toggle = (o) => {
     if (isOff(o)) return;
@@ -134,14 +148,14 @@ export function MultiSelect({
 
   $effect(() => {
     const o = highlighted;
-    if (o) document.getElementById(optionId(o.value))?.scrollIntoView({ block: "nearest" });
+    if (o) document.getElementById(optionId(o))?.scrollIntoView({ block: "nearest" });
   });
 
   let announceTimer = 0;
   $effect(() => {
     const n = shown.length;
     clearTimeout(announceTimer);
-    if (open && query) announceTimer = setTimeout(() => announce(n ? (resultsText?.(n) ?? uiText("results", { count: n })) : (emptyText ?? uiText("noResults"))), 500);
+    if (open && query && !loading) announceTimer = setTimeout(() => announce(n ? (resultsText?.(n) ?? uiText("results", { count: n })) : (emptyText ?? uiText("noResults"))), 500);
   });
 
   onMount(() => {
@@ -222,6 +236,7 @@ export function MultiSelect({
       <div
         ref={box}
         class="afw-ui-input-group afw-ui-multiselect-box"
+        data-end={clearable || loading ? "" : undefined}
         onmousedown={keepFocus}
         onclick={onBoxClick}
       >
@@ -229,6 +244,7 @@ export function MultiSelect({
           <ul class="afw-ui-tags" role="list">
             {tags.map((tag) => (
               <li key={tag.value} class="afw-ui-tag">
+                {tag.icon ? <span class="afw-ui-item-icon" aria-hidden="true">{tag.icon()}</span> : null}
                 <span class="afw-ui-tag-label">{tag.label}</span>
                 <button type="button" tabindex="-1" class="afw-ui-tag-remove" aria-label={removeLabel?.(tag.label) ?? uiText("removeItem", { name: tag.label })} disabled={disabled} onclick={() => remove(tag)}>
                   <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
@@ -252,7 +268,7 @@ export function MultiSelect({
           aria-autocomplete="list"
           aria-expanded={open ? "true" : "false"}
           aria-controls={listId}
-          aria-activedescendant={highlighted ? optionId(highlighted.value) : undefined}
+          aria-activedescendant={highlighted ? optionId(highlighted) : undefined}
           aria-describedby={[tags.length ? chosenId : null, describe(field, null, rest["aria-describedby"])].filter(Boolean).join(" ") || undefined}
           aria-invalid={field?.invalid() || problem ? "true" : rest["aria-invalid"]}
           aria-required={field?.required() || "required" in rest ? "true" : undefined}
@@ -266,31 +282,42 @@ export function MultiSelect({
           onkeydown={onKeyDown}
           onblur={onBlur}
         />
+        {clearable || loading ? (
+          <span class="afw-ui-combobox-end">
+            {loading ? <Spinner size="sm" label="" /> : null}
+            {clearable ? <ClearButton hidden={disabled || !(query || tags.length)} onClear={clear} /> : null}
+          </span>
+        ) : null}
       </div>
       {tags.length ? (
         <VisuallyHidden id={chosenId}>{selectedText?.(tags.map((t) => t.label)) ?? uiText("selectedItems", { count: tags.length, names: tags.map((t) => t.label).join(", ") })}</VisuallyHidden>
       ) : null}
       {name ? tags.map((tag) => <input key={tag.value} type="hidden" name={name} value={tag.value} disabled={disabled} />) : null}
       <div ref={popup} popover="manual" class="afw-ui-combobox-popup">
-        <ul id={listId} role="listbox" aria-multiselectable="true" class="afw-ui-combobox-list" aria-labelledby={field?.labelId} aria-label={field ? undefined : rest["aria-label"]}>
-          {shown.map((o) => (
-            <li
-              key={o.value}
-              id={optionId(o.value)}
-              role="option"
-              class="afw-ui-combobox-option"
-              aria-selected={current.includes(o.value) ? "true" : "false"}
-              aria-disabled={isOff(o) ? "true" : undefined}
-              data-active={highlighted === o ? "" : undefined}
-              onmousedown={(e) => e.preventDefault()}
-              onpointermove={() => !isOff(o) && active !== o.value && (active = o.value)}
-              onclick={() => toggle(o)}
-            >
-              {o.label}
-            </li>
+        <div id={listId} role="listbox" aria-multiselectable="true" class="afw-ui-combobox-list" aria-labelledby={field?.labelId} aria-label={field ? undefined : rest["aria-label"]} aria-busy={loading ? "true" : undefined}>
+          {groups.map((g, n) => (
+            <div key={g.name ?? ""} class="afw-ui-option-group" role={g.name ? "group" : "presentation"} aria-labelledby={g.name ? `${listId}-g${n}` : undefined}>
+              {g.name ? <div id={`${listId}-g${n}`} role="presentation" class="afw-ui-option-heading" onmousedown={(e) => e.preventDefault()}>{g.name}</div> : null}
+              {g.rows.map((o) => (
+                <div
+                  key={o.value}
+                  id={optionId(o)}
+                  role="option"
+                  class="afw-ui-combobox-option"
+                  aria-selected={current.includes(o.value) ? "true" : "false"}
+                  aria-disabled={isOff(o) ? "true" : undefined}
+                  data-active={highlighted === o ? "" : undefined}
+                  onmousedown={(e) => e.preventDefault()}
+                  onpointermove={() => !isOff(o) && active !== o.value && (active = o.value)}
+                  onclick={() => toggle(o)}
+                >
+                  <OptionBody option={o} icon={o.icon} />
+                </div>
+              ))}
+            </div>
           ))}
-        </ul>
-        {shown.length ? null : <p class="afw-ui-combobox-empty">{emptyText ?? uiText("noResults")}</p>}
+        </div>
+        {shown.length ? null : <p class="afw-ui-combobox-empty">{loading ? uiText("loading") : (emptyText ?? uiText("noResults"))}</p>}
       </div>
     </div>
   );

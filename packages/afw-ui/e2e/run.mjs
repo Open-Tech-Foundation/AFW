@@ -201,7 +201,7 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `window.__afwDataReady === true`
         : path === "/status/"
         ? `window.__afwStatusReady === true`
-        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/"].includes(path)
+        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/", "/options/"].includes(path)
         ? `window.__afwReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
@@ -3392,9 +3392,82 @@ try {
     check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
   }
 
+  {
+    console.log("\n▶ options: icons, second lines, groups");
+    const type = (text) => cdp.send("Input.insertText", { text });
+    await viewport(1100);
+    await load({ path: "/options/" });
+    const state = async (i) => (await js(`document.querySelector("#state").textContent`)).split("|")[i];
+    const names = (of) => js(`[...document.querySelectorAll('${of} [role="option"] .afw-ui-item-label')].map((e) => e.textContent).join()`);
+    const one = "#form > :nth-child(1)", many = "#form > :nth-child(2)", remote = "#form > :nth-child(3)";
+    check((await js(`window.__removed.length + window.__errors.length`)) === 0, "the server's markup is kept, nothing logged", await js(`[window.__removed, window.__errors]`));
+    check(await js(`[...document.querySelectorAll(".afw-clear-button")].every((e) => e.childElementCount === 1)`), "each field has one clear button");
+    check((await names(one)) === "India,Japan,France,Germany,Italy", "options of a group come together", await names(one));
+    const tree = await js(`[...document.querySelectorAll('${one} [role="group"]')].map((g) => document.getElementById(g.getAttribute("aria-labelledby")).textContent + g.querySelectorAll('[role="option"]').length).join()`);
+    check(tree === "Asia2,Europe3", "under its name", tree);
+    await click(".one");
+    for (let i = 0; i < 3; i++) await press("ArrowDown");
+    const on = () => js(`document.getElementById(document.activeElement.getAttribute("aria-activedescendant"))?.querySelector(".afw-ui-item-label").textContent`);
+    check((await on()) === "France", "the arrows go in the order shown", await on());
+    await press("ArrowDown");
+    check((await on()) === "Italy", "past a disabled one", await on());
+    await press("Escape");
+    await click(`${one} .afw-ui-combobox-clear`);
+    check((await state(0)) === "-" && (await js(`document.activeElement.classList.contains("one") && document.activeElement.value === ""`)), "the clear button empties it and keeps the focus", await state(0));
+    check(await js(`document.querySelector("${one} .afw-ui-combobox-clear").offsetParent === null`), "and goes");
+    await type("+39");
+    check(await until(`document.querySelectorAll('${one} [role="option"]').length === 1`) && (await names(one)) === "Italy", "typing finds a second line", await names(one));
+    await press("ArrowDown");
+    await press("Enter");
+    check((await state(0)) === "it", "and chooses", await state(0));
+
+    check((await js(`document.querySelectorAll("${many} .afw-ui-tag svg circle").length`)) === 2, "tags show the icons");
+    await click(`${many} .afw-ui-combobox-clear`);
+    check((await state(1)) === "" && (await js(`document.activeElement.classList.contains("many")`)), "clearing removes every tag", await state(1));
+
+    await click(".remote");
+    await type("l");
+    check(await until(`!!document.querySelector("${remote} .afw-ui-spinner") && document.querySelector("${remote} .afw-ui-combobox-empty")?.textContent === "Loading"`), "while loading it says so, not that there are no results", await js(`document.querySelector("${remote}").textContent`));
+    await js(`window.finish()`);
+    check(await until(`!document.querySelector("${remote} .afw-ui-spinner")`) && (await names(remote)) === "Lyon,Lille", "then shows what came");
+    await press("Escape");
+
+    const native = () => js(`(() => { const s = document.querySelector(".native"); return [s.value, s.selectedOptions[0]?.label ?? s.selectedOptions[0]?.textContent, s.querySelector(".afw-ui-select-value .afw-ui-select-label")?.textContent, !!s.querySelector(".afw-ui-select-value circle")].join(); })()`);
+    check((await native()) === ",Choose a country,Choose a country,false", "a select starts with its placeholder", await native());
+    await js(`document.querySelector(".native").focus()`);
+    await click(".native");
+    await sleep(200);
+    await press("ArrowDown");
+    await press("Enter");
+    check(await until(`document.querySelector("#state").textContent.split("|")[3] === "jp"`), "arrows and Enter choose in it", await state(3));
+    check((await native()).endsWith("Japan,true"), "and its button shows the icon", await native());
+    await js(`(() => { const f = document.querySelector(".free"); f.value = "it"; f.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+    const free = () => js(`document.querySelector(".free .afw-ui-select-label").textContent`);
+    await until(`document.querySelector(".free .afw-ui-select-label").textContent === "Italy"`);
+    check((await free()) === "Italy", "the button follows a change", await free());
+    await js(`document.querySelector("#form").reset()`);
+    check(await until(`document.querySelector(".free .afw-ui-select-label").textContent === "India"`), "and a reset of the form", await free());
+    check((await js(`document.querySelector(".plain").value`)) === "Two" && (await js(`!document.querySelector(".plain button")`)), "one with names only stays plain");
+
+    await click('[data-name="file"]');
+    await until(`!!document.querySelector(".afw-ui-menu:popover-open")`);
+    const { nodes } = await cdp.send("Accessibility.getFullAXTree");
+    const item = (name) => nodes.find((n) => n.role?.value?.startsWith("menuitem") && n.name?.value === name);
+    check(!!item("Save") && !!item("Share Everyone with the link can read it"), "an item is named by its label and second line, not its shortcut", nodes.filter((n) => n.role?.value?.startsWith("menuitem")).map((n) => n.name?.value));
+    const left = await js(`[...document.querySelectorAll(".afw-ui-menu:popover-open > * .afw-ui-item-label")].filter((e) => ["Save", "Share", "Print", "Export", "Delete"].includes(e.textContent)).map((e) => Math.round(e.getBoundingClientRect().left))`);
+    check(new Set(left).size === 1, "labels line up with or without an icon", left);
+    check((await js(`[...document.querySelectorAll("[aria-keyshortcuts]")].map((e) => e.getAttribute("aria-keyshortcuts")).join()`)).startsWith("Control+S"), "a shortcut is told to screen readers");
+    await press("b");
+    check(await until(`document.activeElement.textContent === "Board"`), "typing finds an item with an icon", await active());
+    await press("Enter");
+    check(await until(`document.querySelector("#state").textContent.split("|")[5] === "board"`), "and Enter chooses it", await state(5));
+    const rtl = await js(`(() => { document.documentElement.dir = "rtl"; const i = document.querySelector("${one} .afw-ui-combobox-end").getBoundingClientRect(); const f = document.querySelector(".one").getBoundingClientRect(); return i.left - f.left < 20; })()`);
+    check(rtl, "right to left, the clear button is at the left");
+  }
+
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/", "/options/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());
@@ -3432,6 +3505,9 @@ try {
   clean("it fits the phone", await audit.reflow());
   await auditOpen("/more/", 1100, "#pick", `getComputedStyle(document.querySelector("#picked")).display !== "none"`, "the floating bar");
   await auditOpen("/fields/", 1100, "#form .afw-ui-date-button", `!!document.querySelector(".afw-ui-time-list")`, "the list of times");
+  await auditOpen("/options/", 1100, ".one", `!!document.querySelector(".afw-ui-combobox-popup:popover-open")`, "a list with groups and icons");
+  await auditOpen("/options/", 320, '[data-name="file"]', `!!document.querySelector(".afw-ui-menu:popover-open")`, "a menu with icons and shortcuts on a phone");
+  clean("it fits the phone", await audit.reflow());
   await auditOpen("/extras/", 1100, '[data-pop="bottom-start"]', `document.querySelector(".pop-bottom-start").matches(":popover-open")`, "a popover with an arrow");
   await auditOpen("/extras/", 320, "#trail button", `document.querySelector("#trail .afw-ui-popover").matches(":popover-open")`, "the pages a trail left out");
   await auditOpen("/", 1100, ".afw-ui-popover-trigger", `document.querySelector(".afw-ui-popover").matches(":popover-open")`, "the popover");

@@ -17,6 +17,7 @@
 //   <Field label="Country"><Select name="country" value={c} onValueChange={(v) => (c = v)}>…<option/>…</Select></Field>
 
 import { ContextProvider, createContext } from "@opentf/afw";
+import { arrange, sections } from "./Option.jsx";
 import { FieldContext } from "./Field.jsx";
 import { given, inputHandler, left, leftAll, problemOf } from "../internal/binding.js";
 import { supportsSwitch } from "../internal/support.js";
@@ -190,17 +191,79 @@ export function Radio({ value, children, ...rest }) {
   );
 }
 
-// A native <select> (options are its children). The theme opts it into the
-// customizable select (`appearance: base-select`); without support it is the OS picker.
-export function Select({ value, variant, onValueChange, oninput, onblur, error, isTouched, checked, children, ...rest }) {
+// A native <select>. Its options are its children, or `options` as in Combobox: strings or
+// `{ value, label, description, icon, group, disabled }`. `placeholder` shows until one is chosen.
+//
+//   <Select placeholder="Choose a country" options={COUNTRIES} value={country} onValueChange={…} />
+//
+// The theme opts it into the customizable select (`appearance: base-select`); without support
+// it is the OS picker. That one shows names only, and a parser without support drops markup in
+// an <option>, so icons and descriptions are added in the browser, where they can be drawn.
+export function Select({ options, placeholder, value, variant, onValueChange, oninput, onblur, error, isTouched, checked, children, ...rest }) {
   const field = $context(FieldContext);
   const ownId = $id();
   const problem = $derived(problemOf(error, isTouched));
   onMount(() => field?.report(() => problem));
+  const el = $ref();
+  const all = $derived(arrange(options));
+  const groups = $derived(sections(all));
+  const empty = value == null || value === ""; // at the start: then the placeholder shows
+  let rich = $state(false);
+  let at = $state(null); // the value it is on, which the browser may change by itself
+  const chosen = $derived(all.find((o) => String(o.value) === at));
+  // The button with the chosen icon. Made here and not in the markup below: a parser without
+  // support drops a <button> in a <select>, and the server's HTML could not be adopted.
+  $effect(() => {
+    const first = el?.firstElementChild;
+    const old = first?.localName === "button" ? first : null;
+    if (!rich || !all.some((o) => o.icon)) return old?.remove();
+    const button = old ?? document.createElement("button");
+    button.type = "button";
+    button.className = "afw-ui-select-value";
+    const text = document.createElement("span");
+    text.className = "afw-ui-select-label";
+    text.textContent = chosen?.label ?? placeholder ?? "";
+    // A still copy of what the option shows, without the components that drew it.
+    const drawn = chosen?.icon ? [...el.options].find((o) => o.value === at)?.querySelector(".afw-ui-item-icon") : null;
+    const icon = drawn?.cloneNode(true);
+    for (const part of icon?.querySelectorAll("*") ?? []) if (part.localName.includes("-")) part.replaceWith(...part.childNodes);
+    button.replaceChildren(...[icon, text].filter(Boolean));
+    if (!old) el.prepend(button);
+  });
+  // The options may come after the value.
+  $effect(() => {
+    if (!all.length || !el) return;
+    const wanted = value;
+    if (wanted != null && el.value !== String(wanted)) el.value = wanted;
+    at = el.value;
+  });
+  onMount(() => {
+    // Once the page has taken over the server's HTML, which has names only.
+    const later = setTimeout(() => (rich = getComputedStyle(el).appearance === "base-select"));
+    at = el.value;
+    const onReset = () => setTimeout(() => (at = el?.value ?? null));
+    const form = el.form;
+    form?.addEventListener("reset", onReset);
+    return () => {
+      clearTimeout(later);
+      form?.removeEventListener("reset", onReset);
+    };
+  });
+  // As OptionBody, but plain markup.
+  const optionBody = (o) => (
+    <span class="afw-ui-select-body">
+      {o.icon ? <span class="afw-ui-item-icon" aria-hidden="true">{o.icon()}</span> : null}
+      <span class="afw-ui-item-text">
+        <span class="afw-ui-item-label">{o.label}</span>
+        {o.description ? <span class="afw-ui-item-note">{" "}{o.description}</span> : null}
+      </span>
+    </span>
+  );
   return (
     <select
       {...rest}
-      value={value}
+      ref={el}
+      value={placeholder ? (value ?? "") : value}
       id={field?.controlId ?? rest.id ?? ownId}
       class={["afw-ui-select", rest.class]}
       data-variant={variant}
@@ -208,9 +271,22 @@ export function Select({ value, variant, onValueChange, oninput, onblur, error, 
       aria-invalid={field?.invalid() || problem ? "true" : rest["aria-invalid"]}
       required={field?.required() || "required" in rest || undefined}
       oninput={(e) => inputHandler(oninput, isTouched, onValueChange)?.(e)}
-      onchange={(e) => onValueChange?.(e.currentTarget.value)}
+      onchange={(e) => {
+        at = e.currentTarget.value;
+        onValueChange?.(at);
+      }}
       onblur={left(onblur, isTouched)}
     >
+      {placeholder ? <option value="" disabled hidden selected={empty}>{placeholder}</option> : null}
+      {groups.map((g) =>
+        g.name ? (
+          <optgroup key={g.name} label={g.name}>
+            {g.rows.map((o) => <option key={o.value} value={o.value} disabled={o.disabled}>{rich ? optionBody(o) : o.label}</option>)}
+          </optgroup>
+        ) : (
+          g.rows.map((o) => <option key={o.value} value={o.value} disabled={o.disabled}>{rich ? optionBody(o) : o.label}</option>)
+        ),
+      )}
       {children}
     </select>
   );

@@ -19,16 +19,17 @@
 // - With `name`, a hidden input submits the option's value, not its label.
 // - The number of results is announced, debounced while typing.
 //
-// `options` are strings or `{ value, label, disabled }`.
+// `options` are strings or `{ value, label, description, icon, group, disabled }`: see Option.jsx.
+// `clearable` adds a button that empties it (Esc does so from the keyboard), and `loading`
+// shows that options are on their way.
 
 import { FieldContext } from "./Field.jsx";
+import { arrange, OptionBody, search, sections } from "./Option.jsx";
+import { Spinner } from "./Status.jsx";
 import { given, inputHandler, left, problemOf } from "../internal/binding.js";
 import { announce } from "../internal/announce.js";
 import { tether } from "../internal/position.js";
 import { uiText } from "../internal/texts.js";
-
-export const slug = (value) => String(value).replace(/[^\w-]+/g, "-");
-export const normalize = (o) => (typeof o === "object" && o !== null ? { label: String(o.label ?? o.value), ...o } : { value: o, label: String(o) });
 
 export function Combobox({
   options = [],
@@ -38,6 +39,8 @@ export function Combobox({
   onInputChange,
   filter = true,
   allowCustomValue = false,
+  clearable = false,
+  loading = false,
   name,
   placeholder,
   emptyText,
@@ -65,19 +68,16 @@ export function Combobox({
     internal = v;
     onValueChange?.(v);
   };
-  const all = $derived((options ?? []).map(normalize));
+  const all = $derived(arrange(options));
   const selected = $derived(all.find((o) => o.value === current));
   let query = $state("");
   let open = $state(false);
   let active = $state(-1);
   let typed = $state(false); // filter only after the user types; reopening shows every option
 
-  const shown = $derived(
-    !filter || !typed || !query.trim()
-      ? all
-      : all.filter((o) => o.label.toLowerCase().includes(query.trim().toLowerCase())),
-  );
-  const optionId = (o) => `${listId}-${slug(o.value)}`;
+  const shown = $derived(filter && typed ? search(all, query) : all);
+  const groups = $derived(sections(shown));
+  const optionId = (o) => `${listId}-${o.index}`;
   const activeOption = $derived(open && active >= 0 ? shown[active] : undefined);
 
   // The chosen option's label (or the free text) shows, whenever the choice changes from outside.
@@ -112,8 +112,8 @@ export function Combobox({
   let announceTimer = 0;
   $effect(() => {
     const n = shown.length;
-    if (!open || !typed) return;
     clearTimeout(announceTimer);
+    if (!open || !typed || loading) return;
     announceTimer = setTimeout(() => announce(n ? (resultsText?.(n) ?? uiText("results", { count: n })) : (emptyText ?? uiText("noResults"))), 500);
   });
 
@@ -140,6 +140,15 @@ export function Combobox({
     open = false;
     active = -1;
     setValue(o.value);
+  };
+  const clear = () => {
+    query = "";
+    typed = false;
+    open = false;
+    active = -1;
+    setValue(undefined);
+    onInputChange?.("");
+    input.focus();
   };
   const revert = () => {
     if (allowCustomValue) {
@@ -206,7 +215,7 @@ export function Combobox({
   };
 
   return (
-    <div class="afw-ui-combobox">
+    <div class="afw-ui-combobox" data-end={clearable || loading ? "" : undefined}>
       <input
         {...rest}
         ref={input}
@@ -229,28 +238,48 @@ export function Combobox({
         onblur={onBlur}
         onclick={() => (open = !open)}
       />
+      {clearable || loading ? (
+        <span class="afw-ui-combobox-end">
+          {loading ? <Spinner size="sm" label="" /> : null}
+          {clearable ? <ClearButton hidden={!query || Boolean(rest.disabled)} onClear={clear} /> : null}
+        </span>
+      ) : null}
       {name ? <input type="hidden" name={name} value={allowCustomValue && !selected ? query : (current ?? "")} /> : null}
       <div ref={popup} id={popupId} popover="manual" class="afw-ui-combobox-popup">
-        <ul id={listId} role="listbox" class="afw-ui-combobox-list" aria-labelledby={field?.labelId} aria-label={field ? undefined : rest["aria-label"]}>
-          {shown.map((o, i) => (
-            <li
-              key={o.value}
-              id={optionId(o)}
-              role="option"
-              class="afw-ui-combobox-option"
-              aria-selected={o.value === current ? "true" : "false"}
-              aria-disabled={o.disabled ? "true" : undefined}
-              data-active={activeOption === o ? "" : undefined}
-              onmousedown={(e) => e.preventDefault()}
-              onpointermove={() => !o.disabled && active !== i && (active = i)}
-              onclick={() => choose(o)}
-            >
-              {o.label}
-            </li>
+        <div id={listId} role="listbox" class="afw-ui-combobox-list" aria-labelledby={field?.labelId} aria-label={field ? undefined : rest["aria-label"]} aria-busy={loading ? "true" : undefined}>
+          {groups.map((g, n) => (
+            <div key={g.name ?? ""} class="afw-ui-option-group" role={g.name ? "group" : "presentation"} aria-labelledby={g.name ? `${listId}-g${n}` : undefined}>
+              {g.name ? <div id={`${listId}-g${n}`} role="presentation" class="afw-ui-option-heading" onmousedown={(e) => e.preventDefault()}>{g.name}</div> : null}
+              {g.rows.map((o) => (
+                <div
+                  key={o.value}
+                  id={optionId(o)}
+                  role="option"
+                  class="afw-ui-combobox-option"
+                  aria-selected={o.value === current ? "true" : "false"}
+                  aria-disabled={o.disabled ? "true" : undefined}
+                  data-active={activeOption === o ? "" : undefined}
+                  onmousedown={(e) => e.preventDefault()}
+                  onpointermove={() => !o.disabled && activeOption !== o && (active = shown.indexOf(o))}
+                  onclick={() => choose(o)}
+                >
+                  <OptionBody option={o} icon={o.icon} />
+                </div>
+              ))}
+            </div>
           ))}
-        </ul>
-        {shown.length ? null : <p class="afw-ui-combobox-empty">{emptyText ?? uiText("noResults")}</p>}
+        </div>
+        {shown.length ? null : <p class="afw-ui-combobox-empty">{loading ? uiText("loading") : (emptyText ?? uiText("noResults"))}</p>}
       </div>
     </div>
+  );
+}
+
+/** Empties the field it is in. Not a Tab stop: the keyboard has Esc, or Backspace. */
+export function ClearButton({ hidden = false, onClear }) {
+  return (
+    <button type="button" tabindex="-1" hidden={hidden} class="afw-ui-combobox-clear" aria-label={uiText("clear")} onmousedown={(e) => e.preventDefault()} onclick={onClear}>
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+    </button>
   );
 }

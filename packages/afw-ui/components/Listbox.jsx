@@ -3,7 +3,8 @@
 //   <Field label="Team"><Listbox options={TEAMS} value={team} onValueChange={(v) => (team = v)} /></Field>
 //   <Listbox label="Columns" multiple options={COLUMNS} value={shown} onValueChange={(v) => (shown = v)} />
 //
-// - `options` are strings or `{ value, label, disabled }`, as in Combobox. `renderOption`
+// - `options` are strings or `{ value, label, description, icon, group, disabled }`, as in
+//   Combobox: see Option.jsx. `renderOption`
 //   draws what is in a row; no buttons or links in there.
 // - One Tab stop. Arrows, Home, End and typing a name move, Enter or Space choose. With
 //   `multiple` they add or remove, and Ctrl+A takes all.
@@ -12,8 +13,8 @@
 
 import { given, leftAll, problemOf } from "../internal/binding.js";
 import { typeahead } from "../internal/typeahead.js";
-import { normalize } from "./Combobox.jsx";
 import { FieldContext } from "./Field.jsx";
+import { arrange, OptionBody, sections } from "./Option.jsx";
 
 export function Listbox({ options = [], value, defaultValue, multiple = false, label, name, disabled = false, startAt, renderOption, onValueChange, oninput, onblur, error, isTouched, checked, ...rest }) {
   const field = $context(FieldContext);
@@ -25,8 +26,9 @@ export function Listbox({ options = [], value, defaultValue, multiple = false, l
 
   let internal = $state(defaultValue);
   const current = $derived(isTouched ? given(value, isTouched) : (value ?? internal));
-  const all = $derived((options ?? []).map(normalize));
+  const all = $derived(arrange(options));
   const chosen = $derived(new Set(multiple ? (current ?? []) : current == null ? [] : [current]));
+  const groups = $derived(sections(all));
   const enabled = (o) => Boolean(o) && !o.disabled;
 
   let at = $state(null); // the value the arrows are on; nothing until someone moves
@@ -107,18 +109,23 @@ export function Listbox({ options = [], value, defaultValue, multiple = false, l
         onfocus={() => active >= 0 && show(active)}
         onfocusout={leftAll(onblur, isTouched)}
       >
-        {all.map((o, i) => (
-          <div
-            key={o.value}
-            id={optionId(i)}
-            role="option"
-            class="afw-ui-listbox-option"
-            aria-selected={chosen.has(o.value) ? "true" : "false"}
-            aria-disabled={o.disabled || disabled ? "true" : undefined}
-            data-active={i === active ? "" : undefined}
-            onclick={() => choose(o)}
-          >
-            <span class="afw-ui-listbox-label">{renderOption ? renderOption(o) : o.label}</span>
+        {groups.map((g, n) => (
+          <div key={g.name ?? ""} class="afw-ui-option-group" role={g.name ? "group" : "presentation"} aria-labelledby={g.name ? `${id}-g${n}` : undefined}>
+            {g.name ? <div id={`${id}-g${n}`} role="presentation" class="afw-ui-option-heading">{g.name}</div> : null}
+            {g.rows.map((o) => (
+              <div
+                key={o.value}
+                id={optionId(o.index)}
+                role="option"
+                class="afw-ui-listbox-option"
+                aria-selected={chosen.has(o.value) ? "true" : "false"}
+                aria-disabled={o.disabled || disabled ? "true" : undefined}
+                data-active={o.index === active ? "" : undefined}
+                onclick={() => choose(o)}
+              >
+                {renderOption ? <span class="afw-ui-listbox-label">{renderOption(o)}</span> : <OptionBody option={o} icon={o.icon} />}
+              </div>
+            ))}
           </div>
         ))}
       </div>

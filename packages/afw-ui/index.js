@@ -16,7 +16,7 @@ export {
   Menu,
   MenuTrigger,
   MenuContent,
-  MenuItem,
+  MenuGroup, MenuItem,
   MenuCheckboxItem,
   MenuRadioGroup,
   MenuRadioItem,

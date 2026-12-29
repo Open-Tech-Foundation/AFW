@@ -96,7 +96,7 @@ connectTexts(t);
 | `TreeView`, `updateTreeItem()` | `role="tree"` with one Tab stop; rows from an `items` list, matched by `id` |
 | `DescriptionList` | `<dl>` with your own `<div><dt><dd>` pairs |
 | `Chip`, `ChipGroup` | `<span>` with a remove `<button>`, in a named group |
-| `Combobox` | `<input role="combobox">` + `listbox` in a `popover="manual"` |
+| `Combobox` | `<input role="combobox">` + `listbox` in a `popover="manual"`. Options with icons, second lines and groups, shared with `MultiSelect`, `Listbox` and `Select` |
 | `Heading`, `Text`, `TextLink`, `Code`, `Kbd`, `CodeBlock` | `<h1>`–`<h6>`, `<p>`/`<span>`/`<div>`, `<a>`, `<code>`, nested `<kbd>`, `<pre>` |
 | `Stack`, `Inline`, `Grid`, `Container`, `Card`, `Surface`, `AspectRatio`, `Divider` | flex, auto-fill grid, a centred column, `<article>`, `<hr>`; responsive props by container query |
 | `breakpoints`, `viewport` | `sm` 40rem · `md` 48rem · `lg` 64rem · `xl` 80rem; `matchMedia` signals |

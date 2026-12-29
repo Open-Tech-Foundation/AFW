@@ -13,7 +13,7 @@ function setup(props = {}) {
   const trigger = view.getByTestId("trigger");
   const menu = () => view.container.querySelector(".afw-ui-menu");
   const list = () => view.container.querySelector(".afw-ui-menu-list");
-  const item = (name) => view.getByText(name, { selector: ".afw-ui-menu-item" });
+  const item = (name) => view.getByText(name, { selector: ".afw-ui-menu-item *" }).closest(".afw-ui-menu-item");
   const isOpen = () => menu().matches(":popover-open");
   return { ...view, trigger, menu, list, item, isOpen };
 }
@@ -128,7 +128,7 @@ describe("Menu", () => {
     v.trigger.click();
     await tick();
     const group = v.container.querySelector('[role="group"]');
-    expect(group.getAttribute("aria-label")).toBe("Sort by");
+    expect(document.getElementById(group.getAttribute("aria-labelledby")).textContent).toBe("Sort by");
     expect(v.item("Name").getAttribute("aria-checked")).toBe("true");
     v.item("Date").click();
     await tick();
@@ -161,7 +161,7 @@ describe("Menu", () => {
 describe("Menu typeahead and submenus", () => {
   async function nested() {
     const view = render(Nested);
-    const item = (name) => view.getByText(name, { selector: ".afw-ui-menu-item" });
+    const item = (name) => view.getByText(name, { selector: ".afw-ui-menu-item *" }).closest(".afw-ui-menu-item");
     const isOpen = (cls) => view.container.querySelector(cls).closest("[popover]").matches(":popover-open");
     await tick();
     const trigger = view.getByTestId("trigger");

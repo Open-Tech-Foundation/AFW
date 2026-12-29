@@ -17,6 +17,16 @@
   `status` and `badge` on `Avatar`, `lines` on `TreeView`, and `skipped` on a step of `Stepper`.
 - `head` on `Table` and `DataTable`: a dark, accent or subtle header.
 - `InputGroup` can hold a `Select` with its own label, such as a country code.
+- Options of `Combobox`, `MultiSelect` and `Listbox` take an `icon`, a `description` and a `group`. Typing finds the
+  description too.
+- `Select` takes the same `options`, and a `placeholder`. Browsers that cannot draw icons in a select show the names.
+- `clearable` and `loading` on `Combobox` and `MultiSelect`.
+- `icon`, `description` and `shortcut` on the items of a menu, and `MenuGroup`: items under a title.
+
+### Changed
+
+- `MenuRadioGroup` shows its `label` above the choices. It was only read by screen readers.
+- The list of `Combobox` and `MultiSelect` is made of `<div>`s, not `<ul>` and `<li>`. The class names are the same.
 
 ### Fixed
 
