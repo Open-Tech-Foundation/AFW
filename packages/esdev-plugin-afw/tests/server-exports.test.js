@@ -30,9 +30,9 @@ test("afwc reads a _config.js render policy over the serve protocol", async () =
   const raw = await compiler.compile("/app/posts/_config.ts", `
     import { defineRoute } from "@opentf/afw";
     import { db } from "../../db.js";
-    export default defineRoute({ render: "static", paths: async () => db.slugs() });
+    export default defineRoute({ render: "static", revalidate: 60, paths: async () => db.slugs() });
   `, false, "route-config");
-  expect(JSON.parse(typeof raw === "string" ? raw : raw.code)).toEqual({ render: "static", data: null, paths: true });
+  expect(JSON.parse(typeof raw === "string" ? raw : raw.code)).toEqual({ render: "static", data: null, paths: true, revalidate: 60 });
   await expect(compiler.compile("/app/_config.js", 'export default { render: process.env.R };', false, "route-config"))
     .rejects.toThrow("must be a string literal");
 });

@@ -45,9 +45,12 @@ async function buildLoaders({ root, appDir, afwEntry, exclude, i18n }) {
  * @returns {Promise<{ count: number, skipped: string[] } | null>} null when there was nothing to do.
  */
 export async function prerenderSite(targets, { root, shape, exclude = new Set(), i18n: locales = null, warn = console.warn }) {
-  if (shape.app !== "static") return null;
   // A server target renders the pages, and so does a prerender step the project still runs.
   if (Object.values(targets).some((target) => target.platform !== "browser")) return null;
+  if (Object.keys(shape.revalidates ?? {}).length) {
+    warn("`revalidate` in a _config.js needs a server to render the pages again, and this build has no server target: no page was prerendered");
+  }
+  if (shape.app !== "static") return null;
   const site = await siteTarget(targets);
   if (!site || await hasPrerenderReport(site.outDir)) return null;
   const appDir = shape.root;

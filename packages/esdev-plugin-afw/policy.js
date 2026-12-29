@@ -8,7 +8,7 @@
 
 import {
   appRender, clientRouteFiles, discoverPages, discoverRouteConfigs, discoverServerFiles, discoverServerModules, formatRouteTable,
-  hasServerFiles, readRouteConfigs, resolveRoutePolicies, routeRenders, staticPathConfigs,
+  hasServerFiles, readRouteConfigs, resolveRoutePolicies, routeRenders, routeRevalidates, staticPathConfigs,
 } from "@opentf/afw-build";
 
 import { esdevHost } from "./host.js";
@@ -32,6 +32,7 @@ export function createAppShape({ exclude = [], getCompiler }) {
       app: appRender(resolved),
       clientFiles: clientRouteFiles(resolved, root, files),
       renders,
+      revalidates: routeRevalidates(resolved),
       staticPaths: staticPathConfigs(resolved, configs),
       configFiles: [...configs.values()].map((c) => c.file),
     };

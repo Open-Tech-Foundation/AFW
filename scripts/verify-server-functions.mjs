@@ -75,6 +75,22 @@ await mkdir(`${project}/app/todos`, { recursive: true });
 await mkdir(`${project}/app/api/size`, { recursive: true });
 await write(`${project}/app/api/size/route.js`, "export const POST = async (request) => ({ size: (await request.text()).length });");
 await write(`${project}/app/_config.js`, 'export default { render: "server" };\n');
+await mkdir(`${project}/app/news`, { recursive: true });
+await write(`${project}/app/news/_config.js`, `export default { render: "server", revalidate: 600 };
+`);
+await write(`${project}/app/news/news.server.js`, `import { action } from "@opentf/afw/server";
+import { revalidatePath } from "@opentf/afw/server";
+let n = 0;
+export const count = () => ++n;
+export const refreshNews = action(async () => { revalidatePath("/news"); return true; });
+`);
+await write(`${project}/app/news/loader.js`, `import { count } from "./news.server.js";
+export default () => ({ n: count() });
+`);
+await write(`${project}/app/news/page.jsx`, `import { invalidate, router } from "@opentf/afw";
+import { refreshNews } from "./news.server.js";
+export default function News() { return <button id="news" onclick={async () => { await refreshNews(); await invalidate(); }}>news {router.data?.n}</button>; }
+`);
 // cors(): `localhost` and `127.0.0.1` are two origins (and two sites) for one server.
 await mkdir(`${project}/app/api/shared`, { recursive: true });
 await write(`${project}/app/api/shared/_middleware.js`, `import { cors } from "@opentf/afw/server";
@@ -338,6 +354,20 @@ try {
   assert(true, "the hydrated component keeps the PUBLIC_ value in production");
   assert(!(await file(`${project}/dist/server.js`).text()).includes("window.innerWidth"), "the server bundle has no client page");
   await policy(prod);
+  // `revalidate`: a load, an in-app navigation and a reload show one render, until an action refreshes it.
+  const news = "document.getElementById('news')?.textContent";
+  await send("Page.navigate", { url: `${prod}/news` });
+  await until(`document.readyState === 'complete' && ${news} === 'news 1'`);
+  await evaluate("document.querySelector('#app').dataset.kept = 'yes'");
+  assert(await until("history.pushState({}, '', '/about'), dispatchEvent(new PopStateEvent('popstate')), true"), "revalidate: a cached page opens");
+  await until("document.getElementById('news') === null");
+  await evaluate("history.back()");
+  assert(await until(`${news} === 'news 1'`), "revalidate: in-app navigation shows the cached render");
+  await delay(200);
+  await evaluate("document.getElementById('news').click()");
+  assert(await until(`${news} === 'news 2'`), "revalidate: an action that calls revalidatePath() refreshes the page in place");
+  await send("Page.navigate", { url: `${prod}/news?` });
+  assert(await until(`document.readyState === 'complete' && ${news} === 'news 2'`), "revalidate: a reload shows the same render");
   const putTo = (url) => `fetch("${url}", { method: "PUT", credentials: "include", headers: { "content-type": "application/json" }, body: '{"n":1}' }).then(async (r) => [(await r.json()).n, r.headers.get("x-total")].join(), (e) => e.name)`;
   const other = prod.replace("127.0.0.1", "localhost");
   await send("Page.navigate", { url: `${other}/about` });

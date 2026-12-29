@@ -179,6 +179,16 @@ test("server functions called from a build with no server target are named", asy
   });
 });
 
+test("a static app with revalidate and no server target is told that it needs one", async () => {
+  const files = { "app/_config.js": 'export default { render: "static", revalidate: 60 };', "app/page.jsx": "export default function Home() { return <h1>home</h1>; }" };
+  await project({ files }, async ({ build }) => {
+    const { ok, log } = await build();
+    if (!ok) throw new Error(log);
+    expect(log).toContain("`revalidate` in a _config.js needs a server");
+    expect(log).toMatch(/static \(60s\)/);
+  });
+});
+
 // esdev 0.32 holds a command for a second when a plugin's modules use top-level `await`.
 test("no module the plugin loads uses top-level await", async () => {
   const dirs = ["packages/esdev-plugin-afw", "packages/esdev-plugin-afw/site", "packages/afw-build", "packages/afw-cli/src", "packages/afw-docs/build", "packages/afw-docs/build/hosts"];

@@ -10,6 +10,8 @@
 
 ### Added
 
+- `revalidate` in a folder's `_config.js`: its pages are kept and refreshed by the server. A build without a server
+  target says that it needs one.
 - `i18n` also gives the broken-link check its locales, and a static site the pages of each locale. A static
   site without the option still reads `i18n` from `afw.config.js`.
 - `emitApiBundle` writes the whole server: `dist/server/api.js` also exports `createHandler`,

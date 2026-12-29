@@ -61,7 +61,7 @@ export function createAfwServer({ appDir = "app", exclude = [], getCompiler, pag
         const { code, files } = await serverModule(esdevHost, root, {
           exclude, i18n, listExports, drafts: dev,
           pages: shape ? shape.app !== "client" : pages,
-          ...(shape ? { clientFiles: shape.clientFiles, renders: shape.renders, staticPaths: shape.staticPaths } : {}),
+          ...(shape ? { clientFiles: shape.clientFiles, renders: shape.renders, revalidates: shape.revalidates, dev, staticPaths: shape.staticPaths } : {}),
         });
         return { code, type: "js", dependsOn: [...files, ...(shape?.configFiles ?? [])] };
       }
