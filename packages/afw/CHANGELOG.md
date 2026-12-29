@@ -14,6 +14,8 @@
 
 ### Added
 
+- `cors({ origin, credentials, … })` from `@opentf/afw/server`: a middleware that lets the origins you name
+  call a folder's API routes from a browser.
 - Loaders get `env` and `ctx`, the platform's `fetch` arguments (Workers bindings), like API routes and
   server functions. Needs the matching `@opentf/afw-build`, and a rebuild.
 - `createFetchHandler`, and so the generated `createHandler`, sends `X-Content-Type-Options: nosniff` with

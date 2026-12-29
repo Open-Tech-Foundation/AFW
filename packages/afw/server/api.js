@@ -14,6 +14,7 @@
 // approach of the page router (runtime/router.js `matchRoute`) so behavior is
 // identical across pages and API and across every deployment target.
 
+import { editHeaders } from "./response-headers.js";
 import { bodyTooLarge, isBodyTooLarge } from "./body-limit.js";
 import { notFoundResponse } from "./not-found.js";
 import { compareRoutes, compileRoute, decodeParams, normalizePath as normalize, scopeMatcher, stripAppDir } from "../runtime/route-match.js";
@@ -189,16 +190,8 @@ export function createApiHandler(routeModules = {}, middlewareModules = {}, { ap
 
 /** `res` with `X-Content-Type-Options: nosniff`, unless it already has the header. */
 function noSniff(res) {
-  // Status 0 (`Response.error()`) and 101 (a WebSocket) cannot be copied, and have no body to sniff.
-  if (!(res instanceof Response) || res.status < 200 || res.headers.has("x-content-type-options")) return res;
-  try {
-    res.headers.set("x-content-type-options", "nosniff");
-    return res;
-  } catch {
-    const copy = new Response(res.body, res); // read-only headers: a fetched response, `Response.redirect()`
-    copy.headers.set("x-content-type-options", "nosniff");
-    return copy;
-  }
+  if (!(res instanceof Response) || res.headers.has("x-content-type-options")) return res;
+  return editHeaders(res, (headers) => headers.set("x-content-type-options", "nosniff"));
 }
 
 /**

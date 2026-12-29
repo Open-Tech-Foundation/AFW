@@ -75,6 +75,13 @@ await mkdir(`${project}/app/todos`, { recursive: true });
 await mkdir(`${project}/app/api/size`, { recursive: true });
 await write(`${project}/app/api/size/route.js`, "export const POST = async (request) => ({ size: (await request.text()).length });");
 await write(`${project}/app/_config.js`, 'export default { render: "server" };\n');
+// cors(): `localhost` and `127.0.0.1` are two origins (and two sites) for one server.
+await mkdir(`${project}/app/api/shared`, { recursive: true });
+await write(`${project}/app/api/shared/_middleware.js`, `import { cors } from "@opentf/afw/server";
+export default cors({ origin: (origin) => new URL(origin).hostname === "localhost", credentials: true, exposeHeaders: ["x-total"] });
+`);
+await write(`${project}/app/api/shared/route.js`, `export const PUT = async (request) => Response.json(await request.json(), { headers: { "x-total": "7" } });
+`);
 await write(`${project}/app/_middleware.js`, `export default async function middleware(request, context, next) {
   context.locals.user = "ada";
   return next();
@@ -331,6 +338,14 @@ try {
   assert(true, "the hydrated component keeps the PUBLIC_ value in production");
   assert(!(await file(`${project}/dist/server.js`).text()).includes("window.innerWidth"), "the server bundle has no client page");
   await policy(prod);
+  const putTo = (url) => `fetch("${url}", { method: "PUT", credentials: "include", headers: { "content-type": "application/json" }, body: '{"n":1}' }).then(async (r) => [(await r.json()).n, r.headers.get("x-total")].join(), (e) => e.name)`;
+  const other = prod.replace("127.0.0.1", "localhost");
+  await send("Page.navigate", { url: `${other}/about` });
+  await until("location.hostname === 'localhost' && document.readyState === 'complete'");
+  assert((await evaluate(putTo(`${prod}/api/shared`))) === "1,7", "cors(): an allowed origin sends JSON with credentials and reads an exposed header");
+  await send("Page.navigate", { url: `${prod}/about` });
+  await until("location.hostname === '127.0.0.1' && document.readyState === 'complete'");
+  assert((await evaluate(putTo(`${other}/api/shared`))) === "TypeError", "cors(): the browser blocks an origin that is not allowed");
   passed = true;
 } finally {
   ws?.close();

@@ -76,7 +76,12 @@ export async function POST(request, { params }) {
 - Subdomains are trusted: `same-site` posts pass. Server functions are stricter and accept only the
   same origin. An app whose subdomains hold other people's pages checks `Origin` itself.
 - Other types (JSON) are not refused: a browser asks first (preflight), and the automatic `OPTIONS`
-  answer grants nothing. A CORS middleware that reflects any origin with credentials removes that.
+  answer grants nothing.
+- `cors({ origin, … })` (`packages/afw/server/cors.js`) is a `_middleware` that allows other origins:
+  - It answers preflights before the route and stamps every other response, a guard's `401` included.
+  - `origin` is required; `"*"` with `credentials` and an origin that could never match throw at startup.
+  - It does not loosen the form-post check above or the server functions' same-origin check.
+  - Vite's dev server answers preflights first, unless `server.cors` is `false`.
 - Every response has `X-Content-Type-Options: nosniff`, unless it sets the header itself.
 - On Node, `request.signal` aborts when the client disconnects before its answer is sent.
 
