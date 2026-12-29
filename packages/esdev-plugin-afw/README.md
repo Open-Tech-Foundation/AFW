@@ -97,6 +97,7 @@ HTML without browser Custom Elements, so a server target can point straight at
 | `typedRoutes` | `false` | Write `afw-routes.d.ts` beside `appDir`, so TypeScript checks links against the app's pages |
 | `brokenLinks` | `"warn"` | What a build does with internal links no page or API route answers: `"warn"`, `"error"` (fail) or `"off"` |
 | `ignoreLinks` | `[]` | Paths the check accepts because something else answers them: `"/shop"`, `"/legacy/*"` |
+| `i18n` | — | `{ locales, defaultLocale }`: locale prefixes for the server's middleware, loaders and pages, the link check and a static site's pages |
 | `prerender` | `true` | `false` leaves a static site's pages to the browser, or to a prerender step of your own |
 | `routes` | `true` | `false` turns off `@afw/routes`, for libraries |
 | `failOnError` | `true` | `false` replaces a broken module with a diagnostic stub instead of failing the build |

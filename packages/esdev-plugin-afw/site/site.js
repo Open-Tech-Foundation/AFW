@@ -39,11 +39,12 @@ async function buildLoaders({ root, appDir, afwEntry, exclude, i18n }) {
  * is a static site and this build has no server to render it.
  *
  * @param {Record<string, { platform: string, outDir: string }>} targets  `finish`'s targets.
- * @param {{ root: string, shape: object, exclude?: Set<string>, warn?: (message: string) => void }} options
- *   `root` — the project directory (afw.config, `public/`).
+ * @param {{ root: string, shape: object, exclude?: Set<string>, i18n?: object | null, warn?: (message: string) => void }} options
+ *   `root` — the project directory (afw.config, `public/`). `i18n` — the plugin's locales,
+ *   else those of afw.config.
  * @returns {Promise<{ count: number, skipped: string[] } | null>} null when there was nothing to do.
  */
-export async function prerenderSite(targets, { root, shape, exclude = new Set(), warn = console.warn }) {
+export async function prerenderSite(targets, { root, shape, exclude = new Set(), i18n: locales = null, warn = console.warn }) {
   if (shape.app !== "static") return null;
   // A server target renders the pages, and so does a prerender step the project still runs.
   if (Object.values(targets).some((target) => target.platform !== "browser")) return null;
@@ -65,7 +66,7 @@ export async function prerenderSite(targets, { root, shape, exclude = new Set(),
   if (!baseUrl && (config?.docs || config?.blog)) {
     throw new Error('site.url is required for a production build of a docs or blog site. Add it to afw.config.js:\n\n  site: { url: "https://example.com" }');
   }
-  const i18n = config?.i18n ?? null;
+  const i18n = locales ?? config?.i18n ?? null;
   // The canonical path, as the bundler resolves it: a symlinked one would load a second router.
   const afwEntry = await realPath(await resolveFrom("@opentf/afw", root));
   const { afwc } = await resolveCompiler();

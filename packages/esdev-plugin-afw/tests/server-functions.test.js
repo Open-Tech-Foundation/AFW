@@ -52,8 +52,8 @@ async function fixture() {
   return { dir, app };
 }
 
-const bundleCode = async (input, platform) => {
-  const bundle = await build({ input, platform, plugins: [createAfwAppPlugin()] });
+const bundleCode = async (input, platform, options) => {
+  const bundle = await build({ input, platform, plugins: [createAfwAppPlugin(options)] });
   try {
     const { output } = await bundle.generate({ format: "esm" });
     return output.map((chunk) => chunk.code ?? "").join("\n");
@@ -61,6 +61,16 @@ const bundleCode = async (input, platform) => {
     await bundle.close();
   }
 };
+
+// Import a server bundle with its @opentf/* externals pointed at the workspace.
+async function loadServer(dir, name, options) {
+  let code = await bundleCode(join(dir, "server.js"), "server", options);
+  for (const spec of new Set([...code.matchAll(/from "(@opentf\/[^"]+)"/g)].map((m) => m[1]))) {
+    code = code.replaceAll(`"${spec}"`, JSON.stringify(workspaceFile(spec)));
+  }
+  await write(join(dir, name), code);
+  return import(join(dir, name));
+}
 
 test("a browser build gets stubs; the server answers them under the folder's middleware", async () => {
   const { dir, app } = await fixture();
@@ -107,19 +117,7 @@ test("a server-rendered app's @afw/server renders pages, and a loader calls a se
       const shell = '<!doctype html><html><head><title>t</title></head><body><div id="app"></div></body></html>';
       export const handle = createHandler({ renderPage: createPageRenderer({ shell }), fallback: () => new Response("fallback", { status: 404 }) });
     `);
-    // "server", as an esdev server target builds.
-    const bundle = await build({ input: join(dir, "server.js"), platform: "server", plugins: [createAfwAppPlugin()] });
-    let code;
-    try {
-      code = (await bundle.generate({ format: "esm" })).output.map((chunk) => chunk.code ?? "").join("\n");
-    } finally {
-      await bundle.close();
-    }
-    const externals = [...new Set([...code.matchAll(/from "(@opentf\/[^"]+)"/g)].map((m) => m[1]))];
-    let linked = code;
-    for (const spec of externals) linked = linked.replaceAll(`"${spec}"`, JSON.stringify(workspaceFile(spec)));
-    await write(join(dir, "ssr.bundle.js"), linked);
-    const { handle } = await import(join(dir, "ssr.bundle.js"));
+    const { handle } = await loadServer(dir, "ssr.bundle.js");
     const res = await handle(new Request("http://app.test/todos", { headers: { accept: "text/html" } }));
     expect(res.status).toBe(200);
     const html = await res.text();
@@ -136,6 +134,64 @@ test("importing a server-only helper into a browser build fails", async () => {
   try {
     await write(join(dir, "client.js"), `import { helper } from "./app/todos/todos.server.js"; console.log(helper);`);
     await expect(bundleCode(join(dir, "client.js"), "browser")).rejects.toThrow("helper");
+  } finally {
+    await remove(dir, { recursive: true });
+  }
+});
+
+const RENDERING_SERVER = `
+  import { createHandler, createPageRenderer } from "@afw/server";
+  const shell = '<!doctype html><html><head><title>t</title></head><body><div id="app"></div></body></html>';
+  export const handle = createHandler({ renderPage: createPageRenderer({ shell }) });
+`;
+
+test("the i18n option: a guard, a loader and the page answer locale URLs", async () => {
+  const { dir, app } = await fixture();
+  try {
+    await write(join(app, "_config.js"), 'export default { render: "server" };');
+    await write(join(app, "_middleware.js"), "export default (request, context, next) => next();");
+    await write(join(app, "admin", "_middleware.js"), 'export default () => new Response("denied", { status: 401 });');
+    await write(join(app, "admin", "page.jsx"), "export default function Admin() { return <p>secret</p>; }");
+    await write(join(app, "todos", "loader.js"), "export default ({ locale }) => ({ locale });");
+    await write(join(app, "todos", "page.jsx"), `
+      import { router } from "@opentf/afw";
+      export default function Todos() { return <p>{router.locale} {router.data?.locale}</p>; }
+    `);
+    await write(join(dir, "server.js"), RENDERING_SERVER);
+    const { handle } = await loadServer(dir, "i18n.bundle.js", { i18n: { locales: ["en", "fr"], defaultLocale: "en" } });
+    const get = (path) => handle(new Request(`http://app.test${path}`, { headers: { accept: "text/html" } }));
+    for (const path of ["/admin", "/fr/admin", "/fr/admin/__data.json"]) expect((await get(path)).status).toBe(401);
+    expect(await (await get("/fr/todos/__data.json")).json()).toEqual({ locale: "fr" });
+    const html = (await (await get("/fr/todos")).text()).replace(/<!--[^>]*-->/g, "");
+    expect(html).toContain("<p>fr fr</p>");
+    expect(html).toContain('lang="fr"');
+  } finally {
+    await remove(dir, { recursive: true });
+  }
+});
+
+test("an i18n option without locales is refused", () => {
+  for (const i18n of [{}, { locales: [] }, "en"]) expect(() => createAfwAppPlugin({ i18n })).toThrow("i18n");
+});
+
+test("loaders get env and ctx, for the page and for its data; a page may import optimistic()", async () => {
+  const { dir, app } = await fixture();
+  try {
+    await write(join(app, "_config.js"), 'export default { render: "server" };');
+    await write(join(app, "todos", "loader.js"), "export default ({ env, ctx }) => ({ db: env?.DB, ctx: typeof ctx?.waitUntil });");
+    await write(join(app, "todos", "page.jsx"), `
+      import { optimistic, router, setQueryData } from "@opentf/afw";
+      import { addTodo, listTodos } from "./todos.server.js";
+      export default function Todos() {
+        const add = () => optimistic(addTodo({ title: "x" }), listTodos, (todos) => todos);
+        return <button onclick={add} ondblclick={() => setQueryData(listTodos, {}, [])}>{router.data?.db} {router.data?.ctx}</button>;
+      }
+    `);
+    await write(join(dir, "server.js"), RENDERING_SERVER);
+    const { handle } = await loadServer(dir, "env.bundle.js");
+    const get = (path) => handle(new Request(`http://app.test${path}`), { DB: "d1" }, { waitUntil() {} });
+    expect(await (await get("/todos/__data.json")).json()).toEqual({ db: "d1", ctx: "function" });
+    expect((await (await get("/todos")).text()).replace(/<!--[^>]*-->/g, "")).toContain("d1 function</button>");
   } finally {
     await remove(dir, { recursive: true });
   }

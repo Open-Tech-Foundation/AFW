@@ -35,9 +35,10 @@ export const SERVER_RESOLVE_IDS = [SERVER_ID, DOCUMENT_ID];
 
 /**
  * `resolve` / `load` handlers. `getCompiler()` returns the running `afwc serve`
- * client, shared with the JSX transform.
+ * client, shared with the JSX transform. `i18n`: the locale prefixes the server's
+ * middleware, loaders and pages strip.
  */
-export function createAfwServer({ appDir = "app", exclude = [], getCompiler, pages = false, shapeOf = null }) {
+export function createAfwServer({ appDir = "app", exclude = [], getCompiler, pages = false, shapeOf = null, i18n = null }) {
   const listExports = async (file) => serverExports(await getCompiler(), file, await esdevHost.readText(file));
   return {
     async resolve(source, importer, ctx) {
@@ -57,7 +58,7 @@ export function createAfwServer({ appDir = "app", exclude = [], getCompiler, pag
         // routes stay out, and each response says how its page was produced.
         const shape = shapeOf ? await shapeOf(root, ctx) : null;
         const { code, files } = await serverModule(esdevHost, root, {
-          exclude, listExports, drafts: dev,
+          exclude, i18n, listExports, drafts: dev,
           pages: shape ? shape.app !== "client" : pages,
           ...(shape ? { clientFiles: shape.clientFiles, renders: shape.renders, staticPaths: shape.staticPaths } : {}),
         });

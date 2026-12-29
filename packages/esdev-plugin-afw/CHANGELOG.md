@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Security
+
+- The `i18n` option, `{ locales, defaultLocale }`, as in the Vite plugin: the generated server's middleware,
+  loaders and pages know the locale prefixes. An app that set its locales on the server itself served
+  `/fr/admin` without the middleware that guards `/admin`.
+
+### Added
+
+- `i18n` also gives the broken-link check its locales, and a static site the pages of each locale. A static
+  site without the option still reads `i18n` from `afw.config.js`.
+
 ## [0.17.0] - 2026-12-26
 
 _Dependency updates._

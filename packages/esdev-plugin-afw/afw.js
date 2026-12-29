@@ -8,10 +8,11 @@ import { SOURCE_FILTER, createLinkCheck, resolveAppRoot } from "@opentf/afw-buil
 
 // The default package entry is the plugin a starter lists in esdev.json.
 // Named compiler/routes factories remain available for custom build drivers.
-export function createAfwAppPlugin({ appDir = "app", exclude = [], routes = true, failOnError = true, typedRoutes = false, brokenLinks = "warn", ignoreLinks = [], prerender = true, ...options } = {}) {
+export function createAfwAppPlugin({ appDir = "app", exclude = [], routes = true, failOnError = true, typedRoutes = false, brokenLinks = "warn", ignoreLinks = [], prerender = true, i18n = null, ...options } = {}) {
   if (typeof routes !== "boolean") throw new Error("AFW plugin routes must be a boolean");
   if (typeof typedRoutes !== "boolean") throw new Error("AFW plugin typedRoutes must be a boolean");
   if (typeof prerender !== "boolean") throw new Error("AFW plugin prerender must be a boolean");
+  if (i18n !== null && !(Array.isArray(i18n?.locales) && i18n.locales.length)) throw new Error("AFW plugin i18n must be { locales: [...], defaultLocale }");
   const links = createLinkCheck(esdevHost, { brokenLinks, ignoreLinks, exclude });
   const getCompiler = lazyCompiler();
   // The link scan has its own: `afwc serve` answers in order, so on one child every module
@@ -28,7 +29,7 @@ export function createAfwAppPlugin({ appDir = "app", exclude = [], routes = true
   };
   const compiler = createAfwPlugin({ ...options, failOnError, getCompiler, shapeOf: shapeOfModule });
   const routing = createAfwRoutes({ appDir, exclude, shapeOf: shapeOfRoot, typedRoutes });
-  const server = createAfwServer({ appDir, exclude, getCompiler, shapeOf: shapeOfRoot });
+  const server = createAfwServer({ appDir, exclude, getCompiler, shapeOf: shapeOfRoot, i18n });
   return {
     ...compiler,
     transform: {
@@ -45,7 +46,7 @@ export function createAfwAppPlugin({ appDir = "app", exclude = [], routes = true
     // site's pages. Loaded here, so no other command pays for the prerenderer.
     finish: {
       async handler(targets, ctx) {
-        const report = await links.report();
+        const report = await links.report({ locales: i18n?.locales });
         if (report && links.fails) ctx.error(report);
         if (report) ctx.warn(report);
         if (!prerender) return;
@@ -53,7 +54,7 @@ export function createAfwAppPlugin({ appDir = "app", exclude = [], routes = true
         if (!shape || others.length) return; // several apps in one build: which is the site is not ours to say
         const { prerenderSite } = await import("./site/site.js");
         const excluded = new Set([...exclude, ...(env.EXCLUDE_ROUTES ?? "").split(",").filter(Boolean)]);
-        await prerenderSite(targets, { root: esdevHost.cwd(), shape, exclude: excluded, warn: (message) => ctx.warn(message) });
+        await prerenderSite(targets, { root: esdevHost.cwd(), shape, exclude: excluded, i18n, warn: (message) => ctx.warn(message) });
       },
     },
     // A new build reads the route policies again.
