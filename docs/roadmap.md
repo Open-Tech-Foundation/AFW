@@ -101,8 +101,10 @@ Both workflows compile the same `app/` through `@opentf/afw-build` (ARCHITECTURE
     * [x] TreeView and `updateTreeItem()`.
     * [ ] TreeView follow-ups, when asked for: dragging, renaming in place, thousands of visible rows.
   * Tier 3, specialised, built when asked for:
-    * [ ] Display: Carousel, Timeline, Rating, HoverCard, image viewer, guided tour.
-    * [ ] Input and layout: ColorPicker, TimePicker, transfer list, mentions, command palette, Listbox, Toolbar, virtualized grid.
+    * [x] Timeline, Rating, CircularProgress, QRCode, AvatarGroup, Surface, AspectRatio.
+    * [x] TimePicker, Listbox, MaskField, Collapsible, Menubar, NavigationMenu, ActionBar.
+    * [ ] Display: Carousel, HoverCard, image viewer, guided tour.
+    * [ ] Input and layout: ColorPicker, transfer list, mentions, command palette, Toolbar, virtualized grid.
     * [x] NavBar; a sidebar that collapses to icons; ResizablePanels; VirtualList.
     * [x] `virtual` on DataTable, for thousands of rows.
     * [ ] The same for TreeView.
