@@ -3,7 +3,7 @@
 //! A `_config.js` default-exports `defineRoute({ … })` (imported from `@opentf/afw` under
 //! any local name) or a plain object literal. The build needs `render` and `data` before
 //! any bundle exists — a `client` page must never enter the server bundle — so both must be
-//! string literals. `paths` may be any expression: it runs at build time inside the server
+//! string literals, and `revalidate` a number literal. `paths` may be any expression: it runs at build time inside the server
 //! bundle, so only its presence is reported here. Every other key is an error, so a typo
 //! never silently falls back to the inherited policy.
 
@@ -21,7 +21,7 @@ const CORE_MODULE: &str = "@opentf/afw";
 const RENDERS: &[&str] = &["server", "static", "client"];
 const DATA: &[&str] = &["server", "client"];
 /// Keys of the next phase (caching): an error that says so, not "unknown key".
-const LATER: &[&str] = &["revalidate", "cache"];
+const LATER: &[&str] = &["cache"];
 
 /// What one `_config.js` declares. `None` fields are inherited from the folder above.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -29,6 +29,8 @@ pub struct RouteConfig {
     pub render: Option<String>,
     pub data: Option<String>,
     pub paths: bool,
+    /// Seconds a rendered page is reused.
+    pub revalidate: Option<u32>,
 }
 
 /// Why a `_config.js` could not be read, with the offending span.
@@ -109,19 +111,29 @@ pub fn route_config(path: &Path, source: &str) -> Result<RouteConfig, RouteConfi
         let key = match &p.key {
             PropertyKey::StaticIdentifier(id) => id.name.as_str().to_string(),
             PropertyKey::StringLiteral(s) => s.value.as_str().to_string(),
-            _ => return Err(error("use a plain key (render, data, paths)", p.span)),
+            _ => return Err(error("use a plain key (render, data, paths, revalidate)", p.span)),
         };
         match key.as_str() {
             "render" => config.render = Some(literal(&p.value, "render", RENDERS)?),
             "data" => config.data = Some(literal(&p.value, "data", DATA)?),
             "paths" => config.paths = true,
+            "revalidate" => config.revalidate = Some(seconds(&p.value)?),
             k if LATER.contains(&k) => {
                 return Err(error(format!("`{k}` is part of route caching, which is not available yet"), p.span));
             }
-            k => return Err(error(format!("unknown key `{k}` (expected render, data or paths)"), p.span)),
+            k => return Err(error(format!("unknown key `{k}` (expected render, data, paths or revalidate)"), p.span)),
         }
     }
     Ok(config)
+}
+
+/// A whole number of seconds, 1 or more, written as a literal.
+fn seconds(value: &Expression) -> Result<u32, RouteConfigError> {
+    if let Expression::NumericLiteral(n) = value
+        && n.value.fract() == 0.0 && n.value >= 1.0 && n.value <= f64::from(u32::MAX) {
+            return Ok(n.value as u32);
+        }
+    Err(error("`revalidate` must be a whole number of seconds, 1 or more, written as a literal (`3600`, not `60 * 60`): the build reads it without running the file", value.span()))
 }
 
 /// A string literal from `allowed`, or an error saying why it must be one.
@@ -161,13 +173,13 @@ mod tests {
     #[test]
     fn reads_define_route_under_any_local_name() {
         let c = read("import { defineRoute as route } from \"@opentf/afw\";\nexport default route({ render: \"client\", data: \"client\" });").unwrap();
-        assert_eq!(c, RouteConfig { render: Some("client".into()), data: Some("client".into()), paths: false });
+        assert_eq!(c, RouteConfig { render: Some("client".into()), data: Some("client".into()), paths: false, revalidate: None });
     }
 
     #[test]
     fn reads_a_plain_object_and_paths_of_any_shape() {
         let c = read("import { db } from \"../db.js\";\nexport default { render: `static`, paths: async () => (await db.slugs()).map((slug) => ({ slug })) };").unwrap();
-        assert_eq!(c, RouteConfig { render: Some("static".into()), data: None, paths: true });
+        assert_eq!(c, RouteConfig { render: Some("static".into()), data: None, paths: true, revalidate: None });
     }
 
     #[test]
@@ -187,9 +199,19 @@ mod tests {
     }
 
     #[test]
+    fn revalidate_is_a_literal_number_of_seconds() {
+        for (value, seconds) in [("60", 60), ("1", 1), ("3_600", 3600), ("1e3", 1000)] {
+            assert_eq!(read(&format!("export default {{ revalidate: {value} }};")).unwrap().revalidate, Some(seconds));
+        }
+        for value in ["0", "-1", "1.5", "60 * 60", "\"60\"", "false", "MINUTE", "1e12"] {
+            assert!(message(&format!("export default {{ revalidate: {value} }};")).contains("whole number of seconds"), "{value}");
+        }
+    }
+
+    #[test]
     fn unknown_later_and_unreadable_keys_are_errors() {
         assert!(message("export default { rendr: \"static\" };").contains("unknown key `rendr`"));
-        assert!(message("export default { render: \"static\", revalidate: 60 };").contains("not available yet"));
+        assert!(message("export default { render: \"static\", cache: \"public\" };").contains("not available yet"));
         assert!(message("const base = {}; export default { ...base };").contains("spreads are not allowed"));
         assert!(message("export default { [\"render\"]: \"static\" };").contains("computed keys"));
     }

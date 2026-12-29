@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- `_config.js` takes `revalidate`, a number of seconds.
+
 ### Changed
 
 - Requires esdev `>=0.30.0`, as the documented setup does. The package said an older one would do.

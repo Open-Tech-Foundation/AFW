@@ -434,13 +434,13 @@ fn serve(source_map: bool) -> ExitCode {
         let source = String::from_utf8_lossy(&src_buf).into_owned();
 
         // `route-config` reads a folder's `_config.{js,ts}` render policy without running it:
-        // `OK` with `{"render","data","paths"}` (`null` render/data = inherited).
+        // `OK` with `{"render","data","paths","revalidate"}` (`null` = inherited).
         if target_tok == "route-config" {
             match afw_compiler::route_config::route_config(std::path::Path::new(&id), &source) {
                 Ok(c) => write_frame(
                     &mut writer,
                     true,
-                    serde_json::json!({ "render": c.render, "data": c.data, "paths": c.paths }).to_string().as_bytes(),
+                    serde_json::json!({ "render": c.render, "data": c.data, "paths": c.paths, "revalidate": c.revalidate }).to_string().as_bytes(),
                 ),
                 Err(e) => write_frame(&mut writer, false, Diag::at(&id, e.message, &source, e.offset, e.len).json().as_bytes()),
             }
