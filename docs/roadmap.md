@@ -92,7 +92,7 @@ Both workflows compile the same `app/` through `@opentf/afw-build` (ARCHITECTURE
     * [ ] DataTable follow-ups, when asked for: filters, multi-column sort, column reorder, editable cells, expandable rows.
   * Tier 2, common in business apps:
     * [x] NumberField, Slider, RangeSlider, MultiSelect (tags), FileUpload, Calendar, DatePicker, DateRangePicker.
-    * [ ] Date picker follow-ups, when asked for: presets ("Last 7 days") for the date pickers.
+    * [x] Presets ("Last 7 days") for the date range picker.
     * [x] ToggleGroup, Chip and ChipGroup; Button's `variant`/`tone`/`size` on the buttons that open and close things.
     * [x] DescriptionList; a close button on Dialog and Drawer.
     * [x] The kit's own texts in the app's language: `connectTexts(t)`.
@@ -108,6 +108,7 @@ Both workflows compile the same `app/` through `@opentf/afw-build` (ARCHITECTURE
     * [x] CommandPalette, ButtonGroup, SplitButton.
     * [x] Your own look with Tailwind alone: `classes` for every part, `layout.css`, STYLING.md and an app that proves it.
     * [x] SearchField, CopyButton, character counts, dialog sizes, and toasts with an action or that follow some work.
+    * [x] FormSection, FormErrors, radio and checkbox cards, List, Stat.
     * [x] DateTimePicker; tabs with icons and counts, vertical, or scrolling.
     * [ ] Input and layout: ColorPicker, transfer list, mentions, Toolbar, virtualized grid.
     * [x] NavBar; a sidebar that collapses to icons; ResizablePanels; VirtualList.
