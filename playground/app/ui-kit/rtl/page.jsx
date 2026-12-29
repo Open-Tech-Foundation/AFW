@@ -3,8 +3,8 @@
 import "@opentf/afw-ui-theme";
 import {
   ActionBar, Alert, AspectRatio, Avatar, AvatarGroup, Button, CircularProgress, Collapsible, CollapsibleContent, CollapsibleTrigger,
-  ButtonGroup, Combobox, CommandPalette, Field, Heading, IconButton, Inline, InputGroup, Listbox, MaskField, Menu, Menubar, MenuContent, MenuItem, MenuSub, MenuSubTrigger, MenuTrigger,
-  NavBarLink, NavBarMenu, NavigationMenu, QRCode, Rating, Select, SplitButton, Stack, Stepper, Surface, Switch, Table, Text, TextField, TimePicker,
+  ButtonGroup, Combobox, CommandPalette, DateTimePicker, Field, Heading, IconButton, Inline, InputGroup, Listbox, MaskField, Menu, Menubar, MenuContent, MenuItem, MenuSub, MenuSubTrigger, MenuTrigger,
+  NavBarLink, NavBarMenu, NavigationMenu, QRCode, Rating, Select, SplitButton, Stack, Stepper, Surface, Switch, Tab, TabList, TabPanel, Table, Tabs, Text, TextField, TimePicker,
   Timeline, TimelineItem, TreeView,
 } from "@opentf/afw-ui";
 
@@ -39,6 +39,7 @@ export default function RightToLeft() {
   let theme = $state("light");
   let team = $state("المالية");
   let time = $state("09:30");
+  let at = $state("2026-12-23T14:30");
   let stars = $state(3);
   let phone = $state("0551234567");
   let selected = $state(false);
@@ -100,8 +101,20 @@ export default function RightToLeft() {
         ]} />
       </Part>
 
+      <Part title="علامات التبويب">
+        <Tabs defaultValue="general" orientation="vertical">
+          <TabList aria-label="الإعدادات">
+            <Tab value="general">عام</Tab>
+            <Tab value="people" count={3}>الأشخاص</Tab>
+          </TabList>
+          <TabPanel value="general"><Text>اسم المشروع وعنوانه.</Text></TabPanel>
+          <TabPanel value="people"><Text>ثلاثة أشخاص.</Text></TabPanel>
+        </Tabs>
+      </Part>
+
       <Part title="الحقول">
         <Field label="وقت البدء"><TimePicker value={time} onValueChange={(t) => { time = t; }} locale="ar" min="08:00" max="18:00" labels={{ choose: "اختر وقتًا" }} /></Field>
+        <Field label="الموعد"><DateTimePicker value={at} onValueChange={(d) => { at = d; }} locale="ar" dayStart="08:00" dayEnd="18:00" labels={{ choose: "اختر تاريخًا ووقتًا", chooseTime: "اختر وقتًا" }} /></Field>
         <Field label="التقييم"><Rating value={stars} step={0.5} onValueChange={(n) => { stars = n; }} valueText={(n, max) => (n ? `${n} من ${max}` : "بلا تقييم")} /></Field>
         <Field label="الهاتف" description="عشرة أرقام."><MaskField mask="999 999 9999" type="tel" value={phone} onValueChange={(v) => { phone = v; }} /></Field>
         <Field label="المدينة"><Combobox clearable options={CITIES} defaultValue="cai" /></Field>

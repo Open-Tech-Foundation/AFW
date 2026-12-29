@@ -3,7 +3,7 @@ import "@opentf/afw-ui-theme";
 import {
   ResizablePanel, ResizablePanels, ResizeHandle, VirtualList, Breadcrumbs, Tooltip, Chip, ChipGroup, TreeView, updateTreeItem, ContextMenu, ContextMenuTrigger, OtpField, Stepper, PopoverClose, PopoverContent, PopoverTrigger, Popover, ToggleGroup, ToggleItem,
   Accordion, AccordionItem, Alert, Avatar, Badge, Button, Card, Checkbox, CheckboxGroup, DataTable, EmptyState,
-  Calendar, confirm, Confirmer, DatePicker, DateRangePicker, DescriptionList, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger, Divider, DrawerContent,
+  Calendar, confirm, Confirmer, DatePicker, DateRangePicker, DateTimePicker, DescriptionList, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger, Divider, DrawerContent,
   Field, FileUpload, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuSub, MenuSubTrigger, MenuTrigger, Meter, MultiSelect,
   NumberField, Pagination, PasswordField, Progress, Select, RangeSlider, Skeleton, Slider, Spinner, Stack, Switch, Tab, TabList, TabPanel, Table, Tabs, Text,
   Textarea, TextField, TextLink,
@@ -650,6 +650,7 @@ export default function Variants() {
         <Grid min="16rem">
           <Field label="Due" description="Weekends can't be picked."><DatePicker defaultValue="2026-12-23" isDateDisabled={(d) => [0, 6].includes(new Date(d).getUTCDay())} /></Field>
           <Field label="Stay"><DateRangePicker defaultValue={{ start: "2026-12-23", end: "2027-01-04" }} /></Field>
+          <Field label="Starts"><DateTimePicker defaultValue="2026-12-23T14:30" dayStart="08:00" dayEnd="18:00" /></Field>
           <Field label="Birthday" error="Enter your birthday"><DatePicker variant="filled" max="2026-12-24" /></Field>
           <Field label="Locked"><DatePicker disabled defaultValue="2026-12-23" /></Field>
         </Grid>

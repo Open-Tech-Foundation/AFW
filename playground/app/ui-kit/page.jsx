@@ -133,13 +133,21 @@ export default function UiKit() {
           <TabList aria-label="Project">
             <Tab value="overview">Overview</Tab>
             <Tab value="activity">Activity</Tab>
-            <Tab value="members">Members</Tab>
+            <Tab value="members" count={3}>Members</Tab>
             <Tab value="settings" disabled>Settings</Tab>
           </TabList>
           <TabPanel value="overview"><p>Arrow keys move between tabs; selection follows focus.</p></TabPanel>
           <TabPanel value="activity"><p>Hidden panels are hidden="until-found": try find-in-page for "deploy".</p><p>Last deploy: 2 hours ago.</p></TabPanel>
           <TabPanel value="members"><p>3 members.</p></TabPanel>
           <TabPanel value="settings"><p>Settings.</p></TabPanel>
+        </Tabs>
+        <Tabs defaultValue="general" orientation="vertical">
+          <TabList aria-label="Settings">
+            <Tab value="general">General</Tab>
+            <Tab value="people" count={3}>People</Tab>
+          </TabList>
+          <TabPanel value="general"><p>Up and down move in a column of tabs.</p></TabPanel>
+          <TabPanel value="people"><p>Three people.</p></TabPanel>
         </Tabs>
       </section>
 
