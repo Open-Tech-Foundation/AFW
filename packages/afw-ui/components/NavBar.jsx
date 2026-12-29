@@ -38,7 +38,7 @@ import { uiText } from "../internal/texts.js";
 
 const NavBarContext = createContext(null);
 
-export function NavBar({ sticky = false, children, ...rest }) {
+export function NavBar({ sticky = false, children, classes, ...rest }) {
   const row = $ref();
   let layout = $state(null); // unknown until measured
 
@@ -80,7 +80,7 @@ export function NavBar({ sticky = false, children, ...rest }) {
   return (
     <ContextProvider context={NavBarContext} value={{ layout: () => layout, row: () => row }}>
       <header {...rest} class={["afw-ui-navbar", rest.class]} data-layout={layout ?? undefined} data-sticky={sticky ? "" : undefined}>
-        <div ref={row} class="afw-ui-navbar-row">{children}</div>
+        <div ref={row} class={["afw-ui-navbar-row", classes?.row]}>{children}</div>
       </header>
     </ContextProvider>
   );
@@ -98,7 +98,7 @@ export function NavBarActions({ children, ...rest }) {
   return <div {...rest} class={["afw-ui-navbar-actions", rest.class]}>{children}</div>;
 }
 
-export function NavBarLinks({ label, menuLabel, children, ...rest }) {
+export function NavBarLinks({ label, menuLabel, children, classes, ...rest }) {
   const bar = $context(NavBarContext);
   const listId = $id();
   const nav = $ref();
@@ -129,12 +129,12 @@ export function NavBarLinks({ label, menuLabel, children, ...rest }) {
   // Roles rather than <ul>/<li>: each entry is a component with a host element of its own.
   return (
     <nav {...rest} ref={nav} class={["afw-ui-navbar-nav", rest.class]} aria-label={label ?? uiText("mainNavigation")}>
-      <button type="button" class="afw-ui-navbar-toggle" popovertarget={listId} aria-controls={listId}>
-        <span class="afw-ui-shell-menu-icon" aria-hidden="true"></span>
+      <button type="button" class={["afw-ui-navbar-toggle", classes?.toggle]} popovertarget={listId} aria-controls={listId}>
+        <span class={["afw-ui-shell-menu-icon", classes?.icon]} aria-hidden="true"></span>
         {menuLabel ?? uiText("menu")}
       </button>
-      <div ref={list} id={listId} popover="auto" class="afw-ui-navbar-list">
-        <div role="list" class="afw-ui-navbar-items">{children}</div>
+      <div ref={list} id={listId} popover="auto" class={["afw-ui-navbar-list", classes?.list]}>
+        <div role="list" class={["afw-ui-navbar-items", classes?.items]}>{children}</div>
       </div>
     </nav>
   );
@@ -142,10 +142,10 @@ export function NavBarLinks({ label, menuLabel, children, ...rest }) {
 
 // `exact`: current only on this path, not on pages below it. `description` is a second line,
 // for the links of a NavBarMenu.
-export function NavBarLink({ href, exact = false, description, children, ...rest }) {
+export function NavBarLink({ href, exact = false, description, children, classes, ...rest }) {
   const current = $derived(isCurrentPath(router.pathname, href, exact));
   return (
-    <div role="listitem" class="afw-ui-navbar-item">
+    <div role="listitem" class={["afw-ui-navbar-item", classes?.item]}>
       <a
         {...rest}
         href={localizePath(href)}
@@ -153,24 +153,24 @@ export function NavBarLink({ href, exact = false, description, children, ...rest
         aria-current={current ? "page" : undefined}
         onclick={navigateOnClick}
       >
-        <span class="afw-ui-navbar-text">{children}</span>
-        {description ? <>{" "}<span class="afw-ui-navbar-description">{description}</span></> : null}
+        <span class={["afw-ui-navbar-text", classes?.text]}>{children}</span>
+        {description ? <>{" "}<span class={["afw-ui-navbar-description", classes?.description]}>{description}</span></> : null}
       </a>
     </div>
   );
 }
 
-export function NavigationMenu({ label, children, ...rest }) {
+export function NavigationMenu({ label, children, classes, ...rest }) {
   return (
     <ContextProvider context={NavBarContext} value={{ layout: () => "wide", row: () => null }}>
       <nav {...rest} class={["afw-ui-navmenu", rest.class]} aria-label={label ?? uiText("navigation")}>
-        <div role="list" class="afw-ui-navbar-items">{children}</div>
+        <div role="list" class={["afw-ui-navbar-items", classes?.items]}>{children}</div>
       </nav>
     </ContextProvider>
   );
 }
 
-export function NavBarMenu({ label, columns, aside, children, ...rest }) {
+export function NavBarMenu({ label, columns, aside, children, classes, ...rest }) {
   const bar = $context(NavBarContext);
   const subId = $id();
   const entry = $ref();
@@ -247,7 +247,7 @@ export function NavBarMenu({ label, columns, aside, children, ...rest }) {
   });
 
   return (
-    <div ref={entry} role="listitem" class="afw-ui-navbar-item">
+    <div ref={entry} role="listitem" class={["afw-ui-navbar-item", classes?.item]}>
       <button
         {...rest}
         ref={trigger}
@@ -266,11 +266,11 @@ export function NavBarMenu({ label, columns, aside, children, ...rest }) {
           }
         }}
       >
-        <span class="afw-ui-navbar-text">{label}</span>
+        <span class={["afw-ui-navbar-text", classes?.text]}>{label}</span>
       </button>
-      <div ref={sub} id={subId} popover="auto" class="afw-ui-navbar-sub" data-columns={columns > 1 ? "" : undefined} style={columns > 1 ? { "--afw-ui-nav-cols": columns } : undefined}>
-        <div role="list" class="afw-ui-navbar-sub-items">{children}</div>
-        {aside ? <div class="afw-ui-navbar-aside">{aside}</div> : null}
+      <div ref={sub} id={subId} popover="auto" class={["afw-ui-navbar-sub", classes?.sub]} data-columns={columns > 1 ? "" : undefined} style={columns > 1 ? { "--afw-ui-nav-cols": columns } : undefined}>
+        <div role="list" class={["afw-ui-navbar-sub-items", classes?.subItems]}>{children}</div>
+        {aside ? <div class={["afw-ui-navbar-aside", classes?.aside]}>{aside}</div> : null}
       </div>
     </div>
   );

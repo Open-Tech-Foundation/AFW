@@ -29,7 +29,7 @@ export const GroupContext = createContext(null);
 // A control's description: the field's (or its own), and the text around it in a group.
 export const describe = (field, group, own) => [group?.describedBy(), field?.describedBy() ?? own].filter(Boolean).join(" ") || undefined;
 
-export function Field({ label, description, error, required = false, children, ...rest }) {
+export function Field({ label, description, error, required = false, children, classes, ...rest }) {
   const controlId = $id();
   const descriptionId = $id();
   const errorId = $id();
@@ -52,18 +52,18 @@ export function Field({ label, description, error, required = false, children, .
     <ContextProvider context={FieldContext} value={api}>
       <div {...rest} class={["afw-ui-field", rest.class]} data-invalid={message ? "" : undefined}>
         {label ? (
-          <label id={labelId} for={controlId} class="afw-ui-field-label">
+          <label id={labelId} for={controlId} class={["afw-ui-field-label", classes?.label]}>
             {label}
           </label>
         ) : null}
         {children}
         {description ? (
-          <p id={descriptionId} class="afw-ui-field-description">
+          <p id={descriptionId} class={["afw-ui-field-description", classes?.description]}>
             {description}
           </p>
         ) : null}
         {message ? (
-          <p id={errorId} class="afw-ui-field-error">
+          <p id={errorId} class={["afw-ui-field-error", classes?.error]}>
             {message}
           </p>
         ) : null}
@@ -75,7 +75,7 @@ export function Field({ label, description, error, required = false, children, .
 // Something before or after a control, inside its frame: a unit, an icon, a button, or a small
 // `Select` with an `aria-label` (a country, a currency). Text is read with the control
 // ("Amount, $"); mark an icon `aria-hidden`.
-export function InputGroup({ start, end, children, ...rest }) {
+export function InputGroup({ start, end, children, classes, ...rest }) {
   const startId = $id();
   const endId = $id();
   const box = $ref();
@@ -90,9 +90,9 @@ export function InputGroup({ start, end, children, ...rest }) {
   return (
     <ContextProvider context={GroupContext} value={api}>
       <div {...rest} ref={box} class={["afw-ui-input-group", rest.class]} onclick={onClick}>
-        {start ? <span id={startId} class="afw-ui-input-affix"><Affix>{start}</Affix></span> : null}
+        {start ? <span id={startId} class={["afw-ui-input-affix", classes?.affix]}><Affix>{start}</Affix></span> : null}
         {children}
-        {end ? <span id={endId} class="afw-ui-input-affix"><Affix>{end}</Affix></span> : null}
+        {end ? <span id={endId} class={["afw-ui-input-affix", classes?.affix]}><Affix>{end}</Affix></span> : null}
       </div>
     </ContextProvider>
   );
@@ -105,7 +105,7 @@ function Affix({ children }) {
 
 // A password with a button that shows it. It is hidden again when its form is submitted, so
 // browsers still offer to save it. Set `autocomplete` ("current-password", "new-password").
-export function PasswordField({ showLabel, hideLabel, value, onValueChange, oninput, onblur, error, isTouched, checked, ...rest }) {
+export function PasswordField({ showLabel, hideLabel, value, onValueChange, oninput, onblur, error, isTouched, checked, classes, ...rest }) {
   let shown = $state(false);
   const button = $ref();
   onMount(() => {
@@ -116,12 +116,13 @@ export function PasswordField({ showLabel, hideLabel, value, onValueChange, onin
   });
   return (
     <InputGroup
+      classes={classes}
       end={
-        <button ref={button} type="button" class="afw-ui-password-toggle" aria-label={shown ? (hideLabel ?? uiText("hidePassword")) : (showLabel ?? uiText("showPassword"))} onclick={() => (shown = !shown)}>
+        <button ref={button} type="button" class={["afw-ui-password-toggle", classes?.toggle]} aria-label={shown ? (hideLabel ?? uiText("hidePassword")) : (showLabel ?? uiText("showPassword"))} onclick={() => (shown = !shown)}>
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
             <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" />
             <circle cx="8" cy="8" r="2" />
-            <path class="afw-ui-password-slash" d="M2.5 13.5l11-11" data-shown={shown ? "" : undefined} />
+            <path class={["afw-ui-password-slash", classes?.slash]} d="M2.5 13.5l11-11" data-shown={shown ? "" : undefined} />
           </svg>
         </button>
       }

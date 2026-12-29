@@ -1,0 +1,18 @@
+{
+  "plugins": [
+    {
+      "module": "@opentf/esdev-plugin-afw",
+      "options": {
+        "appDir": "packages/afw-ui/e2e/headless/app"
+      }
+    }
+  ],
+  "build": {
+    "targets": {
+      "web": {
+        "entry": "packages/afw-ui/e2e/headless/index.html",
+        "outDir": "packages/afw-ui/e2e/headless/dist"
+      }
+    }
+  }
+}

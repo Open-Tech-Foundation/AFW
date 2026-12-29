@@ -27,7 +27,7 @@ import { Spinner } from "./Status.jsx";
 const HIDDEN = "position:absolute;inline-size:1px;block-size:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap";
 const isMac = () => /mac|iphone|ipad/i.test(navigator.userAgentData?.platform ?? navigator.platform ?? "");
 
-export function CommandPalette({ open, defaultOpen = false, onOpenChange, options, onSelect, hotkey = "k", label, placeholder, filter = true, loading = false, onInputChange, emptyText, resultsText, ...rest }) {
+export function CommandPalette({ open, defaultOpen = false, onOpenChange, options, onSelect, hotkey = "k", label, placeholder, filter = true, loading = false, onInputChange, emptyText, resultsText, classes, ...rest }) {
   const listId = $id();
   const input = $ref();
   let internal = $state(defaultOpen);
@@ -120,13 +120,13 @@ export function CommandPalette({ open, defaultOpen = false, onOpenChange, option
     <Dialog open={isOpen} onOpenChange={setOpen}>
       <DialogContent {...rest} closedby="any" closeButton={false} class={["afw-ui-command", rest.class]}>
         <DialogTitle style={HIDDEN}>{label ?? uiText("commands")}</DialogTitle>
-        <div class="afw-ui-command-body">
-          <div class="afw-ui-command-field">
+        <div class={["afw-ui-command-body", classes?.body]}>
+          <div class={["afw-ui-command-field", classes?.field]}>
             <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M10.5 10.5L14 14M12 7A5 5 0 1 1 2 7a5 5 0 0 1 10 0z" /></svg>
             <input
               ref={input}
               type="text"
-              class="afw-ui-command-input"
+              class={["afw-ui-command-input", classes?.input]}
               role="combobox"
               aria-label={label ?? uiText("commands")}
               aria-autocomplete="list"
@@ -145,16 +145,16 @@ export function CommandPalette({ open, defaultOpen = false, onOpenChange, option
             />
             {loading ? <Spinner size="sm" label="" /> : null}
           </div>
-          <div id={listId} role="listbox" class="afw-ui-command-list" aria-label={label ?? uiText("commands")} aria-busy={loading ? "true" : undefined}>
+          <div id={listId} role="listbox" class={["afw-ui-command-list", classes?.list]} aria-label={label ?? uiText("commands")} aria-busy={loading ? "true" : undefined}>
             {groups.map((g, n) => (
-              <div key={g.name ?? ""} class="afw-ui-option-group" role={g.name ? "group" : "presentation"} aria-labelledby={g.name ? `${listId}-g${n}` : undefined}>
-                {g.name ? <div id={`${listId}-g${n}`} role="presentation" class="afw-ui-option-heading" onmousedown={(e) => e.preventDefault()}>{g.name}</div> : null}
+              <div key={g.name ?? ""} class={["afw-ui-option-group", classes?.group]} role={g.name ? "group" : "presentation"} aria-labelledby={g.name ? `${listId}-g${n}` : undefined}>
+                {g.name ? <div id={`${listId}-g${n}`} role="presentation" class={["afw-ui-option-heading", classes?.heading]} onmousedown={(e) => e.preventDefault()}>{g.name}</div> : null}
                 {g.rows.map((o) => (
                   <div
                     key={o.value}
                     id={optionId(o)}
                     role="option"
-                    class="afw-ui-command-option"
+                    class={["afw-ui-command-option", classes?.option]}
                     aria-selected={activeOption === o ? "true" : "false"}
                     aria-disabled={o.disabled ? "true" : undefined}
                     aria-keyshortcuts={ariaKeys(o.shortcut)}
@@ -163,14 +163,14 @@ export function CommandPalette({ open, defaultOpen = false, onOpenChange, option
                     onpointermove={() => !o.disabled && activeOption !== o && (active = shown.indexOf(o))}
                     onclick={() => choose(o)}
                   >
-                    <OptionBody option={o} icon={o.icon} />
-                    {o.shortcut ? <span class="afw-ui-item-keys" dir="ltr" aria-hidden="true">{o.shortcut}</span> : null}
+                    <OptionBody option={o} icon={o.icon} classes={classes} />
+                    {o.shortcut ? <span class={["afw-ui-item-keys", classes?.shortcut]} dir="ltr" aria-hidden="true">{o.shortcut}</span> : null}
                   </div>
                 ))}
               </div>
             ))}
           </div>
-          {shown.length === 0 ? <p class="afw-ui-command-empty">{loading ? uiText("loading") : (emptyText ?? uiText("noResults"))}</p> : null}
+          {shown.length === 0 ? <p class={["afw-ui-command-empty", classes?.empty]}>{loading ? uiText("loading") : (emptyText ?? uiText("noResults"))}</p> : null}
         </div>
       </DialogContent>
     </Dialog>

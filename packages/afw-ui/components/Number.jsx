@@ -65,12 +65,14 @@ export function NumberField({
   error,
   isTouched,
   checked,
+  classes,
   ...rest
 }) {
   return (
-    <InputGroup class="afw-ui-number" start={start} end={end}>
+    <InputGroup class={["afw-ui-number", classes?.root]} classes={classes} start={start} end={end}>
       <NumberInput
         {...rest}
+        classes={classes}
         value={value}
         min={min}
         max={max}
@@ -91,7 +93,7 @@ export function NumberField({
 }
 
 // Inside the group, to be described by the text around it.
-function NumberInput({ value, min, max, step, disabled, readonly, variant, decreaseLabel, increaseLabel, onValueChange, oninput, onblur, error, isTouched, ...rest }) {
+function NumberInput({ value, min, max, step, disabled, readonly, variant, decreaseLabel, increaseLabel, onValueChange, oninput, onblur, error, isTouched, classes, ...rest }) {
   const field = $context(FieldContext);
   const problem = $derived(problemOf(error, isTouched));
   onMount(() => field?.report(() => problem));
@@ -188,7 +190,7 @@ function NumberInput({ value, min, max, step, disabled, readonly, variant, decre
         onblur={left(onblur, isTouched)}
       />
       {/* Not Tab stops: the arrow keys do the same in the input. */}
-      <span class="afw-ui-number-steps" onmousedown={(e) => e.preventDefault()} oncontextmenu={(e) => e.preventDefault()}>
+      <span class={["afw-ui-number-steps", classes?.steps]} onmousedown={(e) => e.preventDefault()} oncontextmenu={(e) => e.preventDefault()}>
         <button type="button" tabindex="-1" aria-label={decreaseLabel ?? uiText("decrease")} aria-controls={id} disabled={disabled || readonly} aria-disabled={atMin ? "true" : undefined}
           onpointerdown={(e) => hold(e, -1)} onpointerup={stop} onpointercancel={stop} onpointerleave={stop} onclick={() => press(-1)}>
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 8h8" /></svg>
@@ -202,7 +204,7 @@ function NumberInput({ value, min, max, step, disabled, readonly, variant, decre
   );
 }
 
-export function Slider({ value, min = 0, max = 100, step = 1, disabled = false, format, showValue = true, onValueChange, onValueCommit, oninput, onblur, error, isTouched, checked, ...rest }) {
+export function Slider({ value, min = 0, max = 100, step = 1, disabled = false, format, showValue = true, onValueChange, onValueCommit, oninput, onblur, error, isTouched, checked, classes, ...rest }) {
   const field = $context(FieldContext);
   const problem = $derived(problemOf(error, isTouched));
   onMount(() => field?.report(() => problem));
@@ -238,7 +240,7 @@ export function Slider({ value, min = 0, max = 100, step = 1, disabled = false, 
   );
 
   return (
-    <span class="afw-ui-slider" data-disabled={disabled ? "" : undefined}>
+    <span class={["afw-ui-slider", classes?.root]} data-disabled={disabled ? "" : undefined}>
       <input
         {...rest}
         ref={input}
@@ -264,7 +266,7 @@ export function Slider({ value, min = 0, max = 100, step = 1, disabled = false, 
       />
       {showValue ? (
         // The texts of both ends hold its width, so the track keeps its length during a drag.
-        <span class="afw-ui-slider-value" aria-hidden="true" data-min={say(min)} data-max={say(max)}>{text}</span>
+        <span class={["afw-ui-slider-value", classes?.value]} aria-hidden="true" data-min={say(min)} data-max={say(max)}>{text}</span>
       ) : null}
     </span>
   );
@@ -288,6 +290,7 @@ export function RangeSlider({
   error,
   isTouched,
   checked,
+  classes,
   ...rest
 }) {
   const field = $context(FieldContext);
@@ -390,13 +393,13 @@ export function RangeSlider({
       aria-describedby={describe(field, null, rest["aria-describedby"])}
       data-disabled={disabled ? "" : undefined}
     >
-      <span class="afw-ui-slider-pair" style={`--afw-ui-low:${part(low)};--afw-ui-high:${part(high)}`}>
-        <span class="afw-ui-slider-rail" />
+      <span class={["afw-ui-slider-pair", classes?.pair]} style={`--afw-ui-low:${part(low)};--afw-ui-high:${part(high)}`}>
+        <span class={["afw-ui-slider-rail", classes?.rail]} />
         <input
           ref={lowInput}
           type="range"
           id={field?.controlId ?? ownId}
-          class="afw-ui-slider-input"
+          class={["afw-ui-slider-input", classes?.input]}
           data-thumb="start"
           data-held={held === 0 ? "" : undefined}
           name={startName}
@@ -417,7 +420,7 @@ export function RangeSlider({
         <input
           ref={highInput}
           type="range"
-          class="afw-ui-slider-input"
+          class={["afw-ui-slider-input", classes?.input]}
           data-thumb="end"
           data-held={held === 1 ? "" : undefined}
           name={endName}
@@ -437,7 +440,7 @@ export function RangeSlider({
         />
       </span>
       {showValue ? (
-        <span class="afw-ui-slider-value" aria-hidden="true" data-min={both(min, min)} data-max={both(max, max)}>{both(low, high)}</span>
+        <span class={["afw-ui-slider-value", classes?.value]} aria-hidden="true" data-min={both(min, min)} data-max={both(max, max)}>{both(low, high)}</span>
       ) : null}
     </span>
   );

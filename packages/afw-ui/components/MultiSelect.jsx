@@ -55,6 +55,7 @@ export function MultiSelect({
   error,
   isTouched,
   checked,
+  classes,
   ...rest
 }) {
   const field = $context(FieldContext);
@@ -232,21 +233,21 @@ export function MultiSelect({
   };
 
   return (
-    <div class="afw-ui-multiselect">
+    <div class={["afw-ui-multiselect", classes?.root]}>
       <div
         ref={box}
-        class="afw-ui-input-group afw-ui-multiselect-box"
+        class={["afw-ui-input-group afw-ui-multiselect-box", classes?.box]}
         data-end={clearable || loading ? "" : undefined}
         onmousedown={keepFocus}
         onclick={onBoxClick}
       >
         {tags.length ? (
-          <ul class="afw-ui-tags" role="list">
+          <ul class={["afw-ui-tags", classes?.tags]} role="list">
             {tags.map((tag) => (
-              <li key={tag.value} class="afw-ui-tag">
-                {tag.icon ? <span class="afw-ui-item-icon" aria-hidden="true">{tag.icon()}</span> : null}
-                <span class="afw-ui-tag-label">{tag.label}</span>
-                <button type="button" tabindex="-1" class="afw-ui-tag-remove" aria-label={removeLabel?.(tag.label) ?? uiText("removeItem", { name: tag.label })} disabled={disabled} onclick={() => remove(tag)}>
+              <li key={tag.value} class={["afw-ui-tag", classes?.tag]}>
+                {tag.icon ? <span class={["afw-ui-item-icon", classes?.tagIcon]} aria-hidden="true">{tag.icon()}</span> : null}
+                <span class={["afw-ui-tag-label", classes?.tagLabel]}>{tag.label}</span>
+                <button type="button" tabindex="-1" class={["afw-ui-tag-remove", classes?.tagRemove]} aria-label={removeLabel?.(tag.label) ?? uiText("removeItem", { name: tag.label })} disabled={disabled} onclick={() => remove(tag)}>
                   <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
                 </button>
               </li>
@@ -283,9 +284,9 @@ export function MultiSelect({
           onblur={onBlur}
         />
         {clearable || loading ? (
-          <span class="afw-ui-combobox-end">
+          <span class={["afw-ui-combobox-end", classes?.end]}>
             {loading ? <Spinner size="sm" label="" /> : null}
-            {clearable ? <ClearButton hidden={disabled || !(query || tags.length)} onClear={clear} /> : null}
+            {clearable ? <ClearButton classes={classes} hidden={disabled || !(query || tags.length)} onClear={clear} /> : null}
           </span>
         ) : null}
       </div>
@@ -293,17 +294,17 @@ export function MultiSelect({
         <VisuallyHidden id={chosenId}>{selectedText?.(tags.map((t) => t.label)) ?? uiText("selectedItems", { count: tags.length, names: tags.map((t) => t.label).join(", ") })}</VisuallyHidden>
       ) : null}
       {name ? tags.map((tag) => <input key={tag.value} type="hidden" name={name} value={tag.value} disabled={disabled} />) : null}
-      <div ref={popup} popover="manual" class="afw-ui-combobox-popup">
-        <div id={listId} role="listbox" aria-multiselectable="true" class="afw-ui-combobox-list" aria-labelledby={field?.labelId} aria-label={field ? undefined : rest["aria-label"]} aria-busy={loading ? "true" : undefined}>
+      <div ref={popup} popover="manual" class={["afw-ui-combobox-popup", classes?.popup]}>
+        <div id={listId} role="listbox" aria-multiselectable="true" class={["afw-ui-combobox-list", classes?.list]} aria-labelledby={field?.labelId} aria-label={field ? undefined : rest["aria-label"]} aria-busy={loading ? "true" : undefined}>
           {groups.map((g, n) => (
-            <div key={g.name ?? ""} class="afw-ui-option-group" role={g.name ? "group" : "presentation"} aria-labelledby={g.name ? `${listId}-g${n}` : undefined}>
-              {g.name ? <div id={`${listId}-g${n}`} role="presentation" class="afw-ui-option-heading" onmousedown={(e) => e.preventDefault()}>{g.name}</div> : null}
+            <div key={g.name ?? ""} class={["afw-ui-option-group", classes?.group]} role={g.name ? "group" : "presentation"} aria-labelledby={g.name ? `${listId}-g${n}` : undefined}>
+              {g.name ? <div id={`${listId}-g${n}`} role="presentation" class={["afw-ui-option-heading", classes?.heading]} onmousedown={(e) => e.preventDefault()}>{g.name}</div> : null}
               {g.rows.map((o) => (
                 <div
                   key={o.value}
                   id={optionId(o)}
                   role="option"
-                  class="afw-ui-combobox-option"
+                  class={["afw-ui-combobox-option", classes?.option]}
                   aria-selected={current.includes(o.value) ? "true" : "false"}
                   aria-disabled={isOff(o) ? "true" : undefined}
                   data-active={highlighted === o ? "" : undefined}
@@ -311,13 +312,13 @@ export function MultiSelect({
                   onpointermove={() => !isOff(o) && active !== o.value && (active = o.value)}
                   onclick={() => toggle(o)}
                 >
-                  <OptionBody option={o} icon={o.icon} />
+                  <OptionBody option={o} icon={o.icon} classes={classes} />
                 </div>
               ))}
             </div>
           ))}
         </div>
-        {shown.length ? null : <p class="afw-ui-combobox-empty">{loading ? uiText("loading") : (emptyText ?? uiText("noResults"))}</p>}
+        {shown.length ? null : <p class={["afw-ui-combobox-empty", classes?.empty]}>{loading ? uiText("loading") : (emptyText ?? uiText("noResults"))}</p>}
       </div>
     </div>
   );

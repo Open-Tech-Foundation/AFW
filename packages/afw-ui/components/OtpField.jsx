@@ -11,7 +11,7 @@
 import { inputHandler, left, problemOf } from "../internal/binding.js";
 import { describe, FieldContext } from "./Field.jsx";
 
-export function OtpField({ value, length = 6, letters = false, onValueChange, onComplete, oninput, onblur, error, isTouched, checked, ...rest }) {
+export function OtpField({ value, length = 6, letters = false, onValueChange, onComplete, oninput, onblur, error, isTouched, checked, classes, ...rest }) {
   const field = $context(FieldContext);
   const ownId = $id();
   const problem = $derived(problemOf(error, isTouched));
@@ -39,8 +39,8 @@ export function OtpField({ value, length = 6, letters = false, onValueChange, on
   });
 
   return (
-    <div class="afw-ui-otp" dir="ltr" style={{ "--afw-ui-otp-n": length }}>
-      <div class="afw-ui-otp-boxes">
+    <div class={["afw-ui-otp", classes?.root]} dir="ltr" style={{ "--afw-ui-otp-n": length }}>
+      <div class={["afw-ui-otp-boxes", classes?.boxes]}>
         <input
           {...rest}
           type="text"
@@ -58,7 +58,7 @@ export function OtpField({ value, length = 6, letters = false, onValueChange, on
           oninput={onInput}
           onblur={left(onblur, isTouched)}
         />
-        {Array.from({ length }, (_, i) => <span key={i} class="afw-ui-otp-box" aria-hidden="true"></span>)}
+        {Array.from({ length }, (_, i) => <span key={i} class={["afw-ui-otp-box", classes?.box]} aria-hidden="true"></span>)}
       </div>
     </div>
   );

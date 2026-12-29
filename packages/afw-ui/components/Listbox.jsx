@@ -16,7 +16,7 @@ import { typeahead } from "../internal/typeahead.js";
 import { FieldContext } from "./Field.jsx";
 import { arrange, OptionBody, sections } from "./Option.jsx";
 
-export function Listbox({ options = [], value, defaultValue, multiple = false, label, name, disabled = false, startAt, renderOption, onValueChange, oninput, onblur, error, isTouched, checked, ...rest }) {
+export function Listbox({ options = [], value, defaultValue, multiple = false, label, name, disabled = false, startAt, renderOption, onValueChange, oninput, onblur, error, isTouched, checked, classes, ...rest }) {
   const field = $context(FieldContext);
   const problem = $derived(problemOf(error, isTouched));
   onMount(() => field?.report(() => problem));
@@ -110,20 +110,20 @@ export function Listbox({ options = [], value, defaultValue, multiple = false, l
         onfocusout={leftAll(onblur, isTouched)}
       >
         {groups.map((g, n) => (
-          <div key={g.name ?? ""} class="afw-ui-option-group" role={g.name ? "group" : "presentation"} aria-labelledby={g.name ? `${id}-g${n}` : undefined}>
-            {g.name ? <div id={`${id}-g${n}`} role="presentation" class="afw-ui-option-heading">{g.name}</div> : null}
+          <div key={g.name ?? ""} class={["afw-ui-option-group", classes?.group]} role={g.name ? "group" : "presentation"} aria-labelledby={g.name ? `${id}-g${n}` : undefined}>
+            {g.name ? <div id={`${id}-g${n}`} role="presentation" class={["afw-ui-option-heading", classes?.heading]}>{g.name}</div> : null}
             {g.rows.map((o) => (
               <div
                 key={o.value}
                 id={optionId(o.index)}
                 role="option"
-                class="afw-ui-listbox-option"
+                class={["afw-ui-listbox-option", classes?.option]}
                 aria-selected={chosen.has(o.value) ? "true" : "false"}
                 aria-disabled={o.disabled || disabled ? "true" : undefined}
                 data-active={o.index === active ? "" : undefined}
                 onclick={() => choose(o)}
               >
-                {renderOption ? <span class="afw-ui-listbox-label">{renderOption(o)}</span> : <OptionBody option={o} icon={o.icon} />}
+                {renderOption ? <span class={["afw-ui-listbox-label", classes?.label]}>{renderOption(o)}</span> : <OptionBody option={o} icon={o.icon} classes={classes} />}
               </div>
             ))}
           </div>

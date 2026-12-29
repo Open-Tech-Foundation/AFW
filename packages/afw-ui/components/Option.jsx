@@ -37,13 +37,13 @@ export const search = (all, text) => {
 };
 
 /** What is in an option: its icon, name and second line. */
-export function OptionBody({ option, icon }) {
+export function OptionBody({ option, icon, classes }) {
   return (
     <>
-      {icon ? <span class="afw-ui-item-icon" aria-hidden="true">{icon()}</span> : null}
-      <span class="afw-ui-item-text">
-        <span class="afw-ui-item-label">{option.label}</span>
-        {option.description ? <span class="afw-ui-item-note">{" "}{option.description}</span> : null}
+      {icon ? <span class={["afw-ui-item-icon", classes?.icon]} aria-hidden="true">{icon()}</span> : null}
+      <span class={["afw-ui-item-text", classes?.text]}>
+        <span class={["afw-ui-item-label", classes?.label]}>{option.label}</span>
+        {option.description ? <span class={["afw-ui-item-note", classes?.description]}>{" "}{option.description}</span> : null}
       </span>
     </>
   );

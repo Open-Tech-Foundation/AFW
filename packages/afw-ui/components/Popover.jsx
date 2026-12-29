@@ -66,7 +66,7 @@ export function PopoverTrigger({ variant, tone, size, children, ...rest }) {
   );
 }
 
-export function PopoverContent({ placement = "bottom-start", mode = "auto", arrow = false, children, ...rest }) {
+export function PopoverContent({ placement = "bottom-start", mode = "auto", arrow = false, children, classes, ...rest }) {
   const popover = $context(PopoverContext);
   const el = $ref();
   const tip = $ref();
@@ -114,8 +114,8 @@ export function PopoverContent({ placement = "bottom-start", mode = "auto", arro
       class={["afw-ui-popover", rest.class]}
       data-placement={placement}
     >
-      {arrow ? <span ref={tip} class="afw-ui-arrow" aria-hidden="true"></span> : null}
-      <div class="afw-ui-popover-body">{children}</div>
+      {arrow ? <span ref={tip} class={["afw-ui-arrow", classes?.arrow]} aria-hidden="true"></span> : null}
+      <div class={["afw-ui-popover-body", classes?.body]}>{children}</div>
     </div>
   );
 }

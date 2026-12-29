@@ -19,7 +19,7 @@ import { Listbox } from "./Listbox.jsx";
 
 const CLOCK = "M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM8 4.75V8l2.25 1.5";
 
-export function TimePicker({ value, defaultValue, onValueChange, min, max, interval = 30, isTimeDisabled, disabled = false, readonly = false, variant, locale, labels, oninput, onblur, error, isTouched, checked, ...rest }) {
+export function TimePicker({ value, defaultValue, onValueChange, min, max, interval = 30, isTimeDisabled, disabled = false, readonly = false, variant, locale, labels, oninput, onblur, error, isTouched, checked, classes, ...rest }) {
   const field = $context(FieldContext);
   const problem = $derived(problemOf(error, isTouched));
   onMount(() => field?.report(() => problem));
@@ -48,6 +48,7 @@ export function TimePicker({ value, defaultValue, onValueChange, min, max, inter
 
   return (
     <PickerFrame
+      classes={classes}
       label={choose}
       disabled={disabled || readonly}
       icon={CLOCK}
@@ -55,7 +56,8 @@ export function TimePicker({ value, defaultValue, onValueChange, min, max, inter
       onLeave={leftAll(onblur, isTouched)}
       panel={(_, close) => (
         <Listbox
-          class="afw-ui-time-list"
+          classes={classes}
+          class={["afw-ui-time-list", classes?.list]}
           label={choose}
           options={options}
           value={short}

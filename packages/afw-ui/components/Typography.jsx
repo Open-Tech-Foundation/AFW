@@ -108,16 +108,16 @@ export function Code({ children, ...rest }) {
 
 // A key or a shortcut. `keys={["Ctrl", "K"]}` renders the HTML combination form, one
 // <kbd> per key inside an outer <kbd>, joined by `separator`.
-export function Kbd({ keys, separator = "+", children, ...rest }) {
+export function Kbd({ keys, separator = "+", children, classes, ...rest }) {
   const list = $derived(Array.isArray(keys) ? keys : []);
   // The keys are a list of their own, not a branch of `keys ? … : children`: a new array
   // with the same keys (every render of `keys={["Ctrl", "K"]}`) reconciles in place.
   return (
     <kbd dir={list.length ? "ltr" : undefined} {...rest} class={["afw-ui-kbd", rest.class]} data-combo={list.length ? "" : undefined}>
       {list.map((key, i) => (
-        <span key={`${i}:${key}`} class="afw-ui-kbd-step">
-          {i > 0 ? <span class="afw-ui-kbd-separator">{separator}</span> : null}
-          <kbd class="afw-ui-kbd-key">{key}</kbd>
+        <span key={`${i}:${key}`} class={["afw-ui-kbd-step", classes?.step]}>
+          {i > 0 ? <span class={["afw-ui-kbd-separator", classes?.separator]}>{separator}</span> : null}
+          <kbd class={["afw-ui-kbd-key", classes?.key]}>{key}</kbd>
         </span>
       ))}
       {list.length ? null : children}

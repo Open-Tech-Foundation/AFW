@@ -10,10 +10,13 @@
     ".": {
       "types": "./types/index.d.ts",
       "default": "./index.js"
-    }
+    },
+    "./layout.css": "./layout.css"
   },
   "files": [
     "index.js",
+    "layout.css",
+    "STYLING.md",
     "types",
     "components",
     "internal",

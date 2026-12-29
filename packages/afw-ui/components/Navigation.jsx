@@ -30,10 +30,10 @@ import { Heading } from "./Typography.jsx";
 
 // Roles rather than <ul>/<li>: each entry is a component, whose host element would sit
 // between the two, and a <ul> may hold only <li>.
-export function SideNav({ label, children, ...rest }) {
+export function SideNav({ label, children, classes, ...rest }) {
   return (
     <nav {...rest} class={["afw-ui-sidenav", rest.class]} aria-label={label ?? uiText("mainNavigation")}>
-      <div role="list" class="afw-ui-sidenav-list">{children}</div>
+      <div role="list" class={["afw-ui-sidenav-list", classes?.list]}>{children}</div>
     </nav>
   );
 }
@@ -41,10 +41,10 @@ export function SideNav({ label, children, ...rest }) {
 // `exact`: current only on this path, not on pages below it (use for "/" and overviews).
 // `icon` is what a collapsed sidebar shows; without one, the text's first letter. `badge` is a
 // short count or word, read as part of the name.
-export function SideNavItem({ href, exact = false, icon, badge, children, ...rest }) {
+export function SideNavItem({ href, exact = false, icon, badge, children, classes, ...rest }) {
   const current = $derived(isCurrentPath(router.pathname, href, exact));
   return (
-    <div role="listitem" class="afw-ui-sidenav-entry">
+    <div role="listitem" class={["afw-ui-sidenav-entry", classes?.entry]}>
       <a
         {...rest}
         href={localizePath(href)}
@@ -52,28 +52,28 @@ export function SideNavItem({ href, exact = false, icon, badge, children, ...res
         aria-current={current ? "page" : undefined}
         onclick={navigateOnClick}
       >
-        {icon ? <span class="afw-ui-sidenav-icon" aria-hidden="true">{icon}</span> : null}
-        <span class="afw-ui-sidenav-text">{children}</span>
-        {badge != null && badge !== "" ? <>{" "}<span class="afw-ui-sidenav-badge">{badge}</span></> : null}
+        {icon ? <span class={["afw-ui-sidenav-icon", classes?.icon]} aria-hidden="true">{icon}</span> : null}
+        <span class={["afw-ui-sidenav-text", classes?.text]}>{children}</span>
+        {badge != null && badge !== "" ? <>{" "}<span class={["afw-ui-sidenav-badge", classes?.badge]}>{badge}</span></> : null}
       </a>
     </div>
   );
 }
 
 // Items under a title. The title is a line between them in a collapsed sidebar.
-export function SideNavSection({ title, children, ...rest }) {
+export function SideNavSection({ title, children, classes, ...rest }) {
   const titleId = $id();
   return (
     <div role="listitem" {...rest} class={["afw-ui-sidenav-section", rest.class]}>
-      <span id={titleId} class="afw-ui-sidenav-title">{title}</span>
-      <div role="list" class="afw-ui-sidenav-list" aria-labelledby={titleId}>{children}</div>
+      <span id={titleId} class={["afw-ui-sidenav-title", classes?.title]}>{title}</span>
+      <div role="list" class={["afw-ui-sidenav-list", classes?.list]} aria-labelledby={titleId}>{children}</div>
     </div>
   );
 }
 
 // A collapsible group on <details>; it opens itself when it holds the current page. In a
 // collapsed sidebar it is closed, and choosing it opens the sidebar and the group.
-export function SideNavGroup({ label, icon, open = false, children, ...rest }) {
+export function SideNavGroup({ label, icon, open = false, children, classes, ...rest }) {
   const shell = $context(ShellContext);
   const details = $ref();
   let wanted = $state(open); // open or not while there is room to show it
@@ -85,7 +85,7 @@ export function SideNavGroup({ label, icon, open = false, children, ...rest }) {
     if (details) queueMicrotask(() => details.querySelector('[aria-current="page"]') && (wanted = true));
   });
   return (
-    <div role="listitem" class="afw-ui-sidenav-entry">
+    <div role="listitem" class={["afw-ui-sidenav-entry", classes?.entry]}>
       <details {...rest} ref={details} class={["afw-ui-sidenav-group", rest.class]} open={(wanted && !shell?.isRail()) || undefined}
         ontoggle={(e) => {
           if (!shell?.isRail()) wanted = e.currentTarget.open;
@@ -93,7 +93,7 @@ export function SideNavGroup({ label, icon, open = false, children, ...rest }) {
         }}
       >
         <summary
-          class="afw-ui-sidenav-group-label"
+          class={["afw-ui-sidenav-group-label", classes?.label]}
           onclick={(e) => {
             if (!shell?.isRail()) return;
             e.preventDefault();
@@ -101,26 +101,26 @@ export function SideNavGroup({ label, icon, open = false, children, ...rest }) {
             shell.setCollapsed(false);
           }}
         >
-          {icon ? <span class="afw-ui-sidenav-icon" aria-hidden="true">{icon}</span> : null}
-          <span class="afw-ui-sidenav-text">{label}</span>
+          {icon ? <span class={["afw-ui-sidenav-icon", classes?.icon]} aria-hidden="true">{icon}</span> : null}
+          <span class={["afw-ui-sidenav-text", classes?.text]}>{label}</span>
         </summary>
-        <div role="list" class="afw-ui-sidenav-list">{children}</div>
+        <div role="list" class={["afw-ui-sidenav-list", classes?.list]}>{children}</div>
       </details>
     </div>
   );
 }
 
 // The page's title row: heading, an optional description, and actions (its children).
-export function PageHeader({ title, description, children, ...rest }) {
+export function PageHeader({ title, description, children, classes, ...rest }) {
   return (
     <div {...rest} class={["afw-ui-page-header", rest.class]}>
-      <div class="afw-ui-page-header-text">
-        <Heading level={1} size="2xl" class="afw-ui-page-title">
+      <div class={["afw-ui-page-header-text", classes?.text]}>
+        <Heading level={1} size="2xl" class={["afw-ui-page-title", classes?.title]}>
           {title}
         </Heading>
-        {description ? <p class="afw-ui-page-description">{description}</p> : null}
+        {description ? <p class={["afw-ui-page-description", classes?.description]}>{description}</p> : null}
       </div>
-      <div class="afw-ui-page-actions">{children}</div>
+      <div class={["afw-ui-page-actions", classes?.actions]}>{children}</div>
     </div>
   );
 }
@@ -131,7 +131,7 @@ export function PageHeader({ title, description, children, ...rest }) {
 // A trail of more than three that doesn't fit on one line keeps its first and its last two
 // pages; the rest are links behind a "…" button. `collapse={false}` lets it wrap instead, as it
 // does without script.
-export function Breadcrumbs({ items = [], label, collapse = true, ...rest }) {
+export function Breadcrumbs({ items = [], label, collapse = true, classes, ...rest }) {
   const list = $ref();
   let folded = $state(false);
   let open = $state(false);
@@ -173,19 +173,19 @@ export function Breadcrumbs({ items = [], label, collapse = true, ...rest }) {
 
   return (
     <nav {...rest} class={["afw-ui-breadcrumbs", rest.class]} aria-label={label ?? uiText("breadcrumbs")}>
-      <ol ref={list} class="afw-ui-breadcrumbs-list">
+      <ol ref={list} class={["afw-ui-breadcrumbs-list", classes?.list]}>
         {shown.map((item) => (
-          <li key={item.hidden ? "…" : items.indexOf(item)} class="afw-ui-breadcrumbs-item">
+          <li key={item.hidden ? "…" : items.indexOf(item)} class={["afw-ui-breadcrumbs-item", classes?.item]}>
             {item.hidden ? (
               <Popover open={open} onOpenChange={(next) => (open = next)}>
-                <PopoverTrigger class="afw-ui-breadcrumbs-more" aria-label={uiText("hiddenPages")}>…</PopoverTrigger>
-                <PopoverContent class="afw-ui-breadcrumbs-hidden">
-                  <ol class="afw-ui-breadcrumbs-hidden-list">
+                <PopoverTrigger class={["afw-ui-breadcrumbs-more", classes?.more]} aria-label={uiText("hiddenPages")}>…</PopoverTrigger>
+                <PopoverContent class={["afw-ui-breadcrumbs-hidden", classes?.hidden]}>
+                  <ol class={["afw-ui-breadcrumbs-hidden-list", classes?.hiddenList]}>
                     {item.hidden.map((page) => (
                       <li key={items.indexOf(page)}>
                         <a
                           href={localizePath(page.href)}
-                          class="afw-ui-breadcrumbs-hidden-link"
+                          class={["afw-ui-breadcrumbs-hidden-link", classes?.hiddenLink]}
                           onclick={(e) => {
                             open = false;
                             navigateOnClick(e);
@@ -201,7 +201,7 @@ export function Breadcrumbs({ items = [], label, collapse = true, ...rest }) {
             ) : (
               <a
                 href={localizePath(item.href)}
-                class="afw-ui-breadcrumbs-link"
+                class={["afw-ui-breadcrumbs-link", classes?.link]}
                 aria-current={item === items[items.length - 1] ? "page" : undefined}
                 onclick={navigateOnClick}
               >
@@ -240,11 +240,11 @@ export function pageRange(page, count, siblings = 1) {
 // place: a button that was replaced instead would drop the keyboard focus on it. An end
 // that leads nowhere is `aria-disabled`, not `disabled`, for the same reason: it is where
 // the focus is after paging to the last page.
-function PageControl({ to, text, name, current = false, href, onGo }) {
+function PageControl({ to, text, name, current = false, href, onGo, classes }) {
   return href ? (
     <a
       href={to == null ? undefined : localizePath(href(to))}
-      class="afw-ui-pagination-link"
+      class={["afw-ui-pagination-link", classes?.link]}
       aria-disabled={to == null ? "true" : undefined}
       aria-current={current ? "page" : undefined}
       aria-label={name}
@@ -255,7 +255,7 @@ function PageControl({ to, text, name, current = false, href, onGo }) {
   ) : (
     <button
       type="button"
-      class="afw-ui-pagination-link"
+      class={["afw-ui-pagination-link", classes?.link]}
       aria-disabled={to == null ? "true" : undefined}
       aria-current={current ? "page" : undefined}
       aria-label={name}
@@ -284,6 +284,7 @@ export function Pagination({
   previousLabel,
   nextLabel,
   pageLabel,
+  classes,
   ...rest
 }) {
   // Keyed by page number, so a page that stays in view keeps its control.
@@ -297,30 +298,30 @@ export function Pagination({
   return (
     <nav {...rest} class={["afw-ui-pagination", rest.class]} aria-label={label ?? uiText("pagination")}>
       {pageSize ? (
-        <div class="afw-ui-pagination-size">
+        <div class={["afw-ui-pagination-size", classes?.size]}>
           <label for={sizeId}>{pageSizeLabel ?? uiText("rowsPerPage")}</label>
           <Select id={sizeId} value={String(pageSize)} onValueChange={(size) => resize(Number(size))}>
             {sizes.map((size) => <option key={size} value={String(size)}>{size}</option>)}
           </Select>
         </div>
       ) : null}
-      <ul class="afw-ui-pagination-list">
-        <li class="afw-ui-pagination-prev">
-          <PageControl to={page > 1 ? page - 1 : null} text={previousLabel ?? uiText("previous")} href={href} onGo={go} />
+      <ul class={["afw-ui-pagination-list", classes?.list]}>
+        <li class={["afw-ui-pagination-prev", classes?.prev]}>
+          <PageControl classes={classes} to={page > 1 ? page - 1 : null} text={previousLabel ?? uiText("previous")} href={href} onGo={go} />
         </li>
         {items.map((item) => (
           <li key={item.key}>
             {item.page === undefined ? (
-              <span class="afw-ui-pagination-gap" aria-hidden="true">
+              <span class={["afw-ui-pagination-gap", classes?.gap]} aria-hidden="true">
                 …
               </span>
             ) : (
-              <PageControl to={item.page} text={String(item.page)} name={pageLabel?.(item.page) ?? uiText("page", { page: item.page })} current={item.page === page} href={href} onGo={go} />
+              <PageControl classes={classes} to={item.page} text={String(item.page)} name={pageLabel?.(item.page) ?? uiText("page", { page: item.page })} current={item.page === page} href={href} onGo={go} />
             )}
           </li>
         ))}
-        <li class="afw-ui-pagination-next">
-          <PageControl to={page < pageCount ? page + 1 : null} text={nextLabel ?? uiText("next")} href={href} onGo={go} />
+        <li class={["afw-ui-pagination-next", classes?.next]}>
+          <PageControl classes={classes} to={page < pageCount ? page + 1 : null} text={nextLabel ?? uiText("next")} href={href} onGo={go} />
         </li>
       </ul>
     </nav>

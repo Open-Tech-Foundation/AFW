@@ -54,7 +54,7 @@ const hasFiles = (e) => Boolean(e.dataTransfer?.types?.includes("Files"));
 const locale = () => router.locale || "en";
 
 // The picture itself, or the file's extension.
-function FileThumb({ file }) {
+function FileThumb({ file, classes }) {
   let url = $state(null);
   onMount(() => {
     if (!/^image\//.test(file.type)) return;
@@ -64,7 +64,7 @@ function FileThumb({ file }) {
   });
   const ext = $derived(/\.([^.]{1,4})$/.exec(file.name)?.[1] ?? "");
   return (
-    <span class="afw-ui-upload-thumb" aria-hidden="true">
+    <span class={["afw-ui-upload-thumb", classes?.thumb]} aria-hidden="true">
       {url ? <img src={url} alt="" decoding="async" onerror={() => (url = null)} /> : ext}
     </span>
   );
@@ -87,6 +87,7 @@ export function FileUpload({
   error,
   isTouched,
   checked,
+  classes,
   ...rest
 }) {
   const field = $context(FieldContext);
@@ -217,13 +218,13 @@ export function FileUpload({
   };
 
   return (
-    <div ref={root} class="afw-ui-upload">
-      <div class="afw-ui-upload-drop" data-dragging={dragging ? "" : undefined} data-disabled={disabled ? "" : undefined} ondragenter={onDragOver} ondragover={onDragOver} ondragleave={onDragLeave} ondrop={onDrop}>
-        <svg class="afw-ui-upload-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <div ref={root} class={["afw-ui-upload", classes?.root]}>
+      <div class={["afw-ui-upload-drop", classes?.drop]} data-dragging={dragging ? "" : undefined} data-disabled={disabled ? "" : undefined} ondragenter={onDragOver} ondragover={onDragOver} ondragleave={onDragLeave} ondrop={onDrop}>
+        <svg class={["afw-ui-upload-icon", classes?.icon]} viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 15V4M8 8l4-4 4 4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
         </svg>
-        <span class="afw-ui-upload-prompt" aria-hidden="true">{dragging ? text.drop : text.prompt(multiple)}</span>
-        {hint ? <span id={hintId} class="afw-ui-upload-hint">{hint}</span> : null}
+        <span class={["afw-ui-upload-prompt", classes?.prompt]} aria-hidden="true">{dragging ? text.drop : text.prompt(multiple)}</span>
+        {hint ? <span id={hintId} class={["afw-ui-upload-hint", classes?.hint]}>{hint}</span> : null}
         <input
           {...rest}
           ref={input}
@@ -249,34 +250,34 @@ export function FileUpload({
         />
       </div>
       {rejected.length ? (
-        <ul class="afw-ui-upload-rejected" role="list">
+        <ul class={["afw-ui-upload-rejected", classes?.rejected]} role="list">
           {rejected.map((r) => (
-            <li key={idOf(r.file)} class="afw-ui-field-error">{r.file.name}: {why(r)}</li>
+            <li key={idOf(r.file)} class={["afw-ui-field-error", classes?.error]}>{r.file.name}: {why(r)}</li>
           ))}
         </ul>
       ) : null}
       {files.length ? (
-        <ul class="afw-ui-upload-files" role="list" aria-label={text.files}>
+        <ul class={["afw-ui-upload-files", classes?.files]} role="list" aria-label={text.files}>
           {files.map((file) => (
-            <li key={idOf(file)} class="afw-ui-upload-file" data-error={stateOf(file).error ? "" : undefined}>
-              <FileThumb file={file} />
-              <div class="afw-ui-upload-info">
-                <span class="afw-ui-upload-name" title={file.name}>{file.name}</span>
-                <span class="afw-ui-upload-meta">
+            <li key={idOf(file)} class={["afw-ui-upload-file", classes?.file]} data-error={stateOf(file).error ? "" : undefined}>
+              <FileThumb classes={classes} file={file} />
+              <div class={["afw-ui-upload-info", classes?.info]}>
+                <span class={["afw-ui-upload-name", classes?.name]} title={file.name}>{file.name}</span>
+                <span class={["afw-ui-upload-meta", classes?.meta]}>
                   {stateOf(file).error ? (
-                    <span class="afw-ui-field-error">{stateOf(file).error}</span>
+                    <span class={["afw-ui-field-error", classes?.error]}>{stateOf(file).error}</span>
                   ) : (
-                    <span>{formatSize(file.size, locale())}{stateOf(file).done ? <span class="afw-ui-upload-done"> {text.uploaded}</span> : null}</span>
+                    <span>{formatSize(file.size, locale())}{stateOf(file).done ? <span class={["afw-ui-upload-done", classes?.done]}> {text.uploaded}</span> : null}</span>
                   )}
                   {stateOf(file).error && onRetry ? (
-                    <button type="button" class="afw-ui-upload-retry" aria-label={`${text.retry}: ${file.name}`} onclick={() => onRetry(file)}>{text.retry}</button>
+                    <button type="button" class={["afw-ui-upload-retry", classes?.retry]} aria-label={`${text.retry}: ${file.name}`} onclick={() => onRetry(file)}>{text.retry}</button>
                   ) : null}
                 </span>
                 {stateOf(file).progress != null && !stateOf(file).error && !stateOf(file).done ? (
                   <Progress size="sm" hideLabel label={text.uploading(file.name)} value={stateOf(file).progress === true ? undefined : stateOf(file).progress} />
                 ) : null}
               </div>
-              <button type="button" class="afw-ui-upload-remove" aria-label={text.remove(file.name)} disabled={disabled} onclick={() => remove(file)}>
+              <button type="button" class={["afw-ui-upload-remove", classes?.remove]} aria-label={text.remove(file.name)} disabled={disabled} onclick={() => remove(file)}>
                 <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
               </button>
             </li>

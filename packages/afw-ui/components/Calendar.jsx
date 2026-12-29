@@ -33,6 +33,7 @@ export function Calendar({
   firstDayOfWeek,
   labels,
   opened,
+  classes,
   ...rest
 }) {
   const root = $ref();
@@ -182,32 +183,32 @@ export function Calendar({
     <div {...rest} ref={root} class={["afw-ui-calendar", rest.class]} role={rest.role ?? "group"} data-range={range ? "" : undefined}>
       {/* Keyed by place, not by date: the server's month becomes the user's in place. */}
       {panels.map((panel, i) => (
-        <div key={i} class="afw-ui-calendar-month">
-          <div class="afw-ui-calendar-head">
+        <div key={i} class={["afw-ui-calendar-month", classes?.month]}>
+          <div class={["afw-ui-calendar-head", classes?.head]}>
             {i === 0 ? (
-              <button type="button" class="afw-ui-calendar-turn" aria-label={text.previous} aria-disabled={canGoBack ? undefined : "true"} onclick={() => { if (canGoBack) turn(-1); }}>
+              <button type="button" class={["afw-ui-calendar-turn", classes?.turn]} aria-label={text.previous} aria-disabled={canGoBack ? undefined : "true"} onclick={() => { if (canGoBack) turn(-1); }}>
                 <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>
               </button>
             ) : null}
             {i === 0 ? (
-              <span class="afw-ui-calendar-title">
-                <select class="afw-ui-calendar-select" aria-label={text.month} value={panel.month.slice(5, 7)} onchange={(e) => showMonth(`${panel.month.slice(0, 5)}${e.currentTarget.value}-01`)}>
+              <span class={["afw-ui-calendar-title", classes?.title]}>
+                <select class={["afw-ui-calendar-select", classes?.select]} aria-label={text.month} value={panel.month.slice(5, 7)} onchange={(e) => showMonth(`${panel.month.slice(0, 5)}${e.currentTarget.value}-01`)}>
                   {MONTHS.map((m) => <option key={m} value={m}>{monthName(`2024-${m}-01`)}</option>)}
                 </select>
-                <select class="afw-ui-calendar-select" aria-label={text.year} value={panel.month.slice(0, 4)} onchange={(e) => showMonth(`${e.currentTarget.value}${panel.month.slice(4)}`)}>
+                <select class={["afw-ui-calendar-select", classes?.select]} aria-label={text.year} value={panel.month.slice(0, 4)} onchange={(e) => showMonth(`${e.currentTarget.value}${panel.month.slice(4)}`)}>
                   {years.map((y) => <option key={y} value={y}>{digits.format(Number(y))}</option>)}
                 </select>
               </span>
             ) : (
-              <span class="afw-ui-calendar-title" aria-hidden="true">{panel.title}</span>
+              <span class={["afw-ui-calendar-title", classes?.title]} aria-hidden="true">{panel.title}</span>
             )}
             {i === months - 1 ? (
-              <button type="button" class="afw-ui-calendar-turn" aria-label={text.next} aria-disabled={canGoOn ? undefined : "true"} onclick={() => { if (canGoOn) turn(1); }}>
+              <button type="button" class={["afw-ui-calendar-turn", classes?.turn]} aria-label={text.next} aria-disabled={canGoOn ? undefined : "true"} onclick={() => { if (canGoOn) turn(1); }}>
                 <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
               </button>
             ) : null}
           </div>
-          <table role="grid" class="afw-ui-calendar-grid" aria-label={panel.title} aria-multiselectable={range ? "true" : undefined} onkeydown={onKeyDown} onpointerleave={() => { hover = null; }}>
+          <table role="grid" class={["afw-ui-calendar-grid", classes?.grid]} aria-label={panel.title} aria-multiselectable={range ? "true" : undefined} onkeydown={onKeyDown} onpointerleave={() => { hover = null; }}>
             <thead>
               <tr>
                 {weekdays.map((d, n) => <th key={n} scope="col" abbr={d.long}>{brief ? d.short : d.narrow}</th>)}
@@ -219,7 +220,7 @@ export function Calendar({
                   {week.map((cell, d) => (
                     <td
                       key={d}
-                      class="afw-ui-calendar-cell"
+                      class={["afw-ui-calendar-cell", classes?.cell]}
                       aria-selected={cell.date ? (cell.on || cell.within ? "true" : "false") : undefined}
                       data-within={cell.within ? "" : undefined}
                       data-low={cell.within && cell.low ? "" : undefined}
@@ -228,7 +229,7 @@ export function Calendar({
                       {/* Always there: a month from the server becomes the user's month in place. */}
                         <button
                           type="button"
-                          class="afw-ui-calendar-day"
+                          class={["afw-ui-calendar-day", classes?.day]}
                           hidden={!cell.date}
                           data-date={cell.date ?? undefined}
                           tabindex={cell.date && cell.date === current ? "0" : "-1"}

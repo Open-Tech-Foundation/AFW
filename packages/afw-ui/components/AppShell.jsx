@@ -43,6 +43,7 @@ export function AppShell({
   onCollapsedChange,
   skipLabel,
   children,
+  classes,
   ...rest
 }) {
   const sidebarId = $id();
@@ -94,7 +95,7 @@ export function AppShell({
             point, so a screen reader would not land in the content. Without script the
             fragment link still scrolls there. */}
         <a
-          class="afw-ui-skip-link"
+          class={["afw-ui-skip-link", classes?.skipLink]}
           href={`#${mainId}`}
           onclick={(e) => {
             const main = document.getElementById(mainId);
@@ -122,7 +123,7 @@ export function AppShellHeader({ children, ...rest }) {
 
 // Shown in the drawer layout only (`hidden` otherwise), so it never sits in a wide layout.
 // An icon with visually hidden text: `label` is its name.
-export function AppShellMenuButton({ label, ...rest }) {
+export function AppShellMenuButton({ label, classes, ...rest }) {
   const shell = $context(ShellContext);
   return (
     <button
@@ -135,7 +136,7 @@ export function AppShellMenuButton({ label, ...rest }) {
       hidden={shell?.layout() === "drawer" ? undefined : ""}
       onclick={() => shell?.setOpen(!shell.isOpen())}
     >
-      <span class="afw-ui-shell-menu-icon" aria-hidden="true"></span>
+      <span class={["afw-ui-shell-menu-icon", classes?.icon]} aria-hidden="true"></span>
       <span style="position:absolute;inline-size:1px;block-size:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap">
         {label ?? uiText("menu")}
       </span>
@@ -143,7 +144,7 @@ export function AppShellMenuButton({ label, ...rest }) {
   );
 }
 
-export function AppShellSidebar({ label, children, ...rest }) {
+export function AppShellSidebar({ label, children, classes, ...rest }) {
   const shell = $context(ShellContext);
   const el = $ref();
   const hint = $ref();
@@ -220,7 +221,7 @@ export function AppShellSidebar({ label, children, ...rest }) {
   return (
     <div {...rest} ref={el} id={shell?.sidebarId} class={["afw-ui-shell-sidebar", rest.class]}>
       {children}
-      <span ref={hint} popover="manual" class="afw-ui-tooltip" aria-hidden="true"></span>
+      <span ref={hint} popover="manual" class={["afw-ui-tooltip", classes?.tooltip]} aria-hidden="true"></span>
     </div>
   );
 }
@@ -236,7 +237,7 @@ export function AppShellSidebarFooter({ children, ...rest }) {
 
 // Collapses the sidebar to its icons and back. In the header it is an icon; elsewhere a row
 // like the navigation's. Not there in the drawer layout.
-export function AppShellCollapseButton({ collapseLabel, expandLabel, ...rest }) {
+export function AppShellCollapseButton({ collapseLabel, expandLabel, classes, ...rest }) {
   const shell = $context(ShellContext);
   return (
     <button
@@ -247,8 +248,8 @@ export function AppShellCollapseButton({ collapseLabel, expandLabel, ...rest }) 
       hidden={shell?.layout() === "drawer" ? "" : undefined}
       onclick={() => shell?.setCollapsed(!shell.isRail())}
     >
-      <span class="afw-ui-sidenav-icon" aria-hidden="true"><span class="afw-ui-shell-collapse-icon"></span></span>
-      <span class="afw-ui-sidenav-text">
+      <span class={["afw-ui-sidenav-icon", classes?.icon]} aria-hidden="true"><span class={["afw-ui-shell-collapse-icon", classes?.arrow]}></span></span>
+      <span class={["afw-ui-sidenav-text", classes?.text]}>
         {shell?.isRail() ? expandLabel ?? uiText("expandSidebar") : collapseLabel ?? uiText("collapseSidebar")}
       </span>
     </button>

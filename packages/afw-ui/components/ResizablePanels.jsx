@@ -168,7 +168,7 @@ export function ResizablePanels({ direction = "row", onSizesChange, children, ..
 }
 
 // `label` names the handle after it ("Resize Files").
-export function ResizablePanel({ defaultSize, minSize = 10, maxSize, collapsible = false, label, children, ...rest }) {
+export function ResizablePanel({ defaultSize, minSize = 10, maxSize, collapsible = false, label, children, classes, ...rest }) {
   const group = $context(PanelsContext);
   const panelId = $id();
   const el = $ref();
@@ -176,14 +176,14 @@ export function ResizablePanel({ defaultSize, minSize = 10, maxSize, collapsible
   onMount(() => group?.register({ id: panelId, el, min: minSize, max: maxSize, collapsible, label, initial: defaultSize }));
   // The size is on a box of its own, so a `style` here can't fight with it.
   return (
-    <div ref={el} id={panelId} class="afw-ui-panel" style={group?.styleOf(panelId, defaultSize, minSize, maxSize)} data-closed={closed ? "" : undefined} inert={closed ? "" : undefined}>
+    <div ref={el} id={panelId} class={["afw-ui-panel", classes?.root]} style={group?.styleOf(panelId, defaultSize, minSize, maxSize)} data-closed={closed ? "" : undefined} inert={closed ? "" : undefined}>
       <div {...rest} class={["afw-ui-panel-body", rest.class]}>{children}</div>
     </div>
   );
 }
 
 // `grip` shows a small handle on the line, so that it can be moved is seen without pointing at it.
-export function ResizeHandle({ label, grip = false, ...rest }) {
+export function ResizeHandle({ label, grip = false, classes, ...rest }) {
   const group = $context(PanelsContext);
   const handle = $ref();
   let ready = $state(false);
@@ -246,7 +246,7 @@ export function ResizeHandle({ label, grip = false, ...rest }) {
   };
 
   return (
-    <div class="afw-ui-panels-divider">
+    <div class={["afw-ui-panels-divider", classes?.divider]}>
       <div
         {...rest}
         ref={handle}
@@ -269,10 +269,10 @@ export function ResizeHandle({ label, grip = false, ...rest }) {
         onblur={() => (tapped = false)}
         data-grip={grip ? "" : undefined}
       >
-        {grip ? <span class="afw-ui-panels-grip" aria-hidden="true"></span> : null}
+        {grip ? <span class={["afw-ui-panels-grip", classes?.grip]} aria-hidden="true"></span> : null}
       </div>
       {tapped ? (
-        <span class="afw-ui-panels-steps" onpointerdown={(e) => e.preventDefault()} onmousedown={(e) => e.preventDefault()}>
+        <span class={["afw-ui-panels-steps", classes?.steps]} onpointerdown={(e) => e.preventDefault()} onmousedown={(e) => e.preventDefault()}>
           <button type="button" tabindex="-1" aria-label={uiText("smaller")} onclick={() => step(-STEP * 2)}>
             <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 8h8" /></svg>
           </button>

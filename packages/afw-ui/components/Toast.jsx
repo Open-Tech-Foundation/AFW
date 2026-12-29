@@ -67,8 +67,8 @@ function show(t) {
  * Show a toast. Returns its id (for `dismissToast`). Options: `title`, `tone`
  * ("info" | "success" | "warning" | "danger"), `duration` (ms; default: until closed).
  */
-export function toast(message, { title, tone = "info", duration } = {}) {
-  const t = { id: ++nextId, message, title, tone, duration };
+export function toast(message, { title, tone = "info", duration, class: className } = {}) {
+  const t = { id: ++nextId, message, title, tone, duration, class: className };
   if (modalOpen()) {
     waiting.push(t);
     flushWhenModalCloses();
@@ -87,7 +87,7 @@ export function clearToasts() {
   setToasts([]);
 }
 
-export function Toaster({ label, closeLabel, position = "bottom-end" }) {
+export function Toaster({ label, closeLabel, position = "bottom-end", classes, ...rest }) {
   const region = $ref();
   // The module store as a component signal, so the list below re-renders from it.
   const list = $derived(toasts.value);
@@ -221,15 +221,15 @@ export function Toaster({ label, closeLabel, position = "bottom-end" }) {
   };
 
   return (
-    <div ref={region} popover="manual" role="region" aria-label={label ?? uiText("notifications")} class="afw-ui-toaster" data-position={position}>
-      <ol class="afw-ui-toast-list">
+    <div ref={region} popover="manual" role="region" aria-label={label ?? uiText("notifications")} class={["afw-ui-toaster", rest.class]} data-position={position}>
+      <ol class={["afw-ui-toast-list", classes?.list]}>
         {list.map((t) => (
-          <li key={t.id} class="afw-ui-toast" data-tone={t.tone}>
-            <div class="afw-ui-toast-body">
-              {t.title ? <p class="afw-ui-toast-title">{t.title}</p> : null}
-              <p class="afw-ui-toast-message">{t.message}</p>
+          <li key={t.id} class={["afw-ui-toast", classes?.toast, t.class]} data-tone={t.tone}>
+            <div class={["afw-ui-toast-body", classes?.body]}>
+              {t.title ? <p class={["afw-ui-toast-title", classes?.title]}>{t.title}</p> : null}
+              <p class={["afw-ui-toast-message", classes?.message]}>{t.message}</p>
             </div>
-            <button type="button" class="afw-ui-toast-close" aria-label={closeLabel ?? uiText("close")} onclick={(e) => close(t.id, e)}>
+            <button type="button" class={["afw-ui-toast-close", classes?.close]} aria-label={closeLabel ?? uiText("close")} onclick={(e) => close(t.id, e)}>
               ×
             </button>
           </li>

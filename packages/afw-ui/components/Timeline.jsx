@@ -17,16 +17,16 @@ export function Timeline({ label, children, ...rest }) {
   );
 }
 
-export function TimelineItem({ title, time, datetime, tone = "neutral", icon, children, ...rest }) {
+export function TimelineItem({ title, time, datetime, tone = "neutral", icon, children, classes, ...rest }) {
   return (
     <div {...rest} role="listitem" class={["afw-ui-timeline-item", rest.class]} data-tone={tone}>
-      <span class="afw-ui-timeline-marker" data-icon={icon ? "" : undefined} aria-hidden="true">{icon}</span>
-      <div class="afw-ui-timeline-body">
-        <div class="afw-ui-timeline-head">
-          <span class="afw-ui-timeline-title">{title}</span>
-          {time ? <time class="afw-ui-timeline-time" datetime={datetime}>{time}</time> : null}
+      <span class={["afw-ui-timeline-marker", classes?.marker]} data-icon={icon ? "" : undefined} aria-hidden="true">{icon}</span>
+      <div class={["afw-ui-timeline-body", classes?.body]}>
+        <div class={["afw-ui-timeline-head", classes?.head]}>
+          <span class={["afw-ui-timeline-title", classes?.title]}>{title}</span>
+          {time ? <time class={["afw-ui-timeline-time", classes?.time]} datetime={datetime}>{time}</time> : null}
         </div>
-        <div class="afw-ui-timeline-content">{children}</div>
+        <div class={["afw-ui-timeline-content", classes?.content]}>{children}</div>
       </div>
     </div>
   );

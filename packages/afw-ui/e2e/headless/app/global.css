@@ -1,0 +1,3 @@
+@layer theme, base, afw-ui, components, utilities;
+@import "tailwindcss";
+@import "@opentf/afw-ui/layout.css";

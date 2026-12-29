@@ -30,7 +30,7 @@ const TabsContext = createContext(null);
 // A value as an id fragment (values are author strings: "billing info" → "billing-info").
 const slug = (value) => String(value).replace(/[^\w-]+/g, "-");
 
-export function Tabs({ value, defaultValue, onValueChange, activation = "automatic", orientation = "horizontal", variant, children }) {
+export function Tabs({ value, defaultValue, onValueChange, activation = "automatic", orientation = "horizontal", variant, children, ...rest }) {
   const base = $id();
   let internal = $state(defaultValue);
   const api = {
@@ -46,7 +46,7 @@ export function Tabs({ value, defaultValue, onValueChange, activation = "automat
   };
   return (
     <ContextProvider context={TabsContext} value={api}>
-      <div class="afw-ui-tabs" data-variant={variant} data-orientation={orientation === "vertical" ? "vertical" : undefined}>{children}</div>
+      <div class={["afw-ui-tabs", rest.class]} data-variant={variant} data-orientation={orientation === "vertical" ? "vertical" : undefined}>{children}</div>
     </ContextProvider>
   );
 }
@@ -104,7 +104,7 @@ export function TabList({ children, ...rest }) {
   );
 }
 
-export function Tab({ value, disabled = false, icon, count, children, ...rest }) {
+export function Tab({ value, disabled = false, icon, count, children, classes, ...rest }) {
   const tabs = $context(TabsContext);
   const isSelected = $derived(tabs?.selected() === value);
 
@@ -132,9 +132,9 @@ export function Tab({ value, disabled = false, icon, count, children, ...rest })
       onkeydown={onKeyDown}
       onfocus={onFocus}
     >
-      {icon ? <span class="afw-ui-tab-icon" aria-hidden="true">{icon}</span> : null}
+      {icon ? <span class={["afw-ui-tab-icon", classes?.icon]} aria-hidden="true">{icon}</span> : null}
       {children}
-      {count != null ? <span class="afw-ui-tab-count">{" "}{count}</span> : null}
+      {count != null ? <span class={["afw-ui-tab-count", classes?.count]}>{" "}{count}</span> : null}
     </button>
   );
 }

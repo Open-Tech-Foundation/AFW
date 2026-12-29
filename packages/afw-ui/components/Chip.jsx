@@ -10,7 +10,7 @@
 
 import { uiText } from "../internal/texts.js";
 
-export function Chip({ tone = "neutral", variant = "soft", size = "md", start, onRemove, removeLabel, disabled = false, children, ...rest }) {
+export function Chip({ tone = "neutral", variant = "soft", size = "md", start, onRemove, removeLabel, disabled = false, children, classes, ...rest }) {
   const labelId = $id();
   const buttonId = $id();
 
@@ -34,13 +34,13 @@ export function Chip({ tone = "neutral", variant = "soft", size = "md", start, o
 
   return (
     <span {...rest} class={["afw-ui-chip", rest.class]} data-tone={tone} data-variant={variant} data-size={size} data-disabled={disabled ? "" : undefined}>
-      {start ? <span class="afw-ui-chip-start">{start}</span> : null}
-      <span id={labelId} class="afw-ui-chip-label">{children}</span>
+      {start ? <span class={["afw-ui-chip-start", classes?.start]}>{start}</span> : null}
+      <span id={labelId} class={["afw-ui-chip-label", classes?.label]}>{children}</span>
       {onRemove ? (
         <button
           type="button"
           id={buttonId}
-          class="afw-ui-chip-remove"
+          class={["afw-ui-chip-remove", classes?.remove]}
           aria-label={removeLabel ?? uiText("remove")}
           aria-labelledby={`${buttonId} ${labelId}`}
           disabled={disabled ? true : undefined}

@@ -20,6 +20,11 @@
 - Options of `Combobox`, `MultiSelect` and `Listbox` take an `icon`, a `description` and a `group`. Typing finds the
   description too.
 - `Select` takes the same `options`, and a `placeholder`. Browsers that cannot draw icons in a select show the names.
+- `classes`: your own classes for the parts inside a component, such as `classes={{ option: "px-3" }}` on a `Combobox`.
+  `Tooltip`, `Toaster`, `Confirmer`, `Tabs`, `MenuGroup` and `MenuSeparator` take a `class`, and so does one `toast()`.
+- `@opentf/afw-ui/layout.css`: what the components need to work without the theme, and no look. For an app with its
+  own design, in Tailwind or plain CSS.
+- `STYLING.md`: how to style the kit yourself, with the name of every part and state.
 - `DateTimePicker`: the browser's date and time input, with a calendar and a list of times beside it.
 - `icon` and `count` on `Tab`, and `orientation="vertical"` on `Tabs`: a column of tabs beside the panels.
 - `CommandPalette`: the actions of an app behind one search field, opened with Ctrl+K (⌘K on a Mac) or a button.

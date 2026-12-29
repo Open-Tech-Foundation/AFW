@@ -15,7 +15,7 @@ import { FieldContext } from "./Field.jsx";
 
 const number = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
-export function Rating({ value, defaultValue, max = 5, step = 1, readonly = false, disabled = false, size = "md", label, valueText, icon, onValueChange, oninput, onblur, error, isTouched, checked, ...rest }) {
+export function Rating({ value, defaultValue, max = 5, step = 1, readonly = false, disabled = false, size = "md", label, valueText, icon, onValueChange, oninput, onblur, error, isTouched, checked, classes, ...rest }) {
   const field = $context(FieldContext);
   const problem = $derived(problemOf(error, isTouched));
   onMount(() => field?.report(() => problem));
@@ -35,11 +35,11 @@ export function Rating({ value, defaultValue, max = 5, step = 1, readonly = fals
 
   return readonly ? (
     <span {...rest} class={["afw-ui-rating", rest.class]} role="img" aria-label={label ? `${label}: ${text}` : text} data-size={size}>
-      <Stars count={limit} shown={score} icon={icon} />
+      <Stars classes={classes} count={limit} shown={score} icon={icon} />
     </span>
   ) : (
     <span
-      class="afw-ui-rating"
+      class={["afw-ui-rating", classes?.root]}
       data-size={size}
       data-disabled={disabled ? "" : undefined}
       data-preview={preview === null ? undefined : ""}
@@ -47,7 +47,7 @@ export function Rating({ value, defaultValue, max = 5, step = 1, readonly = fals
       onpointermove={onPointerMove}
       onpointerleave={() => (preview = null)}
     >
-      <Stars count={limit} shown={preview ?? score} icon={icon} />
+      <Stars classes={classes} count={limit} shown={preview ?? score} icon={icon} />
       <input
         {...rest}
         type="range"
@@ -75,13 +75,13 @@ export function Rating({ value, defaultValue, max = 5, step = 1, readonly = fals
 }
 
 // Two rows of the same stars, the filled one over the other and cut off at the score.
-function Stars({ count, shown, icon }) {
+function Stars({ count, shown, icon, classes }) {
   const row = $derived(Array.from({ length: count }, (_, i) => i));
   return (
-    <span class="afw-ui-rating-stars" aria-hidden="true">
-      <span class="afw-ui-rating-row">{row.map((i) => <span key={i} class="afw-ui-rating-star">{icon ? icon() : <Star />}</span>)}</span>
-      <span class="afw-ui-rating-row" data-filled="" style={{ "--afw-ui-rating-part": `${(shown / count) * 100}%` }}>
-        {row.map((i) => <span key={i} class="afw-ui-rating-star">{icon ? icon() : <Star />}</span>)}
+    <span class={["afw-ui-rating-stars", classes?.stars]} aria-hidden="true">
+      <span class={["afw-ui-rating-row", classes?.row]}>{row.map((i) => <span key={i} class={["afw-ui-rating-star", classes?.star]}>{icon ? icon() : <Star />}</span>)}</span>
+      <span class={["afw-ui-rating-row", classes?.row]} data-filled="" style={{ "--afw-ui-rating-part": `${(shown / count) * 100}%` }}>
+        {row.map((i) => <span key={i} class={["afw-ui-rating-star", classes?.star]}>{icon ? icon() : <Star />}</span>)}
       </span>
     </span>
   );

@@ -54,10 +54,10 @@ export function ToggleGroup({ label, name, value, multiple = false, size = "md",
 }
 
 // `label` names an item that is only an icon.
-export function ToggleItem({ value, label, disabled = false, children, ...rest }) {
+export function ToggleItem({ value, label, disabled = false, children, classes, ...rest }) {
   const group = $context(ToggleContext);
   return (
-    <label class="afw-ui-toggle">
+    <label class={["afw-ui-toggle", classes?.root]}>
       <input
         {...rest}
         class={["afw-ui-toggle-input", rest.class]}
@@ -69,7 +69,7 @@ export function ToggleItem({ value, label, disabled = false, children, ...rest }
         aria-label={label}
         onchange={(e) => group?.choose(value, e.currentTarget.checked)}
       />
-      <span class="afw-ui-toggle-face">{children}</span>
+      <span class={["afw-ui-toggle-face", classes?.face]}>{children}</span>
     </label>
   );
 }

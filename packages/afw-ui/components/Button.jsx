@@ -19,7 +19,7 @@
 import { localizePath } from "@opentf/afw";
 import { isAppPath, navigateOnClick } from "../internal/navigate.js";
 
-export function Button({ variant = "secondary", tone, size = "md", shape, type = "button", href, disabled = false, loading = false, children, ...rest }) {
+export function Button({ variant = "secondary", tone, size = "md", shape, type = "button", href, disabled = false, loading = false, children, classes, ...rest }) {
   // A consumer's `onclick` sits on the host (an ancestor), so stopping the click here
   // keeps it from running while loading.
   const onClick = (e) => {
@@ -45,7 +45,7 @@ export function Button({ variant = "secondary", tone, size = "md", shape, type =
           aria-busy={loading ? "true" : undefined}
           onclick={onClick}
         >
-          {loading ? <span class="afw-ui-spinner" aria-hidden="true"></span> : null}
+          {loading ? <span class={["afw-ui-spinner", classes?.spinner]} aria-hidden="true"></span> : null}
           {children}
         </a>
       ) : (
@@ -61,7 +61,7 @@ export function Button({ variant = "secondary", tone, size = "md", shape, type =
           aria-busy={loading ? "true" : undefined}
           onclick={onClick}
         >
-          {loading ? <span class="afw-ui-spinner" aria-hidden="true"></span> : null}
+          {loading ? <span class={["afw-ui-spinner", classes?.spinner]} aria-hidden="true"></span> : null}
           {children}
         </button>
       )}

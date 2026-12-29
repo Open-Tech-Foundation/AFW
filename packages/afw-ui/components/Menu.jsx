@@ -275,7 +275,7 @@ export function MenuSub({ children }) {
   );
 }
 
-export function MenuSubTrigger({ disabled = false, icon, description, children, ...rest }) {
+export function MenuSubTrigger({ disabled = false, icon, description, children, classes, ...rest }) {
   const menu = $context(MenuContext);
   // `commandfor` opens it before this script runs; from here on a click opens, and never
   // closes what hovering has just opened.
@@ -306,7 +306,7 @@ export function MenuSubTrigger({ disabled = false, icon, description, children, 
       onclick={onClick}
       onkeydown={onKeyDown}
     >
-      <ItemBody icon={icon} description={description}>{children}</ItemBody>
+      <ItemBody classes={classes} icon={icon} description={description}>{children}</ItemBody>
     </button>
   );
 }
@@ -314,7 +314,7 @@ export function MenuSubTrigger({ disabled = false, icon, description, children, 
 // The menu of a Menubar that `menu` is in, at any depth.
 const barOf = (menu) => (menu.parent ? barOf(menu.parent) : menu.bar ? menu : null);
 
-export function MenuContent({ placement, children, ...rest }) {
+export function MenuContent({ placement, children, classes, ...rest }) {
   const menu = $context(MenuContext);
   const side = () => placement ?? (menu?.parent ? "right-start" : "bottom-start");
   const el = $ref();
@@ -416,7 +416,7 @@ export function MenuContent({ placement, children, ...rest }) {
   });
 
   return (
-    <div ref={el} id={menu?.menuId} popover={menu?.refocus ? "manual" : "auto"} class="afw-ui-menu" data-placement={side()}>
+    <div ref={el} id={menu?.menuId} popover={menu?.refocus ? "manual" : "auto"} class={["afw-ui-menu", classes?.popup]} data-placement={side()}>
       <div {...rest} ref={list} role="menu" class={["afw-ui-menu-list", rest.class]} focusgroup="menu nomemory" tabindex={menu?.refocus ? "-1" : undefined} aria-label={menu?.label?.() ?? rest["aria-label"]} aria-labelledby={menu?.label ? undefined : menu?.triggerId}>
         {children}
       </div>
@@ -429,15 +429,15 @@ const KEYS = { ctrl: "Control", cmd: "Meta", "⌘": "Meta", "⌃": "Control", op
 export const ariaKeys = (shortcut) => shortcut?.split(/\+(?=.)/).map((k) => KEYS[k.trim().toLowerCase()] ?? k.trim()).join("+");
 
 // What is in an item. The shortcut is not part of its name: `aria-keyshortcuts` tells it.
-function ItemBody({ icon, description, shortcut, children }) {
+function ItemBody({ icon, description, shortcut, children, classes }) {
   return (
     <>
-      {icon ? <span class="afw-ui-item-icon" aria-hidden="true">{icon}</span> : null}
-      <span class="afw-ui-item-text">
-        <span class="afw-ui-item-label">{children}</span>
-        {description ? <span class="afw-ui-item-note">{" "}{description}</span> : null}
+      {icon ? <span class={["afw-ui-item-icon", classes?.icon]} aria-hidden="true">{icon}</span> : null}
+      <span class={["afw-ui-item-text", classes?.text]}>
+        <span class={["afw-ui-item-label", classes?.label]}>{children}</span>
+        {description ? <span class={["afw-ui-item-note", classes?.description]}>{" "}{description}</span> : null}
       </span>
-      {shortcut ? <span class="afw-ui-item-keys" dir="ltr" aria-hidden="true">{shortcut}</span> : null}
+      {shortcut ? <span class={["afw-ui-item-keys", classes?.shortcut]} dir="ltr" aria-hidden="true">{shortcut}</span> : null}
     </>
   );
 }
@@ -448,7 +448,7 @@ function activate(menu, event, run, { close = true } = {}) {
   if (close && !event.defaultPrevented) menu?.close({ fromPointer: event.detail > 0 });
 }
 
-export function MenuItem({ href, disabled = false, tone, icon, description, shortcut, onSelect, children, ...rest }) {
+export function MenuItem({ href, disabled = false, tone, icon, description, shortcut, onSelect, children, classes, ...rest }) {
   const menu = $context(MenuContext);
   const onClick = (event) => {
     if (disabled) {
@@ -469,7 +469,7 @@ export function MenuItem({ href, disabled = false, tone, icon, description, shor
       aria-disabled={disabled ? "true" : undefined}
       onclick={onClick}
     >
-      <ItemBody icon={icon} description={description} shortcut={shortcut}>{children}</ItemBody>
+      <ItemBody classes={classes} icon={icon} description={description} shortcut={shortcut}>{children}</ItemBody>
     </a>
   ) : (
     <button
@@ -482,12 +482,12 @@ export function MenuItem({ href, disabled = false, tone, icon, description, shor
       aria-disabled={disabled ? "true" : undefined}
       onclick={onClick}
     >
-      <ItemBody icon={icon} description={description} shortcut={shortcut}>{children}</ItemBody>
+      <ItemBody classes={classes} icon={icon} description={description} shortcut={shortcut}>{children}</ItemBody>
     </button>
   );
 }
 
-export function MenuCheckboxItem({ checked = false, disabled = false, icon, description, shortcut, onCheckedChange, children, ...rest }) {
+export function MenuCheckboxItem({ checked = false, disabled = false, icon, description, shortcut, onCheckedChange, children, classes, ...rest }) {
   const menu = $context(MenuContext);
   let space = false;
   const onKeyDown = (e) => (space = e.key === " ");
@@ -509,32 +509,32 @@ export function MenuCheckboxItem({ checked = false, disabled = false, icon, desc
       onkeydown={onKeyDown}
       onclick={onClick}
     >
-      <ItemBody icon={icon} description={description} shortcut={shortcut}>{children}</ItemBody>
+      <ItemBody classes={classes} icon={icon} description={description} shortcut={shortcut}>{children}</ItemBody>
     </button>
   );
 }
 
-export function MenuRadioGroup({ label, value, onValueChange, children }) {
+export function MenuRadioGroup({ label, value, onValueChange, children, ...rest }) {
   const api = { value: () => value, choose: (v) => onValueChange?.(v) };
   return (
     <ContextProvider context={RadioContext} value={api}>
-      <MenuGroup label={label}>{children}</MenuGroup>
+      <MenuGroup {...rest} label={label}>{children}</MenuGroup>
     </ContextProvider>
   );
 }
 
 // Items that belong together, under a title.
-export function MenuGroup({ label, children }) {
+export function MenuGroup({ label, children, classes, ...rest }) {
   const id = $id();
   return (
-    <div role="group" aria-labelledby={id} class="afw-ui-menu-group">
-      <div id={id} role="presentation" class="afw-ui-option-heading">{label}</div>
+    <div role="group" aria-labelledby={id} class={["afw-ui-menu-group", rest.class]}>
+      <div id={id} role="presentation" class={["afw-ui-option-heading", classes?.heading]}>{label}</div>
       {children}
     </div>
   );
 }
 
-export function MenuRadioItem({ value, disabled = false, icon, description, shortcut, children, ...rest }) {
+export function MenuRadioItem({ value, disabled = false, icon, description, shortcut, children, classes, ...rest }) {
   const menu = $context(MenuContext);
   const radio = $context(RadioContext);
   const onClick = (event) => {
@@ -552,12 +552,12 @@ export function MenuRadioItem({ value, disabled = false, icon, description, shor
       aria-disabled={disabled ? "true" : undefined}
       onclick={onClick}
     >
-      <ItemBody icon={icon} description={description} shortcut={shortcut}>{children}</ItemBody>
+      <ItemBody classes={classes} icon={icon} description={description} shortcut={shortcut}>{children}</ItemBody>
     </button>
   );
 }
 
 // A native separator: not focusable, skipped by the arrows.
-export function MenuSeparator() {
-  return <hr class="afw-ui-menu-separator" />;
+export function MenuSeparator({ ...rest }) {
+  return <hr class={["afw-ui-menu-separator", rest.class]} />;
 }

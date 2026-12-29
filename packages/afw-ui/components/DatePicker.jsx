@@ -77,9 +77,10 @@ export function DateInput({ type = "date", value, min, max, blocked, disabled, r
 export const CALENDAR = "M2.5 4.5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1zM2.5 6.75h11M5.25 2v2.5M10.75 2v2.5";
 
 // A date's frame: what is picked closes it, for a range its second day.
-function DateFrame({ label, disabled, range, months, calendar, value, onPick, onLeave, children }) {
+function DateFrame({ label, disabled, range, months, calendar, value, onPick, onLeave, children, classes }) {
   return (
     <PickerFrame
+      classes={classes}
       label={label}
       disabled={disabled}
       range={range}
@@ -88,6 +89,7 @@ function DateFrame({ label, disabled, range, months, calendar, value, onPick, on
       onLeave={onLeave}
       panel={(opened, close) => (
         <Calendar
+          classes={classes}
           opened={opened()}
           range={range}
           months={months}
@@ -112,7 +114,7 @@ function DateFrame({ label, disabled, range, months, calendar, value, onPick, on
 
 // The frame, the button and the popup. `children` are the inputs, `panel(opened, close)` draws
 // what the popup holds and `first` selects what gets the focus in it.
-export function PickerFrame({ label, disabled, range = false, icon, first, panel, onLeave, children }) {
+export function PickerFrame({ label, disabled, range = false, icon, first, panel, onLeave, children, classes }) {
   const popupId = $id();
   const box = $ref();
   const button = $ref();
@@ -137,9 +139,9 @@ export function PickerFrame({ label, disabled, range = false, icon, first, panel
   const close = () => popup.hidePopover(); // focus returns to the button
 
   return (
-    <div ref={box} class="afw-ui-input-group afw-ui-date" data-range={range ? "" : undefined} onfocusout={onLeave}>
+    <div ref={box} class={["afw-ui-input-group afw-ui-date", classes?.root]} data-range={range ? "" : undefined} onfocusout={onLeave}>
       <span
-        class="afw-ui-date-inputs"
+        class={["afw-ui-date-inputs", classes?.inputs]}
         onkeydown={(e) => {
           // The browser's keys for its own calendar open ours.
           if (e.key !== " " && e.key !== "F4" && !(e.altKey && e.key === "ArrowDown")) return;
@@ -152,7 +154,7 @@ export function PickerFrame({ label, disabled, range = false, icon, first, panel
       <button
         ref={button}
         type="button"
-        class="afw-ui-date-button"
+        class={["afw-ui-date-button", classes?.button]}
         aria-label={label}
         aria-haspopup="dialog"
         aria-expanded={open ? "true" : "false"}
@@ -167,7 +169,7 @@ export function PickerFrame({ label, disabled, range = false, icon, first, panel
           <path d={icon} />
         </svg>
       </button>
-      <div ref={popup} id={popupId} popover="auto" role="dialog" aria-label={label} class="afw-ui-popover afw-ui-date-popup" data-placement="bottom-start">
+      <div ref={popup} id={popupId} popover="auto" role="dialog" aria-label={label} class={["afw-ui-popover afw-ui-date-popup", classes?.popup]} data-placement="bottom-start">
         {opened ? panel(() => opened, close) : null}
       </div>
     </div>
@@ -192,6 +194,7 @@ export function DatePicker({
   error,
   isTouched,
   checked,
+  classes,
   ...rest
 }) {
   const field = $context(FieldContext);
@@ -214,7 +217,7 @@ export function DatePicker({
     onValueChange?.(next);
   };
   return (
-    <DateFrame label={text.choose} disabled={disabled || readonly} range={false} months={1} value={current} onPick={set} onLeave={leftAll(onblur, isTouched)} calendar={{ min, max, isDateDisabled, locale, firstDayOfWeek, labels }}>
+    <DateFrame classes={classes} label={text.choose} disabled={disabled || readonly} range={false} months={1} value={current} onPick={set} onLeave={leftAll(onblur, isTouched)} calendar={{ min, max, isDateDisabled, locale, firstDayOfWeek, labels }}>
       <DateInput
         {...rest}
         id={field?.controlId ?? rest.id ?? ownId}
@@ -258,6 +261,7 @@ export function DateRangePicker({
   error,
   isTouched,
   checked,
+  classes,
   ...rest
 }) {
   const field = $context(FieldContext);
@@ -285,7 +289,7 @@ export function DateRangePicker({
   const invalid = $derived(field?.invalid() || problem || rest["aria-invalid"] === "true");
   return (
     <div {...rest} class={["afw-ui-date-range", rest.class]} role="group" aria-labelledby={field?.labelId ?? rest["aria-labelledby"]} aria-describedby={describedBy}>
-      <DateFrame label={text.chooseRange} disabled={disabled || readonly} range={true} months={viewport.atLeast("sm") ? 2 : 1} value={current} onPick={set} onLeave={leftAll(onblur, isTouched)} calendar={{ min, max, isDateDisabled, locale, firstDayOfWeek, labels }}>
+      <DateFrame classes={classes} label={text.chooseRange} disabled={disabled || readonly} range={true} months={viewport.atLeast("sm") ? 2 : 1} value={current} onPick={set} onLeave={leftAll(onblur, isTouched)} calendar={{ min, max, isDateDisabled, locale, firstDayOfWeek, labels }}>
         <DateInput
           id={field?.controlId ?? ownId}
           aria-label={text.start}
@@ -302,7 +306,7 @@ export function DateRangePicker({
           invalid={invalid}
           onValueChange={(start) => set({ start, end: current.end ?? null })}
         />
-        <span class="afw-ui-date-dash" aria-hidden="true">–</span>
+        <span class={["afw-ui-date-dash", classes?.dash]} aria-hidden="true">–</span>
         <DateInput
           aria-label={text.end}
           name={endName}

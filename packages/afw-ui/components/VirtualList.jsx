@@ -37,6 +37,7 @@ export function VirtualList({
   loading = false,
   onEndReached,
   children,
+  classes,
   ...rest
 }) {
   const scroller = $ref();
@@ -123,7 +124,7 @@ export function VirtualList({
         role="list"
         aria-label={label}
         aria-busy={loading ? "true" : undefined}
-        class="afw-ui-virtual-rows"
+        class={["afw-ui-virtual-rows", classes?.rows]}
         style={`block-size:${startOf(model, model.list.length, sizes)}px`}
         onfocusin={(e) => (pinned = model.keys[Number(e.target.closest(".afw-ui-virtual-row")?.dataset.index)] ?? null)}
         onfocusout={onFocusOut}
@@ -132,7 +133,7 @@ export function VirtualList({
           <div
             key={row.key}
             role="listitem"
-            class="afw-ui-virtual-row"
+            class={["afw-ui-virtual-row", classes?.row]}
             data-index={row.index}
             aria-posinset={row.index + 1}
             aria-setsize={model.list.length}
@@ -142,7 +143,7 @@ export function VirtualList({
           </div>
         ))}
       </div>
-      {loading ? <div class="afw-ui-virtual-more"><Spinner label={uiText("loading")} /></div> : null}
+      {loading ? <div class={["afw-ui-virtual-more", classes?.more]}><Spinner label={uiText("loading")} /></div> : null}
       {children}
     </div>
   );

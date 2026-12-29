@@ -11,11 +11,11 @@
 // - `open={false}` hides it. Its actions are then out of reach of the keyboard too.
 // - What gets the focus scrolls clear of the bar, and it stays clear of a phone's home bar.
 
-export function ActionBar({ label, start, open = true, floating = false, children, ...rest }) {
+export function ActionBar({ label, start, open = true, floating = false, children, classes, ...rest }) {
   return (
     <div {...rest} role="group" aria-label={label} class={["afw-ui-action-bar", rest.class]} data-floating={floating ? "" : undefined} hidden={open ? undefined : true}>
-      {start ? <div class="afw-ui-action-bar-start">{start}</div> : null}
-      <div class="afw-ui-action-bar-actions">{children}</div>
+      {start ? <div class={["afw-ui-action-bar-start", classes?.start]}>{start}</div> : null}
+      <div class={["afw-ui-action-bar-actions", classes?.actions]}>{children}</div>
     </div>
   );
 }

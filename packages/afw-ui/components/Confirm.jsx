@@ -82,7 +82,7 @@ export function confirm(options) {
   });
 }
 
-export function Confirmer({ confirmLabel, cancelLabel, errorLabel }) {
+export function Confirmer({ confirmLabel, cancelLabel, errorLabel, classes, ...rest }) {
   const errorId = $id();
   const asked = $derived(question.value);
   const open = $derived(asking.value);
@@ -112,13 +112,13 @@ export function Confirmer({ confirmLabel, cancelLabel, errorLabel }) {
         if (!isOpen) settle(false);
       }}
     >
-      <DialogContent role="alertdialog" class="afw-ui-confirm" closedby={busy ? "none" : "closerequest"}>
-        <DialogTitle>{asked?.title}</DialogTitle>
-        <DialogDescription>{asked?.description}</DialogDescription>
-        <div class="afw-ui-confirm-actions" onkeydown={onKeyDown}>
+      <DialogContent role="alertdialog" class={["afw-ui-confirm", rest.class]} closedby={busy ? "none" : "closerequest"}>
+        <DialogTitle class={classes?.title}>{asked?.title}</DialogTitle>
+        <DialogDescription class={classes?.description}>{asked?.description}</DialogDescription>
+        <div class={["afw-ui-confirm-actions", classes?.actions]} onkeydown={onKeyDown}>
           <button
             type="button"
-            class="afw-ui-button afw-ui-confirm-cancel"
+            class={["afw-ui-button afw-ui-confirm-cancel", classes?.cancel]}
             data-variant="outline"
             data-size="md"
             autofocus={danger ? true : undefined}
@@ -131,7 +131,7 @@ export function Confirmer({ confirmLabel, cancelLabel, errorLabel }) {
           </button>
           <button
             type="button"
-            class="afw-ui-button afw-ui-confirm-accept"
+            class={["afw-ui-button afw-ui-confirm-accept", classes?.accept]}
             data-variant="filled"
             data-tone={asked?.tone}
             data-size="md"
@@ -142,11 +142,11 @@ export function Confirmer({ confirmLabel, cancelLabel, errorLabel }) {
               accept();
             }}
           >
-            {busy ? <span class="afw-ui-spinner" aria-hidden="true"></span> : null}
-            <span class="afw-ui-confirm-label">{asked?.confirmLabel ?? confirmLabel ?? uiText("confirm")}</span>
+            {busy ? <span class={["afw-ui-spinner", classes?.spinner]} aria-hidden="true"></span> : null}
+            <span class={["afw-ui-confirm-label", classes?.label]}>{asked?.confirmLabel ?? confirmLabel ?? uiText("confirm")}</span>
           </button>
         </div>
-        <p id={errorId} role="alert" class="afw-ui-confirm-error">{error}</p>
+        <p id={errorId} role="alert" class={["afw-ui-confirm-error", classes?.error]}>{error}</p>
       </DialogContent>
     </Dialog>
   );

@@ -27,17 +27,17 @@ export function ButtonGroup({ label, children, ...rest }) {
   );
 }
 
-export function SplitButton({ variant = "secondary", tone, size = "md", disabled = false, loading = false, menu, menuLabel, placement = "bottom-end", onSelect, children, ...rest }) {
+export function SplitButton({ variant = "secondary", tone, size = "md", disabled = false, loading = false, menu, menuLabel, placement = "bottom-end", onSelect, children, classes, ...rest }) {
   return (
-    <div class="afw-ui-button-group afw-ui-split-button">
-      <Button {...rest} variant={variant} tone={tone} size={size} disabled={disabled} loading={loading} onclick={(e) => onSelect?.(e)}>
+    <div class={["afw-ui-button-group afw-ui-split-button", classes?.root]}>
+      <Button {...rest} classes={classes} variant={variant} tone={tone} size={size} disabled={disabled} loading={loading} onclick={(e) => onSelect?.(e)}>
         {children}
       </Button>
       <Menu>
-        <MenuTrigger class="afw-ui-split-arrow" variant={variant} tone={tone} size={size} disabled={disabled ? true : undefined} aria-label={menuLabel ?? uiText("moreOptions")}>
+        <MenuTrigger class={["afw-ui-split-arrow", classes?.arrow]} variant={variant} tone={tone} size={size} disabled={disabled ? true : undefined} aria-label={menuLabel ?? uiText("moreOptions")}>
           <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
         </MenuTrigger>
-        <MenuContent placement={placement}>{menu}</MenuContent>
+        <MenuContent classes={classes} placement={placement}>{menu}</MenuContent>
       </Menu>
     </div>
   );

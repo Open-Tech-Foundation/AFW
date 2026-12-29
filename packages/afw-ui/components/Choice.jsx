@@ -28,7 +28,7 @@ const CheckboxContext = createContext(null);
 
 // `indeterminate` is a property only (no attribute), so it is applied from script.
 // In a form, `oninput` reports it: the form reads a checkbox's `checked`.
-export function Checkbox({ checked, value, indeterminate = false, onCheckedChange, onValueChange, onblur, error, isTouched, children, ...rest }) {
+export function Checkbox({ checked, value, indeterminate = false, onCheckedChange, onValueChange, onblur, error, isTouched, children, classes, ...rest }) {
   const field = $context(FieldContext);
   const problem = $derived(problemOf(error, isTouched));
   onMount(() => field?.report(() => problem));
@@ -38,7 +38,7 @@ export function Checkbox({ checked, value, indeterminate = false, onCheckedChang
     if (input) input.indeterminate = Boolean(indeterminate);
   });
   return (
-    <label class="afw-ui-checkbox">
+    <label class={["afw-ui-checkbox", classes?.root]}>
       <input
         {...rest}
         ref={input}
@@ -55,7 +55,7 @@ export function Checkbox({ checked, value, indeterminate = false, onCheckedChang
         }}
         onblur={left(onblur, isTouched)}
       />
-      <span class="afw-ui-checkbox-label">{children}</span>
+      <span class={["afw-ui-checkbox-label", classes?.label]}>{children}</span>
     </label>
   );
 }
@@ -63,7 +63,7 @@ export function Checkbox({ checked, value, indeterminate = false, onCheckedChang
 // Several choices under one label: a <fieldset> named by its <legend>. `value` is the list of
 // chosen values; each `Checkbox` inside carries one, and submits it under the group's `name`.
 // `error` marks every box invalid and is read with the group.
-export function CheckboxGroup({ label, name, value, onValueChange, description, error, isTouched, oninput, onblur, checked, children, ...rest }) {
+export function CheckboxGroup({ label, name, value, onValueChange, description, error, isTouched, oninput, onblur, checked, children, classes, ...rest }) {
   const descriptionId = $id();
   const errorId = $id();
   const problem = $derived(problemOf(error, isTouched));
@@ -85,15 +85,15 @@ export function CheckboxGroup({ label, name, value, onValueChange, description, 
         onfocusout={leftAll(onblur, isTouched)}
         aria-describedby={[description ? descriptionId : null, problem ? errorId : null].filter(Boolean).join(" ") || undefined}
       >
-        <legend class="afw-ui-choice-group-label">{label}</legend>
+        <legend class={["afw-ui-choice-group-label", classes?.label]}>{label}</legend>
         {description ? (
-          <p id={descriptionId} class="afw-ui-field-description">
+          <p id={descriptionId} class={["afw-ui-field-description", classes?.description]}>
             {description}
           </p>
         ) : null}
         {children}
         {problem ? (
-          <p id={errorId} class="afw-ui-field-error">
+          <p id={errorId} class={["afw-ui-field-error", classes?.error]}>
             {problem}
           </p>
         ) : null}
@@ -108,7 +108,7 @@ export function CheckboxGroup({ label, name, value, onValueChange, description, 
 // inside the track (`data-on`/`data-off`), so the state reads without relying on color
 // or thumb position; screen readers already announce it, so they are not exposed again.
 // `onIcon`/`offIcon` are drawn on the thumb (a sun and a moon), 1em wide.
-export function Switch({ checked, value, onLabel, offLabel, onIcon, offIcon, onCheckedChange, onValueChange, onblur, error, isTouched, children, ...rest }) {
+export function Switch({ checked, value, onLabel, offLabel, onIcon, offIcon, onCheckedChange, onValueChange, onblur, error, isTouched, children, classes, ...rest }) {
   const field = $context(FieldContext);
   const problem = $derived(problemOf(error, isTouched));
   onMount(() => field?.report(() => problem));
@@ -117,7 +117,7 @@ export function Switch({ checked, value, onLabel, offLabel, onIcon, offIcon, onC
     if (!supportsSwitch()) input.setAttribute("role", "switch");
   });
   return (
-    <label class="afw-ui-switch">
+    <label class={["afw-ui-switch", classes?.root]}>
       <input
         {...rest}
         ref={input}
@@ -133,16 +133,16 @@ export function Switch({ checked, value, onLabel, offLabel, onIcon, offIcon, onC
         onchange={(e) => onCheckedChange?.(e.currentTarget.checked)}
         onblur={left(onblur, isTouched)}
       />
-      {onIcon ? <span class="afw-ui-switch-icon" data-when="on" aria-hidden="true">{onIcon}</span> : null}
-      {offIcon ? <span class="afw-ui-switch-icon" data-when="off" aria-hidden="true">{offIcon}</span> : null}
-      <span class="afw-ui-switch-label">{children}</span>
+      {onIcon ? <span class={["afw-ui-switch-icon", classes?.icon]} data-when="on" aria-hidden="true">{onIcon}</span> : null}
+      {offIcon ? <span class={["afw-ui-switch-icon", classes?.icon]} data-when="off" aria-hidden="true">{offIcon}</span> : null}
+      <span class={["afw-ui-switch-label", classes?.label]}>{children}</span>
     </label>
   );
 }
 
 // A <fieldset> named by its <legend>; native radios with one `name` give the group its
 // arrow-key behavior and single Tab stop.
-export function RadioGroup({ label, name, value, onValueChange, description, error, isTouched, oninput, onblur, checked, children, ...rest }) {
+export function RadioGroup({ label, name, value, onValueChange, description, error, isTouched, oninput, onblur, checked, children, classes, ...rest }) {
   const ownName = $id();
   const problem = $derived(problemOf(error, isTouched));
   const descriptionId = $id();
@@ -156,15 +156,15 @@ export function RadioGroup({ label, name, value, onValueChange, description, err
   return (
     <ContextProvider context={RadioContext} value={api}>
       <fieldset {...rest} class={["afw-ui-radio-group", rest.class]} onfocusout={leftAll(onblur, isTouched)} aria-describedby={[description ? descriptionId : null, problem ? errorId : null].filter(Boolean).join(" ") || undefined}>
-        <legend class="afw-ui-radio-group-label">{label}</legend>
+        <legend class={["afw-ui-radio-group-label", classes?.label]}>{label}</legend>
         {description ? (
-          <p id={descriptionId} class="afw-ui-field-description">
+          <p id={descriptionId} class={["afw-ui-field-description", classes?.description]}>
             {description}
           </p>
         ) : null}
         {children}
         {problem ? (
-          <p id={errorId} class="afw-ui-field-error">
+          <p id={errorId} class={["afw-ui-field-error", classes?.error]}>
             {problem}
           </p>
         ) : null}
@@ -173,10 +173,10 @@ export function RadioGroup({ label, name, value, onValueChange, description, err
   );
 }
 
-export function Radio({ value, children, ...rest }) {
+export function Radio({ value, children, classes, ...rest }) {
   const group = $context(RadioContext);
   return (
-    <label class="afw-ui-radio">
+    <label class={["afw-ui-radio", classes?.root]}>
       <input
         {...rest}
         type="radio"
@@ -186,7 +186,7 @@ export function Radio({ value, children, ...rest }) {
         aria-invalid={group?.invalid() ? "true" : undefined}
         onchange={(e) => e.currentTarget.checked && group?.choose(value)}
       />
-      <span class="afw-ui-radio-label">{children}</span>
+      <span class={["afw-ui-radio-label", classes?.label]}>{children}</span>
     </label>
   );
 }
@@ -199,7 +199,7 @@ export function Radio({ value, children, ...rest }) {
 // The theme opts it into the customizable select (`appearance: base-select`); without support
 // it is the OS picker. That one shows names only, and a parser without support drops markup in
 // an <option>, so icons and descriptions are added in the browser, where they can be drawn.
-export function Select({ options, placeholder, value, variant, onValueChange, oninput, onblur, error, isTouched, checked, children, ...rest }) {
+export function Select({ options, placeholder, value, variant, onValueChange, oninput, onblur, error, isTouched, checked, children, classes, ...rest }) {
   const field = $context(FieldContext);
   const ownId = $id();
   const problem = $derived(problemOf(error, isTouched));
@@ -251,11 +251,11 @@ export function Select({ options, placeholder, value, variant, onValueChange, on
   });
   // As OptionBody, but plain markup.
   const optionBody = (o) => (
-    <span class="afw-ui-select-body">
-      {o.icon ? <span class="afw-ui-item-icon" aria-hidden="true">{o.icon()}</span> : null}
-      <span class="afw-ui-item-text">
-        <span class="afw-ui-item-label">{o.label}</span>
-        {o.description ? <span class="afw-ui-item-note">{" "}{o.description}</span> : null}
+    <span class={["afw-ui-select-body", classes?.body]}>
+      {o.icon ? <span class={["afw-ui-item-icon", classes?.icon]} aria-hidden="true">{o.icon()}</span> : null}
+      <span class={["afw-ui-item-text", classes?.text]}>
+        <span class={["afw-ui-item-label", classes?.label]}>{o.label}</span>
+        {o.description ? <span class={["afw-ui-item-note", classes?.description]}>{" "}{o.description}</span> : null}
       </span>
     </span>
   );

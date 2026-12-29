@@ -66,16 +66,28 @@ if (!built.success) {
   exit(1);
 }
 
+// The app without the theme: the headless kit and Tailwind classes only.
+const own = await new Command("esdev", { args: ["build", "--config=esdev.ui-headless.json"], cwd: ROOT, env: { AFWC_BIN: AFWC }, stdout: "piped", stderr: "piped" }).output();
+if (!own.success) {
+  console.error(new TextDecoder().decode(own.stdout) + new TextDecoder().decode(own.stderr));
+  console.error("✗ headless fixture build failed");
+  exit(1);
+}
+
 // ── Serve dist ────────────────────────────────────────────────────────────────
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".txt": "text/plain" };
-const server = serve({ hostname: "127.0.0.1", port: 0 }, async (request) => {
-  let path = decodeURIComponent(new URL(request.url).pathname);
-  if (path.endsWith("/")) path += "index.html";
-  const target = normalize(join(DIST, path));
-  if (!target.startsWith(DIST) || !(await exists(target))) return new Response("not found", { status: 404 });
-  return new Response(file(target).stream(), { headers: { "content-type": TYPES[extname(target)] ?? "application/octet-stream" } });
-});
+const serveDir = (dir) =>
+  serve({ hostname: "127.0.0.1", port: 0 }, async (request) => {
+    let path = decodeURIComponent(new URL(request.url).pathname);
+    if (path.endsWith("/")) path += "index.html";
+    const target = normalize(join(dir, path));
+    if (!target.startsWith(dir) || !(await exists(target))) return new Response("not found", { status: 404 });
+    return new Response(file(target).stream(), { headers: { "content-type": TYPES[extname(target)] ?? "application/octet-stream" } });
+  });
+const server = serveDir(DIST);
+const ownServer = serveDir(join(HERE, "headless/dist"));
 const origin = `http://127.0.0.1:${(await server.addr).port}`;
+const ownOrigin = `http://127.0.0.1:${(await ownServer.addr).port}`;
 
 // ── CDP ───────────────────────────────────────────────────────────────────────
 const chrome = await launchChrome(CHROME, ["--hide-scrollbars", "--window-size=1100,900"]);
@@ -3718,6 +3730,80 @@ try {
   await auditOpen("/dates/", 320, "#when [data-range] .afw-ui-date-button", `document.querySelectorAll(".afw-ui-date-popup:popover-open table").length === 1`, "the range calendar on a phone");
   clean("it fits the phone", await audit.reflow());
   await auditOpen("/forms/", 1100, "#fail", `!!document.querySelector(".afw-ui-field-error")`, "a field error");
+
+  {
+    console.log("\n▶ without the theme: Tailwind classes only");
+    const open = async (width) => {
+      await viewport(width);
+      await cdp.send("Page.navigate", { url: `${ownOrigin}/` });
+      await until("window.__afwDeskReady", 8000);
+      await sleep(150);
+    };
+    const box = (s) => js(`(() => { const r = document.querySelector(${JSON.stringify(s)}).getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; })()`);
+    const style = (s, p) => js(`getComputedStyle(document.querySelector(${JSON.stringify(s)})).getPropertyValue("${p}")`);
+    const passes = async (label) => clean(`${label} passes`, await audit({ themes: ["light"] }));
+    await open(1100);
+    check((await js(`window.__removed.length + window.__errors.length`)) === 0, "the server's markup is kept, nothing logged", await js(`[window.__removed, window.__errors]`));
+    check((await js(`[...document.styleSheets].flatMap((s) => [...s.cssRules]).every((r) => !r.cssText.includes("--afw-ui-accent"))`)), "the theme is not there");
+    const [tide, desk] = await js(`["#tide", ".afw-ui-menu-trigger"].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top }; })`);
+    check(tide.top === desk.top && desk.left - tide.right === 12, "components lay out as themselves in a flex row", [tide, desk]);
+    await passes("the page");
+
+    await click("[role=combobox]");
+    check(await until(`!!document.querySelector(".afw-ui-combobox-popup:popover-open")`), "the list opens");
+    const [field, popup] = [await box("[role=combobox]"), await box(".afw-ui-combobox-popup")];
+    check(Math.abs(popup.left - field.left) < 1 && popup.top >= field.bottom && Math.abs(popup.width - field.width) < 1, "under its field, as wide", [field, popup]);
+    await press("ArrowDown");
+    check((await style("[role=option][data-active]", "background-color")) !== (await style("[role=option]:not([data-active])", "background-color")), "a class for data-active marks the row the arrows are on");
+    await passes("the list");
+    await press("Escape");
+
+    await click(".afw-ui-date-button");
+    check(await until(`!!document.querySelector(".afw-ui-date-popup:popover-open")`), "the calendar opens");
+    const month = await box(".afw-ui-date-popup");
+    check(month.width > 240 && month.width < 340, "at its own size", month);
+    await passes("the calendar");
+    await press("Escape");
+
+    check((await style("[role=menu]", "display")) !== "none" && (await style(".afw-ui-menu", "display")) === "none", "a closed menu is closed");
+    await click(".afw-ui-menu-trigger");
+    check(await until(`!!document.querySelector(".afw-ui-menu:popover-open")`), "and opens");
+    await passes("the menu");
+    await press("Escape");
+
+    check((await style(".afw-ui-dialog", "display")) === "none", "a closed dialog stays closed with a flex class");
+    await click(".afw-ui-dialog-trigger");
+    check(await until(`!!document.querySelector(".afw-ui-dialog[open]")`), "it opens");
+    const modal = await box(".afw-ui-dialog[open]");
+    check(Math.abs(modal.left - (1100 - modal.right)) < 2 && Math.abs(modal.top - (900 - modal.bottom)) < 2, "in the middle", modal);
+    await passes("the dialog");
+    await press("Escape");
+
+    await click("[type=submit]");
+    check(await until(`document.querySelector(".afw-ui-field-error")?.textContent === "Enter the name on the hull"`), "a field shows its error");
+    await passes("the error");
+    await click("form .afw-ui-input");
+    await cdp.send("Input.insertText", { text: "Kittiwake" });
+    await click("[type=submit]");
+    check(await until(`!!document.querySelector(".afw-ui-toast")`), "a toast shows");
+    const note = await box(".afw-ui-toast");
+    check(1100 - note.right <= 20 && 900 - note.bottom <= 20 && (await style(".afw-ui-toast", "border-inline-start-width")) === "8px", "in its corner, with a class of its own", note);
+    await passes("the toast");
+
+    check((await box('[role=tabpanel][hidden]')).height === 0, "a hidden panel's padding leaves no gap", await box('[role=tabpanel][hidden]'));
+    await click(".afw-ui-menu-trigger");
+    await js(`[...document.querySelectorAll("[role=menuitem]")].at(-1).click()`);
+    check(await until(`!!document.querySelector(".afw-ui-confirm[open]")`), "confirm() asks");
+    await passes("the question");
+    await press("Escape");
+    check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
+
+    await open(320);
+    clean("it fits a phone", await audit.reflow());
+    await click(".afw-ui-date-button");
+    await until(`!!document.querySelector(".afw-ui-date-popup:popover-open")`);
+    clean("so does the calendar", await audit.reflow());
+  }
 } catch (error) {
   failures.push(String(error?.stack ?? error));
   console.log(`    ✗ ${error?.stack ?? error}`);
@@ -3725,6 +3811,7 @@ try {
   cdp.close();
   await chrome.kill();
   await server.shutdown?.();
+  await ownServer.shutdown?.();
 }
 
 console.log(`\n${failures.length ? "✗" : "✓"} afw-ui browser suite: ${passed} passed, ${failures.length} failed`);

@@ -50,6 +50,7 @@ export function Combobox({
   error,
   isTouched,
   checked,
+  classes,
   ...rest
 }) {
   const field = $context(FieldContext);
@@ -215,7 +216,7 @@ export function Combobox({
   };
 
   return (
-    <div class="afw-ui-combobox" data-end={clearable || loading ? "" : undefined}>
+    <div class={["afw-ui-combobox", classes?.root]} data-end={clearable || loading ? "" : undefined}>
       <input
         {...rest}
         ref={input}
@@ -239,23 +240,23 @@ export function Combobox({
         onclick={() => (open = !open)}
       />
       {clearable || loading ? (
-        <span class="afw-ui-combobox-end">
+        <span class={["afw-ui-combobox-end", classes?.end]}>
           {loading ? <Spinner size="sm" label="" /> : null}
-          {clearable ? <ClearButton hidden={!query || Boolean(rest.disabled)} onClear={clear} /> : null}
+          {clearable ? <ClearButton classes={classes} hidden={!query || Boolean(rest.disabled)} onClear={clear} /> : null}
         </span>
       ) : null}
       {name ? <input type="hidden" name={name} value={allowCustomValue && !selected ? query : (current ?? "")} /> : null}
-      <div ref={popup} id={popupId} popover="manual" class="afw-ui-combobox-popup">
-        <div id={listId} role="listbox" class="afw-ui-combobox-list" aria-labelledby={field?.labelId} aria-label={field ? undefined : rest["aria-label"]} aria-busy={loading ? "true" : undefined}>
+      <div ref={popup} id={popupId} popover="manual" class={["afw-ui-combobox-popup", classes?.popup]}>
+        <div id={listId} role="listbox" class={["afw-ui-combobox-list", classes?.list]} aria-labelledby={field?.labelId} aria-label={field ? undefined : rest["aria-label"]} aria-busy={loading ? "true" : undefined}>
           {groups.map((g, n) => (
-            <div key={g.name ?? ""} class="afw-ui-option-group" role={g.name ? "group" : "presentation"} aria-labelledby={g.name ? `${listId}-g${n}` : undefined}>
-              {g.name ? <div id={`${listId}-g${n}`} role="presentation" class="afw-ui-option-heading" onmousedown={(e) => e.preventDefault()}>{g.name}</div> : null}
+            <div key={g.name ?? ""} class={["afw-ui-option-group", classes?.group]} role={g.name ? "group" : "presentation"} aria-labelledby={g.name ? `${listId}-g${n}` : undefined}>
+              {g.name ? <div id={`${listId}-g${n}`} role="presentation" class={["afw-ui-option-heading", classes?.heading]} onmousedown={(e) => e.preventDefault()}>{g.name}</div> : null}
               {g.rows.map((o) => (
                 <div
                   key={o.value}
                   id={optionId(o)}
                   role="option"
-                  class="afw-ui-combobox-option"
+                  class={["afw-ui-combobox-option", classes?.option]}
                   aria-selected={o.value === current ? "true" : "false"}
                   aria-disabled={o.disabled ? "true" : undefined}
                   data-active={activeOption === o ? "" : undefined}
@@ -263,22 +264,22 @@ export function Combobox({
                   onpointermove={() => !o.disabled && activeOption !== o && (active = shown.indexOf(o))}
                   onclick={() => choose(o)}
                 >
-                  <OptionBody option={o} icon={o.icon} />
+                  <OptionBody option={o} icon={o.icon} classes={classes} />
                 </div>
               ))}
             </div>
           ))}
         </div>
-        {shown.length ? null : <p class="afw-ui-combobox-empty">{loading ? uiText("loading") : (emptyText ?? uiText("noResults"))}</p>}
+        {shown.length ? null : <p class={["afw-ui-combobox-empty", classes?.empty]}>{loading ? uiText("loading") : (emptyText ?? uiText("noResults"))}</p>}
       </div>
     </div>
   );
 }
 
 /** Empties the field it is in. Not a Tab stop: the keyboard has Esc, or Backspace. */
-export function ClearButton({ hidden = false, onClear }) {
+export function ClearButton({ hidden = false, onClear, classes }) {
   return (
-    <button type="button" tabindex="-1" hidden={hidden} class="afw-ui-combobox-clear" aria-label={uiText("clear")} onmousedown={(e) => e.preventDefault()} onclick={onClear}>
+    <button type="button" tabindex="-1" hidden={hidden} class={["afw-ui-combobox-clear", classes?.clear]} aria-label={uiText("clear")} onmousedown={(e) => e.preventDefault()} onclick={onClear}>
       <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
     </button>
   );

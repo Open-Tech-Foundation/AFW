@@ -47,7 +47,7 @@ function nameFromContent(node) {
   return out;
 }
 
-export function Tooltip({ content, placement = "top", delay = 400, arrow = false, children }) {
+export function Tooltip({ content, placement = "top", delay = 400, arrow = false, children, classes, ...rest }) {
   const tipId = $id();
   const anchor = $ref();
   const tip = $ref();
@@ -129,11 +129,11 @@ export function Tooltip({ content, placement = "top", delay = 400, arrow = false
   });
 
   return (
-    <span ref={anchor} class="afw-ui-tooltip-anchor">
+    <span ref={anchor} class={["afw-ui-tooltip-anchor", classes?.anchor]}>
       {children}
-      <span ref={tip} id={tipId} popover="hint" role="tooltip" class="afw-ui-tooltip" data-placement={placement}>
+      <span ref={tip} id={tipId} popover="hint" role="tooltip" class={["afw-ui-tooltip", rest.class]} data-placement={placement}>
         {content}
-        {arrow ? <span ref={pointer} class="afw-ui-arrow" aria-hidden="true"></span> : null}
+        {arrow ? <span ref={pointer} class={["afw-ui-arrow", classes?.arrow]} aria-hidden="true"></span> : null}
       </span>
     </span>
   );

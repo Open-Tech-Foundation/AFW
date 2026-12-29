@@ -28,7 +28,7 @@ import { Spinner } from "./Status.jsx";
 
 const TICK = { true: "M3.5 8.5l3 3 6-7", mixed: "M4 8h8" };
 
-export function TreeView({ items = [], label, selected, defaultSelected, multiple = false, lines = false, onSelectedChange, expanded, defaultExpanded = [], onExpandedChange, loadChildren, renderItem, ...rest }) {
+export function TreeView({ items = [], label, selected, defaultSelected, multiple = false, lines = false, onSelectedChange, expanded, defaultExpanded = [], onExpandedChange, loadChildren, renderItem, classes, ...rest }) {
   const tree = $ref();
   let ownSelected = $state(defaultSelected);
   let ownExpanded = $state(defaultExpanded);
@@ -168,7 +168,7 @@ export function TreeView({ items = [], label, selected, defaultSelected, multipl
       {rows.map((row) => (
         <div
           key={row.key}
-          class="afw-ui-tree-row"
+          class={["afw-ui-tree-row", classes?.row]}
           role="treeitem"
           data-key={row.key}
           data-failed={row.failed ? "" : undefined}
@@ -184,18 +184,18 @@ export function TreeView({ items = [], label, selected, defaultSelected, multipl
           aria-disabled={row.disabled ? "true" : undefined}
           onclick={(e) => (e.target.closest(".afw-ui-tree-arrow[data-branch]") ? toggle(row) : choose(row))}
         >
-          <span class="afw-ui-tree-arrow" data-branch={row.branch ? "" : undefined} aria-hidden="true">
+          <span class={["afw-ui-tree-arrow", classes?.arrow]} data-branch={row.branch ? "" : undefined} aria-hidden="true">
             {row.busy ? <Spinner label="" size="sm" /> : row.branch ? (
               <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l4 4-4 4" /></svg>
             ) : null}
           </span>
           {multiple && !row.failed ? (
-            <span class="afw-ui-tree-box" aria-hidden="true">
+            <span class={["afw-ui-tree-box", classes?.box]} aria-hidden="true">
               <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={TICK[ticks.get(row.id)] ?? ""} /></svg>
             </span>
           ) : null}
-          <span class="afw-ui-tree-label">
-            {row.failed ? <>{uiText("treeLoadFailed")} <span class="afw-ui-tree-retry">{uiText("retry")}</span></> : renderItem ? renderItem(row.item, { open: row.open, level: row.level }) : row.item.label}
+          <span class={["afw-ui-tree-label", classes?.label]}>
+            {row.failed ? <>{uiText("treeLoadFailed")} <span class={["afw-ui-tree-retry", classes?.retry]}>{uiText("retry")}</span></> : renderItem ? renderItem(row.item, { open: row.open, level: row.level }) : row.item.label}
           </span>
         </div>
       ))}

@@ -27,7 +27,7 @@ const timeIn = (value) => {
   return minutesOf(time) === null ? null : time;
 };
 
-export function DateTimePicker({ value, defaultValue, onValueChange, min, max, dayStart, dayEnd, interval = 30, isDateDisabled, isTimeDisabled, disabled = false, readonly = false, variant, locale, firstDayOfWeek, labels, oninput, onblur, error, isTouched, checked, ...rest }) {
+export function DateTimePicker({ value, defaultValue, onValueChange, min, max, dayStart, dayEnd, interval = 30, isDateDisabled, isTimeDisabled, disabled = false, readonly = false, variant, locale, firstDayOfWeek, labels, oninput, onblur, error, isTouched, checked, classes, ...rest }) {
   const field = $context(FieldContext);
   const problem = $derived(problemOf(error, isTouched));
   onMount(() => field?.report(() => problem));
@@ -53,6 +53,7 @@ export function DateTimePicker({ value, defaultValue, onValueChange, min, max, d
 
   return (
     <PickerFrame
+      classes={classes}
       label={labels?.choose ?? uiText("chooseDateTime")}
       disabled={disabled || readonly}
       icon={CALENDAR}
@@ -60,6 +61,7 @@ export function DateTimePicker({ value, defaultValue, onValueChange, min, max, d
       onLeave={leftAll(onblur, isTouched)}
       panel={(opened, close) => (
         <DateTimePanel
+          classes={classes}
           opened={opened()}
           date={date}
           time={time}
@@ -100,7 +102,7 @@ export function DateTimePicker({ value, defaultValue, onValueChange, min, max, d
   );
 }
 
-function DateTimePanel({ opened, date, time, onPick, onDone, min, max, dayStart, dayEnd, interval, isDateDisabled, isTimeDisabled, locale, firstDayOfWeek, labels }) {
+function DateTimePanel({ opened, date, time, onPick, onDone, min, max, dayStart, dayEnd, interval, isDateDisabled, isTimeDisabled, locale, firstDayOfWeek, labels, classes }) {
   const root = $ref();
   let day = $state(date); // the day picked here, which waits for a time
   // Each time it opens, and when the field changes, from what the field has.
@@ -130,8 +132,9 @@ function DateTimePanel({ opened, date, time, onPick, onDone, min, max, dayStart,
     root.querySelector('[role="listbox"]')?.focus();
   };
   return (
-    <div ref={root} class="afw-ui-datetime">
+    <div ref={root} class={["afw-ui-datetime", classes?.panel]}>
       <Calendar
+        classes={classes}
         opened={opened}
         value={day}
         onValueChange={pickDay}
@@ -142,9 +145,10 @@ function DateTimePanel({ opened, date, time, onPick, onDone, min, max, dayStart,
         firstDayOfWeek={firstDayOfWeek}
         labels={labels}
       />
-      <div class="afw-ui-datetime-times">
+      <div class={["afw-ui-datetime-times", classes?.times]}>
         <Listbox
-          class="afw-ui-time-list"
+          classes={classes}
+          class={["afw-ui-time-list", classes?.list]}
           label={labels?.chooseTime ?? uiText("chooseTime")}
           options={options}
           disabled={!day}

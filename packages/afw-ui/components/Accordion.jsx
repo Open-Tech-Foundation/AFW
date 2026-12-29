@@ -27,7 +27,7 @@ export function Accordion({ type = "multiple", variant, children, ...rest }) {
   );
 }
 
-export function AccordionItem({ summary, open = false, onOpenChange, children, ...rest }) {
+export function AccordionItem({ summary, open = false, onOpenChange, children, classes, ...rest }) {
   const accordion = $context(AccordionContext);
   return (
     <details
@@ -37,8 +37,8 @@ export function AccordionItem({ summary, open = false, onOpenChange, children, .
       open={open || undefined}
       ontoggle={(e) => onOpenChange?.(e.currentTarget.open)}
     >
-      <summary class="afw-ui-accordion-summary">{summary}</summary>
-      <div class="afw-ui-accordion-content">{children}</div>
+      <summary class={["afw-ui-accordion-summary", classes?.summary]}>{summary}</summary>
+      <div class={["afw-ui-accordion-content", classes?.content]}>{children}</div>
     </details>
   );
 }

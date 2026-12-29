@@ -104,7 +104,7 @@ function lightDismiss(dialog) {
   };
 }
 
-export function DialogContent({ closedby = "closerequest", closeButton, closeLabel, swipe, children, ...rest }) {
+export function DialogContent({ closedby = "closerequest", closeButton, closeLabel, swipe, children, classes, ...rest }) {
   const dialog = $context(DialogContext);
   const el = $ref();
   const closer = $ref();
@@ -187,7 +187,7 @@ export function DialogContent({ closedby = "closerequest", closeButton, closeLab
     >
       {children}
       {hasCloser ? (
-        <button ref={closer} type="button" class="afw-ui-dialog-x" aria-label={closeLabel ?? uiText("close")} commandfor={dialog?.contentId} command="close" onclick={onCloser}>
+        <button ref={closer} type="button" class={["afw-ui-dialog-x", classes?.close]} aria-label={closeLabel ?? uiText("close")} commandfor={dialog?.contentId} command="close" onclick={onCloser}>
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
             <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
           </svg>

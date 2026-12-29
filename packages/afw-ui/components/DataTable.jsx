@@ -123,6 +123,7 @@ export function DataTable({
   variant,
   head,
   maxHeight,
+  classes,
   ...rest
 }) {
   let ownSort = $state(defaultSort ?? null);
@@ -388,12 +389,12 @@ export function DataTable({
   return (
     <>
     {(selectable && actions) || columnMenu ? (
-      <div class="afw-ui-table-bar">
+      <div class={["afw-ui-table-bar", classes?.bar]}>
         {selectable && actions ? (
-          <div class="afw-ui-table-selection" onfocusin={() => (inBar = true)} onfocusout={(e) => e.relatedTarget && (inBar = false)}>
+          <div class={["afw-ui-table-selection", classes?.selection]} onfocusin={() => (inBar = true)} onfocusout={(e) => e.relatedTarget && (inBar = false)}>
             <span role="status">{text.selected(chosen.size)}</span>
             {chosen.size ? (
-              <span class="afw-ui-table-actions">
+              <span class={["afw-ui-table-actions", classes?.actions]}>
                 {actions([...chosen])}
                 <Button size="sm" variant="ghost" onclick={() => select([...chosen], false)}>{text.clear}</Button>
               </span>
@@ -402,7 +403,7 @@ export function DataTable({
         ) : null}
         {columnMenu ? (
           <Popover>
-            <PopoverTrigger class="afw-ui-table-columns">{text.columns}</PopoverTrigger>
+            <PopoverTrigger class={["afw-ui-table-columns", classes?.columns]}>{text.columns}</PopoverTrigger>
             <PopoverContent placement="bottom-end">
               <CheckboxGroup label={text.columns} value={optional.filter((c) => !hidden.includes(c.key)).map((c) => c.key)} onValueChange={showColumns}>
                 {optional.map((column) => <Checkbox key={column.key} value={column.key}>{column.label}</Checkbox>)}
@@ -412,7 +413,7 @@ export function DataTable({
         ) : null}
       </div>
     ) : null}
-    <Table {...rest} caption={caption} hideCaption={hideCaption} variant={variant} head={head} maxHeight={maxHeight ?? (virtual ? "28rem" : undefined)} data-virtual={virtual ? "" : undefined} aria-rowcount={virtual ? list.length + 1 : undefined} class={["afw-ui-data-table", rest.class]} loading={loading} fixedWidth={fixed ? total : undefined}>
+    <Table {...rest} classes={classes} caption={caption} hideCaption={hideCaption} variant={variant} head={head} maxHeight={maxHeight ?? (virtual ? "28rem" : undefined)} data-virtual={virtual ? "" : undefined} aria-rowcount={virtual ? list.length + 1 : undefined} class={["afw-ui-data-table", rest.class]} loading={loading} fixedWidth={fixed ? total : undefined}>
       <colgroup>
         {selectable ? <col style={fixed ? `width:${selectWidth || 40}px` : undefined} /> : null}
         {cols.map((column) => <col key={column.key} style={colStyle(column)} />)}
@@ -420,26 +421,26 @@ export function DataTable({
       <thead>
         <tr ref={headRow} aria-rowindex={virtual ? 1 : undefined}>
           {selectable ? (
-            <td class="afw-ui-table-select">
+            <td class={["afw-ui-table-select", classes?.select]}>
               <Checkbox aria-label={text.selectAll} checked={all} indeterminate={some} disabled={!list.length || failed} onCheckedChange={(on) => select(list.map(keyOf), on)} />
             </td>
           ) : null}
           {cols.map((column) => (
-            <th key={column.key} scope="col" data-align={alignOf(column)} aria-sort={current?.key === column.key ? current.direction : undefined} aria-label={resizable ? column.label : undefined}>
+            <th key={column.key} class={classes?.header} scope="col" data-align={alignOf(column)} aria-sort={current?.key === column.key ? current.direction : undefined} aria-label={resizable ? column.label : undefined}>
               {column.sortable ? (
-                <button type="button" class="afw-ui-table-sort" onclick={() => sortBy(column)}>
-                  <span class="afw-ui-table-label">{column.label}</span>
-                  <svg class="afw-ui-table-sort-icon" viewBox="0 0 10 14" width="10" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <button type="button" class={["afw-ui-table-sort", classes?.sort]} onclick={() => sortBy(column)}>
+                  <span class={["afw-ui-table-label", classes?.label]}>{column.label}</span>
+                  <svg class={["afw-ui-table-sort-icon", classes?.sortIcon]} viewBox="0 0 10 14" width="10" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path data-part="ascending" d="M2 5l3-3 3 3" />
                     <path data-part="descending" d="M2 9l3 3 3-3" />
                   </svg>
                 </button>
               ) : (
-                <span class="afw-ui-table-label">{column.label}</span>
+                <span class={["afw-ui-table-label", classes?.label]}>{column.label}</span>
               )}
               {resizable && column.resizable !== false ? (
                 <span
-                  class="afw-ui-table-resize"
+                  class={["afw-ui-table-resize", classes?.resize]}
                   role="separator"
                   tabindex="0"
                   aria-orientation="vertical"
@@ -456,7 +457,7 @@ export function DataTable({
                 ></span>
               ) : null}
               {tapped === column.key ? (
-                <span class="afw-ui-table-steps" onpointerdown={(e) => e.preventDefault()} onmousedown={(e) => e.preventDefault()}>
+                <span class={["afw-ui-table-steps", classes?.steps]} onpointerdown={(e) => e.preventDefault()} onmousedown={(e) => e.preventDefault()}>
                   <button type="button" tabindex="-1" aria-label={text.narrower} onclick={() => step(column, -STEP)}>
                     <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 8h8" /></svg>
                   </button>
@@ -473,7 +474,7 @@ export function DataTable({
         {(failed ? [] : visible).map((row) => (
           <tr
             key={keyOf(row)}
-            class={isGap(row) ? "afw-ui-table-gap" : undefined}
+            class={isGap(row) ? "afw-ui-table-gap" : classes?.row}
             aria-hidden={isGap(row) ? "true" : undefined}
             aria-rowindex={rowIndex(row) === undefined ? undefined : rowIndex(row) + 2}
             data-even={rowIndex(row) % 2 ? "" : undefined}
@@ -481,15 +482,15 @@ export function DataTable({
           >
             {isGap(row) ? <td colspan={width} style={`block-size:${gapOf(row, model, drawn, sizes)}px`}></td> : null}
             {selectable && !isGap(row) ? (
-              <td class="afw-ui-table-select">
+              <td class={["afw-ui-table-select", classes?.select]}>
                 <Checkbox aria-label={text.selectRow(valueOf(cols[0], row))} checked={chosen.has(keyOf(row))} onCheckedChange={(on) => select([keyOf(row)], on)} />
               </td>
             ) : null}
             {(isGap(row) ? [] : cols).map((column, i) =>
               i === 0 ? (
-                <th key={column.key} scope="row" data-align={alignOf(column)} data-type={column.type}>{column.cell ? column.cell(row) : valueOf(column, row)}</th>
+                <th key={column.key} class={classes?.cell} scope="row" data-align={alignOf(column)} data-type={column.type}>{column.cell ? column.cell(row) : valueOf(column, row)}</th>
               ) : (
-                <td key={column.key} data-align={alignOf(column)} data-type={column.type}>{column.cell ? column.cell(row) : valueOf(column, row)}</td>
+                <td key={column.key} class={classes?.cell} data-align={alignOf(column)} data-type={column.type}>{column.cell ? column.cell(row) : valueOf(column, row)}</td>
               ),
             )}
           </tr>
@@ -497,7 +498,7 @@ export function DataTable({
         {blanks.map((i) => (
           <tr key={`blank-${i}`}>
             {Array.from({ length: width }, (_, c) => c).map((c) => (
-              <td key={c}>
+              <td key={c} class={classes?.cell}>
                 {i + c === 0 ? <VisuallyHidden>{text.loading}</VisuallyHidden> : null}
                 <Skeleton />
               </td>
@@ -506,14 +507,14 @@ export function DataTable({
         ))}
         {failed ? (
           <tr>
-            <td class="afw-ui-table-empty" colspan={width}>
+            <td class={["afw-ui-table-empty", classes?.empty]} colspan={width}>
               <Alert tone="danger" actions={onRetry ? <Button size="sm" onclick={retry}>{text.retry}</Button> : undefined}>{error}</Alert>
             </td>
           </tr>
         ) : null}
         {!list.length && !loading && !failed ? (
           <tr>
-            <td class="afw-ui-table-empty" colspan={width}>{empty ?? text.empty}</td>
+            <td class={["afw-ui-table-empty", classes?.empty]} colspan={width}>{empty ?? text.empty}</td>
           </tr>
         ) : null}
       </tbody>

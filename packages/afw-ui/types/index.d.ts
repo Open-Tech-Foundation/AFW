@@ -4,6 +4,8 @@
 type Child = unknown;
 type Attrs = Record<string, unknown>;
 type Component<P> = (props: P & Attrs) => Node;
+/** Your own classes for the parts inside a component. `class` is for the component itself. */
+type Classes<Part extends string> = { classes?: Partial<Record<Part, string>> };
 type Placement =
   | "bottom-start" | "bottom" | "bottom-end"
   | "top-start" | "top" | "top-end"
@@ -12,7 +14,7 @@ type Placement =
 /** What something means. A colour in the default theme, so say it in words too. */
 export type Tone = "neutral" | "accent" | "info" | "success" | "warning" | "danger";
 
-export const Button: Component<{
+export const Button: Component<Classes<"spinner"> & {
   /** How loud it is. "primary", "secondary" and "danger" are a filled accent, an outline and a filled danger. */
   variant?: "filled" | "soft" | "outline" | "ghost" | "link" | "primary" | "secondary" | "danger" | (string & {});
   tone?: Tone;
@@ -28,7 +30,7 @@ export const Button: Component<{
   children?: Child;
 }>;
 /** A square button with only an icon; `label` is its name. Takes everything `Button` does. */
-export const IconButton: Component<{
+export const IconButton: Component<Classes<"spinner"> & {
   label: string;
   variant?: "filled" | "soft" | "outline" | "ghost" | (string & {});
   tone?: Tone;
@@ -43,7 +45,7 @@ export const IconButton: Component<{
 }>;
 export const VisuallyHidden: Component<{ children?: Child }>;
 /** Actions that stay at the bottom of the window. */
-export const ActionBar: Component<{
+export const ActionBar: Component<Classes<"start" | "actions"> & {
   /** Names the group. */
   label: string;
   /** What the actions are about: "3 selected". */
@@ -75,13 +77,13 @@ interface DialogCloseButton {
   /** Its name for screen readers. Default "Close". */
   closeLabel?: string;
 }
-export const DialogContent: Component<DialogCloseButton & {
+export const DialogContent: Component<Classes<"close"> & DialogCloseButton & {
   /** How it may be dismissed: "any" adds click outside; "none" only by its buttons. */
   closedby?: "any" | "closerequest" | "none";
   children?: Child;
 }>;
 /** In a `Dialog`, in place of `DialogContent`: a modal panel along one edge. */
-export const DrawerContent: Component<DialogCloseButton & {
+export const DrawerContent: Component<Classes<"close"> & DialogCloseButton & {
   side?: "start" | "end" | "top" | "bottom";
   /** Default "any": a press outside closes it too. */
   closedby?: "any" | "closerequest" | "none";
@@ -100,10 +102,10 @@ export const Popover: Component<{
   children?: Child;
 }>;
 export const PopoverTrigger: Component<ButtonLook & { children?: Child }>;
-export const PopoverContent: Component<{ placement?: Placement; mode?: "auto" | "manual"; /** Points at the trigger. */ arrow?: boolean; children?: Child }>;
+export const PopoverContent: Component<Classes<"arrow" | "body"> & { placement?: Placement; mode?: "auto" | "manual"; /** Points at the trigger. */ arrow?: boolean; children?: Child }>;
 export const PopoverClose: Component<ButtonLook & { children?: Child }>;
 
-export const Tooltip: Component<{
+export const Tooltip: Component<Classes<"anchor" | "arrow"> & {
   content: Child;
   placement?: Placement;
   /** Hover delay in ms before it opens (fallback path; native uses `interest-delay`). */
@@ -117,7 +119,7 @@ export const Tooltip: Component<{
 export const ButtonGroup: Component<{ label: string; children?: Child }>;
 /** An action, and beside it a menu of others like it. */
 export const SplitButton: Component<
-  ButtonLook & {
+  Classes<"root" | "arrow" | "spinner" | "popup"> & ButtonLook & {
     /** The `MenuItem`s. */
     menu: Child;
     /** Names the menu's button, such as "More ways to save". */
@@ -133,8 +135,8 @@ export const SplitButton: Component<
 
 export const Menu: Component<{ children?: Child }>;
 export const MenuTrigger: Component<ButtonLook & { children?: Child }>;
-export const MenuContent: Component<{ placement?: Placement; children?: Child }>;
-export const MenuItem: Component<{
+export const MenuContent: Component<Classes<"popup"> & { placement?: Placement; children?: Child }>;
+export const MenuItem: Component<Classes<"icon" | "text" | "label" | "description" | "shortcut"> & {
   /** A destination: renders a link that still opens in a new tab and works without script. */
   href?: string;
   disabled?: boolean;
@@ -150,7 +152,7 @@ export const MenuItem: Component<{
   onSelect?: (event: Event) => void;
   children?: Child;
 }>;
-export const MenuCheckboxItem: Component<{
+export const MenuCheckboxItem: Component<Classes<"icon" | "text" | "label" | "description" | "shortcut"> & {
   checked?: boolean;
   disabled?: boolean;
   /** An icon before the name. */
@@ -163,9 +165,9 @@ export const MenuCheckboxItem: Component<{
   children?: Child;
 }>;
 /** Items under a title. */
-export const MenuGroup: Component<{ label: string; children?: Child }>;
-export const MenuRadioGroup: Component<{ label: string; value?: string; onValueChange?: (value: string) => void; children?: Child }>;
-export const MenuRadioItem: Component<{
+export const MenuGroup: Component<Classes<"heading"> & { label: string; children?: Child }>;
+export const MenuRadioGroup: Component<Classes<"heading"> & { label: string; value?: string; onValueChange?: (value: string) => void; children?: Child }>;
+export const MenuRadioItem: Component<Classes<"icon" | "text" | "label" | "description" | "shortcut"> & {
   value: string;
   disabled?: boolean;
   /** An icon before the name. */
@@ -179,7 +181,7 @@ export const MenuRadioItem: Component<{
 export const MenuSeparator: Component<{}>;
 /** A menu inside a menu: wraps a `MenuSubTrigger` and its `MenuContent`. */
 export const MenuSub: Component<{ children?: Child }>;
-export const MenuSubTrigger: Component<{
+export const MenuSubTrigger: Component<Classes<"icon" | "text" | "label" | "description"> & {
   disabled?: boolean;
   /** An icon before the name. */
   icon?: Child;
@@ -207,7 +209,7 @@ export const Tabs: Component<{
   children?: Child;
 }>;
 export const TabList: Component<{ children?: Child }>;
-export const Tab: Component<{
+export const Tab: Component<Classes<"icon" | "count"> & {
   value: string;
   disabled?: boolean;
   icon?: Child;
@@ -218,7 +220,7 @@ export const Tab: Component<{
 export const TabPanel: Component<{ value: string; children?: Child }>;
 
 export const Accordion: Component<{ type?: "single" | "multiple"; variant?: "line" | "boxed" | (string & {}); children?: Child }>;
-export const AccordionItem: Component<{ summary: Child; open?: boolean; onOpenChange?: (open: boolean) => void; children?: Child }>;
+export const AccordionItem: Component<Classes<"summary" | "content"> & { summary: Child; open?: boolean; onOpenChange?: (open: boolean) => void; children?: Child }>;
 
 /** A part of the page that a button shows and hides. */
 export const Collapsible: Component<{ open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; disabled?: boolean; children?: Child }>;
@@ -226,10 +228,10 @@ export const CollapsibleTrigger: Component<ButtonLook & { children?: Child }>;
 export const CollapsibleContent: Component<{ children?: Child }>;
 
 /** A label, a description and an error for one control. Leave out `label` for a control that has its own. */
-export const Field: Component<{ label?: Child; description?: Child; error?: Child; required?: boolean; children?: Child }>;
+export const Field: Component<Classes<"label" | "description" | "error"> & { label?: Child; description?: Child; error?: Child; required?: boolean; children?: Child }>;
 type ControlVariant = "outline" | "filled" | (string & {});
 /** A one-time code: one input, drawn as boxes. */
-export const OtpField: Component<{
+export const OtpField: Component<Classes<"root" | "boxes" | "box"> & {
   value?: string;
   /** How many characters. Default 6. */
   length?: number;
@@ -241,9 +243,9 @@ export const OtpField: Component<{
 }>;
 export const TextField: Component<{ value?: string; type?: string; variant?: ControlVariant; onValueChange?: (value: string) => void }>;
 /** A unit, icon, button or small `Select` (a country) inside a control's frame. Text is read with the control. */
-export const InputGroup: Component<{ start?: Child; end?: Child; children?: Child }>;
+export const InputGroup: Component<Classes<"affix"> & { start?: Child; end?: Child; children?: Child }>;
 /** A password with a button that shows it. */
-export const PasswordField: Component<{
+export const PasswordField: Component<Classes<"affix" | "toggle" | "slash"> & {
   value?: string;
   variant?: ControlVariant;
   onValueChange?: (value: string) => void;
@@ -266,7 +268,7 @@ export const MaskField: Component<{
   onComplete?: (value: string, typed: string) => void;
 }>;
 /** A score in stars, to give or, with `readonly`, to show. */
-export const Rating: Component<{
+export const Rating: Component<Classes<"root" | "stars" | "row" | "star"> & {
   /** 0 is none given. */
   value?: number;
   defaultValue?: number;
@@ -286,7 +288,7 @@ export const Rating: Component<{
   onValueChange?: (value: number) => void;
 }>;
 /** A quantity, typed or stepped. `onValueChange` gets `null` while there is no number. */
-export const NumberField: Component<{
+export const NumberField: Component<Classes<"root" | "affix" | "steps"> & {
   value?: number | null;
   min?: number;
   max?: number;
@@ -303,7 +305,7 @@ export const NumberField: Component<{
   onValueChange?: (value: number | null) => void;
 }>;
 /** A value picked from a range. */
-export const Slider: Component<{
+export const Slider: Component<Classes<"root" | "value"> & {
   value?: number;
   min?: number;
   max?: number;
@@ -318,7 +320,7 @@ export const Slider: Component<{
   onValueCommit?: (value: number) => void;
 }>;
 /** A low and a high value on one track. */
-export const RangeSlider: Component<{
+export const RangeSlider: Component<Classes<"pair" | "rail" | "input" | "value"> & {
   /** `[low, high]`. The whole range without one. */
   value?: [number, number] | null;
   min?: number;
@@ -339,7 +341,7 @@ export const RangeSlider: Component<{
   onValueCommit?: (value: [number, number]) => void;
 }>;
 export const Textarea: Component<{ value?: string; variant?: ControlVariant; onValueChange?: (value: string) => void }>;
-export const Checkbox: Component<{ checked?: boolean; indeterminate?: boolean; onCheckedChange?: (checked: boolean) => void; children?: Child }>;
+export const Checkbox: Component<Classes<"root" | "label"> & { checked?: boolean; indeterminate?: boolean; onCheckedChange?: (checked: boolean) => void; children?: Child }>;
 interface ToggleGroupProps {
   /** Names the group. Leave it out inside a `Field`. */
   label?: string;
@@ -356,7 +358,7 @@ export const ToggleGroup: Component<
       | { multiple: true; value?: string[]; onValueChange?: (value: string[]) => void }
     )
 >;
-export const ToggleItem: Component<{
+export const ToggleItem: Component<Classes<"root" | "face"> & {
   value: string;
   /** Names an item that is only an icon. */
   label?: string;
@@ -364,7 +366,7 @@ export const ToggleItem: Component<{
   children?: Child;
 }>;
 /** Several `Checkbox value="…"` under one label. `value` lists the chosen values. */
-export const CheckboxGroup: Component<{
+export const CheckboxGroup: Component<Classes<"label" | "description" | "error"> & {
   label: Child;
   name?: string;
   value?: string[];
@@ -373,7 +375,7 @@ export const CheckboxGroup: Component<{
   onValueChange?: (value: string[]) => void;
   children?: Child;
 }>;
-export const Switch: Component<{
+export const Switch: Component<Classes<"root" | "icon" | "label"> & {
   checked?: boolean;
   /** Visible state words inside the track (default "On" / "Off"); translate them here. */
   onLabel?: string;
@@ -384,7 +386,7 @@ export const Switch: Component<{
   onCheckedChange?: (checked: boolean) => void;
   children?: Child;
 }>;
-export const RadioGroup: Component<{
+export const RadioGroup: Component<Classes<"label" | "description" | "error"> & {
   label: Child;
   name?: string;
   value?: string;
@@ -393,8 +395,8 @@ export const RadioGroup: Component<{
   onValueChange?: (value: string) => void;
   children?: Child;
 }>;
-export const Radio: Component<{ value: string; children?: Child }>;
-export const Select: Component<{
+export const Radio: Component<Classes<"root" | "label"> & { value: string; children?: Child }>;
+export const Select: Component<Classes<"body" | "icon" | "text" | "label" | "description"> & {
   /** The options, instead of `<option>`s as children. Icons and descriptions show where the browser can draw them. */
   options?: ListOption[];
   /** Shown until one is chosen. */
@@ -429,7 +431,7 @@ export type Command = Exclude<ListOption, string> & {
   onSelect?: (value: string, option: Command) => void;
 };
 /** The actions of an app behind one search field. */
-export const CommandPalette: Component<{
+export const CommandPalette: Component<Classes<"body" | "field" | "input" | "list" | "group" | "heading" | "option" | "shortcut" | "empty" | "icon" | "text" | "label" | "description"> & {
   options: (string | Command)[];
   open?: boolean;
   defaultOpen?: boolean;
@@ -449,7 +451,7 @@ export const CommandPalette: Component<{
   emptyText?: string;
   resultsText?: (count: number) => string;
 }>;
-export const Combobox: Component<{
+export const Combobox: Component<Classes<"root" | "end" | "popup" | "list" | "group" | "heading" | "option" | "empty" | "icon" | "text" | "label" | "description" | "clear"> & {
   options: ComboboxOption[];
   value?: string;
   /** The initial value when uncontrolled. */
@@ -484,7 +486,7 @@ interface ListboxProps {
 }
 /** A list to choose from that is always in sight. */
 export const Listbox: Component<
-  ListboxProps &
+  Classes<"group" | "heading" | "option" | "label" | "icon" | "text" | "description"> & ListboxProps &
     (
       | { multiple?: false; value?: string | null; defaultValue?: string; onValueChange?: (value: string) => void }
       | { multiple: true; value?: string[]; defaultValue?: string[]; onValueChange?: (value: string[]) => void }
@@ -536,7 +538,7 @@ interface DateFieldProps extends DateLimits {
 }
 /** A month to pick a day from, or with `range`, a range of days. */
 export const Calendar: Component<
-  DateLimits & {
+  Classes<"month" | "head" | "turn" | "title" | "select" | "grid" | "cell" | "day"> & DateLimits & {
     /** How many months to show side by side. */
     months?: number;
   } & (
@@ -546,7 +548,7 @@ export const Calendar: Component<
 >;
 /** The browser's date input with a calendar beside it. */
 export const DatePicker: Component<
-  DateFieldProps & {
+  Classes<"root" | "inputs" | "button" | "popup" | "month" | "head" | "turn" | "title" | "select" | "grid" | "cell" | "day"> & DateFieldProps & {
     value?: string | null;
     /** The initial date when uncontrolled. */
     defaultValue?: string | null;
@@ -554,7 +556,7 @@ export const DatePicker: Component<
   }
 >;
 /** The browser's date and time input, with a calendar and a list of times beside it. Values are text, "2026-12-23T14:30". */
-export const DateTimePicker: Component<{
+export const DateTimePicker: Component<Classes<"root" | "inputs" | "button" | "popup" | "panel" | "times" | "list" | "month" | "head" | "turn" | "title" | "select" | "grid" | "cell" | "day" | "group" | "heading" | "option" | "label" | "icon" | "text" | "description"> & {
   value?: string | null;
   defaultValue?: string | null;
   onValueChange?: (value: string | null) => void;
@@ -577,7 +579,7 @@ export const DateTimePicker: Component<{
   labels?: DateLabels & { chooseTime?: string };
 }>;
 /** The browser's time input with a list of times beside it. Times are text, "14:30". */
-export const TimePicker: Component<{
+export const TimePicker: Component<Classes<"root" | "inputs" | "button" | "popup" | "list" | "group" | "heading" | "option" | "label" | "icon" | "text" | "description"> & {
   value?: string | null;
   defaultValue?: string | null;
   onValueChange?: (value: string | null) => void;
@@ -596,7 +598,7 @@ export const TimePicker: Component<{
 }>;
 /** Two date inputs that share a calendar. */
 export const DateRangePicker: Component<
-  DateFieldProps & {
+  Classes<"root" | "inputs" | "button" | "popup" | "dash" | "month" | "head" | "turn" | "title" | "select" | "grid" | "cell" | "day"> & DateFieldProps & {
     value?: DateRange | null;
     defaultValue?: DateRange;
     onValueChange?: (value: DateRange) => void;
@@ -606,7 +608,7 @@ export const DateRangePicker: Component<
   }
 >;
 /** Choose or drop files. Your app does the uploading and reports it with `status`. */
-export const FileUpload: Component<{
+export const FileUpload: Component<Classes<"root" | "drop" | "icon" | "prompt" | "hint" | "rejected" | "error" | "files" | "file" | "info" | "name" | "meta" | "done" | "retry" | "remove" | "thumb"> & {
   value?: File[];
   onValueChange?: (files: File[]) => void;
   /** Files that didn't pass `accept`, `maxSize` or `maxFiles`. They are listed with the reason. */
@@ -639,7 +641,7 @@ export const FileUpload: Component<{
   };
 }>;
 /** Several options from a list that filters as you type; the chosen ones show as tags. */
-export const MultiSelect: Component<{
+export const MultiSelect: Component<Classes<"root" | "box" | "tags" | "tag" | "tagIcon" | "tagLabel" | "tagRemove" | "end" | "popup" | "list" | "group" | "heading" | "option" | "empty" | "icon" | "text" | "label" | "description" | "clear"> & {
   options: ComboboxOption[];
   value?: string[];
   /** The initial values when uncontrolled. */
@@ -674,7 +676,7 @@ type Size = "sm" | "md" | "lg";
 /** Work of unknown length. `label=""` hides it from screen readers, beside text that says it. */
 export const Spinner: Component<{ label?: string; size?: Size; tone?: Tone }>;
 /** Without a `value` it is indeterminate. `valueText` replaces the percentage. */
-export const Progress: Component<{
+export const Progress: Component<Classes<"head" | "value" | "bar"> & {
   label: string;
   value?: number;
   max?: number;
@@ -684,7 +686,7 @@ export const Progress: Component<{
   tone?: Tone;
 }>;
 /** The same in a ring. Without a `value` it turns. */
-export const CircularProgress: Component<{
+export const CircularProgress: Component<Classes<"native" | "svg" | "track" | "fill" | "middle"> & {
   /** Its name for screen readers; it isn't shown. */
   label: string;
   value?: number;
@@ -698,7 +700,7 @@ export const CircularProgress: Component<{
   children?: Child;
 }>;
 /** An amount in a known range; `low`, `high` and `optimum` pick the good, fair or poor look. */
-export const Meter: Component<{
+export const Meter: Component<Classes<"head" | "value" | "bar"> & {
   label: string;
   value?: number;
   min?: number;
@@ -710,7 +712,7 @@ export const Meter: Component<{
   hideLabel?: boolean;
   size?: Size;
 }>;
-export const Skeleton: Component<{
+export const Skeleton: Component<Classes<"part"> & {
   shape?: "text" | "block" | "circle";
   /** Rows of text; the last is shorter. */
   lines?: number;
@@ -725,7 +727,7 @@ export const Badge: Component<{
   children?: Child;
 }>;
 /** Something the user added and can take away, such as a filter. */
-export const Chip: Component<{
+export const Chip: Component<Classes<"start" | "label" | "remove"> & {
   tone?: Tone;
   variant?: "soft" | "filled" | "outline" | (string & {});
   size?: "sm" | "md";
@@ -740,7 +742,7 @@ export const Chip: Component<{
 }>;
 /** Chips under one name. Keeps keyboard focus when one is removed. */
 export const ChipGroup: Component<{ label: string; children?: Child }>;
-export const Alert: Component<{
+export const Alert: Component<Classes<"busy" | "spinner" | "icon" | "body" | "title" | "message" | "actions" | "close"> & {
   tone?: Tone;
   variant?: "soft" | "filled" | "outline" | (string & {});
   /** A spinner in place of the sign, for something under way. */
@@ -753,7 +755,7 @@ export const Alert: Component<{
   dismissLabel?: string;
   children?: Child;
 }>;
-export const EmptyState: Component<{
+export const EmptyState: Component<Classes<"icon" | "description" | "actions"> & {
   title: Child;
   description?: Child;
   icon?: Child;
@@ -762,7 +764,7 @@ export const EmptyState: Component<{
   children?: Child;
 }>;
 /** A picture, or the initials of `name` without one. */
-export const Avatar: Component<{
+export const Avatar: Component<Classes<"frame" | "status" | "badge" | "image" | "initials"> & {
   name: string;
   src?: string;
   size?: "xs" | Size | "xl";
@@ -777,7 +779,7 @@ export const Avatar: Component<{
 }>;
 export type AvatarStatus = "online" | "away" | "busy" | "offline";
 /** A few people together, and how many more there are. */
-export const AvatarGroup: Component<{
+export const AvatarGroup: Component<Classes<"avatar" | "more" | "frame" | "status" | "badge" | "image" | "initials"> & {
   items: { id?: string | number; name: string; src?: string; tone?: Tone; status?: AvatarStatus }[];
   /** How many to show. Default 4. */
   max?: number;
@@ -789,7 +791,7 @@ export const AvatarGroup: Component<{
 }>;
 /** What happened, in order. */
 export const Timeline: Component<{ label?: string; children?: Child }>;
-export const TimelineItem: Component<{
+export const TimelineItem: Component<Classes<"marker" | "body" | "head" | "title" | "time" | "content"> & {
   title: Child;
   time?: Child;
   /** The time for machines: "2026-12-29T14:05". */
@@ -812,7 +814,7 @@ export const QRCode: Component<{
 /** The look of a table's header. For other colors set `--afw-ui-table-head` and `--afw-ui-table-head-ink`. */
 type TableHead = "dark" | "accent" | "subtle" | (string & {});
 /** Native table rows as children; `data-align="end"` on a cell for numbers. */
-export const Table: Component<{
+export const Table: Component<Classes<"region" | "caption"> & {
   caption: Child;
   hideCaption?: boolean;
   variant?: "line" | "striped" | "grid" | (string & {});
@@ -848,7 +850,7 @@ export type DataTableColumn<Row = any> = {
   resizable?: boolean;
 };
 /** Rows of data with sortable columns and row selection. The first column names its row. */
-export const DataTable: Component<{
+export const DataTable: Component<Classes<"bar" | "selection" | "actions" | "columns" | "select" | "sort" | "label" | "sortIcon" | "resize" | "steps" | "empty" | "region" | "caption" | "header" | "row" | "cell"> & {
   caption: Child;
   hideCaption?: boolean;
   columns: DataTableColumn[];
@@ -926,7 +928,7 @@ export const Text: Component<{
 export const TextLink: Component<{ href: string; external?: boolean; newTabLabel?: string; children?: Child }>;
 export const Code: Component<{ children?: Child }>;
 /** `keys={["Ctrl", "K"]}`: one <kbd> per key, joined by `separator`; otherwise `children`. */
-export const Kbd: Component<{ keys?: string[]; separator?: string; children?: Child }>;
+export const Kbd: Component<Classes<"step" | "separator" | "key"> & { keys?: string[]; separator?: string; children?: Child }>;
 export const CodeBlock: Component<{ label?: string; language?: string; children?: Child }>;
 
 type Space = "xs" | "sm" | "md" | "lg" | "xl";
@@ -987,7 +989,7 @@ interface TreeViewProps {
 }
 /** Things inside things. To change it change `items`, with `reactive()` or `updateTreeItem()`. */
 export const TreeView: Component<
-  TreeViewProps &
+  Classes<"row" | "arrow" | "box" | "label" | "retry"> & TreeViewProps &
     (
       | { multiple?: false; selected?: string | null; defaultSelected?: string; onSelectedChange?: (id: string) => void }
       | { multiple: true; /** Ticked leaves; a folder's id stands for all in it. */ selected?: string[]; defaultSelected?: string[]; onSelectedChange?: (ids: string[]) => void }
@@ -1027,7 +1029,7 @@ export const Surface: Component<{
 export const AspectRatio: Component<{ /** A number or "16 / 9" (the default). */ ratio?: number | string; fit?: "cover" | "contain"; children?: Child }>;
 export const Divider: Component<{ /** "vertical" stands between things in a row. */ orientation?: "horizontal" | "vertical" }>;
 
-export const AppShell: Component<{
+export const AppShell: Component<Classes<"skipLink"> & {
   /** Below this width — a breakpoint name or a CSS length — the sidebar is a drawer. Default "lg". */
   drawerBelow?: Breakpoint | (string & {});
   /** Whether the sidebar is a strip of icons (wide layout only). Pair with `onCollapsedChange`. */
@@ -1040,24 +1042,24 @@ export const AppShell: Component<{
   children?: Child;
 }>;
 export const AppShellHeader: Component<{ children?: Child }>;
-export const AppShellMenuButton: Component<{ label?: string }>;
-export const AppShellSidebar: Component<{ label?: string; children?: Child }>;
+export const AppShellMenuButton: Component<Classes<"icon"> & { label?: string }>;
+export const AppShellSidebar: Component<Classes<"tooltip"> & { label?: string; children?: Child }>;
 /** Stays at the bottom of the sidebar while the navigation scrolls. */
 export const AppShellSidebarFooter: Component<{ children?: Child }>;
 /** Collapses the sidebar to its icons and back. Not shown while the sidebar is a drawer. */
-export const AppShellCollapseButton: Component<{ collapseLabel?: string; expandLabel?: string }>;
+export const AppShellCollapseButton: Component<Classes<"icon" | "arrow" | "text"> & { collapseLabel?: string; expandLabel?: string }>;
 export const AppShellMain: Component<{ children?: Child }>;
 
 /**
  * The bar at the top of a site. Its links are a row while they fit on one line, and behind a
  * "Menu" button when they don't.
  */
-export const NavBar: Component<{ /** Stay at the top of the window while the page scrolls. */ sticky?: boolean; children?: Child }>;
+export const NavBar: Component<Classes<"row"> & { /** Stay at the top of the window while the page scrolls. */ sticky?: boolean; children?: Child }>;
 export const NavBarBrand: Component<{ /** Default "/". */ href?: string; children?: Child }>;
-export const NavBarLinks: Component<{ /** Names the navigation. */ label?: string; /** The button's text. */ menuLabel?: string; children?: Child }>;
-export const NavBarLink: Component<{ href: string; exact?: boolean; /** A second line, inside a `NavBarMenu`. */ description?: Child; children?: Child }>;
+export const NavBarLinks: Component<Classes<"toggle" | "icon" | "list" | "items"> & { /** Names the navigation. */ label?: string; /** The button's text. */ menuLabel?: string; children?: Child }>;
+export const NavBarLink: Component<Classes<"item" | "text" | "description"> & { href: string; exact?: boolean; /** A second line, inside a `NavBarMenu`. */ description?: Child; children?: Child }>;
 /** Links behind a button. Hover shows them, a click keeps them open. */
-export const NavBarMenu: Component<{
+export const NavBarMenu: Component<Classes<"item" | "text" | "sub" | "subItems" | "aside"> & {
   label: Child;
   /** Put its links side by side. */
   columns?: number;
@@ -1066,7 +1068,7 @@ export const NavBarMenu: Component<{
   children?: Child;
 }>;
 /** `NavBarLink`s and `NavBarMenu`s in a row, without the bar. */
-export const NavigationMenu: Component<{ label?: string; children?: Child }>;
+export const NavigationMenu: Component<Classes<"items"> & { label?: string; children?: Child }>;
 export const NavBarActions: Component<{ children?: Child }>;
 
 /** Areas with lines between them that can be moved. Put a `ResizeHandle` between two panels. */
@@ -1077,7 +1079,7 @@ export const ResizablePanels: Component<{
   onSizesChange?: (sizes: number[]) => void;
   children?: Child;
 }>;
-export const ResizablePanel: Component<{
+export const ResizablePanel: Component<Classes<"root"> & {
   /** A percentage, or a CSS length. Without one it takes what is left; 0 starts closed. */
   defaultSize?: number | string;
   /** Default 10 (percent). */
@@ -1089,10 +1091,10 @@ export const ResizablePanel: Component<{
   label?: string;
   children?: Child;
 }>;
-export const ResizeHandle: Component<{ label?: string; /** Show a small handle on the line. */ grip?: boolean }>;
+export const ResizeHandle: Component<Classes<"divider" | "grip" | "steps"> & { label?: string; /** Show a small handle on the line. */ grip?: boolean }>;
 
 /** A long list that draws only the rows near what is in view. Rows can have any height. */
-export const VirtualList: Component<{
+export const VirtualList: Component<Classes<"rows" | "row" | "more"> & {
   items: any[];
   /** What makes an item itself: a property's name or a function. Default: its position. */
   itemKey?: string | ((item: any, index: number) => string | number);
@@ -1115,8 +1117,8 @@ export const VirtualList: Component<{
   children?: Child;
 }>;
 
-export const SideNav: Component<{ label?: string; children?: Child }>;
-export const SideNavItem: Component<{
+export const SideNav: Component<Classes<"list"> & { label?: string; children?: Child }>;
+export const SideNavItem: Component<Classes<"entry" | "icon" | "text" | "badge"> & {
   href: string;
   exact?: boolean;
   /** Shown before the text, and alone in a collapsed sidebar. */
@@ -1125,10 +1127,10 @@ export const SideNavItem: Component<{
   badge?: Child;
   children?: Child;
 }>;
-export const SideNavGroup: Component<{ label: Child; icon?: Child; open?: boolean; children?: Child }>;
+export const SideNavGroup: Component<Classes<"entry" | "label" | "icon" | "text" | "list"> & { label: Child; icon?: Child; open?: boolean; children?: Child }>;
 /** Items under a title. */
-export const SideNavSection: Component<{ title: Child; children?: Child }>;
-export const PageHeader: Component<{ title: Child; description?: Child; children?: Child }>;
+export const SideNavSection: Component<Classes<"title" | "list"> & { title: Child; children?: Child }>;
+export const PageHeader: Component<Classes<"text" | "title" | "description" | "actions"> & { title: Child; description?: Child; children?: Child }>;
 export interface StepperStep {
   label: Child;
   description?: Child;
@@ -1138,7 +1140,7 @@ export interface StepperStep {
   skipped?: boolean;
 }
 /** Where someone is in a task of several steps. */
-export const Stepper: Component<{
+export const Stepper: Component<Classes<"list" | "step" | "body" | "now" | "label" | "note" | "marker" | "skip" | "text"> & {
   steps: StepperStep[];
   /** Counts from 1; one past the last means all are done. */
   step?: number;
@@ -1150,13 +1152,13 @@ export const Stepper: Component<{
   /** Makes the steps buttons. */
   onStepChange?: (step: number) => void;
 }>;
-export const Breadcrumbs: Component<{
+export const Breadcrumbs: Component<Classes<"list" | "item" | "more" | "hidden" | "hiddenList" | "hiddenLink" | "link"> & {
   items: { label: Child; href: string }[];
   label?: string;
   /** Default true: a trail that doesn't fit shows the first and last two, and "…" for the rest. */
   collapse?: boolean;
 }>;
-export const Pagination: Component<{
+export const Pagination: Component<Classes<"size" | "list" | "prev" | "gap" | "next" | "link"> & {
   page: number;
   pageCount: number;
   onPageChange?: (page: number) => void;
@@ -1181,11 +1183,13 @@ export interface ToastOptions {
   tone?: "info" | "success" | "warning" | "danger";
   /** Dismiss after this many ms (paused while the pointer or focus is inside). Default: until closed. */
   duration?: number;
+  /** Your own class for this toast. */
+  class?: string;
 }
 export type ToastPosition =
   | "top-start" | "top-center" | "top-end"
   | "bottom-start" | "bottom-center" | "bottom-end";
-export const Toaster: Component<{ label?: string; closeLabel?: string; /** Where the toasts show. Default: "bottom-end". */ position?: ToastPosition }>;
+export const Toaster: Component<Classes<"list" | "toast" | "body" | "title" | "message" | "close"> & { label?: string; closeLabel?: string; /** Where the toasts show. Default: "bottom-end". */ position?: ToastPosition }>;
 export function toast(message: string, options?: ToastOptions): number;
 export function dismissToast(id: number): void;
 export function clearToasts(): void;
@@ -1202,7 +1206,7 @@ export interface ConfirmOptions {
   onConfirm?: () => unknown;
 }
 /** Shows the questions `confirm()` asks. Put one in the root layout. */
-export const Confirmer: Component<{ confirmLabel?: string; cancelLabel?: string; errorLabel?: string }>;
+export const Confirmer: Component<Classes<"title" | "description" | "actions" | "cancel" | "accept" | "spinner" | "label" | "error"> & { confirmLabel?: string; cancelLabel?: string; errorLabel?: string }>;
 /** Ask a question: `true` when confirmed, `false` for Cancel or Esc. */
 export function confirm(options: string | ConfirmOptions): Promise<boolean>;
 

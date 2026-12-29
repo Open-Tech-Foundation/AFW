@@ -10,8 +10,8 @@ platform's own dialog, popover and form controls.
   server HTML where the browser supports invoker commands.
 - **Own fallbacks, no polyfills:** where a feature is missing, a small built-in fallback
   takes over (positioning, arrow-key groups, hover hints, light dismiss, invokers, switch).
-- **Headless:** nothing is drawn. Style the `.afw-ui-*` part classes and the ARIA/`data-*`
-  state, or use [`@opentf/afw-ui-theme`](../afw-ui-theme).
+- **Headless:** nothing is drawn. Use [`@opentf/afw-ui-theme`](../afw-ui-theme), or your own look:
+  every part takes your classes, so Tailwind alone will do ([STYLING.md](./STYLING.md)).
 - **Server-rendered:** stable ids (`$id()`), context across parts, attributes forwarded
   with `...rest` — in SSG/SSR as on the client.
 
@@ -24,6 +24,14 @@ pnpm add @opentf/afw-ui @opentf/afw-ui-theme
 ```css
 /* app stylesheet */
 @import "@opentf/afw-ui-theme";
+```
+
+Or with your own design, in Tailwind classes ([how, and every part's name](./STYLING.md)):
+
+```css
+@layer theme, base, afw-ui, components, utilities;
+@import "tailwindcss";
+@import "@opentf/afw-ui/layout.css";
 ```
 
 ## Use
