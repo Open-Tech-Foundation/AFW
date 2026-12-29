@@ -36,6 +36,8 @@ export { Rating } from "./components/Rating.jsx";
 export { NumberField, RangeSlider, Slider } from "./components/Number.jsx";
 export { Checkbox, CheckboxGroup, Switch, RadioGroup, Radio, Select } from "./components/Choice.jsx";
 export { ToggleGroup, ToggleItem } from "./components/Toggle.jsx";
+export { ButtonGroup, SplitButton } from "./components/ButtonGroup.jsx";
+export { CommandPalette } from "./components/CommandPalette.jsx";
 export { Combobox } from "./components/Combobox.jsx";
 export { Listbox } from "./components/Listbox.jsx";
 export { Calendar } from "./components/Calendar.jsx";

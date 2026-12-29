@@ -113,6 +113,24 @@ export const Tooltip: Component<{
   children?: Child;
 }>;
 
+/** Buttons drawn as one, named by `label`. */
+export const ButtonGroup: Component<{ label: string; children?: Child }>;
+/** An action, and beside it a menu of others like it. */
+export const SplitButton: Component<
+  ButtonLook & {
+    /** The `MenuItem`s. */
+    menu: Child;
+    /** Names the menu's button, such as "More ways to save". */
+    menuLabel?: string;
+    placement?: Placement;
+    disabled?: boolean;
+    loading?: boolean;
+    /** Runs for the button, not for the menu's items. */
+    onSelect?: (event: Event) => void;
+    children?: Child;
+  }
+>;
+
 export const Menu: Component<{ children?: Child }>;
 export const MenuTrigger: Component<ButtonLook & { children?: Child }>;
 export const MenuContent: Component<{ placement?: Placement; children?: Child }>;
@@ -393,6 +411,35 @@ export type ListOption =
       disabled?: boolean;
     };
 export type ComboboxOption = ListOption;
+
+export type Command = Exclude<ListOption, string> & {
+  /** Shown at the end, such as "Ctrl+N". Listen for the keys yourself. */
+  shortcut?: string;
+  /** Goes there when chosen. */
+  href?: string;
+  onSelect?: (value: string, option: Command) => void;
+};
+/** The actions of an app behind one search field. */
+export const CommandPalette: Component<{
+  options: (string | Command)[];
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Runs for every choice, after the palette closed. */
+  onSelect?: (value: string, option: Command) => void;
+  /** The letter that opens it with Ctrl, or ⌘ on a Mac. Default "k"; `false` for none. */
+  hotkey?: string | false;
+  /** Its name for screen readers. */
+  label?: string;
+  placeholder?: string;
+  /** Filter `options` by the text. Default true. */
+  filter?: boolean;
+  loading?: boolean;
+  /** Each change to the text, and "" when it opens. */
+  onInputChange?: (text: string) => void;
+  emptyText?: string;
+  resultsText?: (count: number) => string;
+}>;
 export const Combobox: Component<{
   options: ComboboxOption[];
   value?: string;
@@ -1163,6 +1210,12 @@ export interface UITexts {
   dismiss?: string;
   /** Notifications */
   notifications?: string;
+  /** More options */
+  moreOptions?: string;
+  /** Commands */
+  commands?: string;
+  /** Search commands */
+  searchCommands?: string;
   /** Skip to content */
   skipToContent?: string;
   /** Menu */

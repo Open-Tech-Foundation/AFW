@@ -2,7 +2,7 @@
 // clicks (new tab, download), other buttons, `target`, other origins and MPA mode stay
 // with the browser. The kit renders plain <a> so `aria-current` can follow the route.
 
-import { router, shouldInterceptNav } from "@opentf/afw";
+import { localizePath, router, shouldInterceptNav } from "@opentf/afw";
 
 /** A path in this app ("/…", not "//host"): it follows the locale and navigates on the client. */
 export const isAppPath = (href) => typeof href === "string" && href.startsWith("/") && !href.startsWith("//");
@@ -15,6 +15,13 @@ export function navigateOnClick(event) {
   if (new URL(a.href).origin !== location.origin || !shouldInterceptNav()) return;
   event.preventDefault();
   router.push(a.getAttribute("href"));
+}
+
+/** Go to `href` from script, as a click on a link would. */
+export function visit(href) {
+  const to = isAppPath(href) ? localizePath(href) : href;
+  if (isAppPath(href) && shouldInterceptNav()) router.push(to);
+  else location.assign(to);
 }
 
 /** Whether `href` is the current page: the same path, or (unless `exact`) an ancestor of it. */

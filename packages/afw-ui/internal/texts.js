@@ -30,6 +30,9 @@ export const TEXTS = {
   confirmFailed: "That didn't work. Try again.",
   dismiss: "Dismiss",
   notifications: "Notifications",
+  moreOptions: "More options",
+  commands: "Commands",
+  searchCommands: "Search commands",
   // Navigation and layout
   skipToContent: "Skip to content",
   menu: "Menu",

@@ -426,7 +426,7 @@ export function MenuContent({ placement, children, ...rest }) {
 
 // "Ctrl+Shift+S" as `aria-keyshortcuts` writes it: "Control+Shift+S".
 const KEYS = { ctrl: "Control", cmd: "Meta", "⌘": "Meta", "⌃": "Control", option: "Alt", opt: "Alt", "⌥": "Alt", "⇧": "Shift", esc: "Escape", del: "Delete" };
-const ariaKeys = (shortcut) => shortcut?.split(/\+(?=.)/).map((k) => KEYS[k.trim().toLowerCase()] ?? k.trim()).join("+");
+export const ariaKeys = (shortcut) => shortcut?.split(/\+(?=.)/).map((k) => KEYS[k.trim().toLowerCase()] ?? k.trim()).join("+");
 
 // What is in an item. The shortcut is not part of its name: `aria-keyshortcuts` tells it.
 function ItemBody({ icon, description, shortcut, children }) {

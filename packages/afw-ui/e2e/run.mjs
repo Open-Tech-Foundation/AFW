@@ -201,7 +201,7 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `window.__afwDataReady === true`
         : path === "/status/"
         ? `window.__afwStatusReady === true`
-        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/", "/options/"].includes(path)
+        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/", "/options/", "/commands/"].includes(path)
         ? `window.__afwReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
@@ -3465,9 +3465,91 @@ try {
     check(rtl, "right to left, the clear button is at the left");
   }
 
+  {
+    console.log("\n▶ command palette, button group, split button");
+    const type = (text) => cdp.send("Input.insertText", { text });
+    const hotkey = async (key, modifiers) => {
+      const at = { key, code: `Key${key.toUpperCase()}`, windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0), modifiers };
+      await cdp.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...at });
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...at });
+      await sleep(60);
+    };
+    const CTRL = 2, SHIFT = 8;
+    const isOpen = `!!document.querySelector(".afw-ui-command:modal")`;
+    const on = () => js(`document.getElementById(document.querySelector(".afw-ui-command-input").getAttribute("aria-activedescendant"))?.querySelector(".afw-ui-item-label").textContent`);
+    const log = () => js(`document.querySelector("#log").textContent`);
+    await viewport(1100);
+    await load({ path: "/commands/" });
+    check((await js(`window.__removed.length`)) === 0, "the server's markup is kept", await js(`window.__removed`));
+    await js(`document.querySelector('[data-name="open"]').focus()`);
+    await hotkey("k", CTRL | SHIFT);
+    check(!(await js(isOpen)), "Ctrl+Shift+K is another shortcut");
+    await hotkey("k", CTRL);
+    check(await until(isOpen), "Ctrl+K opens it");
+    check(await js(`document.activeElement.matches(".afw-ui-command-input")`), "with the focus in the field");
+    check((await on()) === "New file", "and the first command marked", await on());
+    await press("ArrowDown");
+    check((await on()) === "Delete…", "the arrows pass a disabled one", await on());
+    await press("ArrowUp");
+    await press("ArrowUp");
+    check((await on()) === "Theme 20", "and go round", await on());
+    check(await js(`(() => { const l = document.querySelector(".afw-ui-command-list").getBoundingClientRect(); const o = document.querySelector(".afw-ui-command-option[data-active]").getBoundingClientRect(); return o.top >= l.top && o.bottom <= l.bottom + 1; })()`), "the marked one is in view");
+    await type("folder");
+    check((await on()) === "New file" && (await js(`document.querySelectorAll(".afw-ui-command-option").length`)) === 1, "typing finds a second line, and marks the first match", await on());
+    await press("Enter");
+    check(await until(`!${isOpen}`) && (await log()) === "own new,new", "Enter runs it, for the command and the palette", await log());
+    check(await js(`document.activeElement.dataset.name === "open"`), "and the focus is back", await active());
+    await hotkey("k", CTRL);
+    await until(isOpen);
+    check((await js(`document.querySelector(".afw-ui-command-input").value`)) === "" && (await on()) === "New file", "opened again, it starts from the beginning");
+    await type("zzz");
+    await press("Enter");
+    check(await js(isOpen) && (await js(`document.querySelector(".afw-ui-command-empty").textContent`)) === "No results", "Enter with no results does nothing");
+    await hotkey("k", CTRL);
+    check(await until(`!${isOpen}`), "Ctrl+K closes it");
+    await click('[data-name="open"]');
+    await until(isOpen);
+    await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: 5, y: 700, button: "left", clickCount: 1 });
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: 5, y: 700, button: "left", clickCount: 1 });
+    check(await until(`!${isOpen}`), "a press outside closes it");
+    await hotkey("k", CTRL);
+    await until(isOpen);
+    await type("delete");
+    await press("Enter");
+    check(await until(`!!document.querySelector(".ask:modal") && !${isOpen}`), "a command can open a dialog");
+    await hotkey("k", CTRL);
+    check(!(await js(isOpen)), "over which the palette stays shut");
+    await press("Escape");
+    await until(`!document.querySelector("dialog:modal")`);
+
+    const joined = await js(`[...document.querySelectorAll(".zoom .afw-ui-button")].map((b) => { const r = b.getBoundingClientRect(), c = getComputedStyle(b); return { l: r.left, r: r.right, start: parseFloat(c.borderStartStartRadius), end: parseFloat(c.borderStartEndRadius) }; })`);
+    check(joined[1].l - joined[0].r === -1 && joined[2].l - joined[1].r === -1, "the buttons of a group share an edge", joined);
+    check(joined[0].start > 0 && !joined[0].end && !joined[1].start && !joined[1].end && joined[2].end > 0, "with round corners at its ends only", joined);
+    await click(".main");
+    check((await js(`document.querySelector("#clicks").textContent`)) === "1", "a split button runs its action");
+    await click("#splits .afw-ui-split-arrow");
+    check(await until(`!!document.querySelector("#splits .afw-ui-menu:popover-open")`), "its arrow opens the menu");
+    const gap = await js(`(() => { const m = document.querySelector("#splits .afw-ui-menu:popover-open"); const r = m.getBoundingClientRect(); return [r.width > 100, getComputedStyle(m.querySelector("button")).borderTopLeftRadius !== "0px"]; })()`);
+    check(gap.every(Boolean), "whose items keep their own shape", gap);
+    await press("ArrowDown");
+    await press("Enter");
+    check((await until(`document.querySelector("#log").textContent.endsWith("as")`)) && (await js(`document.querySelector("#clicks").textContent`)) === "1", "an item runs, and not the action", await log());
+    await js(`document.querySelector(".busy").click()`);
+    check((await js(`document.querySelector("#clicks").textContent`)) === "1", "while busy the action waits");
+    check(await js(`[...document.querySelector(".off").closest(".afw-ui-split-button").querySelectorAll(":scope button")].filter((b) => !b.closest("[popover]")).every((b) => b.disabled)`), "disabled is for both parts");
+
+    await hotkey("k", CTRL);
+    await until(isOpen);
+    await type("menus");
+    await press("Enter");
+    check(await until(`location.pathname.startsWith("/menu")`), "a command with an address goes there", await js(`location.pathname`));
+    await hotkey("k", CTRL);
+    check(!(await js(isOpen)), "and where there is no palette, the shortcut is free");
+  }
+
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/", "/options/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/", "/options/", "/commands/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());
@@ -3506,8 +3588,20 @@ try {
   await auditOpen("/more/", 1100, "#pick", `getComputedStyle(document.querySelector("#picked")).display !== "none"`, "the floating bar");
   await auditOpen("/fields/", 1100, "#form .afw-ui-date-button", `!!document.querySelector(".afw-ui-time-list")`, "the list of times");
   await auditOpen("/options/", 1100, ".one", `!!document.querySelector(".afw-ui-combobox-popup:popover-open")`, "a list with groups and icons");
+  await press("ArrowDown");
+  clean("its marked option passes", await audit());
+  await load({ path: "/options/" });
+  await js(`document.querySelector('[data-name="file"]').focus()`);
+  await press("Enter");
+  await press("ArrowDown");
+  check(await until(`!!document.activeElement.querySelector(".afw-ui-item-note")`), "the focus is on an item with a second line");
+  clean("which passes", await audit());
   await auditOpen("/options/", 320, '[data-name="file"]', `!!document.querySelector(".afw-ui-menu:popover-open")`, "a menu with icons and shortcuts on a phone");
   clean("it fits the phone", await audit.reflow());
+  await auditOpen("/commands/", 1100, '[data-name="open"]', `!!document.querySelector(".afw-ui-command:modal")`, "the command palette");
+  await auditOpen("/commands/", 320, '[data-name="open"]', `!!document.querySelector(".afw-ui-command:modal")`, "the command palette on a phone");
+  clean("it fits the phone", await audit.reflow());
+  await auditOpen("/commands/", 1100, "#splits .afw-ui-split-arrow", `!!document.querySelector("#splits .afw-ui-menu:popover-open")`, "a split button's menu");
   await auditOpen("/extras/", 1100, '[data-pop="bottom-start"]', `document.querySelector(".pop-bottom-start").matches(":popover-open")`, "a popover with an arrow");
   await auditOpen("/extras/", 320, "#trail button", `document.querySelector("#trail .afw-ui-popover").matches(":popover-open")`, "the pages a trail left out");
   await auditOpen("/", 1100, ".afw-ui-popover-trigger", `document.querySelector(".afw-ui-popover").matches(":popover-open")`, "the popover");

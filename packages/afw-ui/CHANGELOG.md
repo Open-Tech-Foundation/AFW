@@ -20,6 +20,8 @@
 - Options of `Combobox`, `MultiSelect` and `Listbox` take an `icon`, a `description` and a `group`. Typing finds the
   description too.
 - `Select` takes the same `options`, and a `placeholder`. Browsers that cannot draw icons in a select show the names.
+- `CommandPalette`: the actions of an app behind one search field, opened with Ctrl+K (⌘K on a Mac) or a button.
+- `ButtonGroup`: buttons drawn as one. `SplitButton`: an action, and beside it a menu of others like it.
 - `clearable` and `loading` on `Combobox` and `MultiSelect`.
 - `icon`, `description` and `shortcut` on the items of a menu, and `MenuGroup`: items under a title.
 
