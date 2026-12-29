@@ -70,8 +70,8 @@ export default function UiKit() {
           <Menu>
             <MenuTrigger>Actions</MenuTrigger>
             <MenuContent>
-              <MenuItem onSelect={() => toast("Renamed")}>Rename</MenuItem>
-              <MenuItem onSelect={() => toast("Duplicated")}>Duplicate</MenuItem>
+              <MenuItem shortcut="F2" onSelect={() => toast("Renamed")}>Rename</MenuItem>
+              <MenuItem description="In the same folder" onSelect={() => toast("Duplicated")}>Duplicate</MenuItem>
               <MenuItem disabled>Archive</MenuItem>
               <MenuSub>
                 <MenuSubTrigger>Export</MenuSubTrigger>

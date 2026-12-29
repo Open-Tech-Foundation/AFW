@@ -3,7 +3,7 @@
 import "@opentf/afw-ui-theme";
 import {
   ActionBar, Alert, AspectRatio, Avatar, AvatarGroup, Button, CircularProgress, Collapsible, CollapsibleContent, CollapsibleTrigger,
-  Field, Heading, IconButton, Inline, InputGroup, Listbox, MaskField, Menu, Menubar, MenuContent, MenuItem, MenuSub, MenuSubTrigger, MenuTrigger,
+  Combobox, Field, Heading, IconButton, Inline, InputGroup, Listbox, MaskField, Menu, Menubar, MenuContent, MenuItem, MenuSub, MenuSubTrigger, MenuTrigger,
   NavBarLink, NavBarMenu, NavigationMenu, QRCode, Rating, Select, Stack, Stepper, Surface, Switch, Table, Text, TextField, TimePicker,
   Timeline, TimelineItem, TreeView,
 } from "@opentf/afw-ui";
@@ -13,6 +13,11 @@ export const metadata = { title: "UI Kit, right to left" };
 const Icon = ({ d }) => (
   <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={d} /></svg>
 );
+const CITIES = [
+  { value: "ruh", label: "الرياض", description: "السعودية", group: "آسيا" },
+  { value: "amm", label: "عمّان", description: "الأردن", group: "آسيا" },
+  { value: "cai", label: "القاهرة", description: "مصر", group: "أفريقيا" },
+];
 const TEAMS = ["التصميم", "الهندسة", "المالية", "التسويق", "المبيعات"];
 const PEOPLE = ["سارة العتيبي", "عمر حداد", "ليلى منصور", "كريم ناصر", "هند سالم"].map((name) => ({ name }));
 const FILES = [
@@ -62,7 +67,7 @@ export default function RightToLeft() {
           <Menu>
             <MenuTrigger>ملف</MenuTrigger>
             <MenuContent>
-              <MenuItem>جديد</MenuItem>
+              <MenuItem shortcut="Ctrl+N" description="ملف فارغ">جديد</MenuItem>
               <MenuSub>
                 <MenuSubTrigger>تصدير</MenuSubTrigger>
                 <MenuContent><MenuItem>ملف PDF</MenuItem><MenuItem>جدول بيانات</MenuItem></MenuContent>
@@ -85,6 +90,8 @@ export default function RightToLeft() {
         <Field label="وقت البدء"><TimePicker value={time} onValueChange={(t) => { time = t; }} locale="ar" min="08:00" max="18:00" labels={{ choose: "اختر وقتًا" }} /></Field>
         <Field label="التقييم"><Rating value={stars} step={0.5} onValueChange={(n) => { stars = n; }} valueText={(n, max) => (n ? `${n} من ${max}` : "بلا تقييم")} /></Field>
         <Field label="الهاتف" description="عشرة أرقام."><MaskField mask="999 999 9999" type="tel" value={phone} onValueChange={(v) => { phone = v; }} /></Field>
+        <Field label="المدينة"><Combobox clearable options={CITIES} defaultValue="cai" /></Field>
+        <Field label="الوجهة"><Select placeholder="اختر مدينة" options={CITIES} /></Field>
         <Field label="الجوال">
           <InputGroup start={<Select aria-label="الدولة"><option>السعودية</option><option>مصر</option><option>الأردن</option></Select>}>
             <TextField type="tel" dir="ltr" />

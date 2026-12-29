@@ -4,7 +4,8 @@ import {
   PasswordField, Radio, RadioGroup, Slider, Stack, Switch, Text, TextField, TextLink, Textarea, ToggleGroup, ToggleItem,
 } from "@opentf/afw-ui";
 
-const CITIES = ["Chennai", "Lisbon", "Nairobi", "Oslo", "Paris", "Quito", "Tokyo"].map((label) => ({ value: label.toLowerCase(), label }));
+const COUNTRY = { Chennai: "India", Lisbon: "Portugal", Nairobi: "Kenya", Oslo: "Norway", Paris: "France", Quito: "Ecuador", Tokyo: "Japan" };
+const CITIES = ["Chennai", "Lisbon", "Nairobi", "Oslo", "Paris", "Quito", "Tokyo"].map((label) => ({ value: label.toLowerCase(), label, description: COUNTRY[label], group: ["Lisbon", "Oslo", "Paris"].includes(label) ? "Europe" : "Elsewhere" }));
 const NEEDS = ["Projector", "Whiteboard", "Catering", "Parking", "Step-free access"].map((label) => ({ value: label.toLowerCase(), label }));
 const START = { name: "", email: "", password: "", city: null, stay: { start: null, end: null }, guests: null, budget: 2000, room: "", needs: [], view: "", updates: [], notes: "", terms: false };
 
@@ -55,7 +56,7 @@ export default function FormDemo() {
                 <Field label="Booking name"><TextField {...form.register("name")} autocomplete="off" /></Field>
                 <Field label="Email" description="For the confirmation"><TextField {...form.register("email")} type="email" autocomplete="email" /></Field>
                 <Field label="Password"><PasswordField {...form.register("password")} autocomplete="new-password" /></Field>
-                <Field label="City"><Combobox {...form.register("city")} options={CITIES} placeholder="Type to search" /></Field>
+                <Field label="City"><Combobox {...form.register("city")} clearable options={CITIES} placeholder="Type to search" /></Field>
                 <Field label="Days"><DateRangePicker {...form.register("stay")} /></Field>
                 <Field label="Guests"><NumberField {...form.register("guests")} min={1} end="people" /></Field>
               </Grid>
