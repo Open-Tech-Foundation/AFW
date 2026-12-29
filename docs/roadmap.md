@@ -106,6 +106,7 @@ Both workflows compile the same `app/` through `@opentf/afw-build` (ARCHITECTURE
     * [ ] Display: Carousel, HoverCard, image viewer, guided tour.
     * [x] Lists and menus: icons, descriptions, groups, shortcuts, clearable and loading.
     * [x] CommandPalette, ButtonGroup, SplitButton.
+    * [x] DateTimePicker; tabs with icons and counts, vertical, or scrolling.
     * [ ] Input and layout: ColorPicker, transfer list, mentions, Toolbar, virtualized grid.
     * [x] NavBar; a sidebar that collapses to icons; ResizablePanels; VirtualList.
     * [x] `virtual` on DataTable, for thousands of rows.
