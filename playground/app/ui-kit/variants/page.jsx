@@ -6,7 +6,7 @@ import {
   Calendar, confirm, Confirmer, DatePicker, DateRangePicker, DateTimePicker, DescriptionList, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger, Divider, DrawerContent,
   Field, FileUpload, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuSub, MenuSubTrigger, MenuTrigger, Meter, MultiSelect,
   NumberField, Pagination, PasswordField, Progress, Select, RangeSlider, Skeleton, Slider, Spinner, Stack, Switch, Tab, TabList, TabPanel, Table, Tabs, Text,
-  Textarea, TextField, TextLink,
+  Textarea, TextField, TextLink, CopyButton, SearchField,
 } from "@opentf/afw-ui";
 
 export const metadata = { title: "UI Kit variants" };
@@ -230,6 +230,31 @@ function TogglesDemo() {
 }
 
 const FILTERS = ["Status: Paid", "Status: Overdue", "Customer: Fabrikam", "Due this month"];
+function SearchDemo() {
+  const PEOPLE = ["Ada Lovelace", "Alan Turing", "Grace Hopper", "Katherine Johnson", "Linus Torvalds"];
+  let found = $state(PEOPLE);
+  let busy = $state(false);
+  let timer = 0;
+  const search = (text) => {
+    clearTimeout(timer);
+    busy = true;
+    timer = setTimeout(() => {
+      found = PEOPLE.filter((p) => p.toLowerCase().includes(text.toLowerCase()));
+      busy = false;
+    }, 500);
+  };
+  return (
+    <Stack>
+      <SearchField aria-label="Search people" placeholder="Search people" onSearch={search} loading={busy} />
+      <Text aria-live="polite">{found.length ? found.join(", ") : "Nobody by that name."}</Text>
+      <Inline gap="sm">
+        <CopyButton text={() => found.join("\n")} label="Copy the names" showLabel variant="outline" />
+        <CopyButton text={() => found.join("\n")} label="Copy the names" />
+      </Inline>
+    </Stack>
+  );
+}
+
 function ChipsDemo() {
   let filters = $state(FILTERS);
   return (
@@ -380,6 +405,25 @@ export default function Variants() {
 
       <Section title="Chips" note="Remove one with the keyboard: focus goes to the next.">
         <ChipsDemo />
+      </Section>
+
+      <Section title="Search and copy" note="The search runs when you stop typing. Try Enter and Esc.">
+        <SearchDemo />
+      </Section>
+
+      <Section title="Dialog sizes">
+        <Inline gap="sm">
+          {[["sm", "Small"], ["md", "Medium"], ["lg", "Large"], ["full", "Full screen"]].map(([size, name]) => (
+            <Dialog key={size}>
+              <DialogTrigger>{name}</DialogTrigger>
+              <DialogContent size={size}>
+                <DialogTitle>Release notes</DialogTitle>
+                <Text>Lists have icons and groups, tabs can stand in a column, and every part takes your own classes.</Text>
+                <Inline justify="end"><DialogClose variant="filled" tone="accent">Done</DialogClose></Inline>
+              </DialogContent>
+            </Dialog>
+          ))}
+        </Inline>
       </Section>
 
       <Section title="Buttons that open and close">

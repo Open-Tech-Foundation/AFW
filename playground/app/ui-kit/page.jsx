@@ -29,10 +29,7 @@ export default function UiKit() {
 
   const save = () => {
     saving = true;
-    setTimeout(() => {
-      saving = false;
-      toast("Project saved", { tone: "success" });
-    }, 1200);
+    toast.promise(new Promise((resolve) => setTimeout(resolve, 1200)), { loading: "Saving the project…", success: "Project saved", error: "Not saved. Try again." }).then(() => (saving = false));
   };
 
   return (
@@ -74,7 +71,7 @@ export default function UiKit() {
           ]} />
           <Button variant="ghost">More</Button>
           <Tooltip content="Copy the share link to the clipboard">
-            <button class="afw-ui-button" onclick={() => toast("Link copied", { duration: 3000 })}>Share</button>
+            <button class="afw-ui-button" onclick={() => toast("Message archived", { action: { label: "Undo", onSelect: () => toast("Back in the inbox") } })}>Archive</button>
           </Tooltip>
 
           <Menu>
@@ -164,7 +161,7 @@ export default function UiKit() {
           />
         </Field>
         <Field label="Notes">
-          <Textarea name="notes" placeholder="Anything we should know" />
+          <Textarea name="notes" placeholder="Anything we should know" count={200} />
         </Field>
         <RadioGroup label="Plan" value={plan} onValueChange={(v) => (plan = v)} description="You can change it any time.">
           <Radio value="free">Free</Radio>

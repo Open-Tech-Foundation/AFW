@@ -5,7 +5,7 @@ import {
   ActionBar, Alert, AspectRatio, Avatar, AvatarGroup, Button, CircularProgress, Collapsible, CollapsibleContent, CollapsibleTrigger,
   ButtonGroup, Combobox, CommandPalette, DateTimePicker, Field, Heading, IconButton, Inline, InputGroup, Listbox, MaskField, Menu, Menubar, MenuContent, MenuItem, MenuSub, MenuSubTrigger, MenuTrigger,
   NavBarLink, NavBarMenu, NavigationMenu, QRCode, Rating, Select, SplitButton, Stack, Stepper, Surface, Switch, Tab, TabList, TabPanel, Table, Tabs, Text, TextField, TimePicker,
-  Timeline, TimelineItem, TreeView,
+  Timeline, TimelineItem, TreeView, CopyButton, Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger, SearchField, Textarea, toast, Toaster,
 } from "@opentf/afw-ui";
 
 export const metadata = { title: "UI Kit, right to left" };
@@ -145,6 +145,20 @@ export default function RightToLeft() {
           <TimelineItem title="تم الطلب" time="الأحد" />
         </Timeline>
         <TreeView label="الملفات" lines items={FILES} defaultExpanded={["docs", "reports"]} defaultSelected="autumn" />
+      </Part>
+
+      <Part title="البحث والنسخ والرسائل">
+        <Field label="ابحث عن قارب" description="بالاسم أو الرصيف."><SearchField value="مارلين" /></Field>
+        <Field label="نبذة عنك" description="تظهر لفريقك."><Textarea count={120} value="أبحر عند الفجر." /></Field>
+        <Inline>
+          <CopyButton text="https://example.com" label="انسخ الرابط" copiedLabel="تم النسخ" failedLabel="تعذر النسخ" showLabel variant="outline" />
+          <Button onclick={() => toast("حُذفت الرسالة", { action: { label: "تراجع", onSelect: () => toast("عادت الرسالة") } })}>حذف رسالة</Button>
+          <Dialog>
+            <DialogTrigger>نافذة صغيرة</DialogTrigger>
+            <DialogContent size="sm" closeLabel="إغلاق"><DialogTitle>إعادة تسمية المشروع</DialogTitle><DialogClose>تم</DialogClose></DialogContent>
+          </Dialog>
+        </Inline>
+        <Toaster label="الإشعارات" closeLabel="إغلاق" />
       </Part>
 
       <Part title="التخطيط">
