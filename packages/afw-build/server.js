@@ -212,7 +212,7 @@ export async function serverModule(host, root, { exclude = [], i18n = null, page
       // Without `hydrate` (a browser build compiled for `csr`) the page is still
       // server-rendered, but not marked for adoption: the client builds it fresh.
       `  const shell = ${hydrate ? "stampHydrateSentinel(html)" : "html"};\n` +
-      `  return async (request, { locals = {} } = {}) => {\n` +
+      `  return async (request, { locals = {}, env, ctx } = {}) => {\n` +
       `    const method = request.method.toUpperCase();\n` +
       `    if (method !== "GET" && method !== "HEAD") return null;\n` +
       `    const url = new URL(request.url);\n` +
@@ -226,7 +226,7 @@ export async function serverModule(host, root, { exclude = [], i18n = null, page
       `    try {\n` +
       `      doc = await renderDocument(render, {\n` +
       `        shell, url: url.pathname, search: url.search, loaders, baseUrl, i18n: options.i18n ?? null, errors: "render",\n` +
-      `        loaderContext: { request, query: Object.fromEntries(url.searchParams), locals },\n` +
+      `        loaderContext: { request, query: Object.fromEntries(url.searchParams), locals, env, ctx },\n` +
       `      });\n` +
       `    } catch (e) {\n` +
       `      if (e instanceof Response) return e; // a loader redirected or refused (throw new Response)\n` +
@@ -268,7 +268,7 @@ export async function serverModule(host, root, { exclude = [], i18n = null, page
     `}\n` +
     `/**\n` +
     ` * A Fetch handler. Inside the middleware: API routes, loader data (\`<path>/__data.json\`),\n` +
-    ` * then \`files(request)\` and \`renderPage(request, { locals })\` when given (each may\n` +
+    ` * then \`files(request)\` and \`renderPage(request, { locals, env, ctx })\` when given (each may\n` +
     ` * return null to pass). Then \`fallback\`, by default the built-in 404 page. \`files\` is only asked for a plain path, never for\n` +
     ` * this server bundle: a disguised one (\`/%61dmin\`, \`..%2f\`) names no file.\n` +
     ` * \`origin\` and \`trustProxy\`: the app's public URL behind a proxy that ends TLS.\n` +
@@ -278,9 +278,9 @@ export async function serverModule(host, root, { exclude = [], i18n = null, page
     `    const locals = init?.locals ?? {};\n` +
     `    return (await apiRoutes(request, env, ctx, init)) ??\n` +
     `      (await serverFunctions.handle(request, { locals, env, ctx })) ??\n` +
-    `      (await loaders.handle(request, { locals })) ??\n` +
+    `      (await loaders.handle(request, { locals, env, ctx })) ??\n` +
     `      (files && isPublicFile(request) ? await files(request) : null) ??\n` +
-    `      (renderPage ? await renderPage(request, { locals }) : null);\n` +
+    `      (renderPage ? await renderPage(request, { locals, env, ctx }) : null);\n` +
     `  };\n` +
     `  return createFetchHandler(terminal, { middleware, fallback, origin, trustProxy });\n` +
     `}\n`;

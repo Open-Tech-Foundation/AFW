@@ -84,6 +84,8 @@ describe("serverModule", () => {
     expect(code).toContain('export const loaderRoutes = ["/","/todos"];');
     expect(code).toContain("export function createHandler({ files, renderPage, fallback, origin, trustProxy } = {})");
     expect(code).toContain("(files && isPublicFile(request) ? await files(request) : null)");
+    expect(code).toContain("loaders.handle(request, { locals, env, ctx })");
+    expect(code).toContain("renderPage(request, { locals, env, ctx })");
     expect(files.length).toBe(4);
   });
 

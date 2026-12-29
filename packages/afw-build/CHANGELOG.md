@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `createHandler` passes `env` and `ctx` to loaders and to `renderPage`, so a loader reads Workers bindings
+  for the first page load and for client navigation. Needs the matching `@opentf/afw`.
+
 ## [0.10.0] - 2026-12-23
 
 ### Security
