@@ -351,7 +351,8 @@ function scripts(ctx, { server, client = false }) {
       dev: "esdev start",
       build: "esdev build",
       ...(server
-        // Reads only its build (dist/), listens on 3000; it dials nothing, so no --allow-net.
+        // Reads only its build (dist/), listens on 3000. The starter dials nothing, so no
+        // --allow-net; the README says what a database or an API needs (SERVER_ACCESS).
         ? { start: "esrun --allow-read=dist --allow-listen=0.0.0.0:3000 --allow-env=PORT,ORIGIN,TRUST_PROXY,MAX_BODY_BYTES --allow-imports dist/server.js" }
         : { preview: client ? "esdev preview --spa" : "esdev preview" }),
       test: testScript(ctx, { server }),
@@ -366,6 +367,10 @@ function scripts(ctx, { server, client = false }) {
     ...(ctx.ts ? { typecheck: "tsc" } : {}),
   };
 }
+
+// ES-Runtime denies what `start` does not name. A denied variable reads as undefined, so
+// a first database fails in production with nothing that points here.
+const SERVER_ACCESS = "In production the server gets only the access the `start` script in `package.json` names. For a database or another API, add its address and your variables there: `--allow-net=db.example.com:5432` and `DATABASE_URL` in `--allow-env`. A variable that is not listed reads as `undefined`.";
 
 const runner = (ctx) => (ctx.esdev ? "esdev" : "Vitest");
 
@@ -489,6 +494,7 @@ This page is Markdown. The AFW compiler turns it into a page like any other.
       `Component tests live in \`tests/ui/\`${server ? ", server tests (API routes, loaders) in `tests/server/`" : ""}.`,
       ...(server ? [
         `On the server: API routes (\`app/api/hello/route.${js}\`), middleware (\`app/_middleware.${js}\`), a loader (\`app/todos/loader.${js}\`) and server functions (\`app/todos/todos.server.${js}\`), which components call like async functions.`,
+        ...(ctx.esdev ? [SERVER_ACCESS] : []),
       ] : []),
       ...(ctx.tailwind ? ["Styled with Tailwind CSS: utility classes go straight into `class`."] : []),
       ...(ctx.ui ? ["Built with the [UI kit](https://afw.opentechf.org/ui): `app/layout." + jsx + "` holds the app's frame and navigation, and `app/global.css` its theme."] : []),

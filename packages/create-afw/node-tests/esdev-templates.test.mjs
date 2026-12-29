@@ -109,6 +109,15 @@ describe("generated esdev starters", () => {
     }
   });
 
+  test("the README of an app with a server says how to grant it a database", () => {
+    const readme = (answers) => projectFiles({
+      name: "my-app", pm: "pnpm", versions, toolchain: "esdev", ...ESDEV_TEMPLATES.app.files(answers),
+    })["README.md"];
+    for (const answers of combinations(ESDEV_TEMPLATES.app.options)) {
+      assert.equal(/--allow-net=.*DATABASE_URL.*--allow-env/.test(readme(answers)), answers.server === "yes" || ["server", "mixed"].includes(answers.render), JSON.stringify(answers));
+    }
+  });
+
   test("the committed esdev/templates is what the generator writes", async () => {
     const written = await walk(join(pkg, "esdev", "templates"));
     const expected = { "catalog.json": esdevCatalog() };

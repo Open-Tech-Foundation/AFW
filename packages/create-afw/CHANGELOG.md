@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The README of an esdev app with a server says how to give the production server access to a database:
+  `--allow-net` for its address and its variables in `--allow-env`.
+
 ## [0.12.0] - 2026-12-25
 
 ### Added
