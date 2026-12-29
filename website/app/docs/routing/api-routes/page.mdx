@@ -144,8 +144,8 @@ The AFW plugin discovers every `route.*` file and serves them through the genera
   server in `dist/server` whenever the app has API routes.
 - **esdev** — the app's server target serves `createHandler()` from `@afw/server`, and
   `esdev start` restarts it when a route changes.
-- **Hand-built** — `emitApiBundle` from `@opentf/afw-cli/ssg` writes the routes and
-  middleware to `dist/server/api.js` for a custom build script.
+- **Hand-built** — `emitApiBundle` from `@opentf/afw-cli/ssg` writes the same
+  handler to `dist/server/api.js` for a custom build script.
 
 Keep server-only imports in route modules. On ES-Runtime, read variables from
 `runtime:process`'s `env`; on Node, `process.env`; on other runtimes, the host's

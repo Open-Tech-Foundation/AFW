@@ -177,15 +177,16 @@ import type { CookieOptions, CookieSource, CookieTarget } from "@opentf/afw/serv
 
 ## Hand-built bundle (`dist/server/api.js`)
 
-The generated `@afw/server` module covers most apps. A custom build script can instead
-write the routes and middleware to `dist/server/api.js` with `emitApiBundle` from
+The generated `@afw/server` module covers most apps. A custom build script can write the same
+module, without page rendering, to `dist/server/api.js` with `emitApiBundle` from
 `@opentf/afw-cli/ssg`:
 
 | Export | Purpose |
 | --- | --- |
+| `createHandler` | The whole Fetch handler: middleware around API routes, server functions and loader data |
 | `middleware` | `createMiddleware` runner for the whole request pipeline |
-| `apiRoutes` | `route.*` dispatch only — pair with pipeline `middleware` in `createFetchHandler` |
-| `apiHandler` | Standalone composed handler (`app/api/*` routes + `app/api/_middleware.js` only) |
+| `apiRoutes`, `serverFunctions`, `loaders` | Dispatch only: **no middleware runs** unless you wrap them in `middleware` |
+| `apiHandler` | API routes with middleware composed in; do not also pass `middleware` |
 
 ## Adapters
 

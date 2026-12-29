@@ -128,26 +128,22 @@ export default {
 };
 ```
 
-For a hand-built pipeline, `@afw/server` also exports the pieces, and a build script
-can call `emitApiBundle` from `@opentf/afw-cli/ssg` to write them to
-`dist/server/api.js`:
+A build script of your own can write the same module, without page rendering, to
+`dist/server/api.js` with `emitApiBundle` from `@opentf/afw-cli/ssg`. Both also export the parts:
 
-| Export | Use when |
+| Export | What it is |
 | --- | --- |
-| `middleware` | You run the pipeline yourself (`createFetchHandler` + `apiRoutes`) |
-| `apiRoutes` | `route.*` dispatch only — pair with pipeline `middleware` at the server level |
-| `apiHandler` | Standalone: `app/api/*` routes with `app/api/_middleware.js` composed in — **do not** also pass `middleware` or it runs twice |
+| `createHandler` | The whole Fetch handler, middleware included. Use this one. |
+| `middleware` | The pipeline runner, for your own composition with `createFetchHandler` |
+| `apiRoutes`, `serverFunctions`, `loaders` | Dispatch only: **no middleware runs** unless you wrap them in `middleware` |
+| `apiHandler` | API routes with middleware composed in: **do not** also pass `middleware`, or it runs twice |
 
 ```js
 // The same, from the hand-built bundle
-import { apiRoutes, middleware } from "./dist/server/api.js";
-import { createFetchHandler } from "@opentf/afw/server";
+import { createHandler } from "./dist/server/api.js";
 
 export default {
-  fetch: createFetchHandler(apiRoutes, {
-    middleware,
-    fallback: (request, env) => env.ASSETS.fetch(request),
-  }),
+  fetch: createHandler({ fallback: (request, env) => env.ASSETS.fetch(request) }),
 };
 ```
 
