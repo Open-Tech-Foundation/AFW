@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.46.0] - 2026-12-29
+
 ### Changed
 
 - Requires esdev `>=0.30.0`, as the documented setup does. The package said an older one would do.

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-29
+
 ### Security
 
 - A folder's `_middleware` also guards its pages' locale URLs when only the router knows the locales

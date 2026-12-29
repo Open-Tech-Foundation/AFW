@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-29
+
 ### Security
 
 - The `i18n` option, `{ locales, defaultLocale }`, as in the Vite plugin: the generated server's middleware,

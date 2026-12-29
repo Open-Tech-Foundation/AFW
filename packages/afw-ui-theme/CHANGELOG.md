@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-29
+
 ### Added
 
 - Styles for `Menubar`, `NavigationMenu`, `Collapsible`, `Listbox`, `TimePicker`, `MaskField`, `Rating`,

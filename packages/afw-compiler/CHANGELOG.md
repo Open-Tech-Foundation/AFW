@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-29
+
 ### Added
 
 - `_config.js` takes `revalidate`, a number of seconds.

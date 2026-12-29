@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-29
+
 ### Changed
 
 - The README of an esdev app with a server says how to give the production server access to a database:
