@@ -33,7 +33,7 @@
     "@opentf/afw": "workspace:*"
   },
   "engines": {
-    "esdev": ">=0.16.0"
+    "esdev": ">=0.30.0"
   },
   "keywords": [
     "afw",

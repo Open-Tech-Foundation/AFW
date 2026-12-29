@@ -18,6 +18,7 @@
 
 ### Changed
 
+- Requires esdev `>=0.30.0`, as the documented setup does. The package said an older one would do.
 - Browser code that imports `node:*` or `runtime:*`, itself or through a package such as a database driver, is an
   error that names the file. The page did not load. `import("node:fs")` behind a check still works.
 

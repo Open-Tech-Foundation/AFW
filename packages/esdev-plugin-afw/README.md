@@ -51,7 +51,7 @@ pnpm add @opentf/afw
 pnpm add -D @opentf/esdev-plugin-afw
 ```
 
-Requires esdev 0.16 or newer (0.17+ for development refresh). The `afwc` compiler
+Requires esdev 0.30 or newer. The `afwc` compiler
 comes from [`@opentf/afw-compiler`](https://www.npmjs.com/package/@opentf/afw-compiler),
 installed as a dependency. `esdev create my-app --template=app` generates a project
 already configured this way.
