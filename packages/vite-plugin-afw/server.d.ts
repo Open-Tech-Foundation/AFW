@@ -3,9 +3,9 @@ import type { Server } from "node:http";
 type Handler = (request: Request) => Promise<Response>;
 
 /** A `files` step serving the built client (`null` passes to the next step). */
-export function staticFiles(clientDir: string | URL, options?: { html?: boolean }): (request: Request) => Promise<Response | null>;
+export function staticFiles(clientDir: string | URL, options?: { html?: boolean; followSymlinks?: boolean }): (request: Request) => Promise<Response | null>;
 /** An SPA fallback: built files, else `index.html` for page navigations, else 404. */
-export function staticFallback(clientDir: string | URL): (request: Request) => Promise<Response>;
+export function staticFallback(clientDir: string | URL, options?: { followSymlinks?: boolean }): (request: Request) => Promise<Response>;
 /** Start the built app on Node. */
 export function startServer(options: {
   app?: {
@@ -27,6 +27,8 @@ export function startServer(options: {
   maxBodyBytes?: number;
   /** Compress text responses with brotli or gzip (default: on, unless `COMPRESS=0`). */
   compress?: boolean;
+  /** Serve files that a link in `clientDir` points to outside it (default: off, unless `FOLLOW_SYMLINKS=1`). */
+  followSymlinks?: boolean;
   /**
    * How long SIGTERM or SIGINT waits for requests in progress before the process exits, in ms
    * (default: `SHUTDOWN_TIMEOUT`, else 8000). `false` leaves the signals to you.
@@ -44,4 +46,4 @@ export function withHttpCaching<A extends unknown[]>(
 ): (request: Request, ...args: A) => Promise<Response>;
 
 /** A `readStatic` for `createPageRenderer`: the prerendered HTML of a static route under `clientDir`, or null. */
-export function prerenderedPages(clientDir: string | URL): (pathname: string) => Promise<string | null>;
+export function prerenderedPages(clientDir: string | URL, options?: { followSymlinks?: boolean }): (pathname: string) => Promise<string | null>;

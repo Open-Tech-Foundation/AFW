@@ -8,13 +8,14 @@
 //
 // Behind a proxy that ends TLS, set ORIGIN (the public origin) or TRUST_PROXY=1 (read
 // `X-Forwarded-*`). MAX_BODY_BYTES changes the request body limit (10 MiB). COMPRESS=0
-// leaves compression to the proxy. On SIGTERM or SIGINT the server stops accepting
+// leaves compression to the proxy. FOLLOW_SYMLINKS=1 serves files that a link in `dist/client`
+// points to outside it. On SIGTERM or SIGINT the server stops accepting
 // connections, finishes the requests it has (SHUTDOWN_TIMEOUT ms, 8000) and exits.
 //
 // For a custom server, import `createHandler` (and, for ssr, `createPageRenderer`)
 // from `dist/server/app.js`; the handler is a plain Fetch handler.
 
-import { readFile, stat } from "node:fs/promises";
+import { readFile, realpath, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -97,12 +98,34 @@ function clientRoot(clientDir) {
   return normalize(typeof clientDir === "string" ? clientDir : fileURLToPath(clientDir));
 }
 
+let warned = false;
+
+/**
+ * Does `file` stay under `root` once symlinks are followed? A missing file does: reading it
+ * is what finds that out. `root` itself may be a link (`current` → the latest release).
+ */
+async function staysInside(root, file) {
+  let real, base;
+  try {
+    [real, base] = await Promise.all([realpath(file), realpath(root)]);
+  } catch {
+    return true;
+  }
+  if (real === base || real.startsWith(base.endsWith(sep) ? base : base + sep)) return true;
+  if (!warned) {
+    warned = true;
+    console.warn(`AFW server: ${file} links outside ${root}, so it is not served. Set FOLLOW_SYMLINKS=1 (followSymlinks: true) to serve linked files.`);
+  }
+  return false;
+}
+
 /**
  * A `files` step: a built file from `clientDir` for `GET`/`HEAD`, or `null` to pass.
  * Hashed `/assets/*` are cached for a year. With `html: false` (server-rendered
  * pages), HTML files are left to the page renderer — the raw shell is never served.
+ * A link that leaves `clientDir` is not followed, unless `followSymlinks`.
  */
-export function staticFiles(clientDir, { html = true } = {}) {
+export function staticFiles(clientDir, { html = true, followSymlinks = false } = {}) {
   const root = clientRoot(clientDir);
   return async (request) => {
     const method = request.method.toUpperCase();
@@ -118,7 +141,8 @@ export function staticFiles(clientDir, { html = true } = {}) {
     if (file !== root && !file.startsWith(root.endsWith(sep) ? root : root + sep)) return notFoundResponse(request);
     if (!html && extname(file).toLowerCase() === ".html") return null;
     const immutable = pathname.startsWith("/assets/") ? { "cache-control": "public, max-age=31536000, immutable" } : {};
-    return (await fileResponse(file, method, immutable, request)) ?? (html ? await fileResponse(join(file, "index.html"), method) : null);
+    const read = async (path, ...rest) => (followSymlinks || (await staysInside(root, path)) ? fileResponse(path, method, ...rest) : null);
+    return (await read(file, immutable, request)) ?? (html ? await read(join(file, "index.html")) : null);
   };
 }
 
@@ -127,7 +151,7 @@ export function staticFiles(clientDir, { html = true } = {}) {
  * route (`<clientDir>/<path>/index.html`), or null. The renderer serves it inside the
  * middleware chain, so a folder's `_middleware` still guards its static pages.
  */
-export function prerenderedPages(clientDir) {
+export function prerenderedPages(clientDir, { followSymlinks = false } = {}) {
   const root = clientRoot(clientDir);
   return async (pathname) => {
     if (!isFilePath(pathname)) return null;
@@ -139,6 +163,7 @@ export function prerenderedPages(clientDir) {
     }
     const file = normalize(join(root, path, "index.html"));
     if (!file.startsWith(root.endsWith(sep) ? root : root + sep)) return null;
+    if (!followSymlinks && !(await staysInside(root, file))) return null;
     return readFile(file, "utf8").catch(() => null);
   };
 }
@@ -150,8 +175,8 @@ const wantsHtml = (request) =>
  * The fallback for an SPA: built files, else `index.html` for page navigations
  * (`GET`/`HEAD` asking for HTML), else 404.
  */
-export function staticFallback(clientDir) {
-  const files = staticFiles(clientDir);
+export function staticFallback(clientDir, { followSymlinks = false } = {}) {
+  const files = staticFiles(clientDir, { followSymlinks });
   const root = clientRoot(clientDir);
   return async (request) => {
     const found = await files(request);
@@ -207,7 +232,7 @@ function stopOnSignal(server, timeout) {
  * page is the app shell), `static` (prerendered files, `404.html`) or `server` (pages
  * rendered per request, static routes served prebuilt). Resolves to the listening
  * `http.Server`. `origin`, `trustProxy` and `maxBodyBytes` are `toNodeListener`'s;
- * `compress` is `withHttpCaching`'s. `shutdownTimeout` is how long a stop signal waits for
+ * `compress` is `withHttpCaching`'s, `followSymlinks` is `staticFiles`'. `shutdownTimeout` is how long a stop signal waits for
  * requests in progress, in ms; `false` leaves the signals to you.
  */
 export async function startServer({
@@ -216,6 +241,7 @@ export async function startServer({
   origin = process.env.ORIGIN || undefined, trustProxy = /^(1|true)$/i.test(process.env.TRUST_PROXY ?? ""),
   maxBodyBytes = process.env.MAX_BODY_BYTES ? Number(process.env.MAX_BODY_BYTES) : undefined,
   compress = !/^(0|false)$/i.test(process.env.COMPRESS ?? ""),
+  followSymlinks = /^(1|true)$/i.test(process.env.FOLLOW_SYMLINKS ?? ""),
   shutdownTimeout = process.env.SHUTDOWN_TIMEOUT ? Number(process.env.SHUTDOWN_TIMEOUT) : 8000,
 } = {}) {
   if (Number.isNaN(maxBodyBytes)) throw new TypeError("startServer: maxBodyBytes (MAX_BODY_BYTES) must be a number of bytes");
@@ -225,13 +251,13 @@ export async function startServer({
     if (typeof app?.createPageRenderer !== "function") throw new Error('startServer: render "server" needs an app built with pages');
     const shell = stampHydrateSentinel(await readFile(join(clientRoot(clientDir), "index.html"), "utf8"));
     handler = createHandler({
-      files: staticFiles(clientDir, { html: false }),
-      renderPage: app.createPageRenderer({ shell, baseUrl, readStatic: prerenderedPages(clientDir) }),
+      files: staticFiles(clientDir, { html: false, followSymlinks }),
+      renderPage: app.createPageRenderer({ shell, baseUrl, readStatic: prerenderedPages(clientDir, { followSymlinks }) }),
     });
   } else if (render === "static") {
-    handler = createHandler({ files: staticFiles(clientDir), fallback: notFoundPage(clientDir) });
+    handler = createHandler({ files: staticFiles(clientDir, { followSymlinks }), fallback: notFoundPage(clientDir) });
   } else {
-    handler = createHandler({ fallback: staticFallback(clientDir) });
+    handler = createHandler({ fallback: staticFallback(clientDir, { followSymlinks }) });
   }
   const server = createServer(toNodeListener(withHttpCaching(handler, { compress }), { origin, trustProxy, maxBodyBytes }));
   return new Promise((resolve, reject) => {

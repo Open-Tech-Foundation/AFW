@@ -20,7 +20,8 @@ async function runVitest(dir) {
       files: files.length,
       passed: tests.filter((t) => t.result?.state === "pass").map((t) => t.name),
       failed: tests.filter((t) => t.result?.state === "fail").map((t) => t.name),
-      errors: files.flatMap((f) => f.result?.errors ?? []).map((e) => e.message),
+      // Unhandled ones too: a worker that never started leaves no file to hold its error.
+      errors: [...files.flatMap((f) => f.result?.errors ?? []), ...vitest.state.getUnhandledErrors()].map((e) => e.message),
     };
   } finally {
     await vitest.close();

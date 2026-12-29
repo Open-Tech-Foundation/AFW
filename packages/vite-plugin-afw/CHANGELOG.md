@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Security
+
+- The production server does not serve a file that a symlink in `dist/client` points to outside it. For a
+  linked uploads folder, set `FOLLOW_SYMLINKS=1` or `startServer({ followSymlinks: true })`.
+
 ### Changed
 
 - An app file in the browser build that imports `node:*` or `runtime:*` is a build error that names it. Vite put an

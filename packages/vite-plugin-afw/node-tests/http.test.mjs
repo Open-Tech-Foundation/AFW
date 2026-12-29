@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdir, mkdtemp, rm, stat, utimes, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, stat, symlink, utimes, writeFile } from "node:fs/promises";
 import { get } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,7 +8,7 @@ import { after, before, describe, test } from "node:test";
 import { brotliDecompressSync, createBrotliDecompress, gunzipSync } from "node:zlib";
 
 import { chooseEncoding } from "../http.js";
-import { staticFiles, withHttpCaching } from "../server.js";
+import { prerenderedPages, staticFallback, staticFiles, withHttpCaching } from "../server.js";
 
 let dir;
 const code = `export const x = ${JSON.stringify("compress me ".repeat(500))};`;
@@ -248,4 +248,35 @@ describe("stopping", { skip: process.platform === "win32" && "no signals" }, () 
     assert.equal(status, 3);
     assert.match(out, /db closed/);
   });
+});
+
+test("a link that leaves the client folder is served only with followSymlinks", async () => {
+  const base = await mkdtemp(join(tmpdir(), "afw-links-"));
+  try {
+    const release = join(base, "release");
+    await mkdir(join(release, "sub"), { recursive: true });
+    await mkdir(join(base, "outside"));
+    await writeFile(join(base, "outside/index.html"), "outside");
+    await writeFile(join(base, "outside/a.txt"), "outside");
+    await writeFile(join(release, "in.txt"), "inside");
+    await symlink(join(base, "outside/a.txt"), join(release, "link.txt"));
+    await symlink(join(base, "outside"), join(release, "dir"));
+    await symlink("../in.txt", join(release, "sub/link.txt"));
+    await symlink(release, join(base, "current")); // a deployment's `current` link
+
+    const text = async (files, path) => (await files(ask(path)))?.text() ?? null;
+    const files = staticFiles(join(base, "current"));
+    assert.equal(await text(files, "/in.txt"), "inside");
+    assert.equal(await text(files, "/sub/link.txt"), "inside");
+    for (const path of ["/link.txt", "/dir/a.txt", "/dir", "/missing.txt"]) assert.equal(await text(files, path), null, path);
+    assert.equal(await prerenderedPages(release)("/dir"), null);
+    assert.equal((await staticFallback(release)(ask("/link.txt"))).status, 404);
+
+    const follow = { followSymlinks: true };
+    assert.equal(await text(staticFiles(release, follow), "/link.txt"), "outside");
+    assert.equal(await text(staticFallback(release, follow), "/dir/a.txt"), "outside");
+    assert.equal(await prerenderedPages(release, follow)("/dir"), "outside");
+  } finally {
+    await rm(base, { recursive: true, force: true });
+  }
 });
