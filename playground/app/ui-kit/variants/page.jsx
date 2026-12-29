@@ -6,7 +6,7 @@ import {
   Calendar, confirm, Confirmer, DatePicker, DateRangePicker, DateTimePicker, DescriptionList, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger, Divider, DrawerContent,
   Field, FileUpload, Grid, Heading, IconButton, Inline, InputGroup, Menu, MenuContent, MenuItem, MenuSeparator, MenuSub, MenuSubTrigger, MenuTrigger, Meter, MultiSelect,
   NumberField, Pagination, PasswordField, Progress, Select, RangeSlider, Skeleton, Slider, Spinner, Stack, Switch, Tab, TabList, TabPanel, Table, Tabs, Text,
-  Textarea, TextField, TextLink, CopyButton, SearchField,
+  List, ListItem, Radio, RadioGroup, Stat, Textarea, TextField, TextLink, CopyButton, SearchField,
 } from "@opentf/afw-ui";
 
 export const metadata = { title: "UI Kit variants" };
@@ -336,6 +336,8 @@ export default function Variants() {
   let sent = $state(35);
   let topics = $state(["billing"]);
   let failed = $state(true);
+  let plan = $state("team");
+  let report = $state(null);
 
   const save = () => {
     saving = true;
@@ -718,6 +720,26 @@ export default function Variants() {
           <Checkbox value="security">Security</Checkbox>
           <Checkbox value="news">Product news</Checkbox>
         </CheckboxGroup>
+      </Section>
+
+      <Section title="Numbers, lists and choice cards">
+        <Grid columns={{ base: 1, sm: 3 }}>
+          <Card><Stat label="Revenue" value="$48,200" change="12%" trend="up" description="than last month" /></Card>
+          <Card><Stat label="Refunds" value="31" change="4" trend="down" tone="success" description="than last month" /></Card>
+          <Card><Stat label="Open invoices" value="18" change="" trend="flat" description="since Monday" /></Card>
+        </Grid>
+        <Field label="Report"><DateRangePicker presets max={new Date().toLocaleDateString("sv")} value={report} onValueChange={(r) => (report = r)} /></Field>
+        <RadioGroup label="Plan" variant="card" columns={3} value={plan} onValueChange={(v) => (plan = v)}>
+          <Radio value="free" description="One project">Free</Radio>
+          <Radio value="team" description="Up to 10 people">Team</Radio>
+          <Radio value="company" description="No limits, and single sign-on">Company</Radio>
+        </RadioGroup>
+        <List label="Members" variant="outlined">
+          {PEOPLE.map((name, i) => (
+            <ListItem key={name} icon={<Avatar name={name} size="sm" />} title={name} description={`${name.split(" ")[0].toLowerCase()}@example.com`} meta={i ? "Member" : "Owner"} onSelect={() => {}}
+              actions={<IconButton variant="ghost" size="sm" label={`Remove ${name}`}>×</IconButton>} />
+          ))}
+        </List>
       </Section>
 
       <Section title="Tabs, accordion and menu">

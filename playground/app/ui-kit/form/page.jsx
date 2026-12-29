@@ -1,6 +1,6 @@
 import { createForm } from "@opentf/afw-form";
 import {
-  Alert, Button, Card, Checkbox, CheckboxGroup, Combobox, DateRangePicker, Field, Grid, Heading, Inline, MultiSelect, NumberField,
+  Alert, Button, Card, Checkbox, CheckboxGroup, Combobox, DateRangePicker, Field, FormErrors, FormSection, Grid, Heading, Inline, MultiSelect, NumberField,
   PasswordField, Radio, RadioGroup, Slider, Stack, Switch, Text, TextField, TextLink, Textarea, ToggleGroup, ToggleItem,
 } from "@opentf/afw-ui";
 
@@ -24,7 +24,7 @@ const validate = (v) => ({
 });
 
 export default function FormDemo() {
-  const form = createForm({ initialValues: START, validate });
+  const form = createForm({ initialValues: START, validate, focusError: false });
   let sent = $state(null);
   let theme = $state("light");
   const book = async (values) => {
@@ -51,27 +51,24 @@ export default function FormDemo() {
         ) : null}
         <Card>
           <form novalidate onsubmit={form.handleSubmit(book)}>
-            <Stack gap={5}>
+            <FormErrors form={form} />
+            <FormSection title="Booking" description="Who it is for, and when.">
               <Grid columns={{ base: 1, sm: 2 }} gap={5}>
                 <Field label="Booking name"><TextField {...form.register("name")} autocomplete="off" /></Field>
                 <Field label="Email" description="For the confirmation"><TextField {...form.register("email")} type="email" autocomplete="email" /></Field>
                 <Field label="Password"><PasswordField {...form.register("password")} autocomplete="new-password" /></Field>
                 <Field label="City"><Combobox {...form.register("city")} clearable options={CITIES} placeholder="Type to search" /></Field>
-                <Field label="Days"><DateRangePicker {...form.register("stay")} /></Field>
+                <Field label="Days"><DateRangePicker {...form.register("stay")} presets={["today", "thisWeek", "thisMonth"]} /></Field>
                 <Field label="Guests"><NumberField {...form.register("guests")} min={1} end="people" /></Field>
               </Grid>
               <Field label="Budget"><Slider {...form.register("budget")} min={500} max={5000} step={100} format={(n) => `$${n}`} /></Field>
+            </FormSection>
+            <FormSection title="The room" description="You can change all of this until the day before.">
               <Field label="Needs" description="Up to 3"><MultiSelect {...form.register("needs")} options={NEEDS} /></Field>
-              <Grid columns={{ base: 1, sm: 2 }} gap={5}>
-                <RadioGroup label="Room" {...form.register("room")}>
-                  <Radio value="studio">Studio</Radio>
-                  <Radio value="hall">Hall</Radio>
-                </RadioGroup>
-                <CheckboxGroup label="Updates by" {...form.register("updates")}>
-                  <Checkbox value="email">Email</Checkbox>
-                  <Checkbox value="sms">Text message</Checkbox>
-                </CheckboxGroup>
-              </Grid>
+              <RadioGroup label="Room" variant="card" columns={2} {...form.register("room")}>
+                <Radio value="studio" description="Up to 12 people, one large table">Studio</Radio>
+                <Radio value="hall" description="Up to 40 people, with a stage">Hall</Radio>
+              </RadioGroup>
               <Field label="Layout">
                 <ToggleGroup {...form.register("view")}>
                   <ToggleItem value="theatre">Theatre</ToggleItem>
@@ -79,13 +76,19 @@ export default function FormDemo() {
                   <ToggleItem value="round">Round tables</ToggleItem>
                 </ToggleGroup>
               </Field>
+            </FormSection>
+            <FormSection title="Before you book">
+              <CheckboxGroup label="Updates by" {...form.register("updates")}>
+                <Checkbox value="email" description="A confirmation, and a reminder the day before">Email</Checkbox>
+                <Checkbox value="sms">Text message</Checkbox>
+              </CheckboxGroup>
               <Field label="Notes"><Textarea {...form.register("notes")} rows="3" /></Field>
               <Field><Checkbox {...form.register("terms")}>I accept the terms</Checkbox></Field>
               <Inline gap={3}>
                 <Button type="submit" variant="filled" loading={form.isSubmitting}>Book</Button>
                 <Button variant="outline" onclick={() => { form.reset(); sent = null; }}>Reset</Button>
               </Inline>
-            </Stack>
+            </FormSection>
           </form>
         </Card>
       </Stack>

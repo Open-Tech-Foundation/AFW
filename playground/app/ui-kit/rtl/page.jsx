@@ -5,7 +5,7 @@ import {
   ActionBar, Alert, AspectRatio, Avatar, AvatarGroup, Button, CircularProgress, Collapsible, CollapsibleContent, CollapsibleTrigger,
   ButtonGroup, Combobox, CommandPalette, DateTimePicker, Field, Heading, IconButton, Inline, InputGroup, Listbox, MaskField, Menu, Menubar, MenuContent, MenuItem, MenuSub, MenuSubTrigger, MenuTrigger,
   NavBarLink, NavBarMenu, NavigationMenu, QRCode, Rating, Select, SplitButton, Stack, Stepper, Surface, Switch, Tab, TabList, TabPanel, Table, Tabs, Text, TextField, TimePicker,
-  Timeline, TimelineItem, TreeView, CopyButton, Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger, SearchField, Textarea, toast, Toaster,
+  Timeline, TimelineItem, TreeView, CopyButton, DateRangePicker, Dialog, DialogClose, FormErrors, FormSection, List, ListItem, Radio, RadioGroup, Stat, DialogContent, DialogTitle, DialogTrigger, SearchField, Textarea, toast, Toaster,
 } from "@opentf/afw-ui";
 
 export const metadata = { title: "UI Kit, right to left" };
@@ -43,6 +43,8 @@ export default function RightToLeft() {
   let stars = $state(3);
   let phone = $state("0551234567");
   let selected = $state(false);
+  let plan = $state("team");
+  let wrong = $state(null);
   return (
     <div
       dir="rtl"
@@ -159,6 +161,35 @@ export default function RightToLeft() {
           </Dialog>
         </Inline>
         <Toaster label="الإشعارات" closeLabel="إغلاق" />
+      </Part>
+
+      <Part title="نموذج طويل">
+        <form novalidate onsubmit={(e) => { e.preventDefault(); wrong = e.currentTarget.elements.guest.value ? null : { guest: "اكتب اسم الضيف" }; }}>
+          <FormErrors errors={wrong} title="يجب تصحيح ما يلي" />
+          <FormSection title="الحجز" description="يمكنك تغييره لاحقًا.">
+            <Field label="اسم الضيف" error={wrong?.guest}><TextField name="guest" /></Field>
+            <Field label="الفترة">
+              <DateRangePicker locale="ar" presets={[{ label: "الصيف", range: { start: "2027-06-01", end: "2027-08-31" } }, { label: "رمضان", range: { start: "2027-02-08", end: "2027-03-08" } }]} labels={{ chooseRange: "اختر الفترة", start: "من", end: "إلى", presets: "اختيارات سريعة" }} />
+            </Field>
+            <RadioGroup label="الخطة" variant="card" columns={2} value={plan} onValueChange={(v) => (plan = v)}>
+              <Radio value="free" description="مشروع واحد">مجانية</Radio>
+              <Radio value="team" description="حتى عشرة أشخاص">الفريق</Radio>
+            </RadioGroup>
+            <Inline><Button type="submit" variant="filled">حجز</Button></Inline>
+          </FormSection>
+        </form>
+      </Part>
+
+      <Part title="أرقام وقائمة">
+        <Inline gap="xl">
+          <Stat label="الإيرادات" value="48,200" change="12%" trend="up" description="عن الشهر الماضي" />
+          <Stat label="المرتجعات" value="31" change="4" trend="down" tone="success" />
+        </Inline>
+        <List label="الأعضاء" variant="outlined">
+          {PEOPLE.slice(0, 3).map(({ name }, i) => (
+            <ListItem key={name} icon={<Avatar name={name} size="sm" />} title={name} description={i ? "عضو" : "المالك"} onSelect={() => {}} actions={<IconButton variant="ghost" size="sm" label={`إزالة ${name}`}>×</IconButton>} />
+          ))}
+        </List>
       </Part>
 
       <Part title="التخطيط">
