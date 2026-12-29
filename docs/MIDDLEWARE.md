@@ -110,7 +110,8 @@ Two normalizations happen before a pathname is matched against folder scopes:
   `/admin/__data.json`, so the data a protected page renders can't be fetched
   around the guard.
 - **A non-default locale prefix is stripped** (mirroring the loader registry):
-  `/fr/admin` is governed by `app/admin/_middleware.js` too.
+  `/fr/admin` is governed by `app/admin/_middleware.js` too. The locales are the `i18n`
+  option's, by default those the router has (`configureI18n`).
 
 **Static-asset policy belongs to the server.** A server can serve public files
 before middleware, or use a guarded fallback with `createFetchHandler`. Protect

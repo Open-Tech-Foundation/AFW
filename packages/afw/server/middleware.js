@@ -21,6 +21,7 @@
 //     `//admin` are governed by `/admin` middleware too, whatever serves the files.
 
 import { bodyTooLarge, isBodyTooLarge } from "./body-limit.js";
+import { localeSplitter } from "./locale.js";
 import { DATA_FILE } from "../runtime/route-data.js";
 import { compareRoutes, normalizePath as normalize, resolvedPath, scopeMatcher, stripAppDir } from "../runtime/route-match.js";
 
@@ -50,7 +51,8 @@ export function outermostFirst(a, b) {
  * @param {{ appDir?: string, i18n?: { locales?: string[], defaultLocale?: string },
  *           groupScopes?: Record<string, { scopes?: string[], paths?: string[] }> }} [options]
  *        `appDir` pins exact scope derivation; `i18n` lets scope matching strip a
- *        leading non-default locale prefix (mirroring the loader registry);
+ *        leading non-default locale prefix (mirroring the loader registry), by default
+ *        the router's locales (`configureI18n`);
  *        `groupScopes` gives each middleware folder inside a route group what it covers.
  * @returns {{ size: number, scopes: string[],
  *             run: (request: Request,
@@ -71,9 +73,7 @@ export function createMiddleware(middlewareModules = {}, { appDir, i18n, groupSc
   }
   entries.sort(outermostFirst);
 
-  const i18nOn = !!(i18n && Array.isArray(i18n.locales) && i18n.locales.length);
-  const defaultLocale = i18nOn ? (i18n.defaultLocale ?? i18n.locales[0]) : null;
-  const nonDefault = i18nOn ? new Set(i18n.locales.filter((l) => l !== defaultLocale)) : null;
+  const splitLocale = localeSplitter(i18n);
 
   // The pathname scopes match against: `__data.json` stripped to its page path,
   // locale prefix stripped (see the header comment for why both matter).
@@ -81,11 +81,7 @@ export function createMiddleware(middlewareModules = {}, { appDir, i18n, groupSc
     let path = normalize(pathname);
     if (path === `/${DATA_FILE}`) path = "/";
     else if (path.endsWith(`/${DATA_FILE}`)) path = path.slice(0, -(DATA_FILE.length + 1)) || "/";
-    if (nonDefault) {
-      const m = path.match(/^\/([^/]+)(\/.*|)$/);
-      if (m && nonDefault.has(m[1])) path = m[2] === "" || m[2] === "/" ? "/" : m[2];
-    }
-    return path;
+    return splitLocale(path).path;
   }
 
   /**

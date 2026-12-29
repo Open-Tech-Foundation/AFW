@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+### Security
+
+- A folder's `_middleware` also guards its pages' locale URLs when only the router knows the locales
+  (`configureI18n`). `/fr/admin` was served as `/admin` without running `app/admin/_middleware.js`, unless
+  `createMiddleware` had the same `i18n` option. Loaders match those URLs too.
+
+### Added
+
+- Loaders get `env` and `ctx`, the platform's `fetch` arguments (Workers bindings), like API routes and
+  server functions. Needs the matching `@opentf/afw-build`, and a rebuild.
+
+### Fixed
+
+- A server-rendered page can import `optimistic` and `setQueryData`. The server build failed with
+  `"optimistic" is not exported`.
+
 ## [0.46.0] - 2026-12-26
 
 ### Fixed

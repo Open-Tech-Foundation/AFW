@@ -4,7 +4,7 @@
 // named `loader` export, the Phase B compiler convention) returns the page's
 // JSON-serializable data:
 //
-//   export default async function loader({ params, query, searchParams, request, locale, locals }) {
+//   export default async function loader({ params, query, searchParams, request, locale, locals, env, ctx }) {
 //     return db.todos.list();
 //   }
 //
@@ -23,6 +23,7 @@
 // API handler (api.js) — like api.js itself mirrors the page router — so params
 // behave identically across pages, endpoints, and loaders.
 
+import { localeSplitter } from "./locale.js";
 import { DATA_FILE } from "../runtime/route-data.js";
 import { checkParams } from "../runtime/route-params.js";
 import { compareRoutes, compileRoute, decodeParams, normalizePath as normalize, stripAppDir } from "../runtime/route-match.js";
@@ -110,13 +111,13 @@ export function serializeRouteData(value) {
  * @param {{ appDir?: string, i18n?: { locales?: string[], defaultLocale?: string } }} [options]
  *        `appDir` pins exact route derivation; `i18n` lets `match` strip a leading
  *        non-default locale prefix (`/fr/todos` matches the `/todos` loader with
- *        `locale: "fr"` in the context). `params` maps a folder route to its `_params`
+ *        `locale: "fr"` in the context); by default the router's locales (`configureI18n`). `params` maps a folder route to its `_params`
  *        module: a page whose params it refuses is not found, and its loaders do not run.
  * @returns {{ routes: string[],
  *             match: (pathname: string) => object | null,
  *             load: (m: object, ctx?: object) => Promise<unknown>,
  *             loadSerialized: (m: object, ctx?: object) => Promise<{ data: unknown, json: string }>,
- *             handle: (request: Request, extras?: { locals?: object }) => Promise<Response | null> }}
+ *             handle: (request: Request, extras?: { locals?: object, env?: unknown, ctx?: unknown }) => Promise<Response | null> }}
  */
 export function createLoaderRegistry(loaderModules = {}, { appDir, i18n, pageRoutes = [], params: schemas = {} } = {}) {
   const pageFns = new Map(); // page route → its loader
@@ -141,21 +142,11 @@ export function createLoaderRegistry(loaderModules = {}, { appDir, i18n, pageRou
   // Most specific first, segment by segment — the same ranking as pages and API routes.
   entries.sort((a, b) => compareRoutes(a.route, b.route));
 
-  const i18nOn = !!(i18n && Array.isArray(i18n.locales) && i18n.locales.length);
-  const defaultLocale = i18nOn ? (i18n.defaultLocale ?? i18n.locales[0]) : null;
-  const nonDefault = i18nOn ? new Set(i18n.locales.filter((l) => l !== defaultLocale)) : null;
+  const splitLocale = localeSplitter(i18n);
 
   /** Match a *page* pathname (no `__data.json` suffix) → `{ route, params, locale }` or null. */
   function match(pathname) {
-    let path = normalize(pathname);
-    let locale = defaultLocale;
-    if (nonDefault) {
-      const m = path.match(/^\/([^/]+)(\/.*|)$/);
-      if (m && nonDefault.has(m[1])) {
-        locale = m[1];
-        path = m[2] || "/";
-      }
-    }
+    const { locale, path } = splitLocale(normalize(pathname));
     for (const e of entries) {
       const m = path.match(e.pattern);
       if (!m) continue;
@@ -168,12 +159,13 @@ export function createLoaderRegistry(loaderModules = {}, { appDir, i18n, pageRou
 
   /** Run a matched loader. `request` is the live Request under serve/dev and
    *  `undefined` at SSG prerender; `locals` is the per-request bag pipeline
-   *  middleware stamped (middleware.js) — empty at prerender, where none runs. */
-  async function load(m, { request, query = {}, locals = {} } = {}) {
+   *  middleware stamped (middleware.js) — empty at prerender, where none runs. `env` and
+   *  `ctx` are the platform's fetch arguments (Workers bindings), as in API handlers. */
+  async function load(m, { request, query = {}, locals = {}, env, ctx } = {}) {
     if (m.refused) notFound(refusedParams(m.route));
     // `searchParams` has every value of a repeated name; `query` keeps the last.
     const searchParams = request ? new URL(request.url).searchParams : new URLSearchParams(query);
-    const context = { params: m.params, query, searchParams, request, locale: m.locale, locals };
+    const context = { params: m.params, query, searchParams, request, locale: m.locale, locals, env, ctx };
     const chain = m.layouts ?? [];
     if (!chain.length) return m.fn ? m.fn(context) : undefined;
     // Every loader at once; a failing layout loader is tagged with its folder, so the
@@ -201,7 +193,7 @@ export function createLoaderRegistry(loaderModules = {}, { appDir, i18n, pageRou
    * data URL — including 404 on a miss, so the reserved suffix never falls
    * through to SSR — or `null` for every other path.
    */
-  async function handle(request, { locals } = {}) {
+  async function handle(request, { locals, env, ctx } = {}) {
     const url = new URL(request.url);
     const pathname = normalize(url.pathname);
     let pagePath = null;
@@ -223,6 +215,8 @@ export function createLoaderRegistry(loaderModules = {}, { appDir, i18n, pageRou
         request,
         query: Object.fromEntries(url.searchParams),
         locals,
+        env,
+        ctx,
       });
       // `json || "null"` — an undefined loader result still yields valid JSON
       // (the client maps a 404 to undefined; a 200 must parse).

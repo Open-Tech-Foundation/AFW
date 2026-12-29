@@ -37,7 +37,7 @@ is a build error (`detectLoaderConflicts`, afw-cli shared.js).
 ### Signature
 
 ```js
-export default async function loader({ params, query, searchParams, request, locale, locals }) {
+export default async function loader({ params, query, searchParams, request, locale, locals, env, ctx }) {
   return db.todos.list();   // any JSON-serializable value
 }
 ```
@@ -49,7 +49,8 @@ A named `loader` export is also accepted — the spelling Phase B's co-located
 form will compile to. An app-owned server passes the live Fetch `Request`;
 `request` is `undefined` at SSG prerender. `locals` is the per-request bag stamped
 by `_middleware.*` (docs/MIDDLEWARE.md) — empty (`{}`) at SSG prerender, where
-no middleware runs. `getStaticPaths` stays on the page module — a dynamic route
+no middleware runs. `env` and `ctx` are the platform's `fetch` arguments (Workers
+bindings, `waitUntil`), `undefined` elsewhere. `getStaticPaths` stays on the page module — a dynamic route
 with a loader still needs it to prerender.
 
 ### Where it runs (D2: a separate server bundle)

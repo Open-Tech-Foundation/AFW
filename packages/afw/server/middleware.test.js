@@ -1,5 +1,6 @@
 import { describe, expect, test } from "runtime:test";
 
+import { configureI18n } from "../runtime/router.js";
 import { createMiddleware, middlewareScopeFromPath } from "./middleware.js";
 
 const req = (url, init) => new Request(`http://localhost${url}`, init);
@@ -297,5 +298,35 @@ describe("createMiddleware — a disguised path", () => {
     const runner = createMiddleware({ "/app/_middleware.js": mw((_r, _c, next) => (hits++, next())) });
     await runner.run(req("//admin"), echo);
     expect(hits).toBe(1);
+  });
+});
+
+describe("createMiddleware — the router's locales", () => {
+  const denied = mw(() => new Response("denied", { status: 401 }));
+  const status = async (runner, path) => (await runner.run(req(path), echo)).status;
+
+  test("without an i18n option, a guard covers the locale URLs the router serves", async () => {
+    // Built first: page modules may set the locales after the server module's own code.
+    const guard = createMiddleware({ "/app/admin/_middleware.js": denied });
+    expect(await status(guard, "/fr/admin")).toBe(200); // no locales: `/fr/admin` is its own folder
+    configureI18n({ locales: ["en", "fr"], defaultLocale: "en" });
+    try {
+      for (const path of ["/admin", "/fr/admin", "/fr/admin/users", "/fr/admin/__data.json", "//fr/%61dmin"]) expect(await status(guard, path)).toBe(401);
+      for (const path of ["/fr", "/fr/about", "/de/admin", "/en/admin"]) expect(await status(guard, path)).toBe(200);
+    } finally {
+      configureI18n(null);
+    }
+    expect(await status(guard, "/fr/admin")).toBe(200);
+  });
+
+  test("the i18n option wins over the router's locales", async () => {
+    const guard = createMiddleware({ "/app/admin/_middleware.js": denied }, { i18n: { locales: ["en", "de"] } });
+    configureI18n({ locales: ["en", "fr"], defaultLocale: "en" });
+    try {
+      expect(await status(guard, "/de/admin")).toBe(401);
+      expect(await status(guard, "/fr/admin")).toBe(200);
+    } finally {
+      configureI18n(null);
+    }
   });
 });

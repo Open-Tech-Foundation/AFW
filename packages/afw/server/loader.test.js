@@ -7,6 +7,7 @@ import {
   notFound,
   serializeRouteData,
 } from "./loader.js";
+import { configureI18n } from "../runtime/router.js";
 
 const mod = (fn) => ({ default: fn });
 
@@ -383,4 +384,29 @@ describe("_params files", () => {
     expect(refused.message).toContain("/p/[id]");
     expect(seen).toEqual([{ id: 7 }]);
   });
+});
+
+test("without an i18n option, the registry uses the router's locales", () => {
+  const registry = createLoaderRegistry({ "/proj/app/todos/loader.js": mod(() => 1) }, { appDir: "/proj/app" });
+  expect(registry.match("/fr/todos")).toBe(null);
+  expect(registry.match("/todos").locale).toBe(null);
+  configureI18n({ locales: ["en", "fr"], defaultLocale: "en" });
+  try {
+    expect(registry.match("/fr/todos").locale).toBe("fr");
+    expect(registry.match("/todos").locale).toBe("en");
+  } finally {
+    configureI18n(null);
+  }
+});
+
+test("page and layout loaders get the platform's env and ctx", async () => {
+  const env = { DB: "d1" }, ctx = { waitUntil() {} };
+  const registry = createLoaderRegistry({
+    "/proj/app/dash/layout.loader.js": mod((c) => ({ layoutDb: c.env?.DB, layoutCtx: c.ctx === ctx })),
+    "/proj/app/dash/loader.js": mod((c) => ({ db: c.env?.DB, ctx: c.ctx === ctx })),
+  }, { appDir: "/proj/app" });
+  const request = new Request("http://x/dash/__data.json");
+  expect(await (await registry.handle(request, { env, ctx })).json()).toEqual({ layoutDb: "d1", layoutCtx: true, db: "d1", ctx: true });
+  // No platform arguments (Node, prerendering): undefined, not an error.
+  expect(await (await registry.handle(request)).json()).toEqual({ layoutCtx: false, ctx: false });
 });

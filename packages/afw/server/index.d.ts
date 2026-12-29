@@ -16,6 +16,7 @@ export * from "../runtime/href.js";
 export * from "../runtime/search.js";
 export { resource } from "../runtime/resource.js";
 export { clearQueryCache, invalidate } from "../runtime/invalidate.js";
+export { optimistic, setQueryData } from "../runtime/mutate.js";
 export { copyText, copyWithFeedback } from "../runtime/clipboard.js";
 
 /** DOM-free built-in renderers used by the server compiler. */
@@ -128,6 +129,19 @@ export interface LoaderContext<P extends RoutePattern = RoutePattern> {
   request?: Request;
   locale: string | null;
   locals: Record<string, unknown>;
+  /** The platform's `fetch` arguments, as in API handlers: on Cloudflare Workers the
+   *  bindings and the execution context. Undefined elsewhere, and at SSG prerender. */
+  env?: unknown;
+  ctx?: unknown;
+}
+
+/** What a server passes when it runs a loader. */
+export interface LoaderRunContext {
+  request?: Request;
+  query?: Record<string, string>;
+  locals?: Record<string, unknown>;
+  env?: unknown;
+  ctx?: unknown;
 }
 
 /** A route loader — the default (or named `loader`) export of a `loader.{js,ts}`
@@ -143,12 +157,12 @@ export interface LoaderMatch {
 export interface LoaderRegistry {
   routes: string[];
   match(pathname: string): LoaderMatch | null;
-  load(m: LoaderMatch, ctx?: { request?: Request; query?: Record<string, string> }): Promise<unknown>;
+  load(m: LoaderMatch, ctx?: LoaderRunContext): Promise<unknown>;
   loadSerialized(
     m: LoaderMatch,
-    ctx?: { request?: Request; query?: Record<string, string> },
+    ctx?: LoaderRunContext,
   ): Promise<{ data: unknown; json: string }>;
-  handle(request: Request): Promise<Response | null>;
+  handle(request: Request, extras?: Pick<LoaderRunContext, "locals" | "env" | "ctx">): Promise<Response | null>;
 }
 
 export function createLoaderRegistry(
