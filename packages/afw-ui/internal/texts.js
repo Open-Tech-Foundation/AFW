@@ -44,7 +44,15 @@ export const TEXTS = {
   rowsPerPage: "Rows per page",
   opensInNewTab: "(opens in a new tab)",
   codeSample: "Code sample",
+  qrCode: "QR code",
   stepCompleted: "Completed",
+  stepSkipped: "Skipped",
+  // Avatar
+  statusOnline: "Online",
+  statusAway: "Away",
+  statusBusy: "Busy",
+  statusOffline: "Offline",
+  morePeople: "{count} more",
   // Fields
   on: "On",
   off: "Off",
@@ -54,6 +62,8 @@ export const TEXTS = {
   increase: "Increase",
   minimum: "Minimum",
   maximum: "Maximum",
+  ratingValue: "{value} out of {max}",
+  notRated: "Not rated",
   // Combobox and MultiSelect
   noResults: "No results",
   results: "{count, plural, one {# result} other {# results}}",
@@ -66,6 +76,8 @@ export const TEXTS = {
   startDate: "Start date",
   endDate: "End date",
   dateUnavailable: "This date isn't available",
+  chooseTime: "Choose a time",
+  timeUnavailable: "This time isn't available",
   previousMonth: "Previous month",
   nextMonth: "Next month",
   month: "Month",

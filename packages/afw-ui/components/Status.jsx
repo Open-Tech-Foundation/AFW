@@ -1,4 +1,4 @@
-// What is going on: Spinner, Progress, Meter, Skeleton, Badge, Alert, EmptyState.
+// What is going on: Spinner, Progress, CircularProgress, Meter, Skeleton, Badge, Alert, EmptyState.
 //
 //   <Spinner label="Loading invoices" />
 //   <Progress label="Uploading report.pdf" value={sent} max={size} />
@@ -12,6 +12,7 @@
 // `variant` how loudly; both are `data-*` hooks a theme reads. Tone is a colour, so the
 // words must carry the meaning too.
 
+import { length, styles } from "../internal/style.js";
 import { uiText } from "../internal/texts.js";
 import { Heading } from "./Typography.jsx";
 
@@ -57,6 +58,27 @@ export function Progress({ label, value, max = 100, valueText, hideLabel = false
   );
 }
 
+// The same in a ring, for a small place or a number in the middle of a card. `label` is its name
+// for screen readers; `showValue` writes the percentage inside, `children` anything else.
+export function CircularProgress({ label, value, max = 100, valueText, showValue = false, size = "md", tone, children, ...rest }) {
+  const part = $derived(value == null ? null : Math.min(Math.max(Number(value) / Number(max), 0), 1) * 100 || 0);
+  const text = $derived(valueText ?? (value == null ? undefined : percent(Number(value), Number(max))));
+  return (
+    <span {...rest} class={["afw-ui-ring", rest.class]} data-size={size} data-tone={tone} data-indeterminate={value == null ? "" : undefined}>
+      {value == null ? (
+        <progress class="afw-ui-ring-native" aria-label={label}></progress>
+      ) : (
+        <progress class="afw-ui-ring-native" max={max} value={value} aria-label={label} aria-valuetext={text}></progress>
+      )}
+      <svg class="afw-ui-ring-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <circle class="afw-ui-ring-track" cx="20" cy="20" r="17.5" />
+        <circle class="afw-ui-ring-fill" cx="20" cy="20" r="17.5" pathLength="100" stroke-dasharray={`${part ?? 28} 100`} data-empty={part === 0 ? "" : undefined} />
+      </svg>
+      {showValue ? <span class="afw-ui-ring-middle" aria-hidden="true">{text}</span> : <span class="afw-ui-ring-middle">{children}</span>}
+    </span>
+  );
+}
+
 // An amount within a known range (storage, a score), not the progress of a task. The
 // browser picks the good, fair or poor look from `low`, `high` and `optimum`.
 export function Meter({ label, value = 0, min = 0, max = 100, low, high, optimum, valueText, hideLabel = false, size = "md", ...rest }) {
@@ -90,8 +112,7 @@ export function Meter({ label, value = 0, min = 0, max = 100, low, high, optimum
 // stands in (`aria-busy`, a Spinner's label), not per shape.
 export function Skeleton({ shape = "text", lines = 1, width, height, ...rest }) {
   const rows = $derived(shape === "text" ? Array.from({ length: Math.max(1, Math.trunc(Number(lines)) || 1) }, (_, i) => i) : [0]);
-  const css = (v) => (typeof v === "number" ? `${v}px` : v);
-  const style = $derived([width != null ? `inline-size:${css(width)}` : "", height != null ? `block-size:${css(height)}` : ""].filter(Boolean).join(";") || undefined);
+  const style = $derived(styles({ "inline-size": length(width), "block-size": length(height) }));
   return (
     <span {...rest} class={["afw-ui-skeleton", rest.class]} data-shape={shape} aria-hidden="true">
       {rows.map((i) => (
@@ -112,8 +133,9 @@ export function Badge({ tone = "neutral", variant = "soft", size = "md", dot = f
 
 // A message that stays in the page (a Toast leaves). Shown after an action, a danger or
 // warning one interrupts a screen reader (`role="alert"`), others wait (`role="status"`);
-// pass `role` to choose. `onDismiss` adds a close button.
-export function Alert({ tone = "info", variant = "soft", title, actions, onDismiss, dismissLabel, children, ...rest }) {
+// pass `role` to choose. `onDismiss` adds a close button. `loading` puts a spinner in place of
+// its sign, for something under way; the text says what.
+export function Alert({ tone = "info", variant = "soft", loading = false, title, actions, onDismiss, dismissLabel, children, ...rest }) {
   return (
     <div
       {...rest}
@@ -122,7 +144,11 @@ export function Alert({ tone = "info", variant = "soft", title, actions, onDismi
       data-tone={tone}
       data-variant={variant}
     >
-      <span class="afw-ui-alert-icon" aria-hidden="true"></span>
+      {loading ? (
+        <span class="afw-ui-alert-busy" aria-hidden="true"><span class="afw-ui-spinner" data-size="sm" data-tone={tone}></span></span>
+      ) : (
+        <span class="afw-ui-alert-icon" aria-hidden="true"></span>
+      )}
       <div class="afw-ui-alert-body">
         {title ? <p class="afw-ui-alert-title">{title}</p> : null}
         <div class="afw-ui-alert-message">{children}</div>

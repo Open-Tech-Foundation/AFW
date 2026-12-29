@@ -68,29 +68,41 @@ connectTexts(t);
 
 | Component | Built on |
 | --- | --- |
-| `Button`, `VisuallyHidden` | `<button>` |
+| `Button`, `VisuallyHidden` | `<button>`; `shape="pill"` for round ends |
+| `ActionBar` | a named group, sticky at the bottom of the window or `floating` over the page |
 | `Dialog` (+ `Trigger`, `Content`, `Title`, `Description`, `Close`) | `<dialog>` + `showModal()`; a close button (×) in the corner, except for a question (`closeButton`, `closeLabel`) |
 | `Confirmer`, `confirm()` | a `Dialog` with `role="alertdialog"` |
 | `Popover` (+ `Trigger`, `Content`, `Close`) | `popover="auto"` |
 | `Tooltip` | `popover="hint"` + `interestfor` |
 | `Menu` (+ `Trigger`, `Content`, `Item`, `CheckboxItem`, `RadioGroup`, `RadioItem`, `Separator`) | `popover` + `focusgroup="menu"` |
+| `Menubar` | `Menu`s in `role="menubar"`: one Tab stop, left and right between them |
 | `ContextMenu`, `ContextMenuTrigger` | the same `MenuContent`, `popover="manual"`, at the pointer |
 | `Tabs` (+ `TabList`, `Tab`, `TabPanel`) | `focusgroup="tablist"` + `hidden="until-found"` |
 | `Accordion`, `AccordionItem` | `<details name>` |
+| `Collapsible` (+ `Trigger`, `Content`) | a button and `hidden="until-found"` |
 | `Field`, `TextField`, `Textarea` | `<label>`, `<input>`, `<textarea>` |
 | `OtpField` | one `<input autocomplete="one-time-code">` drawn as boxes |
+| `MaskField` | `<input>` with the punctuation written as you type, and a `pattern` |
+| `Rating` | `<input type="range">` under the stars; `readonly` is one image |
+| `Listbox` | `role="listbox"` with one Tab stop and `aria-activedescendant` |
+| `TimePicker` | `<input type="time">` with a `Listbox` in a popover |
 | `Checkbox`, `Switch`, `RadioGroup`, `Radio`, `Select` | native inputs, `<fieldset>`, `<select>` |
 | `ToggleGroup`, `ToggleItem` | native radios, or checkboxes with `multiple` |
 | `Stepper` | `<ol>` with `aria-current="step"`; finished steps are `<button>`s with `onStepChange` |
+| `Timeline`, `TimelineItem` | a list with `<time>` |
+| `CircularProgress` | `<progress>` drawn as an SVG ring |
+| `Avatar`, `AvatarGroup` | an image named after the person, with a `status` or `badge`; a list of them |
+| `QRCode` | one `<svg>`, made without a request |
 | `TreeView`, `updateTreeItem()` | `role="tree"` with one Tab stop; rows from an `items` list, matched by `id` |
 | `DescriptionList` | `<dl>` with your own `<div><dt><dd>` pairs |
 | `Chip`, `ChipGroup` | `<span>` with a remove `<button>`, in a named group |
 | `Combobox` | `<input role="combobox">` + `listbox` in a `popover="manual"` |
 | `Heading`, `Text`, `TextLink`, `Code`, `Kbd`, `CodeBlock` | `<h1>`–`<h6>`, `<p>`/`<span>`/`<div>`, `<a>`, `<code>`, nested `<kbd>`, `<pre>` |
-| `Stack`, `Inline`, `Grid`, `Container`, `Card`, `Divider` | flex, auto-fill grid, a centred column, `<article>`, `<hr>`; responsive props by container query |
+| `Stack`, `Inline`, `Grid`, `Container`, `Card`, `Surface`, `AspectRatio`, `Divider` | flex, auto-fill grid, a centred column, `<article>`, `<hr>`; responsive props by container query |
 | `breakpoints`, `viewport` | `sm` 40rem · `md` 48rem · `lg` 64rem · `xl` 80rem; `matchMedia` signals |
 | `AppShell` (+ `Header`, `MenuButton`, `Sidebar`, `SidebarFooter`, `CollapseButton`, `Main`) | landmarks + skip link; the sidebar is a `popover="manual"` dialog on narrow screens |
 | `NavBar` (+ `Brand`, `Links`, `Link`, `Menu`, `Actions`) | one `<nav>`: a row while it fits, a native popover behind a button when it doesn't |
+| `NavigationMenu` | the same links and menus in a `<nav>` of their own |
 | `ResizablePanels`, `ResizablePanel`, `ResizeHandle` | `role="separator"` with its value; drag, arrow keys, or − and + buttons |
 | `VirtualList` | a list of the rows near the view, each with its position in the whole |
 | `SideNav`, `SideNavItem`, `SideNavGroup` | `<nav>` list, `aria-current="page"` from the route, `<details>` groups |

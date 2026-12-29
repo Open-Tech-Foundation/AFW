@@ -36,6 +36,8 @@
 // arrow back, or Esc, closes that one level. Hovering its trigger opens it after a moment,
 // and a click opens it at once (never closes it). Arrowing past a trigger does not open it.
 // Choosing an item closes every level.
+//
+// In a `Menubar`, left and right go to the menu beside it.
 
 import { ContextProvider, createContext } from "@opentf/afw";
 import { focusGroup } from "../internal/focus-group.js";
@@ -46,6 +48,7 @@ import { headingFor } from "../internal/safe-triangle.js";
 import { typeahead } from "../internal/typeahead.js";
 
 export const MenuContext = createContext(null);
+export const MenubarContext = createContext(null); // the bar a menu is in: Menubar.jsx
 const RadioContext = createContext(null);
 
 export const items = (group) =>
@@ -53,10 +56,17 @@ export const items = (group) =>
 export const enabled = (i) => !i.disabled && i.getAttribute("aria-disabled") !== "true";
 const isRtl = (el) => getComputedStyle(el).direction === "rtl";
 
+// Which way an arrow key goes in a Menubar: 1, -1, or 0 for another key.
+const barStep = (e) => {
+  const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+  return isRtl(e.currentTarget) ? -step : step;
+};
+
 const HOVER_DELAY = 100; // before a hovered trigger opens its submenu: crossing it does not
 const REST = 300; // a pointer that stops on its way to a submenu means the item it is on
 
 export function Menu({ children }) {
+  const bar = $context(MenubarContext);
   const menuId = $id();
   const triggerId = $id();
   let open = $state(false);
@@ -68,10 +78,18 @@ export function Menu({ children }) {
   const group = () => el()?.querySelector("[focusgroup]");
 
   const api = {
+    bar,
     menuId,
     triggerId,
     isOpen: () => open,
     setOpen: (next) => (open = next),
+    hide: () => el()?.matches(":popover-open") && el().hidePopover(),
+    // The pointer came from another open menu of the bar: show this one, on its trigger.
+    showFromBar: () => {
+      bar.setStop(triggerId);
+      trigger()?.focus({ focusVisible: false });
+      if (!el()?.matches(":popover-open")) el()?.showPopover({ source: trigger() });
+    },
     // Open from the keyboard and land on the first (or last) enabled item.
     openAndEnter: (where = "first") => {
       const menu = el();
@@ -103,6 +121,8 @@ export function Menu({ children }) {
     },
     state,
   };
+  bar?.claim(triggerId);
+  onMount(() => bar?.add(triggerId, api));
 
   return (
     <ContextProvider context={MenuContext} value={api}>
@@ -139,6 +159,15 @@ export function MenuTrigger({ variant, tone, size, children, ...rest }) {
   });
 
   const onKeyDown = (e) => {
+    if (menu?.bar && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      const step = barStep(e);
+      if (step || e.key === "Home" || e.key === "End") {
+        e.preventDefault();
+        step ? menu.bar.move(menu.triggerId, step) : menu.bar.edge(e.key === "End");
+        return;
+      }
+      if (e.key === "Tab") menu.hide();
+    }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       menu?.openAndEnter(e.key === "ArrowUp" ? "last" : "first");
@@ -159,7 +188,11 @@ export function MenuTrigger({ variant, tone, size, children, ...rest }) {
       aria-expanded={menu?.isOpen() ? "true" : "false"}
       commandfor={menu?.menuId}
       command="toggle-popover"
+      role={menu?.bar ? "menuitem" : rest.role}
+      tabindex={menu?.bar ? (menu.bar.isStop(menu.triggerId) ? "0" : "-1") : rest.tabindex}
       onkeydown={onKeyDown}
+      onfocus={() => menu?.bar?.setStop(menu.triggerId)}
+      onpointerenter={(e) => e.pointerType !== "touch" && menu?.bar?.anotherOpen(menu.triggerId) && menu.showFromBar()}
     >
       {children}
     </button>
@@ -274,6 +307,9 @@ export function MenuSubTrigger({ disabled = false, children, ...rest }) {
   );
 }
 
+// The menu of a Menubar that `menu` is in, at any depth.
+const barOf = (menu) => (menu.parent ? barOf(menu.parent) : menu.bar ? menu : null);
+
 export function MenuContent({ placement, children, ...rest }) {
   const menu = $context(MenuContext);
   const side = () => placement ?? (menu?.parent ? "right-start" : "bottom-start");
@@ -340,6 +376,12 @@ export function MenuContent({ placement, children, ...rest }) {
         e.preventDefault();
         e.stopPropagation(); // one level at a time
         menu.back();
+      } else if (barStep(e) && barOf(menu)) {
+        // Left in a menu of the bar, or right anywhere but on a submenu's trigger.
+        e.preventDefault();
+        e.stopPropagation();
+        const root = barOf(menu);
+        root.bar.move(root.triggerId, barStep(e));
       } else if (e.key === "Tab" && !e.defaultPrevented) {
         // Out of every level: forward from the trigger, or back onto it.
         if (e.shiftKey) e.preventDefault();

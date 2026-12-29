@@ -9,7 +9,7 @@ import { toast } from "../components/Toast.jsx";
 import { Everything, Own } from "./fixtures/TextsDemo.jsx";
 
 const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
-const VALUES = { name: "Ada", names: "Ada, Bo", page: 3, column: "Amount", size: "2 MB", pixels: 64 };
+const VALUES = { name: "Ada", names: "Ada, Bo", page: 3, column: "Amount", size: "2 MB", pixels: 64, value: "3.5", max: 5 };
 
 afterEach(() => {
   connectTexts(null);

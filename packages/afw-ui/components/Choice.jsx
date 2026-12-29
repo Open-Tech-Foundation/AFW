@@ -106,7 +106,8 @@ export function CheckboxGroup({ label, name, value, onValueChange, description, 
 // `.checked`. `onLabel`/`offLabel` ("On"/"Off") are the visible state words a theme draws
 // inside the track (`data-on`/`data-off`), so the state reads without relying on color
 // or thumb position; screen readers already announce it, so they are not exposed again.
-export function Switch({ checked, value, onLabel, offLabel, onCheckedChange, onValueChange, onblur, error, isTouched, children, ...rest }) {
+// `onIcon`/`offIcon` are drawn on the thumb (a sun and a moon), 1em wide.
+export function Switch({ checked, value, onLabel, offLabel, onIcon, offIcon, onCheckedChange, onValueChange, onblur, error, isTouched, children, ...rest }) {
   const field = $context(FieldContext);
   const problem = $derived(problemOf(error, isTouched));
   onMount(() => field?.report(() => problem));
@@ -131,6 +132,8 @@ export function Switch({ checked, value, onLabel, offLabel, onCheckedChange, onV
         onchange={(e) => onCheckedChange?.(e.currentTarget.checked)}
         onblur={left(onblur, isTouched)}
       />
+      {onIcon ? <span class="afw-ui-switch-icon" data-when="on" aria-hidden="true">{onIcon}</span> : null}
+      {offIcon ? <span class="afw-ui-switch-icon" data-when="off" aria-hidden="true">{offIcon}</span> : null}
       <span class="afw-ui-switch-label">{children}</span>
     </label>
   );

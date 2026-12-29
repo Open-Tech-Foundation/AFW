@@ -5,7 +5,7 @@
 //
 // `step` counts from 1, like `page` of Pagination; one past the last means all are done. With
 // `onStepChange` the finished steps are buttons that go back; `free` makes every step one.
-// A step with an `error` says so. The steps' content is the app's own: show it for `step`.
+// A step with an `error` says so, and one with `skipped` was passed over. The steps' content is the app's own: show it for `step`.
 //
 // An ordered list with `aria-current="step"`. Where the labels have no room side by side, the
 // numbers stay and only the current step's label shows, below them.
@@ -14,7 +14,7 @@ import { uiText } from "../internal/texts.js";
 import { VisuallyHidden } from "./Button.jsx";
 
 export function Stepper({ steps = [], step = 1, label, orientation = "horizontal", free = false, onStepChange, ...rest }) {
-  const state = (i) => (i + 1 < step ? "done" : i + 1 === step ? "current" : "todo");
+  const state = (i) => (i + 1 === step ? "current" : steps[i].skipped ? "skipped" : i + 1 < step ? "done" : "todo");
   // The current step stays a button: going back to one must not take the focus with it.
   const open = (i) => Boolean(onStepChange) && (free || i + 1 <= step);
   const now = $derived(steps[step - 1]);
@@ -53,11 +53,16 @@ function StepFace({ step, number, state }) {
           <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3.5 8.5l3 3 6-7" />
           </svg>
+        ) : state === "skipped" ? (
+          <svg class="afw-ui-step-skip" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 4l4 4-4 4M8.5 4l4 4-4 4" />
+          </svg>
         ) : number}
       </span>
       <span class="afw-ui-step-text">
         <span class="afw-ui-step-label">{step.label}</span>
         {state === "done" && !step.error ? <VisuallyHidden>{uiText("stepCompleted")}</VisuallyHidden> : null}
+        {state === "skipped" && !step.error ? <VisuallyHidden>{uiText("stepSkipped")}</VisuallyHidden> : null}
         {step.error || step.description ? <span class="afw-ui-step-note" data-error={step.error ? "" : undefined}>{step.error || step.description}</span> : null}
       </span>
     </>

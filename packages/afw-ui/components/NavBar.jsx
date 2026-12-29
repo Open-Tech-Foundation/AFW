@@ -20,7 +20,16 @@
 // - Site navigation, not an application menu: links stay in the Tab order, with no menu
 //   roles and no arrow keys. For commands use <Menu>.
 // - NavBarMenu is a button and a list of links: a popover in the row (hover shows it, a click
-//   keeps it), and in the narrow list an inline part that opens and closes.
+//   keeps it), and in the narrow list an inline part that opens and closes. `columns` puts its
+//   links side by side, and `aside` is what stands beside them: a picture, a short text.
+//
+// NavigationMenu — the same links and menus without the bar, anywhere in a page. They stay a row
+// that wraps:
+//
+//   <NavigationMenu label="Documentation">
+//     <NavBarMenu label="Guides" columns={2}><NavBarLink href="/start">Start</NavBarLink>…</NavBarMenu>
+//     <NavBarLink href="/api">API</NavBarLink>
+//   </NavigationMenu>
 
 import { ContextProvider, createContext, localizePath, router } from "@opentf/afw";
 import { isCurrentPath, navigateOnClick } from "../internal/navigate.js";
@@ -151,7 +160,17 @@ export function NavBarLink({ href, exact = false, description, children, ...rest
   );
 }
 
-export function NavBarMenu({ label, children, ...rest }) {
+export function NavigationMenu({ label, children, ...rest }) {
+  return (
+    <ContextProvider context={NavBarContext} value={{ layout: () => "wide", row: () => null }}>
+      <nav {...rest} class={["afw-ui-navmenu", rest.class]} aria-label={label ?? uiText("navigation")}>
+        <div role="list" class="afw-ui-navbar-items">{children}</div>
+      </nav>
+    </ContextProvider>
+  );
+}
+
+export function NavBarMenu({ label, columns, aside, children, ...rest }) {
   const bar = $context(NavBarContext);
   const subId = $id();
   const entry = $ref();
@@ -249,8 +268,9 @@ export function NavBarMenu({ label, children, ...rest }) {
       >
         <span class="afw-ui-navbar-text">{label}</span>
       </button>
-      <div ref={sub} id={subId} popover="auto" class="afw-ui-navbar-sub">
+      <div ref={sub} id={subId} popover="auto" class="afw-ui-navbar-sub" data-columns={columns > 1 ? "" : undefined} style={columns > 1 ? { "--afw-ui-nav-cols": columns } : undefined}>
         <div role="list" class="afw-ui-navbar-sub-items">{children}</div>
+        {aside ? <div class="afw-ui-navbar-aside">{aside}</div> : null}
       </div>
     </div>
   );

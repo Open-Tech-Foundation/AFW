@@ -72,8 +72,9 @@ export function Field({ label, description, error, required = false, children, .
   );
 }
 
-// Something before or after a control, inside its frame: a unit, an icon, a button. Text is
-// read with the control ("Amount, $"); mark an icon `aria-hidden`.
+// Something before or after a control, inside its frame: a unit, an icon, a button, or a small
+// `Select` with an `aria-label` (a country, a currency). Text is read with the control
+// ("Amount, $"); mark an icon `aria-hidden`.
 export function InputGroup({ start, end, children, ...rest }) {
   const startId = $id();
   const endId = $id();
@@ -89,12 +90,17 @@ export function InputGroup({ start, end, children, ...rest }) {
   return (
     <ContextProvider context={GroupContext} value={api}>
       <div {...rest} ref={box} class={["afw-ui-input-group", rest.class]} onclick={onClick}>
-        {start ? <span id={startId} class="afw-ui-input-affix">{start}</span> : null}
+        {start ? <span id={startId} class="afw-ui-input-affix"><Affix>{start}</Affix></span> : null}
         {children}
-        {end ? <span id={endId} class="afw-ui-input-affix">{end}</span> : null}
+        {end ? <span id={endId} class="afw-ui-input-affix"><Affix>{end}</Affix></span> : null}
       </div>
     </ContextProvider>
   );
+}
+
+// The field is the main control's: a Select beside it has its own id, name and errors.
+function Affix({ children }) {
+  return <ContextProvider context={FieldContext} value={null}>{children}</ContextProvider>;
 }
 
 // A password with a button that shows it. It is hidden again when its form is submitted, so

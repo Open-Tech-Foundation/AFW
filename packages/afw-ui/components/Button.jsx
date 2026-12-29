@@ -7,7 +7,8 @@
 //   <Button loading>Saving…</Button>
 //
 // A native <button>, `type="button"` unless given another. `variant` (filled, soft,
-// outline, ghost, link) says how loud it is and `tone` what it means; with `size` they are
+// outline, ghost, link) says how loud it is and `tone` what it means; with `size` and `shape`
+// ("pill" has round ends, and makes an IconButton a circle) they are
 // styling hooks (`data-*`) for a theme; this component draws nothing. "primary",
 // "secondary" and "danger" are ready-made pairs: a filled accent, an outline, a filled danger.
 // `href` renders a real link with the same look: it opens in a new tab, copies as a URL and
@@ -18,7 +19,7 @@
 import { localizePath } from "@opentf/afw";
 import { isAppPath, navigateOnClick } from "../internal/navigate.js";
 
-export function Button({ variant = "secondary", tone, size = "md", type = "button", href, disabled = false, loading = false, children, ...rest }) {
+export function Button({ variant = "secondary", tone, size = "md", shape, type = "button", href, disabled = false, loading = false, children, ...rest }) {
   // A consumer's `onclick` sits on the host (an ancestor), so stopping the click here
   // keeps it from running while loading.
   const onClick = (e) => {
@@ -40,6 +41,7 @@ export function Button({ variant = "secondary", tone, size = "md", type = "butto
           data-variant={variant}
           data-tone={tone}
           data-size={size}
+          data-shape={shape}
           aria-busy={loading ? "true" : undefined}
           onclick={onClick}
         >
@@ -55,6 +57,7 @@ export function Button({ variant = "secondary", tone, size = "md", type = "butto
           data-variant={variant}
           data-tone={tone}
           data-size={size}
+          data-shape={shape}
           aria-busy={loading ? "true" : undefined}
           onclick={onClick}
         >

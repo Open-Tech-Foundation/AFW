@@ -1,4 +1,4 @@
-// Layout primitives: Stack, Inline, Grid, Container, Card, Divider.
+// Layout primitives: Stack, Inline, Grid, Container, Card, Surface, AspectRatio, Divider.
 //
 //   <Stack gap="lg">
 //     <Inline gap="sm" justify="end"><Button>Cancel</Button><Button variant="primary">Save</Button></Inline>
@@ -20,6 +20,7 @@
 
 import { gridStyle, has } from "../internal/grid.js";
 import { at } from "../internal/responsive.js";
+import { styles } from "../internal/style.js";
 
 export function Stack({ gap = "md", align, direction, children, ...rest }) {
   return (
@@ -93,7 +94,7 @@ export function Grid({ min = "16rem", gap = "md", columns, children, ...rest }) 
       data-columns-md={has(columns, "md")}
       data-columns-lg={has(columns, "lg")}
       data-columns-xl={has(columns, "xl")}
-      style={gridStyle(min, columns)}
+      style={styles(gridStyle(min, columns), rest.style)}
     >
       {children}
     </div>
@@ -121,6 +122,27 @@ export function Card({ variant, children, ...rest }) {
     <article {...rest} class={["afw-ui-card", rest.class]} data-variant={variant}>
       {children}
     </article>
+  );
+}
+
+// A plain panel, for anything a Card's regions don't suit: a toolbar, a preview, a well.
+// `level` is how it lies on the page: "base" (the default), "raised" over it, "sunken" into it,
+// or "accent". `padding` is a step of the spacing scale, or "none"; `border` draws its edge.
+export function Surface({ level = "base", padding = "md", border = false, children, ...rest }) {
+  return (
+    <div {...rest} class={["afw-ui-surface", rest.class]} data-level={level} data-padding={padding} data-border={border ? "" : undefined}>
+      {children}
+    </div>
+  );
+}
+
+// A box that keeps its proportions at any width, so a picture, a video or a map takes its place
+// before it loads. `ratio` is a number or "16 / 9"; what is directly inside fills it.
+export function AspectRatio({ ratio = "16 / 9", fit = "cover", children, ...rest }) {
+  return (
+    <div {...rest} class={["afw-ui-ratio", rest.class]} data-fit={fit} style={styles({ "aspect-ratio": ratio }, rest.style)}>
+      {children}
+    </div>
   );
 }
 

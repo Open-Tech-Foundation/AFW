@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+### Added
+
+- `Menubar`: the menus of an application in a row. One Tab stop, left and right go between them, and with one
+  open, pointing at another shows that one.
+- `NavigationMenu`: the links and menus of a `NavBar` anywhere in a page. `NavBarMenu` takes `columns` and an `aside`.
+- `Collapsible`: a part of the page that a button shows and hides. The browser's search opens it.
+- `Listbox`: a list to choose from that is always in sight, one option or several.
+- `TimePicker`: the browser's time input with a list of times beside it.
+- `MaskField`: text of a fixed form, such as a phone number, with its punctuation written as you type.
+- `Rating`: stars to give, whole or half, or to show.
+- `CircularProgress`, `Timeline`, `QRCode`, `AvatarGroup`, `Surface`, `AspectRatio` and `ActionBar`.
+- `shape="pill"` on `Button` and `IconButton`, `onIcon` and `offIcon` on `Switch`, `loading` on `Alert`,
+  `status` and `badge` on `Avatar`, `lines` on `TreeView`, and `skipped` on a step of `Stepper`.
+- `head` on `Table` and `DataTable`: a dark, accent or subtle header.
+- `InputGroup` can hold a `Select` with its own label, such as a country code.
+
+### Fixed
+
+- A select or another control beside the input of an `InputGroup` in a `Field` took the input's id, so the
+  label named two controls.
+- `style` on `Grid` was ignored, and an object as the `style` of `Table` was lost.
+
 ## [0.5.0] - 2026-12-26
 
 ### Added

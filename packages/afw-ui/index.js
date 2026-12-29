@@ -7,6 +7,7 @@
 // ARIA/`data-*` state attributes.
 
 export { Button, IconButton, VisuallyHidden } from "./components/Button.jsx";
+export { ActionBar } from "./components/ActionBar.jsx";
 export { Dialog, DialogTrigger, DialogContent, DrawerContent, DialogTitle, DialogDescription, DialogClose } from "./components/Dialog.jsx";
 export { Confirmer, confirm } from "./components/Confirm.jsx";
 export { Popover, PopoverTrigger, PopoverContent, PopoverClose } from "./components/Popover.jsx";
@@ -23,32 +24,40 @@ export {
   MenuSub,
   MenuSubTrigger,
 } from "./components/Menu.jsx";
+export { Menubar } from "./components/Menubar.jsx";
 export { ContextMenu, ContextMenuTrigger } from "./components/ContextMenu.jsx";
 export { Tabs, TabList, Tab, TabPanel } from "./components/Tabs.jsx";
 export { Accordion, AccordionItem } from "./components/Accordion.jsx";
+export { Collapsible, CollapsibleTrigger, CollapsibleContent } from "./components/Collapsible.jsx";
 export { Field, TextField, PasswordField, InputGroup, Textarea } from "./components/Field.jsx";
 export { OtpField } from "./components/OtpField.jsx";
+export { MaskField } from "./components/MaskField.jsx";
+export { Rating } from "./components/Rating.jsx";
 export { NumberField, RangeSlider, Slider } from "./components/Number.jsx";
 export { Checkbox, CheckboxGroup, Switch, RadioGroup, Radio, Select } from "./components/Choice.jsx";
 export { ToggleGroup, ToggleItem } from "./components/Toggle.jsx";
 export { Combobox } from "./components/Combobox.jsx";
+export { Listbox } from "./components/Listbox.jsx";
 export { Calendar } from "./components/Calendar.jsx";
 export { DatePicker, DateRangePicker } from "./components/DatePicker.jsx";
+export { TimePicker } from "./components/TimePicker.jsx";
 export { FileUpload } from "./components/FileUpload.jsx";
 export { MultiSelect } from "./components/MultiSelect.jsx";
 export { Heading, Text, TextLink, Code, Kbd, CodeBlock } from "./components/Typography.jsx";
-export { Stack, Inline, Grid, Container, Card, Divider } from "./components/Layout.jsx";
+export { Stack, Inline, Grid, Container, Card, Surface, AspectRatio, Divider } from "./components/Layout.jsx";
 export { DescriptionList } from "./components/DescriptionList.jsx";
 export { breakpoints, viewport } from "./internal/responsive.js";
 export { AppShell, AppShellHeader, AppShellMenuButton, AppShellSidebar, AppShellSidebarFooter, AppShellCollapseButton, AppShellMain } from "./components/AppShell.jsx";
-export { NavBar, NavBarBrand, NavBarLinks, NavBarLink, NavBarMenu, NavBarActions } from "./components/NavBar.jsx";
+export { NavBar, NavBarBrand, NavBarLinks, NavBarLink, NavBarMenu, NavBarActions, NavigationMenu } from "./components/NavBar.jsx";
 export { ResizablePanels, ResizablePanel, ResizeHandle } from "./components/ResizablePanels.jsx";
 export { VirtualList } from "./components/VirtualList.jsx";
 export { SideNav, SideNavItem, SideNavGroup, SideNavSection, PageHeader, Breadcrumbs, Pagination, pageRange } from "./components/Navigation.jsx";
 export { Stepper } from "./components/Stepper.jsx";
-export { Spinner, Progress, Meter, Skeleton, Badge, Alert, EmptyState } from "./components/Status.jsx";
+export { Spinner, Progress, CircularProgress, Meter, Skeleton, Badge, Alert, EmptyState } from "./components/Status.jsx";
 export { Chip, ChipGroup } from "./components/Chip.jsx";
-export { Avatar } from "./components/Avatar.jsx";
+export { Avatar, AvatarGroup } from "./components/Avatar.jsx";
+export { Timeline, TimelineItem } from "./components/Timeline.jsx";
+export { QRCode } from "./components/QRCode.jsx";
 export { DataTable } from "./components/DataTable.jsx";
 export { Table } from "./components/Table.jsx";
 export { TreeView } from "./components/TreeView.jsx";

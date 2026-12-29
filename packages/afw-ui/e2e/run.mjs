@@ -201,7 +201,7 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `window.__afwDataReady === true`
         : path === "/status/"
         ? `window.__afwStatusReady === true`
-        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/"].includes(path)
+        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/"].includes(path)
         ? `window.__afwReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
@@ -3132,9 +3132,240 @@ try {
     check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
   }
 
+  {
+    const said = () => js(`document.querySelector("#said").textContent`);
+    const open = () => js(`[...document.querySelectorAll("#bar .afw-ui-menu:popover-open")].map((m) => m.querySelector("button").textContent).join()`);
+    const on = () => js(`document.activeElement.textContent.trim()`);
+    const box = (sel) => js(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom }; })()`);
+    const move = async (sel) => {
+      await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...(await center(sel)) });
+      await sleep(80);
+    };
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+    await viewport(1100);
+
+    console.log("\n▶ menu bar");
+    await load({ path: "/more/" });
+    const hydrated = await js(`({ removed: window.__removed, errors: window.__errors })`);
+    check(!hydrated.removed.length && !hydrated.errors.length, "the page is adopted, nothing logged", hydrated);
+    check((await js(`[...document.querySelectorAll("#bar .afw-ui-menu-trigger")].map((t) => t.getAttribute("role") + t.tabIndex).join()`)) === "menuitem0,menuitem-1,menuitem-1", "one Tab stop, menu items in a menubar");
+    await js(`document.querySelector('[data-name="file"]').focus()`);
+    await press("ArrowRight");
+    check((await on()) === "Edit" && (await open()) === "", "with none open, right only moves", [await on(), await open()]);
+    await press("End");
+    check((await on()) === "View", "End goes to the last", await on());
+    await press("ArrowRight");
+    check((await on()) === "File", "and right goes around", await on());
+    await press("ArrowDown");
+    check(await until(`document.activeElement.textContent === "New"`), "down opens it on its first item", await on());
+    await press("ArrowRight");
+    check(await until(`document.activeElement.textContent === "Undo"`) && (await open()) === "Undo", "right in an open menu opens the next one", [await on(), await open()]);
+    await press("ArrowLeft");
+    check(await until(`document.activeElement.textContent === "New"`) && (await open()) === "New", "and left the one before", [await on(), await open()]);
+    await press("ArrowDown");
+    await press("ArrowRight");
+    check(await until(`document.activeElement.textContent === "PDF"`), "right on a submenu's trigger opens the submenu", await on());
+    await press("ArrowRight");
+    check(await until(`document.activeElement.textContent === "Undo"`) && (await open()) === "Undo", "right in the submenu goes to the next menu", [await on(), await open()]);
+    await press("Enter");
+    await sleep(100);
+    check((await said()).startsWith("undo|") && (await on()) === "Edit" && (await open()) === "", "a choice runs, closes and goes back to the bar", [await said(), await on()]);
+    await press("Tab");
+    check(!(await js(`document.querySelector("#bar").contains(document.activeElement)`)), "one Tab leaves the bar");
+    await press("Tab", { shift: true });
+    check((await on()) === "Edit", "and Shift+Tab comes back to where it was", await on());
+    await move('[data-name="view"]');
+    check((await open()) === "", "pointing opens nothing while none is open");
+    await click('[data-name="file"]');
+    check((await open()).startsWith("New"), "a press opens one", await open());
+    await move('[data-name="view"]');
+    check(await until(`document.querySelectorAll("#bar .afw-ui-menu:popover-open").length === 1`) && (await open()) === "Zoom in", "pointing at another then shows that one", await open());
+    await press("Escape");
+    check((await open()) === "" && (await on()) === "View", "Esc closes it, on its button", [await open(), await on()]);
+
+    console.log("\n▶ navigation menu, collapsible, action bar");
+    await click("#nav button");
+    const panel = await js(`(() => { const s = document.querySelector("#nav .afw-ui-navbar-sub"); const a = [...s.querySelectorAll("a")].map((x) => x.getBoundingClientRect()); const side = s.querySelector(".afw-ui-navbar-aside").getBoundingClientRect(); return { open: s.matches(":popover-open"), columns: a[0].top === a[1].top && a[2].top > a[0].top, beside: side.left > a[1].right - 1 }; })()`);
+    check(panel.open && panel.columns && panel.beside, "its links in two columns, the rest beside them", panel);
+    check((await js(`document.querySelector('#nav [aria-current="page"]')?.textContent`)) === "Reference", "and it marks the current page");
+    await press("Escape");
+    const fold = `document.querySelector("#fold .afw-ui-collapsible-content")`;
+    check((await js(`${fold}.offsetHeight`)) === 0, "a closed collapsible takes no room", await js(`${fold}.offsetHeight`));
+    const heights = await js(`(async () => { const c = ${fold}; const seen = []; document.querySelector("#fold button").click(); for (let i = 0; i < 24; i++) { await new Promise(requestAnimationFrame); seen.push(c.offsetHeight); } return seen; })()`);
+    check(heights.at(-1) > 20 && heights.every((h, i) => !i || h >= heights[i - 1]) && new Set(heights).size > 3, "it grows to its height without a jump", heights);
+    const shrink = await js(`(async () => { const c = ${fold}; const seen = []; document.querySelector("#fold button").click(); for (let i = 0; i < 24; i++) { await new Promise(requestAnimationFrame); seen.push(c.offsetHeight); } return seen; })()`);
+    check(shrink.at(-1) === 0 && shrink.every((h, i) => !i || h <= shrink[i - 1]), "and shrinks back the same way", shrink);
+    await js(`document.querySelector("#fold button").focus()`);
+    await press("Tab");
+    check((await active()) !== "inside-fold", "what is closed is out of the Tab order", await active());
+    await js(`window.find("Hidden treasure")`);
+    await js(`${fold}.dispatchEvent(new Event("beforematch", { bubbles: true }))`);
+    check(await until(`document.querySelector("#fold button").getAttribute("aria-expanded") === "true"`), "the browser's search opens it");
+    const bar = await box("#save");
+    check(Math.round(900 - bar.bottom) === 12, "the action bar is at the bottom of the window", bar);
+    await js(`document.querySelector("#low").focus()`);
+    await sleep(100);
+    const low = await box("#low");
+    check(low.bottom <= (await box("#save")).y, "what gets the focus is above the bar", [low.bottom, (await box("#save")).y]);
+    await js(`scrollTo(0, document.documentElement.scrollHeight)`);
+    await sleep(100);
+    check((await box("#save")).bottom < 900 - 100, "it stays at its place further up the page", await box("#save"));
+    check((await js(`getComputedStyle(document.querySelector("#picked")).display`)) === "none", "a closed floating bar is gone");
+    await click("#pick");
+    await sleep(200);
+    const float = await box("#picked");
+    check(Math.abs(float.x + float.w / 2 - 550) <= 1 && Math.round(900 - float.bottom) === 12, "open, it is centred at the bottom", float);
+
+    console.log("\n▶ display parts");
+    await js(`scrollTo(0, 0)`);
+    const looks = await js(`(() => {
+      const css = (s, p, e) => getComputedStyle(document.querySelector(s), e)[p];
+      const size = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)].join("x"); };
+      return { pill: parseFloat(css("#pill", "borderTopLeftRadius")) > 100, round: size("#round"), wide: size("#wide .afw-ui-ratio"), img: size("#wide img"), square: size("#square .afw-ui-surface"), qr: size("#ticket"),
+        dark: [css("#dark thead th", "backgroundColor"), css("#dark thead th", "color")].join("/"), own: css("#own thead th", "backgroundColor"),
+        ring: document.querySelectorAll("#rings progress")[1].getAttribute("aria-valuetext") + document.querySelectorAll("#rings .afw-ui-ring-middle")[1].textContent + document.querySelectorAll("#rings .afw-ui-ring-middle")[2].textContent,
+        skipped: [...document.querySelectorAll("#skipping li")].map((l) => l.dataset.state).join(), lines: css('#lined [aria-level="3"]', "width", "::before"), none: css('#lined [aria-level="1"]', "width", "::before") };
+    })()`);
+    check(looks.pill && looks.round === "32x32", "round ends, and a round icon button", looks);
+    check(looks.wide === "240x135" && looks.img === "240x135" && looks.square === "120x120", "a box keeps its proportions and what is in it fills it", looks);
+    check(looks.qr === "160x160", "the code is square", looks.qr);
+    check(looks.dark === "rgb(30, 41, 59)/rgb(226, 232, 240)" && looks.own === "rgb(20, 83, 45)", "a dark table header, and one in the app's own colors", looks);
+    check(looks.ring === "40%40%82 GB", "a ring says its value, or what the app puts in it", looks.ring);
+    check(looks.skipped === "done,skipped,done,current,todo", "a skipped step", looks.skipped);
+    check(looks.lines === "40px" && looks.none === "0px", "a tree line for each folder a row is in", looks);
+    const lap = await js(`(() => { const [a, b] = [...document.querySelectorAll("#team .afw-ui-avatar")].map((x) => x.getBoundingClientRect()); const text = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); }; return { over: a.right - b.left, whole: [...document.querySelectorAll(".afw-ui-avatar-group li")].every((li) => !li.nextElementSibling || text(li.querySelector(".afw-ui-avatar")).right <= li.nextElementSibling.getBoundingClientRect().left) }; })()`);
+    check(lap.over > 0 && lap.whole, "grouped avatars overlap, their initials whole", lap);
+    check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
+
+    console.log("\n▶ time, rating, mask, listbox");
+    await load({ path: "/fields/" });
+    const state = async (i) => (await js(`document.querySelector("#state").textContent`)).split("|")[i];
+    const list = `document.querySelector(".afw-ui-time-list")`;
+    const row = (of) => js(`document.getElementById(${of}.getAttribute("aria-activedescendant"))?.textContent`);
+    await click("#form .afw-ui-date-button");
+    check(await until(`document.activeElement === ${list}`), "the clock button opens the list, with the focus on it");
+    check((await row(list)) === "9:30 AM", "at the next time on it", await row(list));
+    const seen = await js(`(() => { const l = ${list}.getBoundingClientRect(); const r = document.getElementById(${list}.getAttribute("aria-activedescendant")).getBoundingClientRect(); return r.top >= l.top && r.bottom <= l.bottom; })()`);
+    check(seen, "which is in view");
+    await press("End");
+    check((await row(list)) === "6:00 PM", "it ends at max", await row(list));
+    await press("Home");
+    await press("ArrowDown");
+    await press("Enter");
+    check((await state(0)) === "08:30" && (await js(`document.activeElement.className`)).includes("date-button"), "Enter picks it, closes and goes back to the button", await state(0));
+    await click("#form .afw-ui-date-button");
+    await closesInPlace(`document.querySelector("#form .afw-ui-date-popup")`, `el.hidePopover()`, "the list fades out in its place");
+    await js(`(() => { const i = document.querySelector('[name="time"]'); i.value = "12:00"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+    await sleep(60);
+    check((await js(`document.querySelector('[name="time"]').validationMessage`)) === "This time isn't available", "a typed time that is blocked says so");
+    await js(`(() => { const i = document.querySelector('[name="time"]'); i.value = "07:00"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+    await sleep(60);
+    check((await state(0)) === "07:00" && !(await js(`document.querySelector('[name="time"]').checkValidity()`)), "one before min is reported, and refused");
+
+    const star = async (sel, at) => {
+      await js(`document.querySelector(${JSON.stringify(sel)}).scrollIntoView({ block: "center", behavior: "instant" })`);
+      const r = await js(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).closest(".afw-ui-rating").getBoundingClientRect(); return { x: r.x, y: r.y + r.height / 2, w: r.width }; })()`);
+      const p = { x: r.x + r.w * at, y: r.y };
+      await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...p });
+      await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", ...p, button: "left", clickCount: 1 });
+      await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...p, button: "left", clickCount: 1 });
+      await sleep(80);
+    };
+    const given = [];
+    for (const at of [0.02, 0.18, 0.22, 0.5, 0.79, 0.98]) {
+      await star(".stars", at);
+      given.push(await state(1));
+    }
+    check(given.join() === "1,1,2,3,4,5", "a press gives the star under it, at its edges too", given);
+    const halves = [];
+    for (const at of [0.05, 0.15, 0.55, 0.65]) {
+      await star(".half", at);
+      halves.push(await state(2));
+    }
+    check(halves.join() === "0.5,1,3,3.5", "and the half under it", halves);
+    await js(`document.querySelector(".stars").focus()`);
+    await press("ArrowLeft");
+    check((await state(1)) === "4" && (await js(`document.querySelector(".stars").getAttribute("aria-valuetext")`)) === "4 out of 5", "the arrow keys change it", await state(1));
+    await press("Home");
+    check((await state(1)) === "0" && (await js(`document.querySelector(".stars").getAttribute("aria-valuetext")`)) === "Not rated", "Home takes it back");
+    await star(".rtl-stars", 0.1);
+    check((await js(`document.querySelector(".rtl-stars").value`)) === "5", "right to left, the last star is at the left", await js(`document.querySelector(".rtl-stars").value`));
+
+    const phone = `document.querySelector(".phone")`;
+    const type = async (text) => {
+      for (const c of text) {
+        await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: c, text: c });
+        await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: c });
+      }
+      await sleep(60);
+    };
+    const field = () => js(`${phone}.value + "@" + ${phone}.selectionStart`);
+    await js(`${phone}.focus()`);
+    await type("4155x5");
+    check((await field()) === "(415) 55@8", "the mask is written for you, and a letter is not taken", await field());
+    await press("Backspace");
+    await press("Backspace");
+    check((await field()) === "(415@4", "Backspace takes the mask with the digit", await field());
+    await type("5550123");
+    check((await field()) === "(415) 555-0123@14" && (await state(4)) === "4155550123" && (await js(`${phone}.checkValidity()`)), "complete, it passes", [await field(), await state(4)]);
+    await type("9");
+    check((await field()) === "(415) 555-0123@14", "no more fits", await field());
+    await js(`${phone}.setSelectionRange(6, 6)`);
+    await press("Backspace");
+    check((await field()) === "(415) 550-123@3", "Backspace on the mask's own characters", await field());
+    await js(`(${phone}.select(), document.execCommand("insertText", false, "415-555-9999"))`);
+    await sleep(60);
+    check((await field()) === "(415) 555-9999@14", "a number pasted in another form", await field());
+    await js(`${phone}.setSelectionRange(2, 2)`);
+    await press("Backspace");
+    check((await field()) === "(155) 559-999@0", "the caret stays where it was edited", await field());
+    check(!(await js(`${phone}.checkValidity()`)), "incomplete, it doesn't pass");
+    await js(`setPhone("")`);
+    await sleep(60);
+    check((await js(`${phone}.value`)) === "", "the app can clear it");
+    await js(`document.querySelector(".plate").focus()`);
+    await type("ab12");
+    check((await js(`document.querySelector(".plate").value`)) === "AB-12", "letters in capitals", await js(`document.querySelector(".plate").value`));
+
+    const team = `document.querySelector(".team")`;
+    const teams = `document.querySelector(".teams")`;
+    await js(`${team}.focus()`);
+    check((await row(team)) === "Finance", "a listbox starts at what is chosen", await row(team));
+    await press("ArrowDown");
+    check((await row(team)) === "Marketing" && (await state(5)) === "Finance", "arrows pass a disabled option and choose nothing", await row(team));
+    await press("z");
+    const zoo = await js(`(() => { const l = ${team}.getBoundingClientRect(); const r = document.getElementById(${team}.getAttribute("aria-activedescendant")).getBoundingClientRect(); return r.bottom <= l.bottom; })()`);
+    check((await row(team)) === "Zoology" && zoo, "typing a name goes to it, in view", await row(team));
+    await press("Enter");
+    check((await state(5)) === "Zoology", "Enter chooses", await state(5));
+    await js(`${teams}.focus()`);
+    await press(" ");
+    await press("ArrowDown");
+    await press(" ");
+    check((await state(6)) === "Engineering+Sales", "Space adds and removes, in the list's order", await state(6));
+    check((await js(`new FormData(document.querySelector("#form")).getAll("teams").join()`)) === "Engineering,Sales", "the form gets each of them");
+    await click('.teams [role="option"]:nth-child(4)');
+    check((await state(6)) === "Engineering+Sales", "a disabled option can't be pressed", await state(6));
+
+    console.log("\n▶ a select in a group, icons on a switch, right to left");
+    const group = await js(`(() => { const s = document.querySelector('[name="country"]'); const i = document.querySelector('[name="mobile"]'); const label = i.labels[0]; return { ids: s.id !== i.id && document.querySelectorAll("#" + CSS.escape(i.id)).length === 1, label: label?.textContent, s: s.labels.length, level: Math.abs(s.getBoundingClientRect().height - i.getBoundingClientRect().height) }; })()`);
+    check(group.ids && group.label === "Mobile" && group.s === 0 && group.level <= 1, "the label is the input's, not the select's", group);
+    const icons = () => js(`[".theme", ".theme-off"].map((s) => [...document.querySelector(s).closest("label").querySelectorAll(".afw-ui-switch-icon")].map((i) => getComputedStyle(i).opacity).join("")).join()`);
+    check((await icons()) === "10,01", "a switch shows the icon of its state", await icons());
+    const rtl = await js(`(() => {
+      const r = (s) => document.querySelector("#rtl " + s).getBoundingClientRect();
+      const css = (s, p) => getComputedStyle(document.querySelector("#rtl " + s))[p];
+      const price = r(".price"), affix = r(".price .afw-ui-input-affix"), eye = r(".afw-ui-password-toggle"), pass = r('[type="password"]');
+      return { name: css(".name", "direction"), affix: affix.left > price.left + price.width / 2, eye: eye.left < pass.left, phone: css(".rtl-phone", "direction") + css(".rtl-phone", "textAlign"), auto: document.querySelector(".auto").matches(":dir(rtl)") };
+    })()`);
+    check(rtl.name === "rtl" && rtl.affix && rtl.eye && rtl.auto, "fields turn round: text, unit and button", rtl);
+    check(rtl.phone.startsWith("ltr") && /right|match-parent/.test(rtl.phone), "a mask is written left to right, at the right", rtl.phone);
+    check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
+  }
+
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());
@@ -3166,6 +3397,12 @@ try {
   await click(`[data-name="export"]`);
   check(await until(shown("export-menu")), "its submenu opens");
   clean("the submenu passes", await audit());
+  await auditOpen("/more/", 1100, '[data-name="file"]', `!!document.querySelector("#bar .afw-ui-menu:popover-open")`, "a menu of the menu bar");
+  await auditOpen("/more/", 1100, "#nav button", `!!document.querySelector("#nav .afw-ui-navbar-sub:popover-open")`, "the navigation menu");
+  await auditOpen("/more/", 320, "#nav button", `!!document.querySelector("#nav .afw-ui-navbar-sub:popover-open")`, "the navigation menu on a phone");
+  clean("it fits the phone", await audit.reflow());
+  await auditOpen("/more/", 1100, "#pick", `getComputedStyle(document.querySelector("#picked")).display !== "none"`, "the floating bar");
+  await auditOpen("/fields/", 1100, "#form .afw-ui-date-button", `!!document.querySelector(".afw-ui-time-list")`, "the list of times");
   await auditOpen("/extras/", 1100, '[data-pop="bottom-start"]', `document.querySelector(".pop-bottom-start").matches(":popover-open")`, "a popover with an arrow");
   await auditOpen("/extras/", 320, "#trail button", `document.querySelector("#trail .afw-ui-popover").matches(":popover-open")`, "the pages a trail left out");
   await auditOpen("/", 1100, ".afw-ui-popover-trigger", `document.querySelector(".afw-ui-popover").matches(":popover-open")`, "the popover");

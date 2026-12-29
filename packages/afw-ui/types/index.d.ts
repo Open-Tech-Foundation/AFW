@@ -20,6 +20,8 @@ export const Button: Component<{
   href?: string;
   disabled?: boolean;
   size?: "sm" | "md" | "lg";
+  /** "pill" has round ends. */
+  shape?: "pill" | (string & {});
   type?: "button" | "submit" | "reset";
   /** Busy: `aria-busy`, still focusable, clicks ignored. */
   loading?: boolean;
@@ -31,6 +33,8 @@ export const IconButton: Component<{
   variant?: "filled" | "soft" | "outline" | "ghost" | (string & {});
   tone?: Tone;
   size?: "sm" | "md" | "lg";
+  /** "pill" makes it a circle. */
+  shape?: "pill" | (string & {});
   type?: "button" | "submit" | "reset";
   href?: string;
   disabled?: boolean;
@@ -38,6 +42,18 @@ export const IconButton: Component<{
   children?: Child;
 }>;
 export const VisuallyHidden: Component<{ children?: Child }>;
+/** Actions that stay at the bottom of the window. */
+export const ActionBar: Component<{
+  /** Names the group. */
+  label: string;
+  /** What the actions are about: "3 selected". */
+  start?: Child;
+  /** Default true. */
+  open?: boolean;
+  /** Over the page and centred, for a bar that comes and goes. */
+  floating?: boolean;
+  children?: Child;
+}>;
 
 export const Dialog: Component<{
   open?: boolean;
@@ -123,6 +139,9 @@ export const MenuSeparator: Component<{}>;
 export const MenuSub: Component<{ children?: Child }>;
 export const MenuSubTrigger: Component<{ disabled?: boolean; children?: Child }>;
 
+/** `Menu`s in a row that are one widget: File, Edit, View. */
+export const Menubar: Component<{ label: string; children?: Child }>;
+
 /** The menu of a thing, on a right click, a long press or the menu key: wraps a `ContextMenuTrigger` and a `MenuContent`. */
 export const ContextMenu: Component<{ /** Names the menu. Default "Actions". */ label?: string; children?: Child }>;
 export const ContextMenuTrigger: Component<{ children?: Child }>;
@@ -143,6 +162,11 @@ export const TabPanel: Component<{ value: string; children?: Child }>;
 export const Accordion: Component<{ type?: "single" | "multiple"; variant?: "line" | "boxed" | (string & {}); children?: Child }>;
 export const AccordionItem: Component<{ summary: Child; open?: boolean; onOpenChange?: (open: boolean) => void; children?: Child }>;
 
+/** A part of the page that a button shows and hides. */
+export const Collapsible: Component<{ open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; disabled?: boolean; children?: Child }>;
+export const CollapsibleTrigger: Component<ButtonLook & { children?: Child }>;
+export const CollapsibleContent: Component<{ children?: Child }>;
+
 /** A label, a description and an error for one control. Leave out `label` for a control that has its own. */
 export const Field: Component<{ label?: Child; description?: Child; error?: Child; required?: boolean; children?: Child }>;
 type ControlVariant = "outline" | "filled" | (string & {});
@@ -158,7 +182,7 @@ export const OtpField: Component<{
   onComplete?: (value: string) => void;
 }>;
 export const TextField: Component<{ value?: string; type?: string; variant?: ControlVariant; onValueChange?: (value: string) => void }>;
-/** A unit, icon or button inside a control's frame. Text is read with the control. */
+/** A unit, icon, button or small `Select` (a country) inside a control's frame. Text is read with the control. */
 export const InputGroup: Component<{ start?: Child; end?: Child; children?: Child }>;
 /** A password with a button that shows it. */
 export const PasswordField: Component<{
@@ -167,6 +191,41 @@ export const PasswordField: Component<{
   onValueChange?: (value: string) => void;
   showLabel?: string;
   hideLabel?: string;
+}>;
+/** Text of a fixed form, whose punctuation is written for the person. */
+export const MaskField: Component<{
+  /** `9` a digit, `a` a letter, `*` either; `\\` before one makes it plain: "(999) 999-9999". */
+  mask: string;
+  /** The text as shown, or only what is typed. */
+  value?: string;
+  defaultValue?: string;
+  type?: string;
+  variant?: ControlVariant;
+  uppercase?: boolean;
+  /** `typed` is the value without the mask's characters. */
+  onValueChange?: (value: string, typed: string) => void;
+  /** The last character is in. */
+  onComplete?: (value: string, typed: string) => void;
+}>;
+/** A score in stars, to give or, with `readonly`, to show. */
+export const Rating: Component<{
+  /** 0 is none given. */
+  value?: number;
+  defaultValue?: number;
+  /** How many stars. Default 5. */
+  max?: number;
+  /** Default 1; 0.5 allows halves. */
+  step?: number;
+  readonly?: boolean;
+  disabled?: boolean;
+  size?: "sm" | "md" | "lg";
+  /** Names it. Leave it out inside a `Field`. */
+  label?: string;
+  /** What screen readers say. Default "4 out of 5". */
+  valueText?: (value: number, max: number) => string;
+  /** Drawn in place of the star: an `<svg>` in `currentColor`, 1em wide. */
+  icon?: () => Child;
+  onValueChange?: (value: number) => void;
 }>;
 /** A quantity, typed or stepped. `onValueChange` gets `null` while there is no number. */
 export const NumberField: Component<{
@@ -261,6 +320,9 @@ export const Switch: Component<{
   /** Visible state words inside the track (default "On" / "Off"); translate them here. */
   onLabel?: string;
   offLabel?: string;
+  /** Drawn on the thumb while on, 1em wide. */
+  onIcon?: Child;
+  offIcon?: Child;
   onCheckedChange?: (checked: boolean) => void;
   children?: Child;
 }>;
@@ -295,6 +357,25 @@ export const Combobox: Component<{
   emptyText?: string;
   resultsText?: (count: number) => string;
 }>;
+interface ListboxProps {
+  options: ComboboxOption[];
+  /** Names the list. Leave it out inside a `Field`. */
+  label?: string;
+  name?: string;
+  disabled?: boolean;
+  /** Where the arrows start while nothing is chosen. */
+  startAt?: string;
+  /** What is in a row, instead of the label. No buttons or links. */
+  renderOption?: (option: any) => Child;
+}
+/** A list to choose from that is always in sight. */
+export const Listbox: Component<
+  ListboxProps &
+    (
+      | { multiple?: false; value?: string | null; defaultValue?: string; onValueChange?: (value: string) => void }
+      | { multiple: true; value?: string[]; defaultValue?: string[]; onValueChange?: (value: string[]) => void }
+    )
+>;
 export interface UploadStatus {
   /** 0–100, or `true` while it is unknown. */
   progress?: number | true;
@@ -358,6 +439,24 @@ export const DatePicker: Component<
     onValueChange?: (value: string | null) => void;
   }
 >;
+/** The browser's time input with a list of times beside it. Times are text, "14:30". */
+export const TimePicker: Component<{
+  value?: string | null;
+  defaultValue?: string | null;
+  onValueChange?: (value: string | null) => void;
+  min?: string;
+  /** Before `min`, it is on the next day. */
+  max?: string;
+  /** Minutes between the times on the list. Default 30. */
+  interval?: number;
+  isTimeDisabled?: (time: string) => boolean;
+  disabled?: boolean;
+  readonly?: boolean;
+  required?: boolean;
+  variant?: ControlVariant;
+  locale?: string;
+  labels?: { choose?: string; unavailable?: string };
+}>;
 /** Two date inputs that share a calendar. */
 export const DateRangePicker: Component<
   DateFieldProps & {
@@ -443,6 +542,20 @@ export const Progress: Component<{
   size?: Size;
   tone?: Tone;
 }>;
+/** The same in a ring. Without a `value` it turns. */
+export const CircularProgress: Component<{
+  /** Its name for screen readers; it isn't shown. */
+  label: string;
+  value?: number;
+  max?: number;
+  valueText?: string;
+  /** Write the percentage in the middle, from size "md" up. */
+  showValue?: boolean;
+  size?: Size | "xl";
+  tone?: Tone;
+  /** In the middle, in place of the percentage. */
+  children?: Child;
+}>;
 /** An amount in a known range; `low`, `high` and `optimum` pick the good, fair or poor look. */
 export const Meter: Component<{
   label: string;
@@ -489,6 +602,8 @@ export const ChipGroup: Component<{ label: string; children?: Child }>;
 export const Alert: Component<{
   tone?: Tone;
   variant?: "soft" | "filled" | "outline" | (string & {});
+  /** A spinner in place of the sign, for something under way. */
+  loading?: boolean;
   title?: Child;
   /** Buttons under the message. */
   actions?: Child;
@@ -514,12 +629,53 @@ export const Avatar: Component<{
   tone?: Tone;
   /** Hidden from screen readers, for one beside the name in text. */
   decorative?: boolean;
+  /** A mark on its edge, which its name says too. */
+  status?: AvatarStatus;
+  /** Anything on its corner: a count, a flag. */
+  badge?: Child;
 }>;
+export type AvatarStatus = "online" | "away" | "busy" | "offline";
+/** A few people together, and how many more there are. */
+export const AvatarGroup: Component<{
+  items: { id?: string | number; name: string; src?: string; tone?: Tone; status?: AvatarStatus }[];
+  /** How many to show. Default 4. */
+  max?: number;
+  /** The count, when `items` holds only the first of them. */
+  total?: number;
+  label?: string;
+  size?: "xs" | Size | "xl";
+  shape?: "circle" | "square";
+}>;
+/** What happened, in order. */
+export const Timeline: Component<{ label?: string; children?: Child }>;
+export const TimelineItem: Component<{
+  title: Child;
+  time?: Child;
+  /** The time for machines: "2026-12-29T14:05". */
+  datetime?: string;
+  tone?: Tone;
+  /** In place of the dot. */
+  icon?: Child;
+  children?: Child;
+}>;
+/** A link or a text for a phone's camera, as an SVG. */
+export const QRCode: Component<{
+  value: string;
+  /** Say what it opens. Default "QR code". */
+  label?: string;
+  /** Its width; a number is pixels. Default 160. */
+  size?: number | string;
+  /** How much of it may be damaged: 7, 15, 25 or 30%. Default "M". */
+  level?: "L" | "M" | "Q" | "H";
+}>;
+/** The look of a table's header. For other colors set `--afw-ui-table-head` and `--afw-ui-table-head-ink`. */
+type TableHead = "dark" | "accent" | "subtle" | (string & {});
 /** Native table rows as children; `data-align="end"` on a cell for numbers. */
 export const Table: Component<{
   caption: Child;
   hideCaption?: boolean;
   variant?: "line" | "striped" | "grid" | (string & {});
+  head?: TableHead;
   /** Scrolls under a header that stays. */
   maxHeight?: string | number;
   /** Marks it busy (`aria-busy`). */
@@ -603,6 +759,7 @@ export const DataTable: Component<{
     empty?: string;
   };
   variant?: "line" | "striped" | "grid" | (string & {});
+  head?: TableHead;
   maxHeight?: string | number;
 }>;
 
@@ -678,6 +835,8 @@ interface TreeViewProps {
   label?: string;
   /** Ids of the open folders. Leave it out and the tree keeps them itself. */
   expanded?: string[];
+  /** Draw a line down from each open folder. */
+  lines?: boolean;
   defaultExpanded?: string[];
   onExpandedChange?: (ids: string[]) => void;
   /** Runs when a folder with `hasChildren` opens. Put its `children` in your data. */
@@ -714,6 +873,17 @@ export const DescriptionList: Component<{
 /** A centred column capped at `size`, with notch-safe side padding; a measuring region. */
 export const Container: Component<{ size?: Breakpoint | "full"; children?: Child }>;
 export const Card: Component<{ variant?: "outline" | "raised" | "filled" | "plain" | (string & {}); children?: Child }>;
+/** A plain panel. */
+export const Surface: Component<{
+  /** How it lies on the page. Default "base". */
+  level?: "base" | "raised" | "sunken" | "accent" | (string & {});
+  /** Default "md". */
+  padding?: "none" | Space;
+  border?: boolean;
+  children?: Child;
+}>;
+/** A box that keeps its proportions; what is directly inside fills it. */
+export const AspectRatio: Component<{ /** A number or "16 / 9" (the default). */ ratio?: number | string; fit?: "cover" | "contain"; children?: Child }>;
 export const Divider: Component<{ /** "vertical" stands between things in a row. */ orientation?: "horizontal" | "vertical" }>;
 
 export const AppShell: Component<{
@@ -746,7 +916,16 @@ export const NavBarBrand: Component<{ /** Default "/". */ href?: string; childre
 export const NavBarLinks: Component<{ /** Names the navigation. */ label?: string; /** The button's text. */ menuLabel?: string; children?: Child }>;
 export const NavBarLink: Component<{ href: string; exact?: boolean; /** A second line, inside a `NavBarMenu`. */ description?: Child; children?: Child }>;
 /** Links behind a button. Hover shows them, a click keeps them open. */
-export const NavBarMenu: Component<{ label: Child; children?: Child }>;
+export const NavBarMenu: Component<{
+  label: Child;
+  /** Put its links side by side. */
+  columns?: number;
+  /** What stands beside the links: a picture, a short text. */
+  aside?: Child;
+  children?: Child;
+}>;
+/** `NavBarLink`s and `NavBarMenu`s in a row, without the bar. */
+export const NavigationMenu: Component<{ label?: string; children?: Child }>;
 export const NavBarActions: Component<{ children?: Child }>;
 
 /** Areas with lines between them that can be moved. Put a `ResizeHandle` between two panels. */
@@ -814,6 +993,8 @@ export interface StepperStep {
   description?: Child;
   /** What is wrong with this step. */
   error?: Child;
+  /** It was passed over. */
+  skipped?: boolean;
 }
 /** Where someone is in a task of several steps. */
 export const Stepper: Component<{
@@ -1018,6 +1199,28 @@ export interface UITexts {
   smaller?: string;
   larger?: string;
   treeLoadFailed?: string;
+  /** Skipped */
+  stepSkipped?: string;
+  /** QR code */
+  qrCode?: string;
+  /** Online */
+  statusOnline?: string;
+  /** Away */
+  statusAway?: string;
+  /** Busy */
+  statusBusy?: string;
+  /** Offline */
+  statusOffline?: string;
+  /** {count} more */
+  morePeople?: string;
+  /** {value} out of {max} */
+  ratingValue?: string;
+  /** Not rated */
+  notRated?: string;
+  /** Choose a time */
+  chooseTime?: string;
+  /** This time isn't available */
+  timeUnavailable?: string;
   /** Drop a file here or choose a file */
   dropFile?: string;
   /** Drop files here or choose files */

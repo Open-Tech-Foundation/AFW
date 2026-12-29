@@ -14,6 +14,7 @@
 //   the children in the app's data and returns a promise. If it fails, a row offers to retry.
 // - `renderItem(item, { open, level })` draws what is in a row. The row is the control, so
 //   no buttons or links in there.
+// - `lines` draws one down from each open folder, for a deep tree.
 //
 // Keyboard: one Tab stop. Up and down move, right opens a folder or enters it, left closes it
 // or goes to its parent, Home, End, typing a name, and Enter or Space to select. `*` opens
@@ -27,7 +28,7 @@ import { Spinner } from "./Status.jsx";
 
 const TICK = { true: "M3.5 8.5l3 3 6-7", mixed: "M4 8h8" };
 
-export function TreeView({ items = [], label, selected, defaultSelected, multiple = false, onSelectedChange, expanded, defaultExpanded = [], onExpandedChange, loadChildren, renderItem, ...rest }) {
+export function TreeView({ items = [], label, selected, defaultSelected, multiple = false, lines = false, onSelectedChange, expanded, defaultExpanded = [], onExpandedChange, loadChildren, renderItem, ...rest }) {
   const tree = $ref();
   let ownSelected = $state(defaultSelected);
   let ownExpanded = $state(defaultExpanded);
@@ -163,7 +164,7 @@ export function TreeView({ items = [], label, selected, defaultSelected, multipl
   };
 
   return (
-    <div {...rest} ref={tree} class={["afw-ui-tree", rest.class]} role="tree" aria-label={label} onkeydown={onKeyDown} onfocusin={onFocusIn} onfocusout={onFocusOut}>
+    <div {...rest} ref={tree} class={["afw-ui-tree", rest.class]} role="tree" aria-label={label} data-lines={lines ? "" : undefined} onkeydown={onKeyDown} onfocusin={onFocusIn} onfocusout={onFocusOut}>
       {rows.map((row) => (
         <div
           key={row.key}

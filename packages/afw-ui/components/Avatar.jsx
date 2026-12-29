@@ -6,7 +6,19 @@
 // - One image to screen readers, named by `name`. `decorative` hides it, for one beside
 //   the name in text, which would be read twice.
 // - A picture that fails to load gives way to the initials.
+// - `status` ("online", "away", "busy", "offline") puts a mark on it, which its name says too.
+//   `badge` puts anything there: a count, a flag, a check.
 // - `tone` colours the initials; `shape` is "circle" or "square" (a team, a product).
+
+// AvatarGroup — a few people together, overlapping, and how many more there are.
+//
+//   <AvatarGroup label="Reviewers" max={3} items={[{ name: "Ada Lovelace", src }, …]} />
+//
+// `total` is the count when `items` holds only the first of them.
+
+import { uiText } from "../internal/texts.js";
+
+const STATUS = { online: "statusOnline", away: "statusAway", busy: "statusBusy", offline: "statusOffline" };
 
 // The first letter of the first and last words. A whole character, not half an emoji.
 const initials = (name) => {
@@ -15,7 +27,41 @@ const initials = (name) => {
   return pick.map((w) => [...w][0].toLocaleUpperCase()).join("");
 };
 
-export function Avatar({ name, src, size = "md", shape = "circle", tone = "neutral", decorative = false, ...rest }) {
+export function Avatar({ name, src, size = "md", shape = "circle", tone = "neutral", decorative = false, status, badge, ...rest }) {
+  const says = $derived(STATUS[status] ? uiText(STATUS[status]) : null);
+  return status || badge ? (
+    <span class="afw-ui-avatar-frame" data-size={size} data-shape={shape}>
+      <Face {...rest} name={says ? `${name}, ${says}` : name} initials={initials(name)} src={src} size={size} shape={shape} tone={tone} decorative={decorative} />
+      {status ? <span class="afw-ui-avatar-status" data-status={status} aria-hidden="true"></span> : null}
+      {badge ? <span class="afw-ui-avatar-badge" aria-hidden={decorative ? "true" : undefined}>{badge}</span> : null}
+    </span>
+  ) : (
+    <Face {...rest} name={name} initials={initials(name)} src={src} size={size} shape={shape} tone={tone} decorative={decorative} />
+  );
+}
+
+export function AvatarGroup({ items = [], max = 4, total, label, size = "md", shape = "circle", ...rest }) {
+  const count = $derived(Math.max(total ?? 0, items.length));
+  // One more is shown as itself: "+1" would take the same room.
+  const shown = $derived(count <= max + 1 ? items.slice(0, max + 1) : items.slice(0, max));
+  const more = $derived(count - shown.length);
+  return (
+    <ul {...rest} role="list" class={["afw-ui-avatar-group", rest.class]} aria-label={label} data-size={size}>
+      {shown.map((person, i) => (
+        <li key={person.id ?? i}>
+          <Avatar name={person.name} src={person.src} tone={person.tone ?? "neutral"} status={person.status} size={size} shape={shape} />
+        </li>
+      ))}
+      {more > 0 ? (
+        <li>
+          <span class="afw-ui-avatar" data-more="" role="img" aria-label={uiText("morePeople", { count: more })} data-size={size} data-shape={shape} data-tone="neutral">{`+${more}`}</span>
+        </li>
+      ) : null}
+    </ul>
+  );
+}
+
+function Face({ name, initials, src, size, shape, tone, decorative, ...rest }) {
   const img = $ref();
   let failed = $state(null); // the address that failed, so a new `src` is tried again
   const picture = $derived(src && src !== failed ? src : null);
@@ -34,7 +80,7 @@ export function Avatar({ name, src, size = "md", shape = "circle", tone = "neutr
       data-shape={shape}
       data-tone={tone}
     >
-      {picture ? <img ref={img} class="afw-ui-avatar-image" src={picture} alt="" onerror={() => (failed = src)} /> : <span class="afw-ui-avatar-initials">{initials(name)}</span>}
+      {picture ? <img ref={img} class="afw-ui-avatar-image" src={picture} alt="" onerror={() => (failed = src)} /> : <span class="afw-ui-avatar-initials">{initials}</span>}
     </span>
   );
 }

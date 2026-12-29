@@ -22,6 +22,10 @@ import { NumberField, RangeSlider } from "../../components/Number.jsx";
 import { Alert, Spinner } from "../../components/Status.jsx";
 import { Stepper } from "../../components/Stepper.jsx";
 import { Toaster } from "../../components/Toast.jsx";
+import { Avatar, AvatarGroup } from "../../components/Avatar.jsx";
+import { QRCode } from "../../components/QRCode.jsx";
+import { Rating } from "../../components/Rating.jsx";
+import { TimePicker } from "../../components/TimePicker.jsx";
 import { TreeView } from "../../components/TreeView.jsx";
 import { CodeBlock, TextLink } from "../../components/Typography.jsx";
 
@@ -43,7 +47,13 @@ export function Everything(props) {
         <CodeBlock>Ω</CodeBlock>
         <Chip onRemove={() => {}}>Ω</Chip>
         <TreeView label="Ω" items={[{ id: "1", label: "Α", hasChildren: true }]} defaultExpanded={["1"]} loadChildren={() => Promise.reject(new Error("Ω"))} />
-        <Stepper step={2} steps={[{ label: "Α" }, { label: "Β" }]} />
+        <Stepper step={2} steps={[{ label: "Α" }, { label: "Β" }, { label: "Γ", skipped: true }]} />
+        <Avatar name="Ω" status="busy" />
+        <AvatarGroup items={[{ name: "Ω" }]} total={9} max={1} />
+        <QRCode value="1" />
+        <Rating />
+        <Rating readonly value={2} />
+        <TimePicker aria-label="Ω" />
         <ContextMenu><ContextMenuTrigger>Ω</ContextMenuTrigger><MenuContent><MenuItem>Ω</MenuItem></MenuContent></ContextMenu>
         <Switch>Ω</Switch>
         <PasswordField aria-label="Ω" />

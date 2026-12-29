@@ -30,7 +30,8 @@ const texts = () => ({
   unavailable: uiText("dateUnavailable"),
 });
 
-function DateInput({ value, min, max, blocked, disabled, readonly, required, invalid, variant, message, onValueChange, oninput, ...rest }) {
+// `type="time"` is TimePicker's.
+export function DateInput({ type = "date", value, min, max, blocked, disabled, readonly, required, invalid, variant, message, onValueChange, oninput, ...rest }) {
   const input = $ref();
   const initial = value ?? "";
   // Written only when it differs: half a typed date reads as "", and assigning would erase it.
@@ -50,13 +51,13 @@ function DateInput({ value, min, max, blocked, disabled, readonly, required, inv
     <input
       {...rest}
       ref={input}
-      type="date"
+      type={type}
       class={["afw-ui-input", "afw-ui-date-input", rest.class]}
       data-variant={variant}
       data-empty={value ? undefined : ""}
       value={initial}
       min={min}
-      max={max ?? "9999-12-31"}
+      max={max ?? (type === "date" ? "9999-12-31" : undefined)}
       disabled={disabled}
       readonly={readonly}
       required={required || undefined}
@@ -73,8 +74,45 @@ function DateInput({ value, min, max, blocked, disabled, readonly, required, inv
   );
 }
 
-// The frame, the button and the popup. `children` are the inputs.
+const CALENDAR = "M2.5 4.5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1zM2.5 6.75h11M5.25 2v2.5M10.75 2v2.5";
+
+// A date's frame: what is picked closes it, for a range its second day.
 function DateFrame({ label, disabled, range, months, calendar, value, onPick, onLeave, children }) {
+  return (
+    <PickerFrame
+      label={label}
+      disabled={disabled}
+      range={range}
+      icon={CALENDAR}
+      first='.afw-ui-calendar-day[tabindex="0"]'
+      onLeave={onLeave}
+      panel={(opened, close) => (
+        <Calendar
+          opened={opened()}
+          range={range}
+          months={months}
+          value={value}
+          onValueChange={(next) => {
+            onPick(next);
+            if (!range || next.end) close();
+          }}
+          min={calendar.min}
+          max={calendar.max}
+          isDateDisabled={calendar.isDateDisabled}
+          locale={calendar.locale}
+          firstDayOfWeek={calendar.firstDayOfWeek}
+          labels={calendar.labels}
+        />
+      )}
+    >
+      {children}
+    </PickerFrame>
+  );
+}
+
+// The frame, the button and the popup. `children` are the inputs, `panel(opened, close)` draws
+// what the popup holds and `first` selects what gets the focus in it.
+export function PickerFrame({ label, disabled, range = false, icon, first, panel, onLeave, children }) {
   const popupId = $id();
   const box = $ref();
   const button = $ref();
@@ -87,7 +125,7 @@ function DateFrame({ label, disabled, range, months, calendar, value, onPick, on
     const stop = tether(popup, box, "bottom-start");
     const onToggle = (e) => {
       open = e.newState === "open";
-      if (open) popup.querySelector('.afw-ui-calendar-day[tabindex="0"]')?.focus();
+      if (open) popup.querySelector(first)?.focus();
     };
     popup.addEventListener("toggle", onToggle);
     return () => {
@@ -96,10 +134,7 @@ function DateFrame({ label, disabled, range, months, calendar, value, onPick, on
     };
   });
 
-  const pick = (next) => {
-    onPick(next);
-    if (!range || next.end) popup.hidePopover(); // focus returns to the button
-  };
+  const close = () => popup.hidePopover(); // focus returns to the button
 
   return (
     <div ref={box} class="afw-ui-input-group afw-ui-date" data-range={range ? "" : undefined} onfocusout={onLeave}>
@@ -129,25 +164,11 @@ function DateFrame({ label, disabled, range, months, calendar, value, onPick, on
         }}
       >
         <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M2.5 4.5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1zM2.5 6.75h11M5.25 2v2.5M10.75 2v2.5" />
+          <path d={icon} />
         </svg>
       </button>
       <div ref={popup} id={popupId} popover="auto" role="dialog" aria-label={label} class="afw-ui-popover afw-ui-date-popup" data-placement="bottom-start">
-        {opened ? (
-          <Calendar
-            opened={opened}
-            range={range}
-            months={months}
-            value={value}
-            onValueChange={pick}
-            min={calendar.min}
-            max={calendar.max}
-            isDateDisabled={calendar.isDateDisabled}
-            locale={calendar.locale}
-            firstDayOfWeek={calendar.firstDayOfWeek}
-            labels={calendar.labels}
-          />
-        ) : null}
+        {opened ? panel(() => opened, close) : null}
       </div>
     </div>
   );

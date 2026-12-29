@@ -121,6 +121,7 @@ export function DataTable({
   caption,
   hideCaption,
   variant,
+  head,
   maxHeight,
   ...rest
 }) {
@@ -411,7 +412,7 @@ export function DataTable({
         ) : null}
       </div>
     ) : null}
-    <Table {...rest} caption={caption} hideCaption={hideCaption} variant={variant} maxHeight={maxHeight ?? (virtual ? "28rem" : undefined)} data-virtual={virtual ? "" : undefined} aria-rowcount={virtual ? list.length + 1 : undefined} class={["afw-ui-data-table", rest.class]} loading={loading} fixedWidth={fixed ? total : undefined}>
+    <Table {...rest} caption={caption} hideCaption={hideCaption} variant={variant} head={head} maxHeight={maxHeight ?? (virtual ? "28rem" : undefined)} data-virtual={virtual ? "" : undefined} aria-rowcount={virtual ? list.length + 1 : undefined} class={["afw-ui-data-table", rest.class]} loading={loading} fixedWidth={fixed ? total : undefined}>
       <colgroup>
         {selectable ? <col style={fixed ? `width:${selectWidth || 40}px` : undefined} /> : null}
         {cols.map((column) => <col key={column.key} style={colStyle(column)} />)}
