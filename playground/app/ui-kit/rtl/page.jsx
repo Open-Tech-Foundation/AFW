@@ -1,0 +1,136 @@
+// The kit's newer components in Arabic, right to left. The others have such a demo on
+// their page of the site (website/app/ui).
+import "@opentf/afw-ui-theme";
+import {
+  ActionBar, Alert, AspectRatio, Avatar, AvatarGroup, Button, CircularProgress, Collapsible, CollapsibleContent, CollapsibleTrigger,
+  Field, Heading, IconButton, Inline, InputGroup, Listbox, MaskField, Menu, Menubar, MenuContent, MenuItem, MenuSub, MenuSubTrigger, MenuTrigger,
+  NavBarLink, NavBarMenu, NavigationMenu, QRCode, Rating, Select, Stack, Stepper, Surface, Switch, Table, Text, TextField, TimePicker,
+  Timeline, TimelineItem, TreeView,
+} from "@opentf/afw-ui";
+
+export const metadata = { title: "UI Kit, right to left" };
+
+const Icon = ({ d }) => (
+  <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={d} /></svg>
+);
+const TEAMS = ["التصميم", "الهندسة", "المالية", "التسويق", "المبيعات"];
+const PEOPLE = ["سارة العتيبي", "عمر حداد", "ليلى منصور", "كريم ناصر", "هند سالم"].map((name) => ({ name }));
+const FILES = [
+  { id: "docs", label: "المستندات", children: [{ id: "reports", label: "التقارير", children: [{ id: "spring", label: "الربيع" }, { id: "autumn", label: "الخريف" }] }, { id: "contract", label: "العقد" }] },
+  { id: "readme", label: "اقرأني" },
+];
+
+function Part({ title, children }) {
+  return (
+    <section style="display: grid; gap: 12px">
+      <Heading level={2} size="sm">{title}</Heading>
+      {children}
+    </section>
+  );
+}
+
+export default function RightToLeft() {
+  let theme = $state("light");
+  let team = $state("المالية");
+  let time = $state("09:30");
+  let stars = $state(3);
+  let phone = $state("0551234567");
+  let selected = $state(false);
+  return (
+    <div
+      dir="rtl"
+      lang="ar"
+      data-theme={theme}
+      style="background: var(--afw-ui-canvas); color: var(--afw-ui-ink); font-family: var(--afw-ui-font); padding: 24px; border-radius: 12px; display: grid; gap: 28px; max-width: 760px"
+    >
+      <Inline justify="between">
+        <Heading level={1} size="xl">من اليمين إلى اليسار</Heading>
+        <Switch
+          checked={theme === "dark"}
+          onCheckedChange={(on) => { theme = on ? "dark" : "light"; }}
+          onLabel="نعم"
+          offLabel="لا"
+          onIcon={<Icon d="M13 9.5A5.5 5.5 0 0 1 6.5 3 5.5 5.5 0 1 0 13 9.5Z" />}
+          offIcon={<Icon d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM8 1.5v1M8 13.5v1M1.5 8h1M13.5 8h1" />}
+        >
+          الوضع الداكن
+        </Switch>
+      </Inline>
+
+      <Part title="شريط القوائم وقائمة التنقل">
+        <Menubar label="المستند">
+          <Menu>
+            <MenuTrigger>ملف</MenuTrigger>
+            <MenuContent>
+              <MenuItem>جديد</MenuItem>
+              <MenuSub>
+                <MenuSubTrigger>تصدير</MenuSubTrigger>
+                <MenuContent><MenuItem>ملف PDF</MenuItem><MenuItem>جدول بيانات</MenuItem></MenuContent>
+              </MenuSub>
+            </MenuContent>
+          </Menu>
+          <Menu><MenuTrigger>تحرير</MenuTrigger><MenuContent><MenuItem>تراجع</MenuItem><MenuItem>إعادة</MenuItem></MenuContent></Menu>
+          <Menu><MenuTrigger>عرض</MenuTrigger><MenuContent><MenuItem>تكبير</MenuItem></MenuContent></Menu>
+        </Menubar>
+        <NavigationMenu label="الأقسام">
+          <NavBarMenu label="الأدلة" columns={2} aside={<Text size="sm">جديد هنا؟ ابدأ بالدرس الأول.</Text>}>
+            <NavBarLink href="/ui-kit" description="التثبيت وأول صفحة">البداية</NavBarLink>
+            <NavBarLink href="/ui-kit/form" description="تحقق مما يُكتب">النماذج</NavBarLink>
+          </NavBarMenu>
+          <NavBarLink href="/ui-kit/rtl">من اليمين إلى اليسار</NavBarLink>
+        </NavigationMenu>
+      </Part>
+
+      <Part title="الحقول">
+        <Field label="وقت البدء"><TimePicker value={time} onValueChange={(t) => { time = t; }} locale="ar" min="08:00" max="18:00" labels={{ choose: "اختر وقتًا" }} /></Field>
+        <Field label="التقييم"><Rating value={stars} step={0.5} onValueChange={(n) => { stars = n; }} valueText={(n, max) => (n ? `${n} من ${max}` : "بلا تقييم")} /></Field>
+        <Field label="الهاتف" description="عشرة أرقام."><MaskField mask="999 999 9999" type="tel" value={phone} onValueChange={(v) => { phone = v; }} /></Field>
+        <Field label="الجوال">
+          <InputGroup start={<Select aria-label="الدولة"><option>السعودية</option><option>مصر</option><option>الأردن</option></Select>}>
+            <TextField type="tel" dir="ltr" />
+          </InputGroup>
+        </Field>
+        <Field label="الفريق"><Listbox options={TEAMS} value={team} onValueChange={(v) => { team = v; }} /></Field>
+      </Part>
+
+      <Part title="الحالة">
+        <Inline>
+          <CircularProgress label="الرفع" value={40} showValue />
+          <CircularProgress label="الاتصال" />
+          <Avatar name="سارة العتيبي" status="online" />
+          <Avatar name="عمر حداد" badge="3" />
+          <AvatarGroup label="الفريق" items={PEOPLE} max={3} />
+          <Button shape="pill" variant="filled">متابعة</Button>
+          <IconButton shape="pill" label="إضافة"><Icon d="M8 3v10M3 8h10" /></IconButton>
+        </Inline>
+        <Alert loading title="جارٍ استيراد جهات الاتصال">قد يستغرق ذلك دقيقة.</Alert>
+        <Stepper label="الحجز" step={3} steps={[{ label: "التواريخ" }, { label: "الإضافات", skipped: true }, { label: "الدفع" }, { label: "تم" }]} />
+        <Timeline label="الطلب">
+          <TimelineItem title="تم التسليم" time="اليوم" tone="success">تُرك عند الجيران.</TimelineItem>
+          <TimelineItem title="خرج للتسليم" time="أمس" tone="accent" />
+          <TimelineItem title="تم الطلب" time="الأحد" />
+        </Timeline>
+        <TreeView label="الملفات" lines items={FILES} defaultExpanded={["docs", "reports"]} defaultSelected="autumn" />
+      </Part>
+
+      <Part title="التخطيط">
+        <Collapsible defaultOpen>
+          <CollapsibleTrigger>إعدادات متقدمة</CollapsibleTrigger>
+          <CollapsibleContent><Text>تظهر هنا الإعدادات الأقل استخدامًا.</Text></CollapsibleContent>
+        </Collapsible>
+        <Inline align="start">
+          <Surface level="raised">سطح مرتفع</Surface>
+          <Surface level="accent">سطح مميز</Surface>
+          <div style="inline-size: 10rem"><AspectRatio ratio="16 / 9"><Surface level="sunken">16 / 9</Surface></AspectRatio></div>
+          <QRCode value="https://example.com" label="رمز يفتح example.com" size={112} />
+        </Inline>
+        <Table caption="الفواتير" head="dark">
+          <thead><tr><th scope="col">الفاتورة</th><th scope="col">العميل</th><th scope="col" data-align="end">المبلغ</th></tr></thead>
+          <tbody><tr><th scope="row">1042</th><td>شركة الشمال</td><td data-align="end">4,200</td></tr></tbody>
+        </Table>
+        <Button onclick={() => { selected = !selected; }}>{selected ? "إخفاء الشريط" : "إظهار شريط الإجراءات"}</Button>
+        <ActionBar label="الصفوف المحددة" floating open={selected} start="المحدد: 3"><Button size="sm">نقل</Button><Button size="sm" tone="danger" variant="filled">حذف</Button></ActionBar>
+      </Part>
+    </div>
+  );
+}

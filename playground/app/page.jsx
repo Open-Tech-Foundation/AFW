@@ -16,6 +16,7 @@ const demos = [
   { href: "/forms-demo", title: "Forms Features", desc: "@opentf/afw-form: validation, modes, dynamic arrays", tag: "Forms" },
   { href: "/products", title: "Perf Benchmark", desc: "Keyed list reconciliation over 5,000 rows", tag: "Reactivity" },
   { href: "/ui-kit/shell", title: "UI Kit: App Shell", desc: "@opentf/afw-ui layout: shell, side nav, cards, breadcrumbs, pagination", tag: "Components" },
+  { href: "/ui-kit/rtl", title: "UI Kit: right to left", desc: "@opentf/afw-ui newer components in Arabic, right to left", tag: "Components" },
   { href: "/ui-kit", title: "UI Kit", desc: "@opentf/afw-ui + Ember theme: dialog, menu, tabs, forms, toasts", tag: "Components" },
   { href: "/context-demo", title: "Context API", desc: "Scoped provider + $context with overrides", tag: "Reactivity" },
   { href: "/dnd-demo", title: "Drag & Drop", desc: "Native HTML5 drag events + keyed lists", tag: "Events" },
