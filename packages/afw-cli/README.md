@@ -65,7 +65,8 @@ Requires esdev 0.16 or newer.
 | Find pages and loaders under `app/` | `discoverPages`, `discoverLoaders`, `assertNoRouteConflicts` |
 | Read `afw.config.js` | `loadConfig` |
 | Render each route into the shell `index.html` | `runPrerender`, `stampHydrateSentinel` |
-| Bundle server code for a deploy adapter | `emitLoaderBundle`, `emitApiBundle` |
+| Bundle the loaders for the prerender | `emitLoaderBundle` |
+| Bundle the server for a deploy adapter (`createHandler` in `dist/server/api.js`) | `emitApiBundle` |
 | Hand results to the release hook | `writePrerenderReport` |
 
 Pages with dynamic segments are skipped unless they export `getStaticPaths()`.

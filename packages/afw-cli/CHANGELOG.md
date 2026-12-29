@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `emitApiBundle` includes server functions and loader data, and exports `createHandler`, the whole Fetch
+  handler. Needs the matching `@opentf/esdev-plugin-afw`.
+
 ## [1.45.0] - 2026-12-26
 
 _Dependency updates._
