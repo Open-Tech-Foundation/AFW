@@ -1,8 +1,8 @@
-import { invalidate, resource, router } from "@opentf/afw";
+import { invalidate, optimistic, resource, router, setQueryData } from "@opentf/afw";
 import { addTodo, listTodos } from "./todos.server.js";
 
 // Exposed for the browser tests: the stubs the build put in place of the server module.
-globalThis.__todosFns = { addTodo, invalidate, listTodos };
+globalThis.__todosFns = { addTodo, invalidate, listTodos, optimistic, setQueryData };
 
 export default function Todos() {
   // Live data from a server function: invalidate(listTodos) refetches it.
