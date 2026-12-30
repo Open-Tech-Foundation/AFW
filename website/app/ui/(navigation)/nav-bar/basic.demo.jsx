@@ -2,7 +2,7 @@ import { Button, NavBar, NavBarActions, NavBarBrand, NavBarLink, NavBarLinks, Na
 
 const Logo = () => (
   <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-    <circle cx="12" cy="12" r="12" fill="var(--afw-ui-accent)" />
+    <circle cx="12" cy="12" r="12" fill="#0d9668" />
     <path d="M12 4l4.5 14L12 15l-4.5 3z" fill="white" />
   </svg>
 );
