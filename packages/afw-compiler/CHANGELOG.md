@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-30
+
 ### Changed
 
 - An event handler that may return `false` no longer cancels the event. Needs the matching `@opentf/afw`.

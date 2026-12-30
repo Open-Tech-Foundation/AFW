@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-30
+
 ### Added
 
 - `TimePicker`: a column each for hours and minutes, AM and PM where the locale has them, and "Now" and "Done".

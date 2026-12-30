@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-30
+
 ### Added
 
 - Styles for the time columns of `TimePicker` and `DateTimePicker`, and for `Switch` sizes. Icons on a switch are larger.

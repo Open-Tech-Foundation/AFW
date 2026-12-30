@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [1.47.0] - 2026-12-30
+
+_Dependency updates._
+
 ## [1.46.0] - 2026-12-29
 
 ### Changed

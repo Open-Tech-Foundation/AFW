@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-30
+
+_Dependency updates._
+
 ## [0.16.0] - 2026-12-29
 
 ### Security
