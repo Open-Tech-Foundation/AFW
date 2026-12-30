@@ -1,14 +1,25 @@
 ---
-title: Your own look
+title: Headless with Tailwind CSS
 description: Style the AFW UI kit yourself with Tailwind CSS or your own CSS, without the theme. Every part and state is listed.
 ---
 
-# Your own look
+import TailwindDemo from "../../../components/ui/TailwindDemo.jsx";
+
+# Headless with Tailwind CSS
 
 The components work without the theme and draw almost nothing. You give them their look with Tailwind classes, or with any CSS.
 
 - **For small changes** to the default look, see [Theming](/ui/theming).
 - **For coding agents:** the parts and states below are all of them, so there is no need to read the source.
+
+## Demo app
+
+A harbour's booking desk made with the headless components and Tailwind classes only: no theme, and no CSS of its own. Its files are in the tabs.
+
+<TailwindDemo />
+
+- **Everything works as with the theme:** lists, dates, menus, dialogs and messages, with the keyboard too.
+- **`look.js`** has nearly all of the design. Change the classes there and the whole app changes.
 
 ## Set up
 
@@ -41,6 +52,40 @@ The components work without the theme and draw almost nothing. You give them the
 - `Confirmer` styles every `confirm()`.
 - Every part also has a CSS class, such as `.afw-ui-combobox-option`.
 
+## Make your own components
+
+- **Keep your looks in one module.** Name them by use, not by color.
+
+```js look.js
+const ring = "outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-amber-500";
+
+export const button = {
+  main: `inline-flex min-h-10 items-center gap-2 bg-teal-900 px-4 font-semibold text-white hover:bg-teal-800 ${ring}`,
+  plain: `inline-flex min-h-10 items-center gap-2 border-2 border-teal-900 px-4 font-semibold hover:bg-teal-50 ${ring}`,
+};
+```
+
+- **Wrap the component.** `...rest` passes on everything else, such as `type`, `disabled` and `onclick`.
+
+```jsx AppButton.jsx
+import { Button } from "@opentf/afw-ui";
+import { button } from "./look.js";
+
+export function AppButton({ look = "main", children, ...rest }) {
+  return <Button class={button[look]} {...rest}>{children}</Button>;
+}
+```
+
+- **Use it everywhere.**
+
+```jsx
+<AppButton type="submit">Book the berth</AppButton>
+<AppButton look="plain">Tide 3.1 m</AppButton>
+```
+
+- **Mind its own element.** Your component renders inside one, so a grid or flex row sizes that, not the button. Give the button `w-full` to fill it.
+- **For the next component,** find its parts and states in the table below, and do the same.
+
 ## States
 
 Components show their state in attributes. Tailwind has a variant for each:
@@ -67,8 +112,6 @@ Components show their state in attributes. Tailwind has a variant for each:
   For stars, `classes={{ row: "text-slate-300 data-filled:text-amber-500" }}`.
 - **A dialog's `size` is only `data-size`** for you to style: `data-[size=full]:h-dvh data-[size=full]:w-full data-[size=full]:max-w-none`.
 - **Dark mode:** use `dark:` as in the rest of your app.
-
-A whole app made this way, with no CSS of its own, is in the repository: [`packages/afw-ui/e2e/headless/app`](https://github.com/Open-Tech-Foundation/afw/tree/main/packages/afw-ui/e2e/headless/app).
 
 ## Every part
 

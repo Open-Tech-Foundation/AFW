@@ -1,10 +1,16 @@
-import { AspectRatio, Grid, Surface } from "@opentf/afw-ui";
+import { AspectRatio, Grid, Stack, Text } from "@opentf/afw-ui";
 
 export default function Rtl() {
   return (
-    <Grid min="9rem">
-      <AspectRatio><Surface level="sunken">شاشة عريضة</Surface></AspectRatio>
-      <AspectRatio ratio={1}><Surface level="sunken">مربع</Surface></AspectRatio>
+    <Grid min="10rem">
+      <Stack gap="xs">
+        <AspectRatio><img src="/img/demo-lake.svg" alt="بحيرة جبلية عند الشروق" /></AspectRatio>
+        <Text size="sm" tone="muted">بحيرة جبلية</Text>
+      </Stack>
+      <Stack gap="xs">
+        <AspectRatio><img src="/img/demo-dunes.svg" alt="كثبان رملية تحت سماء صافية" /></AspectRatio>
+        <Text size="sm" tone="muted">كثبان رملية</Text>
+      </Stack>
     </Grid>
   );
 }

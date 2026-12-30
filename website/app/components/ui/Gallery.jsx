@@ -130,7 +130,7 @@ const PEOPLE_COLUMNS = [
   { key: "tasks", label: "Tasks", type: "number", sortable: true },
 ];
 
-export function DataAndStatus() {
+export function DataDisplay() {
   return (
     <div class="ui-gallery">
       <Item name="Data table" href="/ui/data-table" fill><DataTable caption="People" hideCaption columns={PEOPLE_COLUMNS} rows={PEOPLE} defaultSort={{ key: "name", direction: "ascending" }} selectable selected={[1]} /></Item>
@@ -146,10 +146,18 @@ export function DataAndStatus() {
       <Item name="Description list" href="/ui/description-list" fill><DescriptionList labelWidth="5rem"><div><dt>Order</dt><dd>ORD-2041</dd></div><div><dt>Customer</dt><dd>Northwind</dd></div></DescriptionList></Item>
       <Item name="Stat" href="/ui/stat"><Stat label="Revenue" value="$48,200" change="12%" trend="up" description="than last month" /></Item>
       <Item name="Timeline" href="/ui/timeline" fill><Timeline label="Order"><TimelineItem title="Delivered" time="Today" tone="success" /><TimelineItem title="Shipped" time="Yesterday" /></Timeline></Item>
-      <Item name="Badge" href="/ui/badge"><Badge tone="success" dot>Active</Badge><Badge tone="warning">Due soon</Badge><Badge tone="danger">Overdue</Badge></Item>
-      <Item name="Chip" href="/ui/chip"><ChipGroup label="Filters"><Chip onRemove={() => {}}>Paid</Chip><Chip onRemove={() => {}}>This month</Chip></ChipGroup></Item>
       <Item name="Avatar" href="/ui/avatar"><Avatar name="Ada Lovelace" /><Avatar name="Lin Chen" tone="success" /><Avatar name="Northwind" shape="square" tone="accent" /></Item>
       <Item name="Avatar group" href="/ui/avatar-group"><AvatarGroup label="Team" max={3} items={[{ name: "Ada Lovelace" }, { name: "Lin Chen" }, { name: "Omar Haddad" }, { name: "Jo Park" }, { name: "Sam Reed" }]} /></Item>
+      <Item name="QR code" href="/ui/qr-code"><QRCode value="https://afw.opentechf.org/ui" label="Opens this page" size={120} /></Item>
+    </div>
+  );
+}
+
+export function Status() {
+  return (
+    <div class="ui-gallery">
+      <Item name="Badge" href="/ui/badge"><Badge tone="success" dot>Active</Badge><Badge tone="warning">Due soon</Badge><Badge tone="danger">Overdue</Badge></Item>
+      <Item name="Chip" href="/ui/chip"><ChipGroup label="Filters"><Chip onRemove={() => {}}>Paid</Chip><Chip onRemove={() => {}}>This month</Chip></ChipGroup></Item>
       <Item name="Alert" href="/ui/alert" fill><Alert tone="danger" role="note" title="Payment failed">Try another card.</Alert></Item>
       <Item name="Spinner" href="/ui/spinner"><Spinner size="lg" label="" /></Item>
       <Item name="Progress" href="/ui/progress" fill><Progress label="Uploading" value={64} /></Item>
@@ -157,7 +165,6 @@ export function DataAndStatus() {
       <Item name="Meter" href="/ui/meter" fill><Meter label="Storage" value={72} high={80} optimum={20} /></Item>
       <Item name="Skeleton" href="/ui/skeleton" fill><Skeleton lines={3} /></Item>
       <Item name="Empty state" href="/ui/empty-state" fill><div class="ui-card-small"><EmptyState level={4} icon={<Icon d={INBOX} />} title="No invoices yet" description="Invoices you send show up here." /></div></Item>
-      <Item name="QR code" href="/ui/qr-code"><QRCode value="https://afw.opentechf.org/ui" label="Opens this page" size={120} /></Item>
     </div>
   );
 }
@@ -184,7 +191,7 @@ export function Layout() {
     <div class="ui-gallery">
       <Item name="Card" href="/ui/card" fill><Card><h4>Usage</h4><p>4,210 requests today.</p></Card></Item>
       <Item name="Surface" href="/ui/surface"><div class="ui-mini-stack" data-wide=""><Surface level="raised">Raised</Surface><Surface level="accent">Accent</Surface></div></Item>
-      <Item name="Aspect ratio" href="/ui/aspect-ratio" fill><AspectRatio><Surface level="sunken">16 / 9</Surface></AspectRatio></Item>
+      <Item name="Aspect ratio" href="/ui/aspect-ratio" fill><AspectRatio><img src="/img/demo-lake.svg" alt="" /></AspectRatio></Item>
       <Item name="App shell" href="/ui/app-shell"><div class="ui-mini-shell"><i></i><i></i><i></i></div></Item>
       <Item name="Action bar" href="/ui/action-bar"><div class="ui-mini ui-mini-nav"><strong>3 selected</strong><Button size="sm">Move</Button></div></Item>
       <Item name="Resizable panels" href="/ui/resizable-panels"><div class="ui-mini-panels"><i></i><b></b><i></i></div></Item>

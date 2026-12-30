@@ -5,6 +5,8 @@ description: A box that keeps its proportions.
 
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import RatiosDemo, { source as ratiosSource } from "./ratios.demo.jsx";
+import FitDemo, { source as fitSource } from "./fit.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Aspect ratio
@@ -12,6 +14,16 @@ import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 For pictures, videos and maps. The space is kept while they load, so the page doesn't jump.
 
 <Demo source={basicSource} label="Aspect ratio example" align="stretch"><BasicDemo /></Demo>
+
+## Proportions
+
+Any `ratio`, as a fraction or a number.
+
+<Demo source={ratiosSource} label="Aspect ratio proportions" align="stretch"><RatiosDemo /></Demo>
+
+## Crop or show all
+
+<Demo source={fitSource} label="Aspect ratio fit" align="stretch"><FitDemo /></Demo>
 
 ## Right to left
 

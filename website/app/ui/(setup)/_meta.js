@@ -1,7 +1,7 @@
 export default {
   installation: "Installation",
   theming: "Theming",
-  styling: "Your own look",
+  styling: "Headless with Tailwind CSS",
   translations: "Translations",
   icons: "Icons",
   "browser-support": "Browser support",
