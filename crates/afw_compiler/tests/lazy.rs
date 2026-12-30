@@ -46,7 +46,7 @@ fn the_loader_shape_is_rewritten_with_the_import_left_in_place() {
     assert!(code.contains(r#"export const LineChart = lazyComponent(() => import("./charts.jsx").then((m) => m.LineChart), "afw-lazy-line-chart-"#), "{code}");
     assert!(code.contains("lazyComponent } from \"@opentf/afw\""), "imported once:\n{code}");
     assert!(code.contains("document.createElement(Chart.tag)"), "used like any component:\n{code}");
-    assert!(code.contains(".onmouseenter = Chart"), "callable to preload:\n{code}");
+    assert!(code.contains(".onmouseenter = eventHandler(Chart)"), "callable to preload:\n{code}");
 }
 
 #[test]

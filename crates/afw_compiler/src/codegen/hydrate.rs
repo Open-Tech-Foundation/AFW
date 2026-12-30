@@ -1404,7 +1404,7 @@ impl<'a> Emitter<'a> {
                 if is_listener(&prop.name) {
                     self.emit_listener(el, &prop.name, &code);
                 } else if is_event(&prop.name) {
-                    self.line(csr::element_handler(el, &prop.name, &code));
+                    self.line(csr::element_handler(el, &prop.name, &code, self.lowered.exprs.is_quiet(*expr)));
                 } else {
                     let code = csr::rest_or(el, csr::rest_after(self.lowered, props, at), &prop.name, &code);
                     // Collect the disposer (like CSR) for teardown + mismatch cleanup.
@@ -1988,7 +1988,7 @@ mod tests {
         let hyd = hydrate_fn(&m.code);
         assert!(hyd.contains("claimElement(__c0, \"button\");"), "claim button:\n{}", hyd);
         assert!(hyd.contains("bindAttr(el1, \"class\","), "dyn attr:\n{}", hyd);
-        assert!(hyd.contains("el1.onclick = () => on.value = !on.value;"), "event:\n{}", hyd);
+        assert!(hyd.contains("el1.onclick = eventHandler(() => on.value = !on.value);"), "event:\n{}", hyd);
         assert!(hyd.contains("skipNode("), "static 'go' text skipped:\n{}", hyd);
     }
 

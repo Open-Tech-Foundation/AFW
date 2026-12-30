@@ -58,6 +58,19 @@ pub struct ExprTable {
     entries: Vec<ExprInfo>,
     /// Condition-split forms of dynamic-node templates, by the template's id.
     memos: Vec<(ExpressionId, CondTemplate)>,
+    /// Event handlers that return nothing, so they need no wrapper (see [`returns_nothing`]).
+    quiet: Vec<ExpressionId>,
+    /// The imports of a module without a component; otherwise its components carry them.
+    pub(crate) imports: Option<ModuleImports>,
+}
+
+/// A module's import statements, for the client and for the server, and the names it takes
+/// from the runtime.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ModuleImports {
+    pub(crate) imports: Vec<String>,
+    pub(crate) server_imports: Vec<String>,
+    pub(crate) runtime_imports: Vec<String>,
 }
 
 /// A dynamic-node template with the tests of its outermost `? :` / `&&` chain lifted
@@ -85,6 +98,11 @@ impl ExprTable {
     /// The emit-ready JS source behind an interned expression.
     pub fn code(&self, id: ExpressionId) -> Option<&str> {
         self.entries.get(id.0 as usize).map(|e| e.code.as_str())
+    }
+
+    /// Whether an interned event handler returns nothing.
+    pub(crate) fn is_quiet(&self, id: ExpressionId) -> bool {
+        self.quiet.contains(&id)
     }
 
     /// The condition-split form of a dynamic-node template, when it has conditions.
@@ -393,7 +411,7 @@ fn lower_module_inner<'a>(
         if is_page_module && page_name.is_some() && default_export_name(stmt) == page_name {
             continue; // `export default Page;` — the component itself is emitted as the default
         }
-        if let Some((export, func, export_kind)) = component_of(stmt) {
+        if let Some((export, func, export_kind)) = component_of(program, stmt) {
             let (export, export_kind) = match page_name {
                 Some(page) if is_page_module && page == export => {
                     if export_kind == ExportKind::Named {
@@ -423,7 +441,16 @@ fn lower_module_inner<'a>(
         }
     }
     if components.is_empty() {
-        return None;
+        // A module of helpers and values holding JSX (`export const row = (x) => <b>{x}</b>`).
+        let helpers = !is_page_module
+            && module_stmts.iter().any(|s| matches!(s, BodyItem::Jsx { .. }))
+            && no_component_diagnostic(program).is_none();
+        if !helpers {
+            return None;
+        }
+        let mut module_exprs = module_lowerer.exprs;
+        module_exprs.imports = Some(ModuleImports { imports, server_imports, runtime_imports });
+        return Some(LoweredModule { components, module_stmts, module_exprs });
     }
     // Every component now knows all its siblings, so a same-module `<Sibling/>`
     // resolves to the sibling's in-scope class binding (collision-free tags).
@@ -725,7 +752,7 @@ fn default_export_name<'a>(stmt: &'a Statement<'a>) -> Option<&'a str> {
 /// `export default function Name`.
 fn default_component_name<'a>(program: &'a Program<'a>) -> Option<&'a str> {
     let name = program.body.iter().find_map(default_export_name)?;
-    program.body.iter().filter_map(component_of).any(|(n, _, _)| n == name).then_some(name)
+    program.body.iter().filter_map(|s| component_of(program, s)).any(|(n, _, _)| n == name).then_some(name)
 }
 
 /// The module's components used as values rather than as `<Tag/>`s in a component's own
@@ -759,7 +786,7 @@ fn component_values(program: &Program, scoping: &Scoping, names: &[String]) -> V
     }
     let mut v = Values { scoping, names, in_component: false, found: Vec::new() };
     for stmt in &program.body {
-        v.in_component = component_of(stmt).is_some();
+        v.in_component = component_of(program, stmt).is_some();
         v.visit_statement(stmt);
     }
     v.found
@@ -767,7 +794,49 @@ fn component_values(program: &Program, scoping: &Scoping, names: &[String]) -> V
 
 /// If `stmt` declares a JSX-returning function component, return its export name,
 /// the function, and how it is exported.
-fn component_of<'a>(stmt: &'a Statement<'a>) -> Option<(String, Callable<'a>, ExportKind)> {
+///
+/// A lowercase name is a helper to call (`row(item)`), as `<row/>` is an HTML tag, unless
+/// [`lowercase_component`] says otherwise.
+fn component_of<'a>(
+    program: &Program,
+    stmt: &'a Statement<'a>,
+) -> Option<(String, Callable<'a>, ExportKind)> {
+    let found = view_function_of(stmt)?;
+    let (name, callable, kind) = &found;
+    let helper = *kind != ExportKind::Default
+        && name.starts_with(|c: char| c.is_lowercase())
+        && !lowercase_component(program, name, callable);
+    (!helper).then_some(found)
+}
+
+/// Whether a lowercase function that returns a view is a component all the same: it is the
+/// module's default export, it is exported under a capitalized name, or it calls macros,
+/// which only a component can.
+fn lowercase_component(program: &Program, name: &str, callable: &Callable) -> bool {
+    struct Macros(bool);
+    impl<'a> Visit<'a> for Macros {
+        fn visit_call_expression(&mut self, it: &CallExpression<'a>) {
+            self.0 |= matches!(&it.callee, Expression::Identifier(id) if is_macro_name(&id.name));
+            walk::walk_call_expression(self, it);
+        }
+    }
+    let exported = program.body.iter().any(|stmt| match stmt {
+        Statement::ExportNamedDeclaration(e) if e.source.is_none() => e.specifiers.iter().any(|s| {
+            let to = s.exported.name();
+            s.local.name() == name && (to == "default" || to.starts_with(|c: char| c.is_uppercase()))
+        }),
+        _ => default_export_name(stmt) == Some(name),
+    });
+    exported || callable.body().is_some_and(|body| {
+        let mut macros = Macros(false);
+        macros.visit_function_body(body);
+        macros.0
+    })
+}
+
+/// A top-level function that returns a view: its export name, the function, and how it is
+/// exported.
+fn view_function_of<'a>(stmt: &'a Statement<'a>) -> Option<(String, Callable<'a>, ExportKind)> {
     match stmt {
         Statement::FunctionDeclaration(f) if has_jsx_return(f) => {
             let name = f.id.as_ref()?.name.as_str().to_string();
@@ -846,10 +915,13 @@ fn fn_like_name(stmt: &Statement) -> Option<String> {
 pub fn no_component_diagnostic(program: &Program) -> Option<(u32, String)> {
     for stmt in &program.body {
         // Recognized components are handled elsewhere; only near-misses matter here.
-        if component_of(stmt).is_some() {
+        if component_of(program, stmt).is_some() {
             continue;
         }
         let Some(name) = fn_like_name(stmt) else { continue };
+        if name.starts_with(|c: char| c.is_lowercase()) {
+            continue; // a helper, free to return anything
+        }
         let mut probe = JsxProbe { found: false };
         probe.visit_statement(stmt);
         if !probe.found {
@@ -961,7 +1033,7 @@ pub fn id_macro_diagnostic(program: &Program, is_page_module: bool) -> Option<(u
     let mut in_page: Vec<(u32, u32)> = Vec::new();
     let page_name = default_component_name(program);
     for stmt in &program.body {
-        let Some((name, callable, kind)) = component_of(stmt) else { continue };
+        let Some((name, callable, kind)) = component_of(program, stmt) else { continue };
         let Some(body) = callable.body() else { continue };
         if is_page_module && (matches!(kind, ExportKind::Default) || page_name == Some(name.as_str())) {
             in_page.push((body.span.start, body.span.end));
@@ -1097,7 +1169,7 @@ pub fn misplaced_macro_diagnostic(program: &Program) -> Option<(u32, usize, Stri
                 own.extend(spec.local().symbol_id.get());
             }
         }
-        let Some((_, callable, _)) = component_of(stmt) else { continue };
+        let Some((_, callable, _)) = component_of(program, stmt) else { continue };
         let Some(body) = callable.body() else { continue };
         for s in &body.statements {
             match s {
@@ -1179,7 +1251,7 @@ pub fn local_component_diagnostic(program: &Program, is_page_module: bool) -> Op
     }
     let page_name = default_component_name(program);
     for stmt in &program.body {
-        let Some((name, callable, kind)) = component_of(stmt) else { continue };
+        let Some((name, callable, kind)) = component_of(program, stmt) else { continue };
         let Some(body) = callable.body() else { continue };
         let mut tagless = Tagless::default();
         for s in &body.statements {
@@ -1225,7 +1297,7 @@ pub fn early_return_diagnostic(program: &Program) -> Option<(u32, String)> {
         fn visit_class(&mut self, _: &oxc::ast::ast::Class<'a>) {}
     }
     for stmt in &program.body {
-        let Some((name, callable, _)) = component_of(stmt) else { continue };
+        let Some((name, callable, _)) = component_of(program, stmt) else { continue };
         let Some(body) = callable.body() else { continue };
         let mut finder = Finder { found: None };
         for s in &body.statements {
@@ -1622,11 +1694,43 @@ impl<'a> Visit<'a> for MutationFinder<'_> {
 /// `export default function` yields the export name `default`.
 fn find_component<'a>(program: &'a Program<'a>) -> Option<(String, Callable<'a>)> {
     for stmt in &program.body {
-        if let Some((name, callable, _)) = component_of(stmt) {
+        if let Some((name, callable, _)) = component_of(program, stmt) {
             return Some((name, callable));
         }
     }
     None
+}
+
+/// Whether an event handler plainly returns nothing: a body without `return value`, or a
+/// lone `n++`. Any other may return `false`, which would cancel the browser's action.
+fn returns_nothing(handler: &JSXExpression) -> bool {
+    struct Returns(bool);
+    impl<'a> Visit<'a> for Returns {
+        fn visit_return_statement(&mut self, it: &oxc::ast::ast::ReturnStatement<'a>) {
+            self.0 |= it.argument.is_some();
+        }
+        // A nested function's `return` is its own.
+        fn visit_function(&mut self, _: &Function<'a>, _: oxc::syntax::scope::ScopeFlags) {}
+        fn visit_arrow_function_expression(&mut self, _: &ArrowFunctionExpression<'a>) {}
+        fn visit_class(&mut self, _: &oxc::ast::ast::Class<'a>) {}
+    }
+    let body = match handler {
+        JSXExpression::ArrowFunctionExpression(a) if a.expression => {
+            return matches!(a.body.statements.first(), Some(Statement::ExpressionStatement(es))
+                if matches!(unwrap_paren(&es.expression), Expression::UpdateExpression(_)));
+        }
+        JSXExpression::ArrowFunctionExpression(a) => &a.body,
+        JSXExpression::FunctionExpression(f) => match &f.body {
+            Some(body) => body,
+            None => return false,
+        },
+        _ => return false,
+    };
+    let mut returns = Returns(false);
+    for stmt in &body.statements {
+        returns.visit_statement(stmt);
+    }
+    !returns.0
 }
 
 fn has_jsx_return(func: &Function) -> bool {
@@ -1642,12 +1746,34 @@ fn returned_jsx<'a>(body: &'a FunctionBody<'a>) -> Option<&'a Expression<'a>> {
             // A component returns JSX directly (`<div/>`) or embedded in an
             // expression (`cond ? <a/> : <b/>`) — SPEC §2.1.
             let unwrapped = unwrap_paren(arg);
-            if has_jsx_expr(unwrapped) {
+            if is_view(unwrapped) {
                 return Some(unwrapped);
             }
         }
     }
     None
+}
+
+/// Whether a returned expression holds JSX as the view itself. An object or a function
+/// around it (`{ icon: <Star/> }`, `() => <Star/>`) is a value for the caller, so the
+/// function returning it is a helper.
+fn is_view(expr: &Expression) -> bool {
+    match unwrap_paren(expr) {
+        Expression::ObjectExpression(_)
+        | Expression::ArrowFunctionExpression(_)
+        | Expression::FunctionExpression(_)
+        | Expression::ClassExpression(_) => false,
+        Expression::ConditionalExpression(c) => is_view(&c.consequent) || is_view(&c.alternate),
+        Expression::LogicalExpression(l) => is_view(&l.left) || is_view(&l.right),
+        Expression::SequenceExpression(s) => s.expressions.last().is_some_and(is_view),
+        Expression::ArrayExpression(a) => {
+            a.elements.iter().any(|e| e.as_expression().map_or_else(|| matches!(e, oxc::ast::ast::ArrayExpressionElement::SpreadElement(s) if is_view(&s.argument)), is_view))
+        }
+        Expression::TSAsExpression(e) => is_view(&e.expression),
+        Expression::TSSatisfiesExpression(e) => is_view(&e.expression),
+        Expression::TSNonNullExpression(e) => is_view(&e.expression),
+        other => has_jsx_expr(other),
+    }
 }
 
 fn unwrap_paren<'a>(expr: &'a Expression<'a>) -> &'a Expression<'a> {
@@ -1663,7 +1789,7 @@ fn arrow_jsx<'a>(arrow: &'a ArrowFunctionExpression<'a>) -> Option<&'a Expressio
     if arrow.expression {
         if let Some(Statement::ExpressionStatement(es)) = arrow.body.statements.first() {
             let expr = unwrap_paren(&es.expression);
-            if has_jsx_expr(expr) {
+            if is_view(expr) {
                 return Some(expr);
             }
         }
@@ -3098,7 +3224,13 @@ impl<'a, 'r> Lowerer<'a, 'r> {
                             _ if has_jsx_jsx(&c.expression) => {
                                 self.jsx_value_prop(&c.expression, c.expression.span())
                             }
-                            _ => PropValue::Dynamic(self.intern_jsx(&c.expression)),
+                            _ => {
+                                let id = self.intern_jsx(&c.expression);
+                                if name.starts_with("on") && returns_nothing(&c.expression) {
+                                    self.exprs.quiet.push(id);
+                                }
+                                PropValue::Dynamic(id)
+                            }
                         },
                         // Bare JSX-valued props (`foo=<El/>`): a single-branch node.
                         Some(JSXAttributeValue::Element(e)) => {

@@ -227,7 +227,8 @@ export function setAttr(el, name, value) {
     return;
   }
   if (name.startsWith("on") && typeof value === "function") {
-    el[name.toLowerCase()] = value;
+    name = name.toLowerCase();
+    el[name] = isDomHandler(el, name) ? eventHandler(value) : value;
     return;
   }
   if (AS_PROPERTY.has(name)) {
@@ -301,7 +302,7 @@ export function setProp(el, name, value) {
     el.setAttribute(name, value);
   } else if (name === "style" && !Object.hasOwn(el._props ?? {}, name)) {
     setAttr(el, name, value); // `el.style = { … }` is dropped: only a string assigns
-  } else if (name in el) el[name] = value;
+  } else if (name in el) el[name] = isDomHandler(el, name) ? eventHandler(value) : value;
   else if (AS_PROPERTY.has(name) && el.tagName?.includes("-") && (value === null || typeof value !== "object")) {
     // A component that does not declare `value`/`checked`/`disabled`/… forwards it with
     // `...rest`, which takes the host's *attributes*: as an expando property it would
@@ -309,6 +310,23 @@ export function setProp(el, name, value) {
     if (value == null || value === false) el.removeAttribute(name);
     else el.setAttribute(name, value === true ? "" : String(value));
   } else setAttr(el, name, value);
+}
+
+/**
+ * A handler for an `on<event>` property, which cancels the event when its function returns
+ * `false`. `onclick={() => (open = false)}` does by accident, so the result is dropped:
+ * `event.preventDefault()` is the way to cancel.
+ */
+export function eventHandler(fn) {
+  if (typeof fn !== "function") return fn;
+  return function (event) {
+    fn.call(this, event);
+  };
+}
+
+/** Whether `name` is the browser's own `on<event>` property here, not a component's callback prop. */
+function isDomHandler(el, name) {
+  return name.startsWith("on") && name in HTMLElement.prototype && !Object.hasOwn(el._props ?? {}, name);
 }
 
 /**
@@ -324,7 +342,7 @@ export function setHandler(el, name, fn) {
   if (!(name in el) && el.tagName?.includes("-") && typeof customElements !== "undefined" && customElements.get(el.tagName.toLowerCase())) {
     customElements.upgrade(el);
   }
-  if (name in el) el[name] = fn;
+  if (name in el) el[name] = isDomHandler(el, name) ? eventHandler(fn) : fn;
   else if (typeof fn === "function") el.addEventListener(name.slice(2).toLowerCase(), fn);
 }
 

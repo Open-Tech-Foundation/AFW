@@ -2,7 +2,7 @@ import { describe, expect, test } from "runtime:test";
 
 import { resetWarnings } from "../core/dev.js";
 import { effect, signal } from "../core/signals.js";
-import { bindAttr, bindChild, bindList, bindSpread, bindText, setHandler, setProp } from "./dom.js";
+import { bindAttr, bindChild, bindList, bindSpread, bindText, eventHandler, setAttr, setHandler, setProp } from "./dom.js";
 
 function render(items, keyFn) {
   const parent = document.createElement("div");
@@ -483,6 +483,39 @@ describe("setHandler", () => {
     inner.dispatchEvent(new CustomEvent("saved", { bubbles: true }));
     expect(seen).toEqual(["click", "focusout", "saved"]);
     el.remove();
+  });
+});
+
+describe("eventHandler", () => {
+  const no = () => false;
+
+  test("drops the result, and passes on the event and `this`", () => {
+    const el = document.createElement("a");
+    const seen = [];
+    el.onclick = eventHandler(function (e) { seen.push(this === el, e.type); return false; });
+    expect(el.onclick(new Event("click"))).toBe(undefined);
+    expect(seen).toEqual([true, "click"]);
+  });
+
+  test("leaves anything but a function alone", () => {
+    for (const value of [null, undefined, "x"]) expect(eventHandler(value)).toBe(value);
+  });
+
+  test("setAttr, setProp and setHandler use it for the browser's own handlers", () => {
+    for (const set of [setAttr, setProp, setHandler]) {
+      const el = document.createElement("div");
+      set(el, "onclick", no);
+      expect(el.onclick(new Event("click"))).toBe(undefined);
+    }
+  });
+
+  test("a callback prop a component declares keeps its result, whatever its name", () => {
+    const el = document.createElement("div");
+    el._props = { onclick: null };
+    for (const set of [setProp, setHandler]) {
+      set(el, "onclick", no);
+      expect(el.onclick).toBe(no);
+    }
   });
 });
 

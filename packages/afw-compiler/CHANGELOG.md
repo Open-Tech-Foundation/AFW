@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Changed
+
+- An event handler that may return `false` no longer cancels the event. Needs the matching `@opentf/afw`.
+- A top-level function with a lowercase name that returns JSX is a helper to call: `{row(item)}`. It stays a
+  component if it is the default export, is exported under a capitalized name, or uses `$state` and the like.
+
+### Fixed
+
+- A function that returns JSX inside an object or another function, such as
+  `(name) => ({ name, icon: () => <Avatar name={name} /> })`, was compiled to a component and could not be called.
+- A file with only such helpers and values, and no component, compiles.
+
 ## [0.33.0] - 2026-12-29
 
 ### Added

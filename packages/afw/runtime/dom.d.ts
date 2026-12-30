@@ -51,6 +51,8 @@ export function moveNode(parent: Node, node: Node, ref?: Node | null): void;
 export function setProp(el: any, name: any, value: any): void;
 /** Bind an `on*` prop on a child component: its callback prop or handler property, else a listener (compiler-emitted). */
 export function setHandler(el: Element, name: string, fn: unknown): void;
+/** A handler for an `on<event>` property: `fn` without its result, as `false` would cancel the event (compiler-emitted). */
+export function eventHandler<T>(fn: T): T;
 /** A component's `...rest`: a live object of the attributes its caller passed beyond `exclude` (compiler-emitted). */
 export function restProps(host: Element, exclude: string[], hook: string | null): Record<string, string>;
 /** An attribute written before `{...rest}`: the rest's value while it has one, else `fn()` (compiler-emitted). */
