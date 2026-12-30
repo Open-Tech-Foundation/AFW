@@ -58,6 +58,10 @@ const pass = () => new Response(null, { status: 404, headers: { [PASS_HEADER]: "
 export const AFW_PACKAGE_PATH = /[\\/]node_modules[\\/]@opentf[\\/]/;
 const OWN_PACKAGES = ["@opentf/afw", "@opentf/afw-docs", "@opentf/afw-form", "@opentf/afw-i18n", "@opentf/afw-test", "@opentf/afw-ui"];
 
+// The project roots whose routes and warnings this process has printed. `vite build` loads the
+// config file again for each environment, so one build has several plugins.
+const reported = new Set();
+
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
@@ -141,9 +145,6 @@ export default function afw({
   // Whether this build has a server to answer server functions (a prerendered site
   // built with \`server: false\` has none).
   let shipsServer = true;
-  // Vite resolves the config again for each environment it builds, so the `config` hook
-  // runs several times per build: report the routes and their warnings once.
-  let reported = false;
   let projectRoot = nodeHost.cwd();
   let server = null; // the afwc client, started on the first compiled module
   let serverPromise = null;
@@ -299,8 +300,8 @@ export default function afw({
       projectRoot = slash(userConfig.root ? nodeHost.path.resolve(nodeHost.cwd(), userConfig.root) : nodeHost.cwd());
       command = "build";
       const app = await shape();
-      if (!reported) {
-        reported = true;
+      if (!reported.has(projectRoot)) {
+        reported.add(projectRoot);
         for (const warning of app.resolved.warnings) console.warn(`⚠ ${warning}`);
         if (app.resolved.routes.length) console.log(`AFW routes\n${formatRouteTable(app.resolved.routes, app.root)}\n`);
       }

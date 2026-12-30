@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `vite build` printed the table of routes, and its warnings, once per environment: three times for an app with a
+  server.
+
 ## [0.17.0] - 2026-12-30
 
 _Dependency updates._

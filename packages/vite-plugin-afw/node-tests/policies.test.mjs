@@ -5,8 +5,9 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { access, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { after, before, describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { createBuilder, createServer } from "vite";
 
@@ -52,6 +53,24 @@ function startBuiltServer(dir) {
   });
   return { child, origin };
 }
+
+describe("the route table of `vite build`", () => {
+  // The command loads vite.config.js again for each environment, and so makes a new plugin.
+  test("is printed once, with a config file", async () => {
+    const { dir, cleanup } = await mixedApp();
+    try {
+      const vite = join(dirname(fileURLToPath(import.meta.resolve("vite/package.json"))), "bin/vite.js");
+      const child = spawn(process.execPath, [vite, "build"], { cwd: dir });
+      let out = "";
+      for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => { out += chunk; });
+      const code = await new Promise((resolve) => child.once("close", resolve));
+      assert.equal(code, 0, out);
+      assert.equal(out.match(/AFW routes/g)?.length, 1, out);
+    } finally {
+      await cleanup();
+    }
+  });
+});
 
 describe("a mixed app, built", () => {
   let dir, cleanup, child, origin, logged = "";
