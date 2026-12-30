@@ -123,7 +123,7 @@ if (pages.length === 0) {
 await assertNoRouteConflicts(appDir, exclude);
 
 // The site's own plugin runs in the prerender too, so both builds see the same demos.
-const docsPlugins = [demoSourcePlugin(), ...(await loadDocsPlugins(root, appDir, config, exclude))];
+const docsPlugins = [demoSourcePlugin({ root }), ...(await loadDocsPlugins(root, appDir, config, exclude))];
 
 // The site target composed this shell (bundle + stylesheet + assets); stamp the
 // `#app` sentinel so the client adopts the server markup instead of rebuilding it.

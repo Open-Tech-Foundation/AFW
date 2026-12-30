@@ -47,11 +47,20 @@ The theme follows the system. `data-theme` on any element forces one.
 
 <Demo source={densitySource} label="Three densities" align="stretch"><DensityDemo /></Demo>
 
-## Your own styles
+## Small changes
 
-Leave the theme out and style these yourself:
+- **One component:** give it a `class`. For a part inside it, use `classes`, such as `classes={{ option: "my-row" }}`.
+- **Everywhere:** each part has a CSS class, such as `.afw-ui-menu-item`.
+- **Your own variant:** pass any name, such as `variant="brand"`, and style `[data-variant="brand"]`.
 
-- **Classes:** every part has one, such as `.afw-ui-dialog`, `.afw-ui-menu-item` or `.afw-ui-tab`.
-- **State:** `[aria-expanded]`, `[aria-selected]`, `[aria-invalid]`, `[aria-busy]`, `[open]`, `:popover-open`.
-- **Props as attributes:** `data-variant`, `data-tone`, `data-size`, `data-placement`.
-- With the theme, your own CSS wins without extra specificity, because the theme sits in `afw-ui` cascade layers.
+Your own CSS wins without `!important`, because the theme sits in a cascade layer. Tailwind's classes are in layers too, so put `afw-ui` below them, once, at the top of your stylesheet:
+
+```css app/global.css
+@layer theme, base, afw-ui, components, utilities;
+@import "tailwindcss";
+@import "@opentf/afw-ui-theme";
+```
+
+## Your own look
+
+To design everything yourself, leave the theme out. See [Headless with Tailwind CSS](/ui/styling).

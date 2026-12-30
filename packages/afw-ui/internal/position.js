@@ -26,8 +26,21 @@ const PLACEMENTS = {
   left: ["inline-start", "left", "center"],
 };
 
-const GUTTER = 8; // keep a fallback-positioned overlay this far from the viewport edge
+const GUTTER = 8; // keep an overlay this far from the viewport edge, unless its anchor is nearer
 let anchors = 0; // anchor-name suffix for an overlay without an id
+
+// With room on neither side of the anchor: centered on it, and moved as far as the gutter asks.
+// Not against an edge: a browser keeps the fallback it used for as long as that fits, and there
+// the overlay would stay behind when its anchor moves. Only a stylesheet can hold the rule, and
+// a theme may be left out.
+let ruled = false;
+function addCentered() {
+  if (ruled) return;
+  ruled = true;
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(`@position-try --afw-ui-centered { position-area: block-end; inset: auto ${GUTTER}px; }`);
+  document.adoptedStyleSheets.push(sheet);
+}
 
 function parse(placement) {
   return PLACEMENTS[placement] ?? PLACEMENTS["bottom-start"];
@@ -118,19 +131,23 @@ export function tether(floating, anchor, placement = "bottom-start") {
       getComputedStyle(anchor).direction === getComputedStyle(document.documentElement).direction
         ? area
         : area.replace(/inline-(start|end)/, (_, edge) => (edge === "start" ? "inline-end" : "inline-start"));
+    addCentered();
     const apply = () => {
       const s = floating.style;
       s.setProperty("position-anchor", name);
-      s.setProperty("inset", "auto");
       // The gap sits on the placement's axis only: below/above → block margins, beside →
       // inline margins (flips keep the same axis).
       // Centered beside it, the gap is on all sides: it may end up below (see the fallbacks).
       const [, side, align] = parse(current());
       const vertical = side === "top" || side === "bottom";
+      // The edge it grows towards. The inset on the other side is 0, not `auto`: with one `auto`
+      // the overlay sticks to the edge that has a length. A flip turns the two around.
+      const toRight = (align === "start") === (getComputedStyle(anchor).direction !== "rtl");
+      s.setProperty("inset", !vertical ? "auto" : align === "center" ? `auto ${GUTTER}px` : toRight ? `auto ${GUTTER}px auto 0` : `auto 0 auto ${GUTTER}px`);
       s.setProperty("margin", vertical ? "var(--afw-ui-offset, 4px) 0" : align === "center" ? "var(--afw-ui-offset, 4px)" : "0 var(--afw-ui-offset, 4px)");
       s.setProperty("position-area", own(parse(current())[0]));
       // Beside its anchor with no room on either side: below it, or above, rather than over it.
-      s.setProperty("position-try-fallbacks", `flip-block, flip-inline, flip-block flip-inline${vertical ? "" : `, ${own("block-end span-inline-end")}, block-end, block-start`}`);
+      s.setProperty("position-try-fallbacks", `flip-block, flip-inline, flip-block flip-inline${vertical ? (align === "center" ? "" : ", --afw-ui-centered, --afw-ui-centered flip-block") : `, ${own("block-end span-inline-end")}, block-end, block-start`}`);
     };
     apply();
     const onToggle = (event) => event.newState === "open" && apply();

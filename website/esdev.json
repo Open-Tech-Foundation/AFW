@@ -36,6 +36,10 @@
           "public"
         ]
       },
+      "tailwind-demo": {
+        "entry": "tailwind-demo/harbour-desk.html",
+        "outDir": "dist"
+      },
       "site-ssg": {
         "entry": "ssg.js",
         "out": "dist/ssg.js",

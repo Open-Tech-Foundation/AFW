@@ -73,6 +73,7 @@ describe("lazy components", () => {
 
   test("callback props assigned before it loads reach the component", async () => {
     const Fake = component();
+    Fake.prototype._props = { onpicked: null, onchange: null }; // it declares both
     const Chart = lazyComponent(() => Promise.resolve({ default: Fake }), `afw-lazy-j-${n}`);
     const el = document.createElement(Chart.tag);
     const picked = () => "picked";

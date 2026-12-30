@@ -21,9 +21,14 @@ export function unmask(slots, text) {
   const chars = [...text];
   let at = 0;
   let raw = "";
-  for (const slot of slots) {
+  for (const [i, slot] of slots.entries()) {
     if (slot.char !== undefined) {
-      if (chars[at] === slot.char) at++;
+      if (chars[at] !== slot.char) continue;
+      // A digit or letter of the mask's own may be one that was typed: with "+\\91 99999", a
+      // number that starts with 9. It is the mask's only beside another of the mask's.
+      const [before, after] = [slots[i - 1]?.char, slots[i + 1]?.char];
+      const alone = before === undefined && after === undefined;
+      if (!TOKENS["*"].test(slot.char) || alone || (before !== undefined && chars[at - 1] === before) || (before === undefined && chars[at + 1] === after)) at++;
       continue;
     }
     while (at < chars.length && !slot.test.test(chars[at])) at++;

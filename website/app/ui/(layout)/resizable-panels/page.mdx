@@ -6,6 +6,7 @@ description: Areas with lines between them that people can move.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import StackedDemo, { source as stackedSource } from "./stacked.demo.jsx";
+import EditorDemo, { source as editorSource } from "./editor.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Resizable panels
@@ -19,6 +20,17 @@ For editors, inboxes and tools where people choose how much room each part gets.
 With `direction="column"`, give the group a height.
 
 <Demo source={stackedSource} label="Stacked panels" align="stretch"><StackedDemo /></Demo>
+
+## Both directions
+
+Put one group inside a panel of another, as in a code editor with a terminal.
+
+<Demo source={editorSource} label="Code editor with a terminal" align="stretch"><EditorDemo /></Demo>
+
+- The line beside the files moves left and right. The one above the terminal moves up and down.
+- Only the outer group needs a height. The inner one fills its panel.
+- The files and the terminal are `collapsible`: drag them almost shut, or press `Enter` on their line.
+- Each group has its own `onSizesChange`.
 
 ## Remembering the sizes
 

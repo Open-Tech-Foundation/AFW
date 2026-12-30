@@ -1,0 +1,37 @@
+---
+title: Action bar
+description: Actions that stay at the bottom of the window.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# Action bar
+
+For saving a long form, or for what to do with the selected rows.
+
+Select a row, and a bar appears at the bottom of the window.
+
+<Demo source={basicSource} label="Floating action bar" align="stretch"><BasicDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Action bar, right to left" rtl><RtlDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `string` |  | Required. Names the group |
+| `start` | `string` `element` |  | What the actions are about, such as "3 selected" |
+| `floating` | `boolean` | `false` | Lies over the page, for a bar that comes and goes |
+| `open` | `boolean` | `true` | `false` hides it, from the keyboard too |
+
+## Keyboard and accessibility
+
+- Without `floating` it sticks to the bottom of the window, and rests at its own place once you scroll there.
+- What gets the focus scrolls clear of the bar.
+- On a phone it stays clear of the home bar.

@@ -6,6 +6,7 @@ description: Pick one of a few options that are all visible.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import ErrorDemo, { source as errorSource } from "./error.demo.jsx";
+import CardsDemo, { source as cardsSource } from "./cards.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Radio group
@@ -13,6 +14,12 @@ import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 For one choice from a few. With more than about six, use a [Select](/ui/select).
 
 <Demo source={basicSource} label="Radio group example" align="form"><BasicDemo /></Demo>
+
+## As cards
+
+For plans or options that need a second line. They go side by side where there is room.
+
+<Demo source={cardsSource} label="Radio group as cards" align="stretch"><CardsDemo /></Demo>
 
 ## With an error
 
@@ -36,12 +43,16 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | `name` | `string` | For form submission |
 | `description` | `string` `element` |  |
 | `error` | `string` `element` |  |
+| `variant` | `"card"` | Frames each choice |
+| `columns` | `number` | At most this many side by side. `1` if you don't set it |
 
 ### Radio
 
 | Prop | Type | Notes |
 | --- | --- | --- |
 | `value` | `string` | Required |
+| `description` | `string` `element` | A second line, with or without cards |
+| `icon` | `element` | Before the label |
 
 ## Keyboard and accessibility
 

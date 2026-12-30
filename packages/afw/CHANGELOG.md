@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-30
+
+### Changed
+
+- An event handler's result is ignored. One that returned `false`, such as `onclick={() => (open = false)}`
+  or `() => ready && save()`, cancelled the click or key. To cancel, call `event.preventDefault()`. A callback
+  prop that a component declares still gives its result to the component.
+
 ## [0.47.0] - 2026-12-29
 
 ### Security

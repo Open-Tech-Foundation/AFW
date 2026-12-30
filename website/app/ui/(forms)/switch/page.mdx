@@ -6,6 +6,7 @@ description: Turns a setting on or off, with a word that shows its state.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import StatesDemo, { source as statesSource } from "./states.demo.jsx";
+import IconsDemo, { source as iconsSource } from "./icons.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Switch
@@ -20,6 +21,14 @@ The word in the track means the state isn't shown by color alone.
 
 <Demo source={statesSource} label="Switch states"><StatesDemo /></Demo>
 
+## With icons
+
+- `onIcon` and `offIcon` are drawn on the thumb, 1em wide.
+- With an icon for each state, the words can go: `onLabel="" offLabel=""`.
+- Use simple shapes with thick lines. The icon is small.
+
+<Demo source={iconsSource} label="Switch with icons" align="form"><IconsDemo /></Demo>
+
 ## Right to left
 
 Set `dir="rtl"` on the page, or on a part of it, as here.
@@ -32,8 +41,10 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | --- | --- | --- | --- |
 | `checked` | `boolean` |  |  |
 | `onCheckedChange` | `(checked) => void` |  |  |
-| `onLabel` | `string` | `"On"` | The word while it is on |
+| `onLabel` | `string` | `"On"` | The word while it is on, `""` for none |
 | `offLabel` | `string` | `"Off"` | The word while it is off |
+| `onIcon` | `element` |  | On the thumb while it is on |
+| `offIcon` | `element` |  | On the thumb while it is off |
 
 ## Keyboard and accessibility
 

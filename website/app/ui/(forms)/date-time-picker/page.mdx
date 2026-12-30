@@ -1,0 +1,55 @@
+---
+title: Date and time picker
+description: A field for a date and a time, with a calendar and a list of times.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import HoursDemo, { source as hoursSource } from "./hours.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# Date and time picker
+
+The browser's own input, with the kit's calendar and times beside it. For a day alone, use a [Date picker](/ui/date-picker).
+
+<Demo source={basicSource} label="Date and time picker example" align="form"><BasicDemo /></Demo>
+
+## Opening hours
+
+`dayStart` and `dayEnd` limit the times on the list. Blocked days and times can't be picked.
+
+<Demo source={hoursSource} label="Date and time picker with opening hours" align="form"><HoursDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Date and time picker, right to left" align="form" rtl><RtlDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `string` `null` |  | A date and time as text, `"2026-12-23T14:30"` |
+| `defaultValue` | `string` |  | Where it starts, if you don't pass `value` |
+| `onValueChange` | `(value) => void` |  | `null` when empty |
+| `min` | `string` |  | The first moment allowed, such as `"2026-12-23T08:00"` |
+| `max` | `string` |  | The last moment allowed |
+| `dayStart` | `string` |  | The first time on the list, each day |
+| `dayEnd` | `string` |  | The last time on the list, each day |
+| `interval` | `number` | `30` | Minutes between the times on the list |
+| `isDateDisabled` | `(date) => boolean` |  | Block some days |
+| `isTimeDisabled` | `(time, date) => boolean` |  | Block some times |
+| `disabled` | `boolean` | `false` |  |
+| `readonly` | `boolean` | `false` |  |
+| `variant` | `"outline"` `"filled"` | `"outline"` |  |
+| `locale` | `string` | the page's | For names and formats |
+| `firstDayOfWeek` | `number` | the locale's | 1 is Monday, 7 is Sunday |
+| `labels` | `object` |  | Translates its texts |
+
+## Keyboard and accessibility
+
+- The value has no time zone. If people in several zones share it, store the zone too.
+- Picking a day goes on to the times, and picking a time closes it.
+- A day alone isn't a value: nothing is reported until there is a time.
+- In the calendar, the keys are the same as in [Calendar](/ui/calendar).

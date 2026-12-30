@@ -6,6 +6,7 @@ description: A text field that filters a list of options as you type.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import ServerDemo, { source as serverSource } from "./server.demo.jsx";
+import DetailsDemo, { source as detailsSource } from "./details.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Combobox
@@ -14,9 +15,15 @@ For one choice from a long list.
 
 <Demo source={basicSource} label="Combobox example" align="form"><BasicDemo /></Demo>
 
+## Icons, second lines and groups
+
+Typing finds the second line too. `clearable` adds a button that empties the field.
+
+<Demo source={detailsSource} label="Combobox with details" align="form"><DetailsDemo /></Demo>
+
 ## Search on a server
 
-With `filter={false}` it shows `options` as given. Fetch new ones in `onInputChange`.
+With `filter={false}` it shows `options` as given. Fetch new ones in `onInputChange`, and set `loading` meanwhile.
 
 <Demo source={serverSource} label="Combobox with server search" align="form"><ServerDemo /></Demo>
 
@@ -28,19 +35,36 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 
 ## Props
 
+### Combobox
+
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `options` | `(string \| { value, label, disabled })[]` |  | Required |
+| `options` | `(string \| option)[]` |  | Required. See below |
 | `value` | `string` |  | The chosen option's value |
 | `defaultValue` | `string` |  | Where it starts, if you don't pass `value` |
 | `onValueChange` | `(value) => void` |  |  |
 | `onInputChange` | `(text) => void` |  | Each change to the text |
 | `filter` | `boolean` | `true` | Filter `options` by the text |
 | `allowCustomValue` | `boolean` | `false` | Keep text that matches no option |
+| `clearable` | `boolean` | `false` | A button that empties the field |
+| `loading` | `boolean` | `false` | Shows a spinner while options are on their way |
 | `name` | `string` |  | Submits the option's value |
 | `placeholder` | `string` |  |  |
 | `emptyText` | `string` | `"No results"` |  |
 | `resultsText` | `(count) => string` |  | Announced after typing |
+
+### An option
+
+A text, or an object. Multi-select, [List box](/ui/listbox) and [Select](/ui/select) take the same.
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `value` | `string` | Required |
+| `label` | `string` | What people read. Without one, the value |
+| `description` | `string` | A second line |
+| `icon` | `() => element` | A function that draws the icon |
+| `group` | `string` | The title it is listed under |
+| `disabled` | `boolean` |  |
 
 ## Keyboard and accessibility
 

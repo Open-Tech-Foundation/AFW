@@ -6,6 +6,7 @@ description: A message that stays on the page until the problem is dealt with.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import TonesDemo, { source as tonesSource } from "./tones.demo.jsx";
+import BusyDemo, { source as busySource } from "./busy.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Alert
@@ -17,6 +18,10 @@ For something people should read or act on. For news that can disappear, use a [
 ## Tones and variants
 
 <Demo source={tonesSource} label="Alert tones" align="stretch"><TonesDemo /></Demo>
+
+## Something under way
+
+<Demo source={busySource} label="Alert with a spinner" align="stretch"><BusyDemo /></Demo>
 
 ## Right to left
 
@@ -31,6 +36,7 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | `tone` | `"info"` `"success"` `"warning"` `"danger"` `"accent"` `"neutral"` | `"info"` |  |
 | `variant` | `"soft"` `"filled"` `"outline"` | `"soft"` |  |
 | `title` | `string` `element` |  |  |
+| `loading` | `boolean` | `false` | A spinner in place of the sign |
 | `actions` | `element` |  | Buttons under the message |
 | `onDismiss` | `(event) => void` |  | Adds a close button |
 | `dismissLabel` | `string` | `"Dismiss"` | The close button's name |

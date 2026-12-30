@@ -81,6 +81,7 @@ struct Uses {
     component_id: bool,
     /// An `on*` prop on a child component (`setHandler`: its callback prop, or a listener).
     set_handler: bool,
+    event_handler: bool,
     /// A static subtree is stamped from a hoisted `<template>` rather than built node
     /// by node (see [`Emitter::emit_template`]).
     template: bool,
@@ -131,6 +132,7 @@ impl Uses {
         self.read_context |= o.read_context;
         self.component_id |= o.component_id;
         self.set_handler |= o.set_handler;
+        self.event_handler |= o.event_handler;
         self.template |= o.template;
         self.is_hydrating |= o.is_hydrating;
         self.hydration_mismatch |= o.hydration_mismatch;
@@ -289,6 +291,9 @@ fn import_header(uses: &Uses, runtime_imports: &[String]) -> String {
     }
     if uses.set_handler {
         names.push("setHandler");
+    }
+    if uses.event_handler {
+        names.push("eventHandler");
     }
     if uses.template {
         names.push("template");
@@ -1113,6 +1118,9 @@ fn emit_module_inner(
             code.push('\n');
         }
         code.push_str(&import_header(&combined, &first.runtime_imports));
+    } else if let Some(own) = &module_exprs.imports {
+        code.push_str(&own.imports.iter().map(|i| format!("{i}\n")).collect::<String>());
+        code.push_str(&import_header(&combined, &own.runtime_imports));
     }
     // Ahead of the module's own statements, every class, and every `define` — see
     // `render_templates` on why the ordering is load-bearing.
@@ -2132,7 +2140,10 @@ impl<'a> Emitter<'a> {
         if is_listener(&prop.name) {
             self.emit_event_listener(el, &prop.name, &code);
         } else if is_event(&prop.name) {
-            self.line(element_handler(el, &prop.name, &code));
+            let quiet = matches!(prop.value, PropValue::Dynamic(id) if self.lowered.exprs.is_quiet(id));
+            let line = element_handler(el, &prop.name, &code, quiet);
+            self.uses.event_handler |= line.contains(" = eventHandler(");
+            self.line(line);
         } else {
             let code = self.yield_to_rest(el, props, at, code);
             self.uses.bind_attr = true;
@@ -2254,10 +2265,17 @@ const HANDLER_PROPERTIES: &[&str] = &[
 /// The statement binding an `on*` handler on an HTML element: the handler property for a
 /// standard event, else `addEventListener` (see [`HANDLER_PROPERTIES`]). Shared with the
 /// Hydrate backend.
-pub(crate) fn element_handler(el: &str, prop: &str, code: &str) -> String {
+///
+/// A handler property cancels the event when its function returns `false`, so one that may
+/// (`onclick={() => (open = false)}`) goes through `eventHandler`, which drops the result.
+pub(crate) fn element_handler(el: &str, prop: &str, code: &str, quiet: bool) -> String {
     let event = prop[2..].to_ascii_lowercase();
     if HANDLER_PROPERTIES.contains(&event.as_str()) {
-        format!("{el}.on{event} = {code};")
+        if quiet {
+            format!("{el}.on{event} = {code};")
+        } else {
+            format!("{el}.on{event} = eventHandler({code});")
+        }
     } else {
         format!("{el}.addEventListener({}, {code});", js_string(&event))
     }
@@ -2390,7 +2408,7 @@ mod tests {
         // Loop-local declarations are preserved before the push.
         assert!(m.code.contains("const match = group.value.matches[matchIndex];"), "match decl:\n{}", m.code);
         assert!(m.code.contains("const current = offset.value + matchIndex;"), "current decl:\n{}", m.code);
-        assert!(m.code.contains("el0.onclick = () => select(match, current);"), "handler captures locals:\n{}", m.code);
+        assert!(m.code.contains("el0.onclick = eventHandler(() => select(match, current));"), "handler captures locals:\n{}", m.code);
         assert!(m.code.contains("bindText(t1, () => (match.title))"), "text hole captures local:\n{}", m.code);
     }
 
@@ -2829,7 +2847,7 @@ mod tests {
         let inc_at = m.code.find("const inc = () => { n.value = n.value + 1; };").expect("handler");
         assert!(base_at < sig_at, "base before signal:\n{}", m.code);
         assert!(sig_at < inc_at, "signal before handler:\n{}", m.code);
-        assert!(m.code.contains("el0.onclick = inc;"), "handler wired:\n{}", m.code);
+        assert!(m.code.contains("el0.onclick = eventHandler(inc);"), "handler wired:\n{}", m.code);
     }
 
     #[test]
@@ -2909,7 +2927,7 @@ mod tests {
             "export function C() { return <input onclick={a} onfocusout={b} onFocusIn={c} onbeforematch={d} onmy-event={e} />; }",
         ));
         assert!(m.is_complete(), "errors: {:?}", m.errors);
-        assert!(m.code.contains(".onclick = a;"), "fast path for a standard handler:\n{}", m.code);
+        assert!(m.code.contains(".onclick = eventHandler(a);"), "fast path for a standard handler:\n{}", m.code);
         for (event, f) in [("focusout", "b"), ("focusin", "c"), ("beforematch", "d"), ("my-event", "e")] {
             assert!(m.code.contains(&format!(".addEventListener(\"{event}\", {f});")), "{event}:\n{}", m.code);
         }

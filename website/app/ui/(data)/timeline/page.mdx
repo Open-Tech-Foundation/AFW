@@ -1,0 +1,50 @@
+---
+title: Timeline
+description: What happened, in order.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import IconsDemo, { source as iconsSource } from "./icons.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# Timeline
+
+For the way of an order or the history of a record. For the steps of a task someone is in, use a [Stepper](/ui/stepper).
+
+<Demo source={basicSource} label="Timeline example" align="form"><BasicDemo /></Demo>
+
+## With icons
+
+`icon` takes the place of the dot.
+
+<Demo source={iconsSource} label="Timeline with icons" align="form"><IconsDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Timeline, right to left" align="form" rtl><RtlDemo /></Demo>
+
+## Props
+
+### Timeline
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `label` | `string` | Its name for screen readers |
+
+### TimelineItem
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `title` | `string` `element` | Required |
+| `time` | `string` `element` | As people read it |
+| `datetime` | `string` | The time for machines, `"2026-12-29T14:05"` |
+| `tone` | `"neutral"` `"accent"` `"success"` `"warning"` `"danger" …` | The color of the dot |
+| `icon` | `element` | In place of the dot |
+
+## Keyboard and accessibility
+
+- It is a list, so a screen reader says how many there are.
+- Say what happened in the title. The color alone isn't enough.

@@ -6,6 +6,7 @@ description: A single-line text input for names, emails, search and dates.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import VariantsDemo, { source as variantsSource } from "./variants.demo.jsx";
+import CountDemo, { source as countSource } from "./count.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Text field
@@ -17,6 +18,13 @@ The browser's own text input, with the kit's look.
 ## Variants and states
 
 <Demo source={variantsSource} label="Text field variants" align="form"><VariantsDemo /></Demo>
+
+## A character count
+
+- `count={40}` is a limit people can go over. The count says by how much.
+- `count` alone takes the limit from `maxlength`, where the browser stops.
+
+<Demo source={countSource} label="Text field with a count" align="form"><CountDemo /></Demo>
 
 ## Right to left
 
@@ -34,6 +42,7 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | `onValueChange` | `(value) => void` |  | Runs on each change |
 | `type` | `string` | `"text"` | Any text type, such as `email`, `search` or `url` |
 | `variant` | `"outline"` `"filled"` | `"outline"` |  |
+| `count` | `boolean` `number` | `false` | Shows how much is written, such as "12 / 40" |
 
 It takes every attribute of an `<input>`, such as `name`, `placeholder`, `maxlength` and `autocomplete`.
 
@@ -41,4 +50,5 @@ It takes every attribute of an `<input>`, such as `name`, `placeholder`, `maxlen
 
 - Set `autocomplete` for names, emails and addresses, so the browser can fill them in.
 - For a code or a card number, use `inputmode="numeric"`. For a quantity, use [Number field](/ui/number-field).
+- To search, use a [Search field](/ui/search-field). For a fixed form, use a [Mask field](/ui/mask-field).
 - A placeholder isn't a label. It disappears as you type.

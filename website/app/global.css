@@ -1466,6 +1466,17 @@ body {
   font-size: 0.85rem;
   line-height: 1.65;
 }
+.ui-demo-frame {
+  display: block;
+  inline-size: 100%;
+  block-size: 44rem;
+  border: 0;
+  background: #fff;
+}
+a.ui-demo-copy {
+  flex: none;
+  text-decoration: none;
+}
 .ui-demo-stage {
   margin: 0;
   display: flex;

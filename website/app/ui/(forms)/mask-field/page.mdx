@@ -1,0 +1,79 @@
+---
+title: Mask field
+description: A text field that writes the punctuation for you, as in a phone number.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import CardDemo, { source as cardSource } from "./card.demo.jsx";
+import PhonesDemo, { source as phonesSource } from "./phones.demo.jsx";
+import DatesDemo, { source as datesSource } from "./dates.demo.jsx";
+import NumbersDemo, { source as numbersSource } from "./numbers.demo.jsx";
+import CodesDemo, { source as codesSource } from "./codes.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# Mask field
+
+For a text of one fixed form, such as a card number or a plate. Not for names, addresses or phone numbers from any country: they have no single form.
+
+- `9` is a digit, `a` a letter and `*` either.
+- Anything else is written for you.
+- Put `\` before a `9`, `a` or `*` that is part of the text.
+
+<Demo source={basicSource} label="Mask field example" align="form"><BasicDemo /></Demo>
+
+## Payment card
+
+The mask may change while someone types: here a number that starts with 34 or 37 takes the form of an Amex card.
+
+<Demo source={cardSource} label="Mask field for a payment card" align="form"><CardDemo /></Demo>
+
+- Give `autocomplete`, so the browser can fill in a saved card.
+- The mask checks the form only. Your payment service checks the number.
+
+## Phone numbers
+
+Show a country code in front of the field, not in the mask.
+
+<Demo source={phonesSource} label="Mask field for phone numbers" align="form"><PhonesDemo /></Demo>
+
+## Dates and times
+
+<Demo source={datesSource} label="Mask field for dates" align="form"><DatesDemo /></Demo>
+
+To pick a date or check that it exists, use a [Date picker](/ui/date-picker).
+
+## Identity, post and bank numbers
+
+<Demo source={numbersSource} label="Mask field for numbers" align="form"><NumbersDemo /></Demo>
+
+## Codes and keys
+
+`uppercase` writes capitals, whatever is typed.
+
+<Demo source={codesSource} label="Mask field for codes" align="form"><CodesDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Mask field, right to left" align="form" rtl><RtlDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `mask` | `string` |  | Required. Put `\` before a `9`, `a` or `*` that is part of the text |
+| `value` | `string` |  | As shown, or only what is typed |
+| `defaultValue` | `string` |  |  |
+| `onValueChange` | `(value, typed) => void` |  | `typed` is without the punctuation |
+| `onComplete` | `(value, typed) => void` |  | The last character is in |
+| `uppercase` | `boolean` | `false` |  |
+| `type` | `string` | `"text"` | `"tel"` shows the number keys on a phone |
+| `variant` | `"outline"` `"filled"` | `"outline"` |  |
+
+## Keyboard and accessibility
+
+- Say the form in the label or the description. A placeholder is gone once someone types.
+- Pasting works with or without the punctuation.
+- A value that isn't complete doesn't pass the form's own check.

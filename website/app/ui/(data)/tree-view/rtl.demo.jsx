@@ -15,6 +15,6 @@ const FILES = [
 export default function Rtl() {
   let file = $state("contract");
   return (
-    <TreeView label="الملفات" items={FILES} defaultExpanded={["docs", "reports"]} selected={file} onSelectedChange={(id) => { file = id; }} />
+    <TreeView label="الملفات" lines items={FILES} defaultExpanded={["docs", "reports"]} selected={file} onSelectedChange={(id) => { file = id; }} />
   );
 }

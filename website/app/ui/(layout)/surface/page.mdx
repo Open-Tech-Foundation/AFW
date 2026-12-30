@@ -1,0 +1,33 @@
+---
+title: Surface
+description: A plain panel that sets things apart from the page.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# Surface
+
+For a box without a meaning of its own. For one thing in a set, such as a product, use a [Card](/ui/card).
+
+<Demo source={basicSource} label="Surface levels" align="stretch"><BasicDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Surface, right to left" align="stretch" rtl><RtlDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `level` | `"base"` `"raised"` `"sunken"` `"accent"` | `"base"` | How it lies on the page |
+| `padding` | `"none"` `"xs"` `"sm"` `"md"` `"lg"` `"xl"` | `"md"` |  |
+| `border` | `boolean` | `false` |  |
+
+## Keyboard and accessibility
+
+- It has no role: a screen reader only reads what is in it.
+- For a region people should find, pass `role="region"` and an `aria-label`.

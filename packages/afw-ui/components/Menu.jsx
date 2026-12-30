@@ -490,7 +490,10 @@ export function MenuItem({ href, disabled = false, tone, icon, description, shor
 export function MenuCheckboxItem({ checked = false, disabled = false, icon, description, shortcut, onCheckedChange, children, classes, ...rest }) {
   const menu = $context(MenuContext);
   let space = false;
-  const onKeyDown = (e) => (space = e.key === " ");
+  // A block: `false` from a handler cancels the key, and the arrows would stop here.
+  const onKeyDown = (e) => {
+    space = e.key === " ";
+  };
   const onClick = (event) => {
     if (disabled) return;
     const keep = space; // Space toggles and stays open; Enter and click close

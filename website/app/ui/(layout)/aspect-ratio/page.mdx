@@ -1,0 +1,44 @@
+---
+title: Aspect ratio
+description: A box that keeps its proportions.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import RatiosDemo, { source as ratiosSource } from "./ratios.demo.jsx";
+import FitDemo, { source as fitSource } from "./fit.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# Aspect ratio
+
+For pictures, videos and maps. The space is kept while they load, so the page doesn't jump.
+
+<Demo source={basicSource} label="Aspect ratio example" align="stretch"><BasicDemo /></Demo>
+
+## Proportions
+
+Any `ratio`, as a fraction or a number.
+
+<Demo source={ratiosSource} label="Aspect ratio proportions" align="stretch"><RatiosDemo /></Demo>
+
+## Crop or show all
+
+<Demo source={fitSource} label="Aspect ratio fit" align="stretch"><FitDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Aspect ratio, right to left" align="stretch" rtl><RtlDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `ratio` | `string` `number` | `"16 / 9"` | Width to height |
+| `fit` | `"cover"` `"contain"` | `"cover"` | `"cover"` crops a picture, `"contain"` shows all of it |
+
+## Keyboard and accessibility
+
+- What is directly inside fills the box.
+- Give a picture its `alt` text, as anywhere else.

@@ -7,6 +7,7 @@ import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import CheckboxesDemo, { source as checkboxesSource } from "./checkboxes.demo.jsx";
 import LoadingDemo, { source as loadingSource } from "./loading.demo.jsx";
+import LinesDemo, { source as linesSource } from "./lines.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Tree view
@@ -14,6 +15,12 @@ import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 For things inside things. To move between pages, use the side navigation of [App shell](/ui/app-shell).
 
 <Demo source={basicSource} label="File tree" align="form"><BasicDemo /></Demo>
+
+## Lines
+
+`lines` draws a line down from each open folder.
+
+<Demo source={linesSource} label="Tree with lines" align="form"><LinesDemo /></Demo>
 
 ## Changing an item
 
@@ -54,6 +61,7 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | --- | --- | --- | --- |
 | `items` | `item[]` |  | Required. See below |
 | `label` | `string` |  | Its name for screen readers |
+| `lines` | `boolean` | `false` | Draws a line down from each open folder |
 | `selected` | `string` `string[]` |  | An id, or a list with `multiple` |
 | `defaultSelected` | `string` `string[]` |  |  |
 | `onSelectedChange` | `(selected) => void` |  |  |

@@ -57,8 +57,8 @@ export default function TabsPage() {
         </Tabs>
       </div>
       <form id="form" style="display: grid; gap: 16px">
-        <Field label="Starts" description="Between 8 and 6, not at noon."><DateTimePicker name="at" locale="en-US" min="2026-12-10T10:00" max="2027-01-15T12:00" dayStart="08:00" dayEnd="18:00" isTimeDisabled={(t) => t === "12:00"} isDateDisabled={(d) => d === "2026-12-25"} value={at} onValueChange={(d) => (at = d)} /></Field>
-        <Field label="Reminder"><DateTimePicker class="fresh" locale="en-US" value={fresh} onValueChange={(d) => (fresh = d)} /></Field>
+        <Field label="Starts" description="Between 8 and 6, not at noon."><DateTimePicker interval={30} name="at" locale="en-US" min="2026-12-10T10:00" max="2027-01-15T12:00" dayStart="08:00" dayEnd="18:00" isTimeDisabled={(t) => t === "12:00"} isDateDisabled={(d) => d === "2026-12-25"} value={at} onValueChange={(d) => (at = d)} /></Field>
+        <Field label="Reminder"><DateTimePicker interval={30} class="fresh" locale="en-US" value={fresh} onValueChange={(d) => (fresh = d)} /></Field>
       </form>
       <output id="state">{`${at}|${fresh}`}</output>
     </main>

@@ -5,6 +5,7 @@ description: Actions on a right click or a long press.
 
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import DetailsDemo, { source as detailsSource } from "./details.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Context menu
@@ -17,6 +18,16 @@ Nobody can see that it is there, so offer the same actions somewhere visible too
 
 - The items are the ones of [Menu](/ui/menu), submenus included.
 - Text fields inside keep the browser's own menu, so pasting still works.
+
+## Icons and keyboard shortcuts
+
+Give an item an `icon` for its start and a `shortcut` for its end.
+
+<Demo source={detailsSource} label="Context menu with icons and shortcuts" align="form"><DetailsDemo /></Demo>
+
+- A shortcut is only shown. Listen for the keys yourself, as `onKey` does here.
+- Screen readers get the shortcut too, through `aria-keyshortcuts`.
+- `MenuItem` also takes a `description` for a second line. See [its props](/ui/menu#menuitem).
 
 ## Right to left
 

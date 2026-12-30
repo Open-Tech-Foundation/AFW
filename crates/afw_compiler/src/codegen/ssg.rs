@@ -83,6 +83,9 @@ pub fn emit_module(
             code.push('\n');
         }
         code.push_str(&import_header(&core, &server, &first.runtime_imports));
+    } else if let Some(own) = &module_exprs.imports {
+        code.push_str(&own.server_imports.iter().map(|i| format!("{i}\n")).collect::<String>());
+        code.push_str(&import_header(&core, &server, &own.runtime_imports));
     } else {
         code.push_str(&import_header(&core, &server, &[]));
     }
@@ -156,7 +159,8 @@ pub fn emit_embedded(
     if code.is_empty() {
         return SsgModule { code, errors };
     }
-    for name in components.first().map(|c| c.runtime_imports.as_slice()).unwrap_or_default() {
+    let own = module_exprs.imports.as_ref().map(|i| i.runtime_imports.as_slice()).unwrap_or_default();
+    for name in components.first().map_or(own, |c| &c.runtime_imports) {
         names.insert(name.replacen(" as ", ": ", 1));
     }
     let names: Vec<String> = names.into_iter().collect();

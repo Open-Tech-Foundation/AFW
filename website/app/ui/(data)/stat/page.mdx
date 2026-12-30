@@ -1,0 +1,43 @@
+---
+title: Stat
+description: A number, what it is, and how it changed.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import SizesDemo, { source as sizesSource } from "./sizes.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# Stat
+
+For the top of a dashboard. Put a few in a [Grid](/ui/stack).
+
+<Demo source={basicSource} label="Stat example" align="stretch"><BasicDemo /></Demo>
+
+## Sizes
+
+<Demo source={sizesSource} label="Stat sizes"><SizesDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Stat, right to left" rtl><RtlDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `string` `element` |  | Required |
+| `value` | `string` `element` |  | Required. Format the number yourself |
+| `change` | `string` `element` |  | How much it changed, such as `"12%"` |
+| `trend` | `"up"` `"down"` `"flat"` |  | Draws an arrow |
+| `tone` | `"success"` `"danger"` `"neutral" …` | by trend | Up is green and down is red. Change it where less is better |
+| `description` | `string` `element` |  | After the change |
+| `icon` | `element` |  | Beside the label |
+| `size` | `"sm"` `"md"` `"lg"` | `"md"` |  |
+
+## Keyboard and accessibility
+
+- The trend is said in words too: "Up", "Down" or "No change".
+- Format numbers for the reader's language, with `Intl.NumberFormat`.

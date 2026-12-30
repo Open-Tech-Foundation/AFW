@@ -1,0 +1,59 @@
+---
+title: Command palette
+description: Search over everything an app can do, opened with Ctrl+K.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# Command palette
+
+For an app with many pages and actions. Type to find one, and press `Enter` to run it.
+
+<Demo source={basicSource} label="Command palette example"><BasicDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Command palette, right to left" rtl><RtlDemo /></Demo>
+
+## Props
+
+### CommandPalette
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `options` | `(string \| command)[]` |  | Required. See below |
+| `open` | `boolean` |  | Whether it is open, if you control it |
+| `onOpenChange` | `(open) => void` |  |  |
+| `onSelect` | `(value, command) => void` |  | Runs for every choice, after it closed |
+| `hotkey` | `string` `false` | `"k"` | The letter that opens it with `Ctrl`, or `⌘` on a Mac |
+| `label` | `string` | `"Commands"` | Its name for screen readers |
+| `placeholder` | `string` | `"Search commands"` |  |
+| `filter` | `boolean` | `true` | Filter `options` by the text |
+| `onInputChange` | `(text) => void` |  | Each change to the text |
+| `loading` | `boolean` | `false` | Shows a spinner while options are on their way |
+| `emptyText` | `string` | `"No results"` |  |
+
+### A command
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `value` | `string` | Required |
+| `label` | `string` | What it is called |
+| `description` | `string` | A second line. Typing finds it too |
+| `icon` | `() => element` | A function that draws the icon |
+| `group` | `string` | The title it is listed under |
+| `shortcut` | `string` | Shown at the end. Listen for the keys yourself |
+| `href` | `string` | Goes there when chosen |
+| `onSelect` | `(value, command) => void` | Runs when this one is chosen |
+| `disabled` | `boolean` |  |
+
+## Keyboard and accessibility
+
+- `ArrowDown` and `ArrowUp` move, `Enter` runs the command, and `Esc` closes it.
+- It opens with `Ctrl` + `K`, or `⌘` + `K` on a Mac. The examples here turn that off with `hotkey={false}`, because this site uses the keys for its own search.
+- Give it a button as well. Nobody sees a shortcut, and a phone has none.
+- To search on a server, use `filter={false}` and fetch in `onInputChange`.

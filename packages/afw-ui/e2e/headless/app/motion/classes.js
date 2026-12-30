@@ -1,0 +1,6 @@
+// The classes of STYLING.md's "Motion", word for word: the suite checks that they move.
+export const popup = "opacity-0 transition-[opacity,display,overlay] transition-discrete duration-150 open:opacity-100 starting:open:opacity-0 motion-reduce:transition-none";
+export const backdrop = "backdrop:opacity-0 backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-150 open:backdrop:opacity-100 starting:open:backdrop:opacity-0 motion-reduce:backdrop:transition-none";
+export const accordion = "[interpolate-size:allow-keywords] details-content:h-0 details-content:overflow-clip details-content:transition-[height,content-visibility] details-content:transition-discrete details-content:duration-200 open:details-content:h-auto motion-reduce:details-content:transition-none";
+export const collapsible = "[interpolate-size:allow-keywords] overflow-clip transition-[height,content-visibility] transition-discrete duration-200 [&[hidden]]:h-0 motion-reduce:transition-none";
+export const toast = "transition-[opacity,translate] duration-150 starting:translate-y-2 starting:opacity-0 data-leaving:fixed data-leaving:opacity-0 starting:data-leaving:translate-y-0 starting:data-leaving:opacity-100 motion-reduce:transition-none";

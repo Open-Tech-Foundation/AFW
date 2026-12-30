@@ -1,0 +1,54 @@
+---
+title: List
+description: Rows with a picture, a title, a second line and actions.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import LinksDemo, { source as linksSource } from "./links.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# List
+
+For settings, members or an inbox. For columns use a [Table](/ui/table), and to choose from a list a [List box](/ui/listbox).
+
+<Demo source={basicSource} label="List example" align="stretch"><BasicDemo /></Demo>
+
+## Links and looks
+
+With `href` a row is a real link. `variant` changes the lines around the rows.
+
+<Demo source={linksSource} label="List of links" align="stretch"><LinksDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="List, right to left" align="stretch" rtl><RtlDemo /></Demo>
+
+## Props
+
+### List
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `string` |  | Its name for screen readers |
+| `variant` | `"lines"` `"outlined"` `"plain"` | `"lines"` |  |
+
+### ListItem
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `title` | `string` `element` | Required |
+| `description` | `string` `element` | A second line |
+| `icon` | `element` | An icon or an [Avatar](/ui/avatar). Not read by screen readers |
+| `meta` | `string` `element` | Short text at the end, such as a time |
+| `href` | `string` | Makes the row a link |
+| `onSelect` | `(event) => void` | Makes the row a button |
+| `actions` | `element` | Buttons at the end, apart from the row itself |
+
+## Keyboard and accessibility
+
+- A press anywhere on a row reaches its link or button. The `actions` stay on their own.
+- Name each action after its row, such as "Remove Ada Lovelace".
+- For thousands of rows, use a [Virtual list](/ui/virtual-list).

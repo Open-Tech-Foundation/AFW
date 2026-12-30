@@ -1,0 +1,57 @@
+---
+title: Long forms
+description: Split a long form into sections, and list what is wrong at the top.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import OwnDemo, { source as ownSource } from "./own.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# Long forms
+
+`FormSection` groups fields under a title. `FormErrors` lists what to fix, with a link to each field.
+
+Press Save with empty fields to see the list.
+
+<Demo source={basicSource} label="Long form with sections" align="stretch"><BasicDemo /></Demo>
+
+## Without afw-form
+
+Give `FormErrors` the messages by the `name` of each field. The key `""` is for the form as a whole.
+
+<Demo source={ownSource} label="Form errors of your own" align="form"><OwnDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Long form, right to left" align="stretch" rtl><RtlDemo /></Demo>
+
+## Props
+
+### FormSection
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `title` | `string` `element` |  | Required |
+| `description` | `string` `element` |  |  |
+| `layout` | `"aside"` `"stacked"` | `"aside"` | `"aside"` puts the fields beside the title where there is room |
+| `level` | `number` | `2` | The heading level of the title |
+| `disabled` | `boolean` | `false` | Turns off every control in it |
+
+### FormErrors
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `form` | `form` |  | The form from `createForm()` |
+| `errors` | `object` |  | Without one: `{ email: "Enter an email address" }` |
+| `title` | `string` `element` | `"2 things to fix"` |  |
+| `level` | `number` | `2` | The heading level of the title |
+
+## Keyboard and accessibility
+
+- After a refused submit, the focus moves to the list, so a screen reader reads it.
+- Create the form with `focusError: false`. Otherwise [afw-form](/packages/afw-form) moves the focus to the first wrong field.
+- An error leaves the list as soon as it is fixed.
+- Each section is a `<fieldset>`, named by its title.

@@ -19,6 +19,13 @@ function setup(props = {}) {
 }
 
 describe("Menu", () => {
+  test("a checkbox item leaves the arrow keys to the menu", async () => {
+    const v = setup();
+    await tick();
+    const item = v.item("Show grid");
+    for (const k of ["ArrowDown", "ArrowUp", " "]) expect(item.onkeydown({ key: k })).toBe(undefined); // `false` would cancel it
+  });
+
   test("trigger and menu markup: invoker, haspopup, expanded, named by the trigger", async () => {
     const v = setup();
     await tick();

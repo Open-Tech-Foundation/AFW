@@ -1,0 +1,35 @@
+---
+title: Menu bar
+description: The menus of an app in a row, such as File, Edit and View.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# Menu bar
+
+For an app with many commands, such as an editor. For the links of a website, use a [Navigation bar](/ui/nav-bar).
+
+<Demo source={basicSource} label="Menu bar example"><BasicDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Menu bar, right to left" rtl><RtlDemo /></Demo>
+
+## Props
+
+### Menubar
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `label` | `string` | Required. Names the bar |
+
+## Keyboard and accessibility
+
+- It holds ordinary [Menus](/ui/menu), with everything they can have.
+- The whole bar is one Tab stop. The left and right arrow keys go between the menus.
+- With one menu open, pointing at another shows that one.
+- Offer the main commands in the page too. A menu bar is easy to miss on a phone.

@@ -1,0 +1,46 @@
+---
+title: Copy button
+description: Copies a text, and says that it did.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import LabelsDemo, { source as labelsSource } from "./labels.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# Copy button
+
+For a link, a code or a key that people take somewhere else.
+
+<Demo source={basicSource} label="Copy button example" align="form"><BasicDemo /></Demo>
+
+## With a label
+
+`text` can be a function, which runs on each press.
+
+<Demo source={labelsSource} label="Copy button with a label"><LabelsDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Copy button, right to left" rtl><RtlDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `text` | `string` `() => string` |  | Required. What to copy |
+| `label` | `string` | `"Copy"` | Its name. Say what is copied |
+| `showLabel` | `boolean` | `false` | Show the label beside the icon |
+| `copiedLabel` | `string` | `"Copied"` |  |
+| `failedLabel` | `string` | `"Couldn't copy"` |  |
+| `variant` | `"filled"` `"soft"` `"outline"` `"ghost"` | `"ghost"` | As on [Button](/ui/button) |
+| `size` | `"sm"` `"md"` `"lg"` | `"md"` |  |
+| `disabled` | `boolean` | `false` |  |
+
+## Keyboard and accessibility
+
+- "Copied" is shown and read out. The button keeps the focus, so it can be pressed again.
+- With several on a page, give each its own label. Many "Copy" buttons sound the same.
+- Browsers only allow copying on `https:` pages and on localhost. A refusal is shown too.

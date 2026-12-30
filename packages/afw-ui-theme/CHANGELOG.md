@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-30
+
+### Added
+
+- Styles for the time columns of `TimePicker` and `DateTimePicker`, and for `Switch` sizes. Icons on a switch are larger.
+- `Accordion`: a section opens and closes smoothly, and its arrow turns. At once where the browser can't animate to
+  `auto`, or for people who ask for less motion.
+
+### Fixed
+
+- `Collapsible`: while it opened, its content was drawn over what is below it.
+
 ## [0.6.0] - 2026-12-29
 
 ### Added

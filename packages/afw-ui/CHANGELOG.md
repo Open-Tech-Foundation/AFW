@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-30
+
+### Added
+
+- `TimePicker`: a column each for hours and minutes, AM and PM where the locale has them, and "Now" and "Done".
+  `minuteStep` shows fewer minutes, `seconds` adds a column. `DateTimePicker` has the same columns.
+- `QRCode`: `logo`, a picture in the middle. The code is then made to be read with it there.
+- `STYLING.md`: "Motion", with Tailwind classes that animate menus, dialogs, sections and toasts.
+- `Switch`: `size="lg"`, and `onLabel="" offLabel=""` for a short one without words.
+
+### Changed
+
+- `TimePicker` and `DateTimePicker` show a list of times only with `interval`. For the list they had, set
+  `interval={30}`.
+
+### Fixed
+
+- Menus, popovers, lists and tooltips keep 8px from the edge of the window, unless their button is nearer. They
+  could touch it.
+- `TextLink`: a link to another site did nothing when clicked, and neither did a `mailto:` or `#part` link.
+- `MenuCheckboxItem`: the arrow keys stopped at it.
+- `MaskField`: a first digit that is also in the mask's prefix was lost, as in `+\91 99999 99999`.
+
 ## [0.6.0] - 2026-12-29
 
 ### Added

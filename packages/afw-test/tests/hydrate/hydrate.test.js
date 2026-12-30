@@ -5,6 +5,8 @@ import { hydrate } from "@opentf/afw-test/hydrate";
 import Board from "../fixtures/hydrate/Board.jsx";
 import Broken, { Parent } from "../fixtures/hydrate/Broken.jsx";
 import Card from "../fixtures/hydrate/Card.jsx";
+import Handlers from "../fixtures/hydrate/Handlers.jsx";
+import Helpers from "../fixtures/hydrate/Helpers.jsx";
 import * as layout from "../fixtures/hydrate/layout.jsx";
 import Mismatch, { Nested, reset } from "../fixtures/hydrate/Mismatch.jsx";
 import Positions from "../fixtures/hydrate/Positions.jsx";
@@ -160,4 +162,44 @@ test("wrong targets say what to pass", () => {
     static tag = "x-plain";
   }
   expect(() => hydrate(Plain)).toThrow('<x-plain> has no server renderer; compile the tests with the AFW plugin option `target: "test"`');
+});
+
+test("functions and values holding JSX are helpers, on the server and here", async () => {
+  const user = userEvent.setup();
+  for (const mount of [hydrate, render]) {
+    const ui = mount(Helpers);
+    const $ = (selector) => ui.container.querySelector(selector);
+    if (mount === hydrate) expect(ui.serverHTML).toContain("Ada");
+    expect($(".own .dot").dataset.color).toBe("red");
+    expect($(".own").textContent.trim()).toBe("Bob");
+    expect($("li .dot").dataset.color).toBe("red");
+    expect($("li").textContent).toBe("Ada");
+    expect($(".badge .dot").dataset.color).toBe("green");
+    expect($(".cell").innerHTML.replace(/<!--.*?-->/g, "")).toBe("<i>3</i>");
+    await user.click(ui.getByRole("button", { name: "more" }));
+    expect($(".cell").innerHTML.replace(/<!--.*?-->/g, "")).toBe("<b>many</b>");
+    cleanup();
+  }
+});
+
+test("a handler that returns false does not cancel the event; a callback prop keeps its result", async () => {
+  for (const mount of [hydrate, render]) {
+    const seen = [];
+    const ui = mount(Handlers, { seen });
+    const cancelled = {};
+    const watch = (e) => {
+      const link = e.target.closest("a");
+      if (link) cancelled[link.getAttribute("href")] = e.defaultPrevented;
+      e.preventDefault(); // the test page stays
+    };
+    window.addEventListener("click", watch);
+    for (const link of ui.container.querySelectorAll("a")) link.click();
+    window.removeEventListener("click", watch);
+    expect(cancelled).toEqual({ "#a": false, "#b": false, "#c": false, "#d": false, "#e": false, "#f": true });
+    expect(seen.length).toBe(4);
+    expect(ui.container.querySelector("a").textContent).toBe("inline false");
+    ui.getByRole("button", { name: "ask" }).click();
+    expect(document.title).toBe("false");
+    cleanup();
+  }
 });

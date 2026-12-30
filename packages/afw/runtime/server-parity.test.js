@@ -7,7 +7,7 @@ import * as server from "../server/index.js";
 // export missing there fails the build of every server-rendered page that imports it, so a
 // new one goes in server/index.js too, or here when pages never import it.
 const BROWSER_ONLY = new Set([
-  "applyStyle", "toText", "template", "setAttr", "setProp", "setHandler", "restProps", "restOr",
+  "applyStyle", "toText", "template", "setAttr", "setProp", "setHandler", "eventHandler", "restProps", "restOr",
   "bindSpread", "bindText", "bindAttr", "hydratableNode", "adoptedChildren", "isHydratable",
   "moveNode", "toNodes", "bindChild", "hydrateChild", "claimedNodes", "bindList", "hydrateList",
   "buildScopedView", "mount", "runMount", "runCleanup", "viewNodes", "slotView", "slotThunk",

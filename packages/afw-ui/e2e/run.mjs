@@ -213,7 +213,7 @@ async function load({ scripts = true, path = "/" } = {}) {
         ? `window.__afwDataReady === true`
         : path === "/status/"
         ? `window.__afwStatusReady === true`
-        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/", "/essentials/", "/sections/", "/options/", "/commands/", "/tabs/"].includes(path)
+        : ["/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/", "/essentials/", "/sections/", "/options/", "/commands/", "/tabs/", "/clock/"].includes(path)
         ? `window.__afwReady === true`
         : path === "/responsive/"
         ? `document.readyState === "complete"`
@@ -991,6 +991,36 @@ try {
   check(await until(`[...document.querySelectorAll("#faq details")].map((d) => d.open).join() === "true,false"`), "Enter opens an item and closes the other (single)");
   await press(" ");
   check(await until(`[...document.querySelectorAll("#faq details")].every((d) => !d.open)`), "Space closes it");
+  // Every frame of a change: the heights of both items, how far the text sticks out of the one
+  // that moves, and whether that is cut off.
+  const faq = (item, frames = 26) => js(`(async () => {
+    const all = [...document.querySelectorAll("#faq details")], d = all[${item}], text = d.querySelector(".afw-ui-accordion-content"), seen = [];
+    d.querySelector("summary").click();
+    for (let i = 0; i < ${frames}; i++) {
+      await new Promise(requestAnimationFrame);
+      seen.push([...all.map((x) => Math.round(x.getBoundingClientRect().height)), Math.round(text.getBoundingClientRect().bottom - d.getBoundingClientRect().bottom), getComputedStyle(d, "::details-content").overflowY]);
+    }
+    return seen;
+  })()`);
+  const contained = (seen) => seen.every(([, , out, overflow]) => out <= 1 || overflow === "clip");
+  const steps = (seen, i) => new Set(seen.map((s) => s[i])).size;
+  await sleep(300);
+  const opens = await faq(0);
+  check(steps(opens, 0) > 3 && opens.every((s, i) => !i || s[0] >= opens[i - 1][0]) && opens.at(-1)[0] > opens[0][0] + 10, "a section grows to its height", opens);
+  check(contained(opens) && opens.at(-1)[3] === "visible", "with nothing drawn over what is below", opens);
+  const swaps = await faq(1);
+  const sums = swaps.map(([a, b]) => a + b);
+  check(steps(swaps, 0) > 3 && steps(swaps, 1) > 3 && Math.max(...sums) - Math.min(...sums) <= 3, "one closes while the other opens, and what is below stays put", swaps);
+  await faq(1, 4);
+  const back = await faq(1, 26);
+  check(contained(back) && back.at(-1)[1] > back[0][1], "turned around halfway, it goes back", back);
+  const shuts = await faq(1);
+  check(contained(shuts) && steps(shuts, 1) > 3 && shuts.every((s, i) => !i || s[1] <= shuts[i - 1][1]), "it shrinks the same way", shuts);
+  await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  const calm = await faq(0, 6);
+  check(steps(calm, 0) === 1 && calm[0][0] > 40, "at once with less motion", calm);
+  await faq(0, 3);
+  await cdp.send("Emulation.setEmulatedMedia", { features: [] });
 
   console.log("\n▶ pagination (keyboard)");
   await js(`document.querySelector("#pages [aria-label='Page 6']").focus()`);
@@ -1103,6 +1133,28 @@ try {
 
   const late = await js(`window.__errors`);
   check(late.length === 0, "nothing logged during the session", late);
+
+  {
+    await load({ path: "/" });
+    // Whether the browser gets to act on it. Then it is stopped here: the page stays.
+    const left = await js(`(() => { let out; addEventListener("click", (e) => { out = !e.defaultPrevented; e.preventDefault(); }, { once: true }); document.getElementById("ext").click(); return out; })()`);
+    check(left === true, "a link to another site is followed", left);
+  }
+
+  console.log("\n▶ checkable menu items");
+  await viewport(1100);
+  await load({ path: "/options/" });
+  await js(`document.querySelector('[data-name="file"]').focus()`);
+  await press("Enter");
+  await until(`!!document.querySelector(".afw-ui-menu:popover-open")`);
+  const label = () => js(`document.activeElement.querySelector(".afw-ui-item-label")?.textContent`);
+  await js(`document.querySelector('[role="menuitemcheckbox"]').focus()`);
+  await press("ArrowDown");
+  check((await label()) === "List", "ArrowDown goes on from a checkbox item", await label());
+  await press("ArrowUp");
+  check((await label()) === "Grid", "ArrowUp comes back to it", await label());
+  await press("ArrowUp");
+  check((await label()) !== "Grid", "and goes on", await label());
 
   console.log("\n▶ submenus and typeahead");
   await viewport(1100);
@@ -3201,11 +3253,68 @@ try {
     check(panel.open && panel.columns && panel.beside, "its links in two columns, the rest beside them", panel);
     check((await js(`document.querySelector('#nav [aria-current="page"]')?.textContent`)) === "Reference", "and it marks the current page");
     await press("Escape");
+    // Across the window and against both edges: in it, 8px off the edge unless its button is
+    // nearer, and under its button: in line with a side of it, or centered on it. `page` and `own` are the directions.
+    const sweep = (page, own) => js(`(async () => {
+      const nav = document.querySelector("#nav"), button = nav.querySelector("button"), sub = nav.querySelector(".afw-ui-navbar-sub"), root = document.documentElement;
+      const was = [nav.style.cssText, nav.dir, root.dir], bad = [];
+      root.dir = "${page}"; nav.dir = "${own}";
+      const vw = root.clientWidth;
+      let stops = 0, shifted = 0;
+      sub.style.transition = "none"; // closed at once, so each stop starts afresh
+      for (const step of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 9, 6, 3, 0]) {
+        nav.style.cssText = "position: fixed; top: 80px; left: 0; width: max-content";
+        const at = button.getBoundingClientRect();
+        nav.style.left = (vw - at.width) * step / 12 - at.left + "px";
+        sub.showPopover({ source: button });
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const a = button.getBoundingClientRect(), p = sub.getBoundingClientRect(), near = (x, y) => Math.abs(x - y) <= 1;
+        const left = near(p.left, a.left), right = near(p.right, a.right);
+        if (!left && !right) shifted++;
+        const fits = { left: a.left + p.width <= vw - 8, right: a.right - p.width >= 8 };
+        const want = (nav.dir === "rtl" ? ["right", "left"] : ["left", "right"]).find((side) => fits[side]);
+        const aligned = want === "left" ? left : want === "right" ? right : true;
+        const inside = p.left >= Math.min(8, a.left) - 1 && p.right <= Math.max(vw - 8, a.right) + 1;
+        if (!inside || !aligned || p.top < a.bottom || p.right < a.left || p.left > a.right || (!left && !right && !near(p.left, 8) && !near(p.right, vw - 8) && !near(p.left + p.right, a.left + a.right))) bad.push([step, a.left, a.right, p.left, p.right, vw]);
+        sub.hidePopover();
+        await new Promise(requestAnimationFrame);
+        stops++;
+      }
+      sub.style.transition = "";
+      [nav.style.cssText, nav.dir, root.dir] = was;
+      return { stops, shifted, bad };
+    })()`);
+    for (const width of [1100, 700, 390]) {
+      await viewport(width, 800);
+      for (const [page, own] of [["ltr", "ltr"], ["rtl", "rtl"], ["ltr", "rtl"], ["rtl", "ltr"]]) {
+        const swept = await sweep(page, own);
+        check(swept.stops === 17 && !swept.bad.length && (width !== 700 || swept.shifted > 0), `its panel stays off the window's edges (${width}px, ${own} in ${page})`, swept);
+      }
+    }
+    await viewport(700, 800);
+    await js(`(() => { const nav = document.querySelector("#nav"), b = nav.querySelector("button"); nav.style.cssText = "position: fixed; top: 80px; left: 300px; width: max-content"; nav.querySelector(".afw-ui-navbar-sub").showPopover({ source: b }); })()`);
+    const byButton = () => js(`(async () => { await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); const a = document.querySelector("#nav button").getBoundingClientRect(), p = document.querySelector("#nav .afw-ui-navbar-sub").getBoundingClientRect(); return [p.left <= a.right && p.right >= a.left && p.left >= 7 && p.right <= document.documentElement.clientWidth - 7, a.left, p.left, p.right]; })()`);
+    const tight = await byButton();
+    await viewport(1600, 800);
+    await js(`(document.querySelector("#nav").style.left = "1000px", 1)`);
+    const roomy = await byButton();
+    check(tight[0] && roomy[0], "and stays with its button when that moves while it is open", [tight, roomy]);
+    await js(`(() => { const nav = document.querySelector("#nav"); nav.querySelector(".afw-ui-navbar-sub").hidePopover(); nav.style.cssText = ""; })()`);
+    await viewport(1100);
     const fold = `document.querySelector("#fold .afw-ui-collapsible-content")`;
     check((await js(`${fold}.offsetHeight`)) === 0, "a closed collapsible takes no room", await js(`${fold}.offsetHeight`));
     const heights = await js(`(async () => { const c = ${fold}; const seen = []; document.querySelector("#fold button").click(); for (let i = 0; i < 24; i++) { await new Promise(requestAnimationFrame); seen.push(c.offsetHeight); } return seen; })()`);
     check(heights.at(-1) > 20 && heights.every((h, i) => !i || h >= heights[i - 1]) && new Set(heights).size > 3, "it grows to its height without a jump", heights);
     const shrink = await js(`(async () => { const c = ${fold}; const seen = []; document.querySelector("#fold button").click(); for (let i = 0; i < 24; i++) { await new Promise(requestAnimationFrame); seen.push(c.offsetHeight); } return seen; })()`);
+    const spill = (n) => js(`(async () => { const c = ${fold}; const seen = []; document.querySelector("#fold button").click(); for (let i = 0; i < ${n}; i++) { await new Promise(requestAnimationFrame); const inner = c.firstElementChild.getBoundingClientRect().bottom - c.getBoundingClientRect().bottom; seen.push([c.offsetHeight, Math.round(inner), getComputedStyle(c).overflowY]); } return seen; })()`);
+    const covered = (seen) => seen.some(([h, over]) => h > 0 && over > 1) && seen.every(([h, over, overflow]) => h === 0 || over <= 1 || overflow === "clip");
+    const opening = await spill(24);
+    check(covered(opening) && opening.at(-1)[2] === "visible", "while it opens, nothing is drawn over what is below", opening);
+    const closing = await spill(24);
+    check(covered(closing), "nor while it closes", closing);
+    await spill(4);
+    const halfway = await spill(24);
+    check(covered(halfway) && halfway.at(-1)[0] === 0, "nor when it is closed half open", halfway);
     check(shrink.at(-1) === 0 && shrink.every((h, i) => !i || h <= shrink[i - 1]), "and shrinks back the same way", shrink);
     await js(`document.querySelector("#fold button").focus()`);
     await press("Tab");
@@ -3658,6 +3767,83 @@ try {
   }
 
   {
+    console.log("\n▶ the time in columns, a QR code's logo, switch sizes");
+    await viewport(1100);
+    await load({ path: "/clock/" });
+    check((await js(`window.__removed.length + window.__errors.length`)) === 0, "the server's markup is kept, nothing logged", await js(`[window.__removed, window.__errors]`));
+    const popup = `document.querySelector(".afw-ui-date-popup:popover-open")`;
+    const state = async (i) => (await js(`document.querySelector("#state").textContent`)).split("|")[i];
+    const open = async (s) => { await js(`(() => { const b = document.querySelector("${s}").closest(".afw-ui-date").querySelector(".afw-ui-date-button"); b.scrollIntoView({ block: "center" }); b.focus(); })()`); await press("Enter"); await until(`!!${popup} && document.activeElement.role === "listbox"`); await sleep(250); };
+    const at = () => js(`(() => { const l = document.activeElement; return l.dataset.unit + ":" + (document.getElementById(l.getAttribute("aria-activedescendant"))?.textContent.trim() ?? ""); })()`);
+    await open(".alarm");
+    check((await at()) === "hour:2", "it opens on the hour it has", await at());
+    const middle = await js(`[...${popup}.querySelectorAll('[role="listbox"]')].map((l) => { const a = l.getBoundingClientRect(), o = l.querySelector('[aria-selected="true"]').getBoundingClientRect(); return Math.round(Math.abs((o.top + o.bottom - a.top - a.bottom) / 2)); })`);
+    check(middle[1] < 20 && middle.length === 3, "with the minute in the middle of its column", middle);
+    clean("the columns pass", await audit());
+    await press("ArrowRight");
+    await press("ArrowDown");
+    await press("Enter");
+    check((await state(0)) === "14:38" && (await js(`!!${popup}`)), "right goes to the minutes, any of them can be picked, and it stays open", await state(0));
+    await press("ArrowRight");
+    await press("Home");
+    await press("Enter");
+    check((await state(0)) === "02:38", "AM", await state(0));
+    await press("ArrowLeft");
+    await press("ArrowLeft");
+    check((await at()).startsWith("hour:"), "left goes back", await at());
+    await click(".afw-ui-date-popup:popover-open .afw-ui-clock-button[data-main]");
+    check((await until(`!${popup}`)) && (await js(`document.activeElement.matches(".afw-ui-date-button")`)), "Done closes it, the focus goes back");
+    await open(".alarm");
+    await js(`${popup}.querySelector(".afw-ui-clock-button").click()`);
+    check((await until(`!${popup}`)) && (await js(`(() => { const [h, m] = document.querySelector('[name="alarm"]').value.split(":"); const n = new Date(); return Math.abs(h * 60 + +m - n.getHours() * 60 - n.getMinutes()) <= 1; })()`)), "Now sets the time it is, and closes", await state(0));
+
+    await open(".shift");
+    check((await js(`${popup}.querySelectorAll('[data-unit="minute"] [role="option"]').length + "/" + ${popup}.querySelectorAll('[role="listbox"]').length + "/" + ${popup}.querySelectorAll('[data-unit="hour"] [aria-disabled="true"]').length`)) === "12/2/13", "24 hours, a minute every five, and what is outside the limits is off");
+    await js(`[...${popup}.querySelectorAll('[data-unit="hour"] [role="option"]')].find((o) => +o.textContent === 18).click()`);
+    check((await state(1)) === "null" && (await js(`document.activeElement.dataset.unit`)) === "minute", "an hour alone reports nothing and goes on to the minutes", await state(1));
+    await js(`${popup}.querySelector('[data-unit="minute"] [role="option"]').click()`);
+    check((await state(1)) === "18:00" && (await js(`${popup}.querySelectorAll('[data-unit="minute"] [aria-disabled="true"]').length`)) === 11, "at the last hour, only its first minute is left", await state(1));
+    await press("Escape");
+    await until(`!${popup}`);
+    await open(".lap");
+    check((await js(`[...${popup}.querySelectorAll('[aria-selected="true"]')].map((o) => o.textContent.trim()).join()`)) === "9,41,07,AM", "seconds have a column");
+    await press("Escape");
+    await until(`!${popup}`);
+    await open(".rtl");
+    const order = await js(`[...${popup}.querySelectorAll('[role="listbox"]')].sort((a, b) => a.getBoundingClientRect().x - b.getBoundingClientRect().x).map((l) => l.dataset.unit).join()`);
+    check(order === "period,hour,minute", "in Arabic the period is left of the hours, as it is written", order);
+    clean("and it passes", await audit());
+    await press("Escape");
+    await until(`!${popup}`);
+    await js(`document.querySelector(".visit").closest(".afw-ui-date").querySelector(".afw-ui-date-button").click()`);
+    await until(`!!${popup}`);
+    await sleep(250);
+    const flush = await js(`(() => { const c = ${popup}.querySelector(".afw-ui-clock").getBoundingClientRect(), p = ${popup}.getBoundingClientRect(); return [c.left > ${popup}.querySelector(".afw-ui-calendar-grid").getBoundingClientRect().right, c.right <= p.right, c.bottom <= p.bottom]; })()`);
+    check(flush.every(Boolean), "with a date, the columns are beside the calendar", flush);
+    await click('.afw-ui-date-popup:popover-open [data-date="2026-12-24"]');
+    check((await state(2)) === "2026-12-24T10:05" && (await js(`document.activeElement.dataset.unit`)) === "hour", "a new day keeps the time and goes on to the hours", await state(2));
+    await press("Escape");
+    await until(`!${popup}`);
+    for (const width of [360, 320]) {
+      await viewport(width);
+      for (const s of [".alarm", ".lap"]) {
+        await open(s);
+        const fits = await js(`(() => { const p = ${popup}.getBoundingClientRect(); return [p.left, p.right, document.documentElement.scrollWidth]; })()`);
+        check(fits[0] >= 0 && fits[1] <= width && fits[2] <= width, `${s} fits at ${width}px`, fits);
+        await press("Escape");
+        await until(`!${popup}`);
+      }
+    }
+    await viewport(1100);
+
+    const codes = await js(`(() => { const [a, b] = ["#plain", "#logo"].map((s) => document.querySelector(s)); const i = b.querySelector("image"), r = i.getBoundingClientRect(), q = b.getBoundingClientRect(); return { same: Math.round(a.getBoundingClientRect().width) === Math.round(q.width), share: r.width / q.width, off: Math.abs(r.x + r.width / 2 - q.x - q.width / 2), ns: i.namespaceURI }; })()`);
+    check(codes.same && codes.share > 0.12 && codes.share < 0.26 && codes.off < 1 && codes.ns.endsWith("svg"), "a logo is drawn in the middle of its code", codes);
+    const sizes = await js(`[...document.querySelectorAll("#switches label")].map((l) => { const t = l.querySelector("input").getBoundingClientRect(); const i = [...l.querySelectorAll(".afw-ui-switch-icon")].find((x) => getComputedStyle(x).display !== "none" && getComputedStyle(x).visibility !== "hidden" && getComputedStyle(x).opacity !== "0")?.getBoundingClientRect(); return [Math.round(t.width), Math.round(t.height), i && i.left >= t.left && i.right <= t.right && Math.abs(i.top + i.bottom - t.top - t.bottom) < 2]; })`);
+    check(sizes[0][1] < sizes[1][1] && sizes[2][0] < sizes[1][0] && sizes.every((s) => s[2]), "a large switch, shorter without words, their icon inside", sizes);
+    clean("the page passes", await audit());
+  }
+
+  {
     console.log("\n▶ form sections, the list of errors, choice cards, date presets, lists and numbers");
     const page = (width = 1100) => viewport(width).then(() => load({ path: "/sections/" }));
     const box = (s) => js(`(() => { const r = document.querySelector(${JSON.stringify(s)}).getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; })()`);
@@ -3808,7 +3994,7 @@ try {
 
   console.log("\n▶ accessibility (axe-core: WCAG 2.2 A and AA, light and dark)");
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/", "/essentials/", "/sections/", "/options/", "/commands/", "/tabs/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
+  for (const path of ["/", "/forms/", "/numbers/", "/picker/", "/upload/", "/dates/", "/confirm/", "/toggles/", "/dialogs/", "/details/", "/form/", "/texts/", "/steps/", "/tree/", "/extras/", "/rail/", "/navbar/", "/panels/", "/virtual/", "/longtable/", "/more/", "/fields/", "/essentials/", "/sections/", "/options/", "/commands/", "/tabs/", "/clock/", "/menu/", "/status/", "/data/", "/shell/", "/responsive/"]) {
     await viewport(1100);
     await load({ path });
     clean(`${path} passes`, await audit());
@@ -4050,6 +4236,43 @@ try {
     await passes("the question");
     await press("Escape");
     check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
+
+    // The classes of STYLING.md's "Motion".
+    const motion = async () => {
+      await cdp.send("Page.navigate", { url: `${ownOrigin}/motion/` });
+      await until("window.__afwMotionReady", 8000);
+      await sleep(150);
+    };
+    const watch = (press, look, frames = 24) => js(`(async () => { const seen = []; ${press}; for (let i = 0; i < ${frames}; i++) { await new Promise(requestAnimationFrame); seen.push(${look}); } return seen; })()`);
+    const button = (name) => `[...document.querySelectorAll("button")].find((b) => b.textContent === "${name}").click()`;
+    const fade = (s, pseudo) => `(() => { const e = document.querySelector("${s}"); return e && getComputedStyle(e).display !== "none" ? Number(getComputedStyle(e${pseudo ? `, "${pseudo}"` : ""}).opacity) : null; })()`;
+    const height = (e) => `Math.round((${e}).getBoundingClientRect().height)`;
+    const between = (seen) => seen.filter((v) => v > 0 && v < 1).length > 2;
+    const moves = (seen) => new Set(seen).size > 3;
+    const MOVES = [
+      ["a menu", button("Menu"), `document.querySelector(".afw-ui-menu").hidePopover()`, fade(".afw-ui-menu"), between, (v) => v === 1, (v) => v === null],
+      ["a dialog", button("Dialog"), button("Close"), fade(".afw-ui-dialog"), between, (v) => v === 1, (v) => v === null],
+      ["its backdrop", button("Dialog"), button("Close"), fade(".afw-ui-dialog", "::backdrop"), between, (v) => v === 1, (v) => v === null],
+      ["an accordion", `document.querySelector("#faq summary").click()`, `document.querySelector("#faq summary").click()`, height(`document.querySelector("#faq details")`), moves, (v) => v > 60, (v) => v < 30],
+      ["a collapsible", button("More"), button("More"), height(`document.querySelector("#fold .afw-ui-collapsible-content")`), moves, (v) => v > 60, (v) => v === 0],
+      ["a toast", button("Toast"), `document.querySelector(".afw-ui-toast-close").click()`, fade(".afw-ui-toast"), between, (v) => v === 1, (v) => v === null],
+    ];
+    await motion();
+    for (const [name, enter, leave, look, moving, shown, gone] of MOVES) {
+      const [opened, closed] = [await watch(enter, look), await watch(leave, look)];
+      check(moving(opened) && shown(opened.at(-1)), `classes alone animate ${name} opening`, opened);
+      check(moving(closed) && gone(closed.at(-1)), "and closing", closed);
+    }
+    await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    await motion();
+    const still = [];
+    for (const [name, enter, leave, look, moving, shown, gone] of MOVES) {
+      const [opened, closed] = [await watch(enter, look, 8), await watch(leave, look, 8)];
+      if (moving(opened) || moving(closed) || !shown(opened.at(-1)) || !gone(closed.at(-1))) still.push([name, opened, closed]);
+    }
+    check(!still.length, "nothing moves for people who ask for less motion", still);
+    await cdp.send("Emulation.setEmulatedMedia", { features: [] });
+    check((await js(`window.__errors?.length ?? 0`)) === 0, "nothing logged there", await js(`window.__errors`));
 
     await open(320);
     clean("it fits a phone", await audit.reflow());

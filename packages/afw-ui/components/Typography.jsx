@@ -83,7 +83,9 @@ export function TextLink({ href, external = false, newTabLabel, children, ...res
       target={external ? "_blank" : rest.target}
       rel={external ? "noopener noreferrer" : rest.rel}
       data-external={external ? "" : undefined}
-      onclick={(e) => !external && isAppPath(href) && navigateOnClick(e)}
+      onclick={(e) => {
+        if (!external && isAppPath(href)) navigateOnClick(e); // a block: returning `false` cancels the click
+      }}
     >
       {children}
       {external ? (
