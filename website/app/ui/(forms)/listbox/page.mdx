@@ -1,0 +1,46 @@
+---
+title: List box
+description: A list to choose from that is always in sight.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import SeveralDemo, { source as severalSource } from "./several.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# List box
+
+For one choice or several, when there is room to show the list. For one that opens from a field, use a [Select](/ui/select) or a [Combobox](/ui/combobox).
+
+<Demo source={basicSource} label="List box example" align="form"><BasicDemo /></Demo>
+
+## Several choices
+
+With `multiple`, the value is a list. Options can have an `icon`, a `description` and a `group`.
+
+<Demo source={severalSource} label="List box with several choices" align="form"><SeveralDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="List box, right to left" align="form" rtl><RtlDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `options` | `(string \| option)[]` |  | Required. See [an option](/ui/combobox#an-option) |
+| `value` | `string` `string[]` |  | A list with `multiple` |
+| `defaultValue` | `string` `string[]` |  | Where it starts, if you don't pass `value` |
+| `onValueChange` | `(value) => void` |  |  |
+| `multiple` | `boolean` | `false` | Choose several |
+| `label` | `string` |  | Its name. Leave it out inside a `Field` |
+| `name` | `string` |  | Submits one entry for each choice |
+| `renderOption` | `(option) => element` |  | What a row shows. No buttons or links in it |
+| `disabled` | `boolean` | `false` |  |
+
+## Keyboard and accessibility
+
+- It is one Tab stop. The arrow keys, `Home` and `End` move, and typing a name jumps to it.
+- `Enter` or `Space` chooses. With `multiple`, they add and remove, and `Ctrl` + `A` takes all.

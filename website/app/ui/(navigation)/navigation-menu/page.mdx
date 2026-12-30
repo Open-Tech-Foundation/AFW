@@ -1,0 +1,50 @@
+---
+title: Navigation menu
+description: Links and menus of links, anywhere in a page.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# Navigation menu
+
+The links of a [Navigation bar](/ui/nav-bar) without the bar. They stay a row that wraps.
+
+<Demo source={basicSource} label="Navigation menu example"><BasicDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Navigation menu, right to left" rtl><RtlDemo /></Demo>
+
+## Props
+
+### NavigationMenu
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `label` | `string` | Names the navigation |
+
+### NavBarMenu
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `label` | `string` `element` | Required. The button that shows its links |
+| `columns` | `number` | Puts the links side by side |
+| `aside` | `element` | Stands beside the links: a picture or a short text |
+
+### NavBarLink
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `href` | `string` | Required |
+| `exact` | `boolean` | Mark it only for this page, not the pages below it |
+| `description` | `string` `element` | A second line, inside a `NavBarMenu` |
+
+## Keyboard and accessibility
+
+- A menu opens on hover, and stays open on a click. `Esc` closes it.
+- The link to the current page is marked by itself.
+- These are links in the `Tab` order. For commands, use a [Menu](/ui/menu) or a [Menu bar](/ui/menubar).

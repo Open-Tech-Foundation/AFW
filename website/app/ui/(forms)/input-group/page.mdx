@@ -6,6 +6,7 @@ description: Text, an icon or a button inside a field's frame.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import IconDemo, { source as iconSource } from "./icon.demo.jsx";
+import ChoiceDemo, { source as choiceSource } from "./choice.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Input group
@@ -17,6 +18,12 @@ Adds a unit, an icon or a button to a text field.
 ## With an icon
 
 <Demo source={iconSource} label="Input group with an icon" align="form"><IconDemo /></Demo>
+
+## With a choice
+
+A `Select` inside, such as a country code. Give it a label of its own.
+
+<Demo source={choiceSource} label="Input group with a select" align="form"><ChoiceDemo /></Demo>
 
 ## Right to left
 

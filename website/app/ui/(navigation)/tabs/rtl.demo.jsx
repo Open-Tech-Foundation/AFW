@@ -5,7 +5,7 @@ export default function Rtl() {
     <Tabs defaultValue="overview">
       <TabList aria-label="المشروع">
         <Tab value="overview">نظرة عامة</Tab>
-        <Tab value="activity">النشاط</Tab>
+        <Tab value="activity" count={12}>النشاط</Tab>
         <Tab value="billing">الفوترة</Tab>
       </TabList>
       <TabPanel value="overview"><p>12 تغييرًا هذا الأسبوع.</p></TabPanel>

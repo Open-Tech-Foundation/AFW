@@ -1,0 +1,44 @@
+---
+title: Circular progress
+description: How far something is, in a ring.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import ContentDemo, { source as contentSource } from "./content.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# Circular progress
+
+For small spaces, such as a card or a row. Where there is width, a [Progress](/ui/progress) bar is easier to read.
+
+<Demo source={basicSource} label="Circular progress example"><BasicDemo /></Demo>
+
+## Your own content
+
+What you put inside replaces the percentage.
+
+<Demo source={contentSource} label="Circular progress with content"><ContentDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Circular progress, right to left" rtl><RtlDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `string` |  | Required. For screen readers; it isn't shown |
+| `value` | `number` |  | Without one, the ring turns |
+| `max` | `number` | `100` |  |
+| `showValue` | `boolean` | `false` | The percentage in the middle, from size `"md"` up |
+| `valueText` | `string` |  | Read in place of the percentage |
+| `size` | `"sm"` `"md"` `"lg"` `"xl"` | `"md"` |  |
+| `tone` | `"accent"` `"success"` `"warning"` `"danger" …` | `"accent"` |  |
+
+## Keyboard and accessibility
+
+- A screen reader hears its name and its value once.
+- Say in text nearby what is going on. The label isn't visible.

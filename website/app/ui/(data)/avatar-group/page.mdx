@@ -1,0 +1,37 @@
+---
+title: Avatar group
+description: A few people together, and how many more there are.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# Avatar group
+
+For the people on a project or in a conversation.
+
+<Demo source={basicSource} label="Avatar group example"><BasicDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Avatar group, right to left" rtl><RtlDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `items` | `{ name, src, tone, status, id }[]` |  | Required. As on [Avatar](/ui/avatar) |
+| `max` | `number` | `4` | How many to show |
+| `total` | `number` |  | The real count, when `items` holds only the first of them |
+| `label` | `string` |  | Its name for screen readers |
+| `size` | `"xs"` `"sm"` `"md"` `"lg"` `"xl"` | `"md"` |  |
+| `shape` | `"circle"` `"square"` | `"circle"` |  |
+
+## Keyboard and accessibility
+
+- It is a list, and each picture is named after its person.
+- The number at the end is read as "2 more".
+- To show everyone, link or open a list from it.

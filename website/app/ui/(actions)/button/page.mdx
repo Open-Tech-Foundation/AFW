@@ -12,6 +12,7 @@ import WithIcon, { source as icon } from "./icon.demo.jsx";
 import Loading, { source as loading } from "./loading.demo.jsx";
 import Disabled, { source as disabled } from "./disabled.demo.jsx";
 import AsLink, { source as link } from "./link.demo.jsx";
+import ShapeDemo, { source as shapeSource } from "./shape.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Button
@@ -35,6 +36,10 @@ Does something when pressed. To go somewhere, give it an `href` and it becomes a
 ## Sizes
 
 <Demo source={sizes} label="Button sizes"><Sizes /></Demo>
+
+## Round ends
+
+<Demo source={shapeSource} label="Buttons with round ends"><ShapeDemo /></Demo>
 
 ## With an icon
 
@@ -74,6 +79,7 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | `variant` | `"filled"` `"soft"` `"outline"` `"ghost"` `"link"` | `"outline"` | How loud it is |
 | `tone` | `"neutral"` `"accent"` `"info"` `"success"` `"warning"` `"danger"` | by variant | What it means |
 | `size` | `"sm"` `"md"` `"lg"` | `"md"` | |
+| `shape` | `"pill"` |  | Round ends |
 | `loading` | `boolean` | `false` | Busy: shows a spinner and ignores clicks |
 | `disabled` | `boolean` | `false` | |
 | `href` | `string` | | Makes it a link |
@@ -83,6 +89,7 @@ Any other attribute, such as `onclick`, `name` or `aria-label`, goes to the butt
 
 ## Keyboard and accessibility
 
+- For several in a row, see [Button group](/ui/button-group). For one with a menu, see [Split button](/ui/split-button).
 - `Enter` and `Space` press it. As a link, only `Enter` does.
 - It is the browser's own `<button>`, so screen readers announce it without extra attributes.
 - While loading it is marked busy with `aria-busy`.

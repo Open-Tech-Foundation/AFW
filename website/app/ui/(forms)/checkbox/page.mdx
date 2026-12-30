@@ -7,6 +7,7 @@ import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import GroupDemo, { source as groupSource } from "./group.demo.jsx";
 import StatesDemo, { source as statesSource } from "./states.demo.jsx";
+import CardsDemo, { source as cardsSource } from "./cards.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Checkbox
@@ -20,6 +21,12 @@ One checkbox for a yes or no. Several under one label for a list of choices.
 `CheckboxGroup` puts them under one label and keeps the list of chosen values.
 
 <Demo source={groupSource} label="Checkbox group" align="form"><GroupDemo /></Demo>
+
+## As cards
+
+`variant="card"` frames each choice. A `description` and an `icon` work without it too.
+
+<Demo source={cardsSource} label="Checkbox group as cards" align="stretch"><CardsDemo /></Demo>
 
 ## States
 
@@ -41,6 +48,9 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | `onCheckedChange` | `(checked) => void` |  |  |
 | `indeterminate` | `boolean` | `false` | Shows a dash, for "some of them" |
 | `value` | `string` |  | Its value in a group or a form |
+| `description` | `string` `element` |  | A second line |
+| `icon` | `element` |  | Before the label |
+| `variant` | `"card"` |  | Frames it. A group sets it for all |
 
 ### CheckboxGroup
 
@@ -52,6 +62,8 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | `name` | `string` | Submits one entry for each chosen value |
 | `description` | `string` `element` |  |
 | `error` | `string` `element` | Shows a message and marks the boxes invalid |
+| `variant` | `"card"` | Frames each choice |
+| `columns` | `number` | At most this many side by side. `1` if you don't set it |
 
 ## Keyboard and accessibility
 

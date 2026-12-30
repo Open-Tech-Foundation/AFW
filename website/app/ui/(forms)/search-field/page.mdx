@@ -1,0 +1,45 @@
+---
+title: Search field
+description: A text field to search with, that waits until you stop typing.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import ServerDemo, { source as serverSource } from "./server.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# Search field
+
+It has an icon, a clear button, and a spinner while results are on their way.
+
+<Demo source={basicSource} label="Search field example" align="form"><BasicDemo /></Demo>
+
+## Search on a server
+
+`onSearch` runs once, when the typing stops. `Enter` and clearing run it at once.
+
+<Demo source={serverSource} label="Search field that waits" align="form"><ServerDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Search field, right to left" align="form" rtl><RtlDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `string` |  |  |
+| `onValueChange` | `(value) => void` |  | On every key press, for a list that is already here |
+| `onSearch` | `(value) => void` |  | When the typing stops, for a request |
+| `delay` | `number` | `300` | Milliseconds to wait before `onSearch` |
+| `loading` | `boolean` | `false` | A spinner in place of the icon |
+| `variant` | `"outline"` `"filled"` | `"outline"` |  |
+
+## Keyboard and accessibility
+
+- `Esc` clears it. When it is empty, `Esc` closes the dialog around it.
+- Without a `Field`, name it with `aria-label`.
+- Say on the page how many results there are.
+- For the search of a whole site, put it in a `<search>` element.

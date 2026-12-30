@@ -7,6 +7,7 @@ import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import VariantsDemo, { source as variantsSource } from "./variants.demo.jsx";
 import StickyDemo, { source as stickySource } from "./sticky.demo.jsx";
+import HeadDemo, { source as headSource } from "./head.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Table
@@ -18,6 +19,16 @@ A plain HTML table with the kit's look. For sorting and selection, use a [Data t
 ## Variants
 
 <Demo source={variantsSource} label="Table variants" align="stretch"><VariantsDemo /></Demo>
+
+## Header looks
+
+<Demo source={headSource} label="Table headers" align="stretch"><HeadDemo /></Demo>
+
+For your own colors, set two variables:
+
+```jsx
+<Table caption="Berths" style="--afw-ui-table-head: #14532d; --afw-ui-table-head-ink: white">…</Table>
+```
 
 ## A header that stays
 
@@ -38,6 +49,7 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | `caption` | `string` `element` |  | Required. The table's name |
 | `hideCaption` | `boolean` | `false` | Keep the name for screen readers only |
 | `variant` | `"line"` `"striped"` `"grid"` | `"line"` |  |
+| `head` | `"subtle"` `"accent"` `"dark"` |  | The look of the header |
 | `maxHeight` | `number` `string` |  | Scrolls the rows under the header |
 | `loading` | `boolean` | `false` | Marks it busy for screen readers |
 

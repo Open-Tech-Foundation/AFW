@@ -6,6 +6,9 @@ description: Switch between views in the same place.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import SegmentedDemo, { source as segmentedSource } from "./segmented.demo.jsx";
+import DetailsDemo, { source as detailsSource } from "./details.demo.jsx";
+import VerticalDemo, { source as verticalSource } from "./vertical.demo.jsx";
+import ManyDemo, { source as manySource } from "./many.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Tabs
@@ -17,6 +20,22 @@ Shows one of several panels at a time.
 ## Segmented
 
 <Demo source={segmentedSource} label="Segmented tabs" align="stretch"><SegmentedDemo /></Demo>
+
+## Icons and counts
+
+<Demo source={detailsSource} label="Tabs with icons and counts" align="stretch"><DetailsDemo /></Demo>
+
+## In a column
+
+For settings, where the names are long.
+
+<Demo source={verticalSource} label="Vertical tabs" align="stretch"><VerticalDemo /></Demo>
+
+## More than fit
+
+A long row scrolls sideways, and fades where there is more. The selected tab stays in view.
+
+<Demo source={manySource} label="A long row of tabs" align="stretch"><ManyDemo /></Demo>
 
 ## Right to left
 
@@ -37,6 +56,7 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | `onValueChange` | `(value) => void` |  |  |
 | `activation` | `"automatic"` `"manual"` | `"automatic"` | `"manual"` waits for `Enter` or `Space` |
 | `variant` | `"line"` `"segmented"` | `"line"` |  |
+| `orientation` | `"horizontal"` `"vertical"` | `"horizontal"` | `"vertical"` is a column beside the panels |
 
 ### Tab
 
@@ -44,9 +64,12 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | --- | --- | --- | --- |
 | `value` | `string` |  | Required. The same as its panel's |
 | `disabled` | `boolean` | `false` |  |
+| `icon` | `element` |  | Before the name |
+| `count` | `number` `string` |  | After the name, such as how many are in it |
 
 ## Keyboard and accessibility
 
 - `Tab` goes to the selected tab, and the arrow keys, `Home` and `End` move between them.
+- In a column, the up and down arrow keys move.
 - Give `TabList` an `aria-label`.
 - Searching in the page finds text in hidden panels and opens the right one.

@@ -6,6 +6,7 @@ description: Pick one option from a list.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import GroupsDemo, { source as groupsSource } from "./groups.demo.jsx";
+import OptionsDemo, { source as optionsSource } from "./options.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Select
@@ -18,6 +19,14 @@ The browser's own `<select>`, styled. The list itself is styled where the browse
 
 <Demo source={groupsSource} label="Select with groups" align="form"><GroupsDemo /></Demo>
 
+## Options from data
+
+Pass `options` in place of `<option>` elements, and a `placeholder` for no choice yet.
+
+<Demo source={optionsSource} label="Select with options from data" align="form"><OptionsDemo /></Demo>
+
+- Where the browser can't draw icons and second lines, such as in Firefox, people see the names.
+
 ## Right to left
 
 Set `dir="rtl"` on the page, or on a part of it, as here.
@@ -29,10 +38,12 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `value` | `string` |  | The chosen option's `value` |
+| `options` | `(string \| option)[]` |  | See [an option](/ui/combobox#an-option) |
+| `placeholder` | `string` |  | Shown until one is chosen |
 | `onValueChange` | `(value) => void` |  |  |
 | `variant` | `"outline"` `"filled"` | `"outline"` |  |
 
-Put `<option>` and `<optgroup>` elements inside it.
+Without `options`, put `<option>` and `<optgroup>` elements inside it.
 
 ## Keyboard and accessibility
 

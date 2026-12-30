@@ -1,0 +1,32 @@
+---
+title: Button group
+description: Buttons that belong together, drawn as one.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# Button group
+
+For a few actions on the same thing. To choose one of several, use a [Toggle group](/ui/toggle-group).
+
+<Demo source={basicSource} label="Button group example"><BasicDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Button group, right to left" rtl><RtlDemo /></Demo>
+
+## Props
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `label` | `string` | Required. Names the group for screen readers |
+
+## Keyboard and accessibility
+
+- Each button stays its own Tab stop.
+- It takes `Button`, `IconButton`, a `Menu`, and the triggers of a `Dialog` or `Popover`.
+- For one action with a menu of others like it, use a [Split button](/ui/split-button).

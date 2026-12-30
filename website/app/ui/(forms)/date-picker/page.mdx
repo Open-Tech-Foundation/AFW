@@ -7,6 +7,7 @@ import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import RangeDemo, { source as rangeSource } from "./range.demo.jsx";
 import LimitsDemo, { source as limitsSource } from "./limits.demo.jsx";
+import PresetsDemo, { source as presetsSource } from "./presets.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Date picker
@@ -18,6 +19,16 @@ The browser's own date input, with the kit's calendar beside it.
 ## A range
 
 <Demo source={rangeSource} label="Date range picker" align="stretch"><RangeDemo /></Demo>
+
+## Quick ranges
+
+`presets` lists ranges beside the calendar.
+
+<Demo source={presetsSource} label="Date range picker with quick ranges" align="stretch"><PresetsDemo /></Demo>
+
+- `presets` alone gives Today, Yesterday, Last 7 days, Last 30 days, This month and Last month.
+- There are also `thisWeek`, `lastWeek`, `thisYear`, and `last14Days` with any number.
+- They stay within `min` and `max`. With today as `max`, "This month" is the month so far.
 
 ## Limits
 
@@ -61,9 +72,11 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | `value` | `{ start, end }` | `end` is `null` until its day is picked |
 | `startName` | `string` | Form name of the first day |
 | `endName` | `string` | Form name of the last day |
+| `presets` | `boolean` `preset[]` | Quick ranges: names, or your own `{ label, range }` |
 
 ## Keyboard and accessibility
 
+- For a date with a time, use a [Date and time picker](/ui/date-time-picker).
 - Dates are text because a `Date` object can shift by a day between time zones. `Temporal.PlainDate.from(value)` reads one.
 - Type the date in your own format, or press the button for the calendar.
 - In the calendar, the keys are the same as in [Calendar](/ui/calendar).

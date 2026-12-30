@@ -1,0 +1,52 @@
+---
+title: Collapsible
+description: A part of the page that a button shows and hides.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import ControlledDemo, { source as controlledSource } from "./controlled.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# Collapsible
+
+For one part, such as advanced settings. For several under each other, use an [Accordion](/ui/accordion).
+
+<Demo source={basicSource} label="Collapsible example" align="form"><BasicDemo /></Demo>
+
+## Opening it yourself
+
+Pass `open`, and update it in `onOpenChange`.
+
+<Demo source={controlledSource} label="Controlled collapsible" align="form"><ControlledDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Collapsible, right to left" align="form" rtl><RtlDemo /></Demo>
+
+## Props
+
+### Collapsible
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `open` | `boolean` |  | Whether it is open, if you control it |
+| `defaultOpen` | `boolean` | `false` |  |
+| `onOpenChange` | `(open) => void` |  |  |
+| `disabled` | `boolean` | `false` |  |
+
+### CollapsibleTrigger
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `variant` | `"filled"` `"soft"` `"outline"` `"ghost"` `"link"` | As on [Button](/ui/button) |
+| `tone` | `"neutral"` `"accent"` `"danger" …` |  |
+| `size` | `"sm"` `"md"` `"lg"` |  |
+
+## Keyboard and accessibility
+
+- `Enter` or `Space` on the button opens and closes it.
+- Searching in the page finds text in the closed part, and opens it.
+- The button can be anywhere inside, with other things around it.

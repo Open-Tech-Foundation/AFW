@@ -1,0 +1,36 @@
+---
+title: QR code
+description: A link or a text for a phone's camera.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# QR code
+
+For a ticket, a login or a link that people take from a screen to their phone.
+
+<Demo source={basicSource} label="QR code example"><BasicDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="QR code, right to left" rtl><RtlDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `string` |  | Required. A link or a text |
+| `label` | `string` | `"QR code"` | Say what it opens |
+| `size` | `number` `string` | `160` | Its width. A number is pixels |
+| `level` | `"L"` `"M"` `"Q"` `"H"` | `"M"` | How much may be damaged or covered: 7, 15, 25 or 30% |
+
+## Keyboard and accessibility
+
+- Show the link beside it. Someone reading on their phone can't scan it.
+- It stays dark on white in dark mode, because many cameras can't read it the other way round.
+- It is drawn on your server or in the browser. No other service sees the text.
+- A text of more than about 2,300 characters is too long.

@@ -7,6 +7,8 @@ import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import PositionsDemo, { source as positionsSource } from "./positions.demo.jsx";
 import TonesDemo, { source as tonesSource } from "./tones.demo.jsx";
+import ActionDemo, { source as actionSource } from "./action.demo.jsx";
+import WorkDemo, { source as workSource } from "./work.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Toast
@@ -34,6 +36,23 @@ export default function Layout({ children }) {
 
 <Demo source={tonesSource} label="Toast tones"><TonesDemo /></Demo>
 
+## With a button
+
+`action` adds one button, such as Undo. It also closes the toast.
+
+<Demo source={actionSource} label="Toast with Undo"><ActionDemo /></Demo>
+
+- Offer the same action on the page too. A toast is gone before some people reach it.
+
+## While something runs
+
+`toast.promise()` shows a spinner, and then how it ended. An error stays until it is closed.
+
+<Demo source={workSource} label="Toasts that follow work"><WorkDemo /></Demo>
+
+- It gives back your promise, so an error still reaches your own code.
+- To change a toast yourself, keep the id that `toast()` returns: `updateToast(id, "Saved", { tone: "success" })`.
+
 ## Positions
 
 Give the `Toaster` a `position`. A new toast goes below the others.
@@ -55,6 +74,19 @@ It follows the direction of the page, which you set on `<html>`. The switch turn
 | `title` | `string` | A line above the message |
 | `tone` | `"info"` `"success"` `"warning"` `"danger"` |  |
 | `duration` | `number` | Milliseconds until it goes. Without one it stays until closed |
+| `action` | `{ label, onSelect }` | One button |
+| `loading` | `boolean` | A spinner, for work that isn't done |
+| `class` | `string` | Your own class for this toast |
+
+### toast.promise(work, options)
+
+`work` is a promise, or a function that returns one. It takes the options of `toast()`, except `tone`, and these:
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `loading` | `string` | `"Loading"` | While it runs |
+| `success` | `string` `(value) => string` | `"Done"` | `duration` counts from here |
+| `error` | `string` `(error) => string` | `"That didn't work. Try again."` | Stays until it is closed |
 
 ### Toaster
 
@@ -64,7 +96,7 @@ It follows the direction of the page, which you set on `<html>`. The switch turn
 | `closeLabel` | `string` | `"Close"` | The close button's name |
 | `position` | `"top-start"` `"top-center"` `"top-end"` `"bottom-start"` `"bottom-center"` `"bottom-end"` | `"bottom-end"` | Where toasts show. Start and end follow the reading direction |
 
-`toast()` returns an id for `dismissToast(id)`. `clearToasts()` removes them all.
+`toast()` returns an id for `updateToast(id, message, options)` and `dismissToast(id)`. `clearToasts()` removes them all.
 
 ## Keyboard and accessibility
 

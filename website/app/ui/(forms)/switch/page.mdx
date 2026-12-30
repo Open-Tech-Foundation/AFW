@@ -6,6 +6,7 @@ description: Turns a setting on or off, with a word that shows its state.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import StatesDemo, { source as statesSource } from "./states.demo.jsx";
+import IconsDemo, { source as iconsSource } from "./icons.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Switch
@@ -19,6 +20,12 @@ For a setting that takes effect at once, without a Save button.
 The word in the track means the state isn't shown by color alone.
 
 <Demo source={statesSource} label="Switch states"><StatesDemo /></Demo>
+
+## With icons
+
+An icon on the thumb, 1em wide.
+
+<Demo source={iconsSource} label="Switch with icons"><IconsDemo /></Demo>
 
 ## Right to left
 
@@ -34,6 +41,8 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | `onCheckedChange` | `(checked) => void` |  |  |
 | `onLabel` | `string` | `"On"` | The word while it is on |
 | `offLabel` | `string` | `"Off"` | The word while it is off |
+| `onIcon` | `element` |  | On the thumb while it is on |
+| `offIcon` | `element` |  | On the thumb while it is off |
 
 ## Keyboard and accessibility
 

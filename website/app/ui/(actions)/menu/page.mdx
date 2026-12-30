@@ -7,6 +7,7 @@ import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import ChoicesDemo, { source as choicesSource } from "./choices.demo.jsx";
 import SubmenusDemo, { source as submenusSource } from "./submenus.demo.jsx";
+import DetailsDemo, { source as detailsSource } from "./details.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Menu
@@ -26,6 +27,15 @@ A checkbox item switches one thing. A radio group picks one of several.
 Put a `MenuSubTrigger` and a `MenuContent` in a `MenuSub`, to any depth.
 
 <Demo source={submenusSource} label="Menu with a submenu"><SubmenusDemo /></Demo>
+
+## Icons, second lines and shortcuts
+
+`MenuGroup` puts items under a title.
+
+<Demo source={detailsSource} label="Menu with icons and shortcuts"><DetailsDemo /></Demo>
+
+- A shortcut is only shown. Listen for the keys yourself.
+- An icon takes the place of the check mark, so the names line up.
 
 ## Right to left
 
@@ -47,8 +57,17 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | --- | --- | --- | --- |
 | `onSelect` | `(event) => void` |  | Runs when chosen. `event.preventDefault()` keeps the menu open |
 | `href` | `string` |  | Makes the item a link |
+| `icon` | `element` |  | Before the name |
+| `description` | `string` |  | A second line |
+| `shortcut` | `string` |  | Shown at the end, such as `"Ctrl+S"` |
 | `tone` | `"danger"` |  | For a destructive action |
 | `disabled` | `boolean` | `false` |  |
+
+### MenuGroup
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `label` | `string` | Required. The title above its items |
 
 ### MenuCheckboxItem
 
@@ -65,6 +84,8 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | `label` | `string` | Required. Shown above the choices |
 | `value` | `string` | The chosen item's `value` |
 | `onValueChange` | `(value) => void` |  |
+
+Checkbox and radio items take `icon`, `description` and `shortcut` too. A `MenuSubTrigger` takes the first two.
 
 ## Keyboard and accessibility
 

@@ -6,6 +6,7 @@ description: A person's or a team's picture, or their initials.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import SizesDemo, { source as sizesSource } from "./sizes.demo.jsx";
+import MarksDemo, { source as marksSource } from "./marks.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Avatar
@@ -17,6 +18,12 @@ Shows a picture, or initials when there is none or it fails to load.
 ## Sizes and shapes
 
 <Demo source={sizesSource} label="Avatar sizes"><SizesDemo /></Demo>
+
+## Status and badge
+
+`status` is a mark on the edge, and `badge` sits on the corner.
+
+<Demo source={marksSource} label="Avatars with a status or a badge"><MarksDemo /></Demo>
 
 ## Right to left
 
@@ -34,7 +41,11 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | `shape` | `"circle"` `"square"` | `"circle"` |  |
 | `tone` | `"neutral"` `"accent"` `"info"` `"success"` `"warning"` `"danger"` | `"neutral"` | The color behind initials |
 | `decorative` | `boolean` | `false` | Hides it from screen readers |
+| `status` | `"online"` `"away"` `"busy"` `"offline"` |  | A mark on the edge |
+| `badge` | `string` `element` |  | A count, or your own [Badge](/ui/badge) or icon |
 
 ## Keyboard and accessibility
 
+- For several together, use an [Avatar group](/ui/avatar-group).
+- The status is read with the name: "Ada Lovelace, Online".
 - Screen readers say `name`. Beside the same name in text, add `decorative` so it isn't read twice.

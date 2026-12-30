@@ -1,0 +1,44 @@
+---
+title: Split button
+description: A main action, with a menu of others like it beside it.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import StatesDemo, { source as statesSource } from "./states.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# Split button
+
+For an action that people mostly take in one way, such as Save, and sometimes in another.
+
+<Demo source={basicSource} label="Split button example"><BasicDemo /></Demo>
+
+## Variants and states
+
+<Demo source={statesSource} label="Split button variants and states"><StatesDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Split button, right to left" rtl><RtlDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `menu` | `element` |  | Required. The `MenuItem`s |
+| `onSelect` | `(event) => void` |  | Runs for the button, not for the menu's items |
+| `menuLabel` | `string` | `"More options"` | Names the menu's button for screen readers |
+| `variant` | `"filled"` `"soft"` `"outline"` `"ghost"` | `"outline"` | As on [Button](/ui/button) |
+| `tone` | `"neutral"` `"accent"` `"danger" …` |  |  |
+| `size` | `"sm"` `"md"` `"lg"` | `"md"` |  |
+| `placement` | `string` | `"bottom-end"` | Where the menu opens |
+| `loading` | `boolean` | `false` | The action is busy. The menu still opens |
+| `disabled` | `boolean` | `false` | Turns off both |
+
+## Keyboard and accessibility
+
+- Use `onSelect`, not `onclick`. An `onclick` would also run when someone picks a menu item.
+- The two buttons are two Tab stops. The menu works as in [Menu](/ui/menu).

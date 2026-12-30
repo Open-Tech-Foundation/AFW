@@ -6,6 +6,7 @@ description: Pick several options, shown as removable tags in the field.
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
 import CustomDemo, { source as customSource } from "./custom.demo.jsx";
+import DetailsDemo, { source as detailsSource } from "./details.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Multi-select
@@ -18,6 +19,12 @@ For several choices from a long list.
 
 <Demo source={customSource} label="Multi-select with custom tags" align="form"><CustomDemo /></Demo>
 
+## Icons, second lines and groups
+
+The tags show the icon too.
+
+<Demo source={detailsSource} label="Multi-select with details" align="form"><DetailsDemo /></Demo>
+
 ## Right to left
 
 Set `dir="rtl"` on the page, or on a part of it, as here.
@@ -28,12 +35,14 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `options` | `(string \| { value, label, disabled })[]` |  | Required |
+| `options` | `(string \| option)[]` |  | Required. See [an option](/ui/combobox#an-option) |
 | `value` | `string[]` |  | The chosen values |
 | `defaultValue` | `string[]` |  | Where it starts, if you don't pass `value` |
 | `onValueChange` | `(values) => void` |  |  |
 | `max` | `number` |  | The most that can be chosen |
 | `allowCustomValue` | `boolean` | `false` | Turn typed text into a tag |
+| `clearable` | `boolean` | `false` | A button that empties the field |
+| `loading` | `boolean` | `false` | Shows a spinner while options are on their way |
 | `onInputChange` | `(text) => void` |  | Each change to the text |
 | `filter` | `boolean` | `true` | Filter `options` by the text |
 | `name` | `string` |  | Submits one entry for each value |

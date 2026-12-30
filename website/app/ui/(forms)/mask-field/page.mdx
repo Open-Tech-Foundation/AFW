@@ -1,0 +1,46 @@
+---
+title: Mask field
+description: A text field that writes the punctuation for you, as in a phone number.
+---
+
+import Demo from "../../../components/ui/Demo.jsx";
+import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import FormsDemo, { source as formsSource } from "./forms.demo.jsx";
+import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
+
+# Mask field
+
+For a text of one fixed form, such as a card number or a plate. Not for names, addresses or phone numbers from many countries: they have no single form.
+
+<Demo source={basicSource} label="Mask field example" align="form"><BasicDemo /></Demo>
+
+## Other forms
+
+`9` is a digit, `a` a letter and `*` either. Anything else is written for you.
+
+<Demo source={formsSource} label="Mask field forms" align="form"><FormsDemo /></Demo>
+
+## Right to left
+
+Set `dir="rtl"` on the page, or on a part of it, as here.
+
+<Demo source={rtlSource} label="Mask field, right to left" align="form" rtl><RtlDemo /></Demo>
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `mask` | `string` |  | Required. Put `\` before a `9`, `a` or `*` that is part of the text |
+| `value` | `string` |  | As shown, or only what is typed |
+| `defaultValue` | `string` |  |  |
+| `onValueChange` | `(value, typed) => void` |  | `typed` is without the punctuation |
+| `onComplete` | `(value, typed) => void` |  | The last character is in |
+| `uppercase` | `boolean` | `false` |  |
+| `type` | `string` | `"text"` | `"tel"` shows the number keys on a phone |
+| `variant` | `"outline"` `"filled"` | `"outline"` |  |
+
+## Keyboard and accessibility
+
+- Say the form in the label or the description. A placeholder is gone once someone types.
+- Pasting works with or without the punctuation.
+- A value that isn't complete doesn't pass the form's own check.
