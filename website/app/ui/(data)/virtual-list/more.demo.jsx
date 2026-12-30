@@ -19,7 +19,7 @@ export default function More() {
       items={items}
       loading={loading}
       onEndReached={load}
-      renderItem={(line) => <div style="padding: 6px 12px"><Text size="sm">{line}</Text></div>}
+      renderItem={(line) => <div style={{ padding: "6px 12px" }}><Text size="sm">{line}</Text></div>}
     />
   );
 }

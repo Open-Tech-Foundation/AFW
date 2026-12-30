@@ -11,7 +11,7 @@ export default function Basic() {
   const form = createForm({ initialValues: { email: "", guests: null, terms: false }, validate });
   let booked = $state(null);
   return (
-    <form novalidate onsubmit={form.handleSubmit((values) => { booked = values; })} style="display: grid; gap: 16px">
+    <form novalidate onsubmit={form.handleSubmit((values) => { booked = values; })} style={{ display: "grid", gap: "16px" }}>
       <Field label="Email"><TextField type="email" {...form.register("email")} /></Field>
       <Field label="Guests"><NumberField min={1} {...form.register("guests")} /></Field>
       <Field><Checkbox {...form.register("terms")}>I accept the terms</Checkbox></Field>

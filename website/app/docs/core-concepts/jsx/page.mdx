@@ -221,11 +221,17 @@ whichever style you prefer:
 
 ## Inline styles
 
-Pass a camelCased style object. Values can be reactive signals:
+`style` takes an object, as in React, or CSS text, as in HTML:
 
 ```jsx
-<div style={{ display: "flex", gap: "0.5rem", opacity: visible ? 1 : 0 }} />
+<div style={{ display: "flex", gap: "0.5rem", "--accent": "teal" }} />
+<div style="display: flex; gap: 0.5rem; --accent: teal" />
 ```
+
+- **Object:** names are camelCased, and a `--custom-property` keeps its name in quotes. A number gets
+  `px` where the property needs a unit. Best for values that change:
+  `style={{ opacity: visible ? 1 : 0 }}`.
+- **CSS text:** exactly as in a stylesheet, so you can paste it.
 
 String values and nested updates follow the same rules as [Styling](/docs/core-concepts/styling).
 

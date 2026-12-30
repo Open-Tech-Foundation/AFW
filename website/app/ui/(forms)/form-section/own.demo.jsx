@@ -8,7 +8,7 @@ export default function Own() {
     errors = boat ? null : { boat: "Enter the name on the hull" };
   };
   return (
-    <form novalidate onsubmit={send} style="display: grid; gap: 16px">
+    <form novalidate onsubmit={send} style={{ display: "grid", gap: "16px" }}>
       <FormErrors errors={errors} title="Your request wasn't sent" level={3} />
       <Field label="Boat" error={errors?.boat}><TextField name="boat" /></Field>
       <Button type="submit" variant="filled">Send</Button>

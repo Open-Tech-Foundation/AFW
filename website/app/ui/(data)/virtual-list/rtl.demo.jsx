@@ -11,7 +11,7 @@ export default function Rtl() {
       items={MESSAGES}
       itemKey="id"
       renderItem={(m) => (
-        <div style="padding: 8px 12px; border-block-end: 1px solid var(--afw-ui-line)">
+        <div style={{ padding: "8px 12px", borderBlockEnd: "1px solid var(--afw-ui-line)" }}>
           <Text size="sm" weight="bold">الرسالة {m.id}</Text>
           <Text size="sm">{m.text}</Text>
         </div>

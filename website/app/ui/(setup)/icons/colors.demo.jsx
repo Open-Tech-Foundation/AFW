@@ -9,9 +9,9 @@ function Check({ size }) {
 export default function Colors() {
   return (
     <>
-      <span style="color: var(--afw-ui-ink)"><Check size={16} /></span>
-      <span style="color: var(--afw-ui-accent-text)"><Check size={24} /></span>
-      <span style="font-size: 2rem"><Check size="1em" /></span>
+      <span style={{ color: "var(--afw-ui-ink)" }}><Check size={16} /></span>
+      <span style={{ color: "var(--afw-ui-accent-text)" }}><Check size={24} /></span>
+      <span style={{ fontSize: "2rem" }}><Check size="1em" /></span>
     </>
   );
 }
