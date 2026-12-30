@@ -16,6 +16,8 @@
 
 ### Fixed
 
+- Menus, popovers, lists and tooltips keep 8px from the edge of the window, unless their button is nearer. They
+  could touch it.
 - `TextLink`: a link to another site did nothing when clicked, and neither did a `mailto:` or `#part` link.
 - `MenuCheckboxItem`: the arrow keys stopped at it.
 - `MaskField`: a first digit that is also in the mask's prefix was lost, as in `+\91 99999 99999`.

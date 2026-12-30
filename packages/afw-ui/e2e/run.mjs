@@ -3223,6 +3223,54 @@ try {
     check(panel.open && panel.columns && panel.beside, "its links in two columns, the rest beside them", panel);
     check((await js(`document.querySelector('#nav [aria-current="page"]')?.textContent`)) === "Reference", "and it marks the current page");
     await press("Escape");
+    // Across the window and against both edges: in it, 8px off the edge unless its button is
+    // nearer, and under its button: in line with a side of it, or centered on it. `page` and `own` are the directions.
+    const sweep = (page, own) => js(`(async () => {
+      const nav = document.querySelector("#nav"), button = nav.querySelector("button"), sub = nav.querySelector(".afw-ui-navbar-sub"), root = document.documentElement;
+      const was = [nav.style.cssText, nav.dir, root.dir], bad = [];
+      root.dir = "${page}"; nav.dir = "${own}";
+      const vw = root.clientWidth;
+      let stops = 0, shifted = 0;
+      sub.style.transition = "none"; // closed at once, so each stop starts afresh
+      for (const step of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 9, 6, 3, 0]) {
+        nav.style.cssText = "position: fixed; top: 80px; left: 0; width: max-content";
+        const at = button.getBoundingClientRect();
+        nav.style.left = (vw - at.width) * step / 12 - at.left + "px";
+        sub.showPopover({ source: button });
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const a = button.getBoundingClientRect(), p = sub.getBoundingClientRect(), near = (x, y) => Math.abs(x - y) <= 1;
+        const left = near(p.left, a.left), right = near(p.right, a.right);
+        if (!left && !right) shifted++;
+        const fits = { left: a.left + p.width <= vw - 8, right: a.right - p.width >= 8 };
+        const want = (nav.dir === "rtl" ? ["right", "left"] : ["left", "right"]).find((side) => fits[side]);
+        const aligned = want === "left" ? left : want === "right" ? right : true;
+        const inside = p.left >= Math.min(8, a.left) - 1 && p.right <= Math.max(vw - 8, a.right) + 1;
+        if (!inside || !aligned || p.top < a.bottom || p.right < a.left || p.left > a.right || (!left && !right && !near(p.left, 8) && !near(p.right, vw - 8) && !near(p.left + p.right, a.left + a.right))) bad.push([step, a.left, a.right, p.left, p.right, vw]);
+        sub.hidePopover();
+        await new Promise(requestAnimationFrame);
+        stops++;
+      }
+      sub.style.transition = "";
+      [nav.style.cssText, nav.dir, root.dir] = was;
+      return { stops, shifted, bad };
+    })()`);
+    for (const width of [1100, 700, 390]) {
+      await viewport(width, 800);
+      for (const [page, own] of [["ltr", "ltr"], ["rtl", "rtl"], ["ltr", "rtl"], ["rtl", "ltr"]]) {
+        const swept = await sweep(page, own);
+        check(swept.stops === 17 && !swept.bad.length && (width !== 700 || swept.shifted > 0), `its panel stays off the window's edges (${width}px, ${own} in ${page})`, swept);
+      }
+    }
+    await viewport(700, 800);
+    await js(`(() => { const nav = document.querySelector("#nav"), b = nav.querySelector("button"); nav.style.cssText = "position: fixed; top: 80px; left: 300px; width: max-content"; nav.querySelector(".afw-ui-navbar-sub").showPopover({ source: b }); })()`);
+    const byButton = () => js(`(async () => { await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); const a = document.querySelector("#nav button").getBoundingClientRect(), p = document.querySelector("#nav .afw-ui-navbar-sub").getBoundingClientRect(); return [p.left <= a.right && p.right >= a.left && p.left >= 7 && p.right <= document.documentElement.clientWidth - 7, a.left, p.left, p.right]; })()`);
+    const tight = await byButton();
+    await viewport(1600, 800);
+    await js(`(document.querySelector("#nav").style.left = "1000px", 1)`);
+    const roomy = await byButton();
+    check(tight[0] && roomy[0], "and stays with its button when that moves while it is open", [tight, roomy]);
+    await js(`(() => { const nav = document.querySelector("#nav"); nav.querySelector(".afw-ui-navbar-sub").hidePopover(); nav.style.cssText = ""; })()`);
+    await viewport(1100);
     const fold = `document.querySelector("#fold .afw-ui-collapsible-content")`;
     check((await js(`${fold}.offsetHeight`)) === 0, "a closed collapsible takes no room", await js(`${fold}.offsetHeight`));
     const heights = await js(`(async () => { const c = ${fold}; const seen = []; document.querySelector("#fold button").click(); for (let i = 0; i < 24; i++) { await new Promise(requestAnimationFrame); seen.push(c.offsetHeight); } return seen; })()`);
