@@ -89,6 +89,13 @@
     flex: 1;
     display: grid;
   }
+  .afw-ui-clock-columns,
+  .afw-ui-clock-foot {
+    display: flex;
+  }
+  .afw-ui-clock-column {
+    flex: 1;
+  }
   .afw-ui-listbox,
   .afw-ui-time-list {
     max-block-size: 18rem;

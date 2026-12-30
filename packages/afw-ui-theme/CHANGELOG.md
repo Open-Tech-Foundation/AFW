@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- Styles for the time columns of `TimePicker` and `DateTimePicker`, and for `Switch` sizes. Icons on a switch are larger.
+
+### Fixed
+
+- `Collapsible`: while it opened, its content was drawn over what is below it.
+
 ## [0.6.0] - 2026-12-29
 
 ### Added

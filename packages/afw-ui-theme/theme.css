@@ -1439,13 +1439,26 @@
      word ("On"/"Off", from the component's data-on/data-off) sits in the free side of
      the track, so the state reads without color; its alt text is empty, since the
      switch already announces its state. */
+  .afw-ui-switch {
+    --afw-ui-switch-h: 1.375rem;
+    --afw-ui-switch-w: 3.25rem;
+    --afw-ui-switch-text: 0.6875rem;
+  }
+  .afw-ui-switch[data-size="lg"] {
+    --afw-ui-switch-h: 1.875rem;
+    --afw-ui-switch-w: 4.25rem;
+    --afw-ui-switch-text: 0.875rem;
+  }
+  .afw-ui-switch:has(> input[data-on=""][data-off=""]) {
+    --afw-ui-switch-w: calc(var(--afw-ui-switch-h) * 1.8);
+  }
   .afw-ui-switch input {
-    --afw-ui-thumb: calc(1.375rem - 6px);
+    --afw-ui-thumb: calc(var(--afw-ui-switch-h) - 6px);
     appearance: none;
     position: relative;
     flex: none;
-    inline-size: 3.25rem;
-    block-size: 1.375rem;
+    inline-size: var(--afw-ui-switch-w);
+    block-size: var(--afw-ui-switch-h);
     margin: 0;
     border: 1px solid var(--afw-ui-control-border);
     border-radius: var(--afw-ui-radius-pill);
@@ -1471,7 +1484,7 @@
     inset-inline-end: 0.4rem;
     display: grid;
     place-items: center;
-    font-size: 0.6875rem;
+    font-size: var(--afw-ui-switch-text);
     font-weight: 600;
     line-height: 1;
     color: var(--afw-ui-ink);
@@ -1497,18 +1510,19 @@
   .afw-ui-switch-icon {
     position: absolute;
     z-index: 1;
-    inset-block-start: calc(50% - 0.5rem);
+    --afw-ui-thumb: calc(var(--afw-ui-switch-h) - 6px);
+    inset-block-start: calc(50% - var(--afw-ui-thumb) / 2);
     inset-inline-start: 3px;
     display: grid;
     place-items: center;
-    inline-size: 1rem;
-    block-size: 1rem;
-    font-size: 0.6875rem;
+    inline-size: var(--afw-ui-thumb);
+    block-size: var(--afw-ui-thumb);
+    font-size: calc(var(--afw-ui-thumb) * 0.75);
     line-height: 1;
     pointer-events: none;
   }
   .afw-ui-switch-icon[data-when="on"] {
-    inset-inline-start: calc(3.25rem - 3px - 1rem);
+    inset-inline-start: calc(var(--afw-ui-switch-w) - 3px - var(--afw-ui-thumb));
     color: var(--afw-ui-accent-text);
   }
   .afw-ui-switch input:checked ~ .afw-ui-switch-icon[data-when="off"],
@@ -2045,6 +2059,78 @@
   }
   .afw-ui-popover:has(.afw-ui-time-list) {
     padding: 0;
+  }
+  /* A clock: a column for the hours, one for the minutes, and the buttons under them. */
+  .afw-ui-clock-columns {
+    display: flex;
+  }
+  .afw-ui-clock-column {
+    --afw-ui-listbox-h: 14rem;
+    flex: 1;
+    inline-size: auto;
+    min-inline-size: 4rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    scrollbar-width: thin;
+  }
+  .afw-ui-clock-column + .afw-ui-clock-column,
+  :not(:first-child) > .afw-ui-clock-column {
+    border-inline-start: 1px solid var(--afw-ui-line);
+  }
+  .afw-ui-clock-column:focus-visible {
+    outline-offset: -2px;
+  }
+  .afw-ui-clock-column .afw-ui-listbox-option {
+    justify-content: center;
+    padding-inline: 0.5rem;
+    border-inline: 0;
+  }
+  .afw-ui-clock-column .afw-ui-listbox-option::before {
+    content: none;
+  }
+  .afw-ui-clock-column .afw-ui-listbox-label {
+    flex: none;
+  }
+  .afw-ui-clock-column .afw-ui-listbox-option[aria-selected="true"] {
+    background: var(--afw-ui-accent);
+    color: var(--afw-ui-accent-ink);
+  }
+  .afw-ui-clock-column .afw-ui-listbox-option[aria-selected="true"][aria-disabled="true"] {
+    background: var(--afw-ui-subtle);
+    color: var(--afw-ui-muted);
+  }
+  .afw-ui-clock-foot {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.375rem;
+    border-block-start: 1px solid var(--afw-ui-line);
+  }
+  .afw-ui-clock-button {
+    min-block-size: max(1.75rem, var(--afw-ui-target));
+    padding: 0 0.625rem;
+    border: 0;
+    border-radius: var(--afw-ui-radius-control);
+    background: transparent;
+    color: var(--afw-ui-accent-text);
+    font-size: var(--afw-ui-text-sm);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .afw-ui-clock-button[data-main] {
+    margin-inline-start: auto;
+  }
+  .afw-ui-clock-button:hover {
+    background: var(--afw-ui-subtle);
+  }
+  @media (forced-colors: active) {
+    .afw-ui-clock-column .afw-ui-listbox-option[aria-selected="true"] {
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
   }
   .afw-ui-time-list {
     --afw-ui-listbox-h: 14rem;
@@ -2692,7 +2778,12 @@
     }
     .afw-ui-datetime-times {
       position: relative;
+    }
+    .afw-ui-datetime-times:has(.afw-ui-time-list) {
       inline-size: 8.5rem;
+    }
+    .afw-ui-datetime .afw-ui-clock {
+      border-inline-start: 1px solid var(--afw-ui-line);
     }
     .afw-ui-datetime .afw-ui-time-list {
       --afw-ui-listbox-h: none;
@@ -3532,14 +3623,17 @@
     }
     /* Its height, where the browser can move to `auto`; elsewhere it opens at once. */
     .afw-ui-collapsible-content {
+      --afw-ui-reveal: 180ms;
       interpolate-size: allow-keywords;
-      transition: block-size, content-visibility;
-      transition-duration: 180ms;
-      transition-timing-function: var(--afw-ui-ease);
-      transition-behavior: allow-discrete;
+      /* It stays clipped until it is fully open, or it would be drawn over what is below. */
+      transition:
+        block-size var(--afw-ui-reveal) var(--afw-ui-ease),
+        content-visibility var(--afw-ui-reveal) allow-discrete,
+        overflow 0s var(--afw-ui-reveal) allow-discrete;
     }
     .afw-ui-collapsible-content[hidden] {
       overflow: clip;
+      transition-delay: 0s;
     }
   }
 
@@ -6216,10 +6310,10 @@
      Down at once, so a quick tap shows, and back at the speed of the rest. Last, so it wins
      over each part's hover. Wide rows only change color: shrinking one moves its ends a lot.
      Colored text needs its wash light, so there the edge doubles instead. */
-  :is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger, .afw-ui-dialog-close, .afw-ui-popover-close, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-chip-remove, .afw-ui-tag-remove, .afw-ui-menu-item:not([data-tone="danger"]), .afw-ui-combobox-option, .afw-ui-tab, .afw-ui-accordion-summary, .afw-ui-sidenav-item:not([aria-current="page"]), .afw-ui-sidenav-group-label, .afw-ui-shell-collapse, .afw-ui-navbar-link, .afw-ui-navbar-toggle, .afw-ui-pagination-link:not([aria-current="page"]), .afw-ui-calendar-day:not([aria-pressed="true"]), .afw-ui-table-sort, .afw-ui-table-steps button, .afw-ui-panels-steps button, .afw-ui-upload-retry, .afw-ui-toggle-input) {
+  :is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger, .afw-ui-dialog-close, .afw-ui-popover-close, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-clock-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-chip-remove, .afw-ui-tag-remove, .afw-ui-menu-item:not([data-tone="danger"]), .afw-ui-combobox-option, .afw-ui-tab, .afw-ui-accordion-summary, .afw-ui-sidenav-item:not([aria-current="page"]), .afw-ui-sidenav-group-label, .afw-ui-shell-collapse, .afw-ui-navbar-link, .afw-ui-navbar-toggle, .afw-ui-pagination-link:not([aria-current="page"]), .afw-ui-calendar-day:not([aria-pressed="true"]), .afw-ui-table-sort, .afw-ui-table-steps button, .afw-ui-panels-steps button, .afw-ui-upload-retry, .afw-ui-toggle-input) {
     -webkit-tap-highlight-color: transparent; /* a phone's gray flash would cover it */
   }
-  :is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger, .afw-ui-dialog-close, .afw-ui-popover-close, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-menu-item:not([data-tone="danger"]), .afw-ui-combobox-option, .afw-ui-tab, .afw-ui-accordion-summary, .afw-ui-sidenav-item:not([aria-current="page"]), .afw-ui-sidenav-group-label, .afw-ui-shell-collapse, .afw-ui-navbar-link, .afw-ui-navbar-toggle, .afw-ui-pagination-link:not([aria-current="page"]), .afw-ui-calendar-day:not([aria-pressed="true"]), .afw-ui-table-sort, .afw-ui-table-steps button, .afw-ui-panels-steps button, .afw-ui-upload-retry):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+  :is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger, .afw-ui-dialog-close, .afw-ui-popover-close, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-clock-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-menu-item:not([data-tone="danger"]), .afw-ui-combobox-option, .afw-ui-tab, .afw-ui-accordion-summary, .afw-ui-sidenav-item:not([aria-current="page"]), .afw-ui-sidenav-group-label, .afw-ui-shell-collapse, .afw-ui-navbar-link, .afw-ui-navbar-toggle, .afw-ui-pagination-link:not([aria-current="page"]), .afw-ui-calendar-day:not([aria-pressed="true"]), .afw-ui-table-sort, .afw-ui-table-steps button, .afw-ui-panels-steps button, .afw-ui-upload-retry):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
     background: var(--afw-ui-pressed);
     color: var(--afw-ui-ink);
     transition-duration: 0s;
@@ -6251,14 +6345,14 @@
     background: var(--afw-ui-pressed);
   }
   @media (prefers-reduced-motion: no-preference) {
-    :is(.afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-chip-remove, .afw-ui-tag-remove, .afw-ui-toggle-face) {
+    :is(.afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-clock-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-chip-remove, .afw-ui-tag-remove, .afw-ui-toggle-face) {
       transition: scale var(--afw-ui-fast) var(--afw-ui-ease);
     }
-    :is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger, .afw-ui-dialog-close, .afw-ui-popover-close, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-chip-remove, .afw-ui-tag-remove):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [style*="anchor-name"]) {
+    :is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger, .afw-ui-dialog-close, .afw-ui-popover-close, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-clock-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-chip-remove, .afw-ui-tag-remove):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [style*="anchor-name"]) {
       --afw-ui-press: 0.97;
       scale: var(--afw-ui-press);
     }
-    :is(.afw-ui-icon-button, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-chip-remove, .afw-ui-tag-remove):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [style*="anchor-name"]) {
+    :is(.afw-ui-icon-button, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-clock-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-chip-remove, .afw-ui-tag-remove):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [style*="anchor-name"]) {
       --afw-ui-press: 0.9;
     }
     /* A menu, popover or tooltip hangs on this button and would move with it: only its icon
@@ -6275,7 +6369,7 @@
       transition-duration: 0s;
     }
     /* The size it had, to press on: released on an edge that moved away, a press is no click. */
-    :is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger, .afw-ui-dialog-close, .afw-ui-popover-close, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-chip-remove, .afw-ui-tag-remove):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [style*="anchor-name"])::after {
+    :is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger, .afw-ui-dialog-close, .afw-ui-popover-close, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-clock-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-chip-remove, .afw-ui-tag-remove):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [style*="anchor-name"])::after {
       content: "";
       position: absolute;
       inset: calc((1 - 1 / var(--afw-ui-press)) * 50% - 1px);

@@ -431,7 +431,8 @@ export const CheckboxGroup: Component<Classes<"label" | "description" | "error">
 }>;
 export const Switch: Component<Classes<"root" | "icon" | "label"> & {
   checked?: boolean;
-  /** Visible state words inside the track (default "On" / "Off"); translate them here. */
+  size?: "md" | "lg";
+  /** Visible state words inside the track (default "On" / "Off"); translate them here, or `""` for none. */
   onLabel?: string;
   offLabel?: string;
   /** Drawn on the thumb while on, 1em wide. */
@@ -619,8 +620,10 @@ export const DatePicker: Component<
     onValueChange?: (value: string | null) => void;
   }
 >;
-/** The browser's date and time input, with a calendar and a list of times beside it. Values are text, "2026-12-23T14:30". */
-export const DateTimePicker: Component<Classes<"root" | "inputs" | "button" | "popup" | "panel" | "times" | "list" | "month" | "head" | "turn" | "title" | "select" | "grid" | "cell" | "day" | "group" | "heading" | "option" | "label" | "icon" | "text" | "description"> & {
+/** The texts of a time's columns. */
+type ClockLabels = { hours?: string; minutes?: string; seconds?: string; period?: string; now?: string; done?: string };
+/** The browser's date and time input, with a calendar and the time beside it. Values are text, "2026-12-23T14:30". */
+export const DateTimePicker: Component<Classes<"root" | "inputs" | "button" | "popup" | "panel" | "times" | "list" | "month" | "head" | "turn" | "title" | "select" | "grid" | "cell" | "day" | "clock" | "columns" | "column" | "foot" | "action" | "group" | "heading" | "option" | "label" | "icon" | "text" | "description"> & {
   value?: string | null;
   defaultValue?: string | null;
   onValueChange?: (value: string | null) => void;
@@ -630,8 +633,10 @@ export const DateTimePicker: Component<Classes<"root" | "inputs" | "button" | "p
   /** The times on the list are from here on, each day. "08:00". */
   dayStart?: string;
   dayEnd?: string;
-  /** Minutes between the times on the list. Default 30. */
+  /** One list with a time every so many minutes, in place of the columns. For slots to book. */
   interval?: number;
+  /** Minutes between the rows of the minutes. Default 1. */
+  minuteStep?: number;
   isDateDisabled?: (date: string) => boolean;
   isTimeDisabled?: (time: string, date: string) => boolean;
   disabled?: boolean;
@@ -640,25 +645,29 @@ export const DateTimePicker: Component<Classes<"root" | "inputs" | "button" | "p
   variant?: ControlVariant;
   locale?: string;
   firstDayOfWeek?: number;
-  labels?: DateLabels & { chooseTime?: string };
+  labels?: DateLabels & ClockLabels & { chooseTime?: string };
 }>;
-/** The browser's time input with a list of times beside it. Times are text, "14:30". */
-export const TimePicker: Component<Classes<"root" | "inputs" | "button" | "popup" | "list" | "group" | "heading" | "option" | "label" | "icon" | "text" | "description"> & {
+/** The browser's time input with its hours and minutes to pick beside it, or a list of times. Times are text, "14:30". */
+export const TimePicker: Component<Classes<"root" | "inputs" | "button" | "popup" | "clock" | "columns" | "column" | "foot" | "action" | "list" | "group" | "heading" | "option" | "label" | "icon" | "text" | "description"> & {
   value?: string | null;
   defaultValue?: string | null;
   onValueChange?: (value: string | null) => void;
   min?: string;
   /** Before `min`, it is on the next day. */
   max?: string;
-  /** Minutes between the times on the list. Default 30. */
+  /** One list with a time every so many minutes, in place of the columns. For slots to book. */
   interval?: number;
+  /** Minutes between the rows of the minutes. Default 1. */
+  minuteStep?: number;
+  /** A column for the seconds, and values such as "14:30:05". */
+  seconds?: boolean;
   isTimeDisabled?: (time: string) => boolean;
   disabled?: boolean;
   readonly?: boolean;
   required?: boolean;
   variant?: ControlVariant;
   locale?: string;
-  labels?: { choose?: string; unavailable?: string };
+  labels?: ClockLabels & { choose?: string; unavailable?: string };
 }>;
 export type DateRangePreset =
   | "today" | "yesterday" | "thisWeek" | "lastWeek" | "thisMonth" | "lastMonth" | "thisYear" | `last${number}Days`
@@ -935,8 +944,10 @@ export const QRCode: Component<{
   label?: string;
   /** Its width; a number is pixels. Default 160. */
   size?: number | string;
-  /** How much of it may be damaged: 7, 15, 25 or 30%. Default "M". */
+  /** How much of it may be damaged or covered: 7, 15, 25 or 30%. Default "M", with a logo "H". */
   level?: "L" | "M" | "Q" | "H";
+  /** The address of a picture for the middle, best a square one. */
+  logo?: string;
 }>;
 /** The look of a table's header. For other colors set `--afw-ui-table-head` and `--afw-ui-table-head-ink`. */
 type TableHead = "dark" | "accent" | "subtle" | (string & {});

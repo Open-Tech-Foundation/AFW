@@ -1,25 +1,27 @@
 // DateTimePicker — a date and time typed in the browser's own input, or picked from a
-// <Calendar> and a list of times beside it.
+// <Calendar> with the time beside it.
 //
 //   <Field label="Starts"><DateTimePicker name="at" min="2026-12-01T00:00" dayStart="08:00" dayEnd="18:00" value={at} onValueChange={(d) => (at = d)} /></Field>
 //
 // - Values are text, "2026-12-23T14:30", or `null`: what a form submits. It is the time on the
 //   wall, without a zone. `Temporal.PlainDateTime.from(value)` reads it.
-// - The list has a time every `interval` minutes, from `dayStart` to `dayEnd`, and within `min`
-//   and `max` on their days. Any minute can be typed. One that `isDateDisabled(date)` or
+// - The time has a column each for hours and minutes, as in TimePicker, or with `interval` one list
+//   with a time every so many minutes. It goes from `dayStart` to `dayEnd`, and within `min` and
+//   `max` on their days. Any minute can be typed. One that `isDateDisabled(date)` or
 //   `isTimeDisabled(time, date)` blocks is reported as typed, and the form won't submit it.
-// - Picking a day goes on to the times, picking a time closes. A new day keeps the time it had.
+// - Picking a day goes on to the time. "Done" closes, on a list picking a time does. A new day keeps the time it had.
 //   Without one, nothing is reported until a time is picked: the picker makes none up.
 
 import { router, untracked } from "@opentf/afw";
 import { inputHandler, leftAll, problemOf } from "../internal/binding.js";
 import { validDate } from "../internal/dates.js";
-import { minutesOf, timeFormat, timesBetween } from "../internal/times.js";
+import { isOutside, minutesOf, timeFormat, timesBetween } from "../internal/times.js";
 import { uiText } from "../internal/texts.js";
 import { Calendar } from "./Calendar.jsx";
 import { CALENDAR, DateInput, PickerFrame } from "./DatePicker.jsx";
 import { describe, FieldContext } from "./Field.jsx";
 import { Listbox } from "./Listbox.jsx";
+import { TimeColumns } from "./TimeColumns.jsx";
 
 const dateOf = (value) => validDate(value?.slice(0, 10)) ?? null;
 const timeIn = (value) => {
@@ -27,7 +29,7 @@ const timeIn = (value) => {
   return minutesOf(time) === null ? null : time;
 };
 
-export function DateTimePicker({ value, defaultValue, onValueChange, min, max, dayStart, dayEnd, interval = 30, isDateDisabled, isTimeDisabled, disabled = false, readonly = false, variant, locale, firstDayOfWeek, labels, oninput, onblur, error, isTouched, checked, classes, ...rest }) {
+export function DateTimePicker({ value, defaultValue, onValueChange, min, max, dayStart, dayEnd, interval, minuteStep = 1, isDateDisabled, isTimeDisabled, disabled = false, readonly = false, variant, locale, firstDayOfWeek, labels, oninput, onblur, error, isTouched, checked, classes, ...rest }) {
   const field = $context(FieldContext);
   const problem = $derived(problemOf(error, isTouched));
   onMount(() => field?.report(() => problem));
@@ -72,6 +74,7 @@ export function DateTimePicker({ value, defaultValue, onValueChange, min, max, d
           dayStart={dayStart}
           dayEnd={dayEnd}
           interval={interval}
+          minuteStep={minuteStep}
           isDateDisabled={isDateDisabled}
           isTimeDisabled={isTimeDisabled}
           locale={locale}
@@ -102,7 +105,7 @@ export function DateTimePicker({ value, defaultValue, onValueChange, min, max, d
   );
 }
 
-function DateTimePanel({ opened, date, time, onPick, onDone, min, max, dayStart, dayEnd, interval, isDateDisabled, isTimeDisabled, locale, firstDayOfWeek, labels, classes }) {
+function DateTimePanel({ opened, date, time, onPick, onDone, min, max, dayStart, dayEnd, interval, minuteStep, isDateDisabled, isTimeDisabled, locale, firstDayOfWeek, labels, classes }) {
   const root = $ref();
   let day = $state(date); // the day picked here, which waits for a time
   // Each time it opens, and when the field changes, from what the field has.
@@ -114,7 +117,7 @@ function DateTimePanel({ opened, date, time, onPick, onDone, min, max, dayStart,
   $effect(() => {
     if (!opened) return;
     const frame = requestAnimationFrame(() => {
-      const list = root?.querySelector('[role="listbox"]');
+      const list = root?.querySelector(".afw-ui-time-list");
       const row = list?.querySelector("[data-active]");
       if (row) list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - row.offsetHeight) / 2;
     });
@@ -122,14 +125,14 @@ function DateTimePanel({ opened, date, time, onPick, onDone, min, max, dayStart,
   });
   const format = $derived(timeFormat(locale || router.locale || undefined));
   const isOff = (t, on) => Boolean(on && ((min && `${on}T${t}` < min.slice(0, 16)) || (max && `${on}T${t}` > max.slice(0, 16)) || isTimeDisabled?.(t, on)));
-  const options = $derived(timesBetween(dayStart, dayEnd, interval).map((t) => ({ value: t, label: format(t), disabled: isOff(t, day) })));
+  const options = $derived(!interval ? [] : timesBetween(dayStart, dayEnd, interval).map((t) => ({ value: t, label: format(t), disabled: isOff(t, day) })));
   const chosen = $derived(day === date ? time : null);
   const near = $derived(options.find((o) => !o.disabled && time && o.value >= time)?.value);
 
   const pickDay = (next) => {
     day = next;
     if (time && !isOff(time, next)) onPick(`${next}T${time}`);
-    root.querySelector('[role="listbox"]')?.focus();
+    root.querySelector('.afw-ui-time-list, [data-unit="hour"]')?.focus();
   };
   return (
     <div ref={root} class={["afw-ui-datetime", classes?.panel]}>
@@ -146,19 +149,34 @@ function DateTimePanel({ opened, date, time, onPick, onDone, min, max, dayStart,
         labels={labels}
       />
       <div class={["afw-ui-datetime-times", classes?.times]}>
-        <Listbox
-          classes={classes}
-          class={["afw-ui-time-list", classes?.list]}
-          label={labels?.chooseTime ?? uiText("chooseTime")}
-          options={options}
-          disabled={!day}
-          value={chosen}
-          startAt={near}
-          onValueChange={(t) => {
-            onPick(`${day}T${t}`);
-            onDone();
-          }}
-        />
+        {interval ? (
+          <Listbox
+            classes={classes}
+            class={["afw-ui-time-list", classes?.list]}
+            label={labels?.chooseTime ?? uiText("chooseTime")}
+            options={options}
+            disabled={!day}
+            value={chosen}
+            startAt={near}
+            onValueChange={(t) => {
+              onPick(`${day}T${t}`);
+              onDone();
+            }}
+          />
+        ) : (
+          <TimeColumns
+            classes={classes}
+            opened={opened}
+            disabled={!day}
+            value={chosen}
+            minuteStep={minuteStep}
+            isOff={(t) => isOutside(t, dayStart, dayEnd) || isOff(t, day)}
+            locale={locale}
+            labels={labels}
+            onPick={(t) => onPick(`${day}T${t}`)}
+            onDone={onDone}
+          />
+        )}
       </div>
     </div>
   );

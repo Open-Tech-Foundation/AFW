@@ -133,8 +133,9 @@ export function CheckboxGroup({ label, name, value, onValueChange, description, 
 // `.checked`. `onLabel`/`offLabel` ("On"/"Off") are the visible state words a theme draws
 // inside the track (`data-on`/`data-off`), so the state reads without relying on color
 // or thumb position; screen readers already announce it, so they are not exposed again.
-// `onIcon`/`offIcon` are drawn on the thumb (a sun and a moon), 1em wide.
-export function Switch({ checked, value, onLabel, offLabel, onIcon, offIcon, onCheckedChange, onValueChange, onblur, error, isTouched, children, classes, ...rest }) {
+// Empty words (`onLabel="" offLabel=""`) leave a short track without them.
+// `onIcon`/`offIcon` are drawn on the thumb (a sun and a moon), 1em wide. `size`: "md", "lg".
+export function Switch({ checked, value, size, onLabel, offLabel, onIcon, offIcon, onCheckedChange, onValueChange, onblur, error, isTouched, children, classes, ...rest }) {
   const field = $context(FieldContext);
   const problem = $derived(problemOf(error, isTouched));
   onMount(() => field?.report(() => problem));
@@ -143,7 +144,7 @@ export function Switch({ checked, value, onLabel, offLabel, onIcon, offIcon, onC
     if (!supportsSwitch()) input.setAttribute("role", "switch");
   });
   return (
-    <label class={["afw-ui-switch", classes?.root]}>
+    <label class={["afw-ui-switch", classes?.root]} data-size={size}>
       <input
         {...rest}
         ref={input}

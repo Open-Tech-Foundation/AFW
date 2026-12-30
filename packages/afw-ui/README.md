@@ -112,8 +112,8 @@ connectTexts(t);
 | `MaskField` | `<input>` with the punctuation written as you type, and a `pattern` |
 | `Rating` | `<input type="range">` under the stars; `readonly` is one image |
 | `Listbox` | `role="listbox"` with one Tab stop and `aria-activedescendant` |
-| `TimePicker` | `<input type="time">` with a `Listbox` in a popover |
-| `DateTimePicker` | `<input type="datetime-local">` with a `Calendar` and a `Listbox` in a popover |
+| `TimePicker` | `<input type="time">` with a `Listbox` for each of hours and minutes in a popover |
+| `DateTimePicker` | `<input type="datetime-local">` with a `Calendar` and the same columns in a popover |
 | `Checkbox`, `Switch`, `RadioGroup`, `Radio`, `Select` | native inputs, `<fieldset>`, `<select>` |
 | `ToggleGroup`, `ToggleItem` | native radios, or checkboxes with `multiple` |
 | `Stepper` | `<ol>` with `aria-current="step"`; finished steps are `<button>`s with `onStepChange` |

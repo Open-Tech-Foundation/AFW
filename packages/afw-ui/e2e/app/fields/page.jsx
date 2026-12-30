@@ -23,7 +23,7 @@ export default function FieldsPage() {
       <h1>More fields</h1>
       <output id="state">{[time, stars, half, phone, typed, team, teams.join("+"), light].join("|")}</output>
       <form id="form" style="display: grid; gap: 20px">
-        <Field label="Starts" description="Between 8 and 18."><TimePicker id="time" name="time" min="08:00" max="18:00" isTimeDisabled={(t) => t === "12:00"} value={time} onValueChange={(t) => (time = t)} /></Field>
+        <Field label="Starts" description="Between 8 and 18."><TimePicker interval={30} id="time" name="time" min="08:00" max="18:00" isTimeDisabled={(t) => t === "12:00"} value={time} onValueChange={(t) => (time = t)} /></Field>
         <Field label="Your rating"><Rating name="stars" class="stars" value={stars} onValueChange={(n) => (stars = n)} /></Field>
         <Field label="With halves"><Rating class="half" step={0.5} size="lg" value={half} onValueChange={(n) => (half = n)} /></Field>
         <Field label="Phone" description="Ten digits."><MaskField class="phone" name="phone" mask="(999) 999-9999" type="tel" value={phone} onValueChange={(v, raw) => { phone = v; typed = raw; }} /></Field>

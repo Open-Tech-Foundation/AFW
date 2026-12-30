@@ -10,8 +10,10 @@ import {
   Radio, RadioGroup, Select, SplitButton, Switch, Tab, TabList, TabPanel, Tabs, Textarea, TextField,
   Toaster, toast, Tooltip,
   Code, CodeBlock, Heading, Kbd, Text, TextLink,
-  Card, Container, Grid, Stack, viewport,
+  Card, Container, DateTimePicker, Grid, QRCode, Stack, TimePicker, viewport,
 } from "@opentf/afw-ui";
+
+const LOGO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" rx="2" fill="#0a62d0"/><path d="M2.2 5.6 4 2.2l1.8 3.4" fill="none" stroke="#fff"/></svg>')}`;
 
 export const metadata = { title: "UI Kit" };
 
@@ -168,7 +170,12 @@ export default function UiKit() {
           <Radio value="team">Team</Radio>
           <Radio value="enterprise">Enterprise</Radio>
         </RadioGroup>
+        <Field label="Alarm"><TimePicker defaultValue="07:45" /></Field>
+        <Field label="Visit" description="Every half hour, 9 to 5."><TimePicker interval={30} min="09:00" max="17:00" /></Field>
+        <Field label="Meeting"><DateTimePicker minuteStep={5} dayStart="08:00" dayEnd="18:00" /></Field>
         <Switch checked>Email alerts</Switch>
+        <Switch size="lg" checked onLabel="" offLabel="" onIcon="✓" offIcon="✕">Open for bookings</Switch>
+        <QRCode value="https://example.com/t/4821" label="Your ticket" logo={LOGO} />
         <Checkbox>I accept the terms</Checkbox>
       </section>
 

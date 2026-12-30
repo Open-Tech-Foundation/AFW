@@ -221,14 +221,23 @@ export function qrMatrix(text, level = "M") {
   return grid;
 }
 
-/** An SVG path of the dark modules, `quiet` modules in from the edge. */
-export function qrPath(grid, quiet = 4) {
+/**
+ * How many modules wide the hole for a picture is: about a quarter of the side, so 6% or 7% of
+ * the code. Odd, as the side is, so its edges are between modules.
+ */
+export const logoSide = (side) => Math.round(side * 0.26) | 1;
+
+/** An SVG path of the dark modules, `quiet` modules in from the edge, with a hole of `hole` in the middle. */
+export function qrPath(grid, quiet = 4, hole = 0) {
+  const from = (grid.length - hole) / 2;
+  const inside = (n) => n >= from && n < from + hole;
+  const dark = (x, y) => Boolean(grid[y][x]) && !(hole && inside(x) && inside(y));
   let d = "";
   grid.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
-      if (!row[x]) continue;
+      if (!dark(x, y)) continue;
       let run = 1;
-      while (row[x + run]) run++;
+      while (dark(x + run, y)) run++;
       d += `M${x + quiet} ${y + quiet}h${run}v1h-${run}z`;
       x += run;
     }
