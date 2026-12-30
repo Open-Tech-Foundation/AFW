@@ -133,6 +133,9 @@ calls with `403`, and redirects built from `request.url` go to `http://`.
 | Read `X-Forwarded-Proto` and `X-Forwarded-Host` | `TRUST_PROXY=1` | `createHandler({ trustProxy: true })` |
 
 - The esdev starter's `server.js` reads the same `ORIGIN` and `TRUST_PROXY` variables.
+- **Compression:** the esdev starter's server sends plain responses, so let the proxy or CDN compress them. In
+  Caddy that is `encode`; in nginx, `gzip on` with your types in `gzip_types`. The Vite + Node server
+  compresses by itself.
 - Trust the headers only behind a proxy that sets them itself: any client can send them.
 - `origin` wins when both are set.
 

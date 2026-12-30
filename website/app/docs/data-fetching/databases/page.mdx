@@ -50,7 +50,8 @@ export async function insertTodo(title) {
 
 ## esdev + ES-Runtime: `runtime:db`
 
-The PostgreSQL driver is built in, so there is nothing to install.
+The PostgreSQL driver is built in, so there is nothing to install. The `pg` package does not run on
+ES-Runtime.
 
 ```js
 // app/db.server.js
@@ -74,6 +75,28 @@ export async function insertTodo(title) {
 - **`toObject()`** turns a row into a plain object, which a loader or a server function can send.
 - MySQL, SQLite and MongoDB drivers are built in too: see
   [`runtime:db`](https://esrun.opentechf.org/api/db).
+
+## With Drizzle ORM
+
+- **Vite + Node:** `drizzle-orm/node-postgres`, with the `pg` pool above.
+- **esdev + ES-Runtime:** [`@opentf/esrun-drizzle`](https://esrun.opentechf.org/docs/db/drizzle), with the
+  `runtime:db` pool above. It needs ES-Runtime 0.52 or newer.
+- **Not `drizzle-orm/pg-proxy`** on ES-Runtime: it has no transactions.
+
+## One codebase for both
+
+For code that runs on Node and on ES-Runtime, such as a shared package, let `package.json` choose the file:
+
+```json
+{
+  "imports": {
+    "#db": { "node": "./db-pg.js", "default": "./db-esrun.js" }
+  }
+}
+```
+
+- `import { pool } from "#db"` then gets `db-pg.js` with Vite and Node, and `db-esrun.js` with esdev.
+- Use only these two keys. An `esrun` or `worker` key is not needed.
 
 ## Use it in the app
 
