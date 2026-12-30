@@ -1,9 +1,16 @@
 import { Button, NavBar, NavBarActions, NavBarBrand, NavBarLink, NavBarLinks, NavBarMenu } from "@opentf/afw-ui";
 
+const Logo = () => (
+  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+    <circle cx="12" cy="12" r="12" fill="var(--afw-ui-accent)" />
+    <path d="M12 4l4.5 14L12 15l-4.5 3z" fill="white" />
+  </svg>
+);
+
 export default function Basic() {
   return (
     <NavBar>
-      <NavBarBrand href="/ui">Northwind</NavBarBrand>
+      <NavBarBrand href="/ui"><Logo /> Northwind</NavBarBrand>
       <NavBarLinks label="Example">
         <NavBarMenu label="Components">
           <NavBarLink href="/ui/button" description="Actions and links">Button</NavBarLink>
