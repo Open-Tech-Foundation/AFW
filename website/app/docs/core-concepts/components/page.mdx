@@ -53,6 +53,26 @@ function Greeting({ name = "world" }) {
   (`{ icon: Icon }`) or a function declared inside the component used as `<Tag />`. None of
   them has an element tag to create.
 
+## Helper functions with JSX
+
+A function can hold JSX without being a component. Call it instead of using it as a tag:
+
+```jsx
+const person = (name) => ({ name, icon: () => <Avatar name={name} /> });
+const row = (item) => <li>{item.name}</li>;
+
+export default function People({ items }) {
+  return <ul>{items.map((item) => row(item))}</ul>;
+}
+```
+
+- **Helper:** a lowercase name (`row`), or any function that returns an object or another
+  function with JSX inside.
+- **Component:** a capitalized name that returns JSX. A lowercase one is a component only as
+  the default export, when exported under a capitalized name, or when it uses `$state` and
+  the like.
+- **State belongs in components:** a helper has none of its own, but reads what you pass it.
+
 ## Context
 
 When many descendants need the same value — theme, locale, auth — pass it through

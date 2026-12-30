@@ -260,6 +260,10 @@ arrows or references to functions declared in the component body:
 <button onclick={handleSave}>Save</button>
 ```
 
+- **To cancel the browser's action** (following a link, sending a form), call
+  `event.preventDefault()`.
+- **What a handler returns is ignored:** `onclick={() => (open = false)}` cancels nothing.
+
 <EventsDemo />
 
 ### Listener modifiers
