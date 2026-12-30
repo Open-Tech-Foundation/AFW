@@ -1104,6 +1104,28 @@ try {
   const late = await js(`window.__errors`);
   check(late.length === 0, "nothing logged during the session", late);
 
+  {
+    await load({ path: "/" });
+    // Whether the browser gets to act on it. Then it is stopped here: the page stays.
+    const left = await js(`(() => { let out; addEventListener("click", (e) => { out = !e.defaultPrevented; e.preventDefault(); }, { once: true }); document.getElementById("ext").click(); return out; })()`);
+    check(left === true, "a link to another site is followed", left);
+  }
+
+  console.log("\n▶ checkable menu items");
+  await viewport(1100);
+  await load({ path: "/options/" });
+  await js(`document.querySelector('[data-name="file"]').focus()`);
+  await press("Enter");
+  await until(`!!document.querySelector(".afw-ui-menu:popover-open")`);
+  const label = () => js(`document.activeElement.querySelector(".afw-ui-item-label")?.textContent`);
+  await js(`document.querySelector('[role="menuitemcheckbox"]').focus()`);
+  await press("ArrowDown");
+  check((await label()) === "List", "ArrowDown goes on from a checkbox item", await label());
+  await press("ArrowUp");
+  check((await label()) === "Grid", "ArrowUp comes back to it", await label());
+  await press("ArrowUp");
+  check((await label()) !== "Grid", "and goes on", await label());
+
   console.log("\n▶ submenus and typeahead");
   await viewport(1100);
   await load({ path: "/menu/" });

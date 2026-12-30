@@ -75,6 +75,15 @@ describe("TextLink", () => {
     expect(view.getByRole("link", { name: "Status page (opens in a new tab)" })).toBe(ext);
   });
 
+  test("a link out of the app is left to the browser", async () => {
+    const view = render(Links);
+    await tick();
+    for (const id of ["external", "protocol"]) {
+      const link = view.getByTestId(id);
+      expect(link.onclick({ currentTarget: link, button: 0 })).toBe(undefined); // `false` would cancel it
+    }
+  });
+
   test("your onclick still runs", async () => {
     const spy = { clicks: 0 };
     const view = render(ClickLink, { spy });

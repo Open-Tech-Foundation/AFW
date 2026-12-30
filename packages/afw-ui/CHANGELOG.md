@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `TextLink`: a link to another site did nothing when clicked, and neither did a `mailto:` or `#part` link.
+- `MenuCheckboxItem`: the arrow keys stopped at it.
+
 ## [0.6.0] - 2026-12-29
 
 ### Added
