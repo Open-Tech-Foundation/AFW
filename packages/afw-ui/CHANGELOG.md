@@ -7,6 +7,7 @@
 - `TimePicker`: a column each for hours and minutes, AM and PM where the locale has them, and "Now" and "Done".
   `minuteStep` shows fewer minutes, `seconds` adds a column. `DateTimePicker` has the same columns.
 - `QRCode`: `logo`, a picture in the middle. The code is then made to be read with it there.
+- `STYLING.md`: "Motion", with Tailwind classes that animate menus, dialogs, sections and toasts.
 - `Switch`: `size="lg"`, and `onLabel="" offLabel=""` for a short one without words.
 
 ### Changed

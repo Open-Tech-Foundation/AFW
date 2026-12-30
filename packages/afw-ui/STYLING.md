@@ -64,6 +64,40 @@ Components show their state in attributes. Tailwind has a variant for each:
 
 A whole app made this way, with no CSS of its own, is in the repository: [`packages/afw-ui/e2e/headless/app`](https://github.com/Open-Tech-Foundation/afw/tree/main/packages/afw-ui/e2e/headless/app).
 
+## Motion
+
+Without the theme nothing moves: menus, dialogs and sections open and close at once. These classes add a short fade, or
+a change of height.
+
+```jsx
+// Menus, popovers, tooltips, lists: on the popup. Dialogs: on `class`.
+const popup = "opacity-0 transition-[opacity,display,overlay] transition-discrete duration-150 open:opacity-100 starting:open:opacity-0 motion-reduce:transition-none";
+<MenuContent classes={{ popup }}>…</MenuContent>
+
+// The dialog's backdrop too.
+const backdrop = "backdrop:opacity-0 backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-150 open:backdrop:opacity-100 starting:open:backdrop:opacity-0 motion-reduce:backdrop:transition-none";
+<DialogContent class={`${popup} ${backdrop}`}>…</DialogContent>
+
+const accordion = "[interpolate-size:allow-keywords] details-content:h-0 details-content:overflow-clip details-content:transition-[height,content-visibility] details-content:transition-discrete details-content:duration-200 open:details-content:h-auto motion-reduce:details-content:transition-none";
+<AccordionItem class={accordion} summary="Shipping">…</AccordionItem>
+
+const collapsible = "[interpolate-size:allow-keywords] overflow-clip transition-[height,content-visibility] transition-discrete duration-200 [&[hidden]]:h-0 motion-reduce:transition-none";
+<CollapsibleContent class={collapsible}>…</CollapsibleContent>
+
+const toast = "transition-[opacity,translate] duration-150 starting:translate-y-2 starting:opacity-0 data-leaving:fixed data-leaving:opacity-0 starting:data-leaving:translate-y-0 starting:data-leaving:opacity-100 motion-reduce:transition-none";
+<Toaster classes={{ toast }} />
+```
+
+- **`transition-discrete`** keeps a popup on screen until its fade has ended. Without it, only opening is animated.
+- **`starting:`** is where the fade begins, as a popup that was not there has no style to start from.
+- **A closed toast is replaced by a copy** with `data-leaving`, held where it was. It goes when its transition ends, or
+  at once if it has none. `data-leaving:fixed` is needed.
+- **Heights animate in Chrome and Edge.** Firefox and Safari open and close them at once, until they have
+  `interpolate-size`.
+- **Keep `motion-reduce:`**, for people who ask for less motion.
+- **`overflow-clip` also cuts focus rings** at the edge of a section. Give what is inside some padding.
+- **`Spinner` and `Skeleton` need `animate-spin` and `animate-pulse`** of your own.
+
 ## Every part
 
 A component that isn't here has no parts inside: `class` is all it takes.

@@ -3311,8 +3311,29 @@
     translate: 0 0.125rem;
   }
   .afw-ui-accordion-content {
+    display: flow-root; /* a margin inside it stays inside: its height doesn't jump at the end */
     padding: 0 0.25rem 0.75rem;
     color: var(--afw-ui-ink);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .afw-ui-accordion-summary::after {
+      transition: rotate 200ms var(--afw-ui-ease), translate 200ms var(--afw-ui-ease);
+    }
+    /* As in Collapsible: its height, where the browser can move to `auto`, and clipped until it is
+       fully open. In a "single" accordion one closes while the other opens, in step. */
+    .afw-ui-accordion-item::details-content {
+      --afw-ui-reveal: 200ms;
+      interpolate-size: allow-keywords;
+      transition:
+        block-size var(--afw-ui-reveal) var(--afw-ui-ease),
+        content-visibility var(--afw-ui-reveal) allow-discrete,
+        overflow 0s var(--afw-ui-reveal) allow-discrete;
+    }
+    .afw-ui-accordion-item:not([open])::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition-delay: 0s;
+    }
   }
 
   /* Boxed: one frame around the sections. */

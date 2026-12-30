@@ -991,6 +991,36 @@ try {
   check(await until(`[...document.querySelectorAll("#faq details")].map((d) => d.open).join() === "true,false"`), "Enter opens an item and closes the other (single)");
   await press(" ");
   check(await until(`[...document.querySelectorAll("#faq details")].every((d) => !d.open)`), "Space closes it");
+  // Every frame of a change: the heights of both items, how far the text sticks out of the one
+  // that moves, and whether that is cut off.
+  const faq = (item, frames = 26) => js(`(async () => {
+    const all = [...document.querySelectorAll("#faq details")], d = all[${item}], text = d.querySelector(".afw-ui-accordion-content"), seen = [];
+    d.querySelector("summary").click();
+    for (let i = 0; i < ${frames}; i++) {
+      await new Promise(requestAnimationFrame);
+      seen.push([...all.map((x) => Math.round(x.getBoundingClientRect().height)), Math.round(text.getBoundingClientRect().bottom - d.getBoundingClientRect().bottom), getComputedStyle(d, "::details-content").overflowY]);
+    }
+    return seen;
+  })()`);
+  const contained = (seen) => seen.every(([, , out, overflow]) => out <= 1 || overflow === "clip");
+  const steps = (seen, i) => new Set(seen.map((s) => s[i])).size;
+  await sleep(300);
+  const opens = await faq(0);
+  check(steps(opens, 0) > 3 && opens.every((s, i) => !i || s[0] >= opens[i - 1][0]) && opens.at(-1)[0] > opens[0][0] + 10, "a section grows to its height", opens);
+  check(contained(opens) && opens.at(-1)[3] === "visible", "with nothing drawn over what is below", opens);
+  const swaps = await faq(1);
+  const sums = swaps.map(([a, b]) => a + b);
+  check(steps(swaps, 0) > 3 && steps(swaps, 1) > 3 && Math.max(...sums) - Math.min(...sums) <= 3, "one closes while the other opens, and what is below stays put", swaps);
+  await faq(1, 4);
+  const back = await faq(1, 26);
+  check(contained(back) && back.at(-1)[1] > back[0][1], "turned around halfway, it goes back", back);
+  const shuts = await faq(1);
+  check(contained(shuts) && steps(shuts, 1) > 3 && shuts.every((s, i) => !i || s[1] <= shuts[i - 1][1]), "it shrinks the same way", shuts);
+  await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  const calm = await faq(0, 6);
+  check(steps(calm, 0) === 1 && calm[0][0] > 40, "at once with less motion", calm);
+  await faq(0, 3);
+  await cdp.send("Emulation.setEmulatedMedia", { features: [] });
 
   console.log("\n▶ pagination (keyboard)");
   await js(`document.querySelector("#pages [aria-label='Page 6']").focus()`);
@@ -4206,6 +4236,43 @@ try {
     await passes("the question");
     await press("Escape");
     check((await js(`window.__errors.length`)) === 0, "nothing logged", await js(`window.__errors`));
+
+    // The classes of STYLING.md's "Motion".
+    const motion = async () => {
+      await cdp.send("Page.navigate", { url: `${ownOrigin}/motion/` });
+      await until("window.__afwMotionReady", 8000);
+      await sleep(150);
+    };
+    const watch = (press, look, frames = 24) => js(`(async () => { const seen = []; ${press}; for (let i = 0; i < ${frames}; i++) { await new Promise(requestAnimationFrame); seen.push(${look}); } return seen; })()`);
+    const button = (name) => `[...document.querySelectorAll("button")].find((b) => b.textContent === "${name}").click()`;
+    const fade = (s, pseudo) => `(() => { const e = document.querySelector("${s}"); return e && getComputedStyle(e).display !== "none" ? Number(getComputedStyle(e${pseudo ? `, "${pseudo}"` : ""}).opacity) : null; })()`;
+    const height = (e) => `Math.round((${e}).getBoundingClientRect().height)`;
+    const between = (seen) => seen.filter((v) => v > 0 && v < 1).length > 2;
+    const moves = (seen) => new Set(seen).size > 3;
+    const MOVES = [
+      ["a menu", button("Menu"), `document.querySelector(".afw-ui-menu").hidePopover()`, fade(".afw-ui-menu"), between, (v) => v === 1, (v) => v === null],
+      ["a dialog", button("Dialog"), button("Close"), fade(".afw-ui-dialog"), between, (v) => v === 1, (v) => v === null],
+      ["its backdrop", button("Dialog"), button("Close"), fade(".afw-ui-dialog", "::backdrop"), between, (v) => v === 1, (v) => v === null],
+      ["an accordion", `document.querySelector("#faq summary").click()`, `document.querySelector("#faq summary").click()`, height(`document.querySelector("#faq details")`), moves, (v) => v > 60, (v) => v < 30],
+      ["a collapsible", button("More"), button("More"), height(`document.querySelector("#fold .afw-ui-collapsible-content")`), moves, (v) => v > 60, (v) => v === 0],
+      ["a toast", button("Toast"), `document.querySelector(".afw-ui-toast-close").click()`, fade(".afw-ui-toast"), between, (v) => v === 1, (v) => v === null],
+    ];
+    await motion();
+    for (const [name, enter, leave, look, moving, shown, gone] of MOVES) {
+      const [opened, closed] = [await watch(enter, look), await watch(leave, look)];
+      check(moving(opened) && shown(opened.at(-1)), `classes alone animate ${name} opening`, opened);
+      check(moving(closed) && gone(closed.at(-1)), "and closing", closed);
+    }
+    await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    await motion();
+    const still = [];
+    for (const [name, enter, leave, look, moving, shown, gone] of MOVES) {
+      const [opened, closed] = [await watch(enter, look, 8), await watch(leave, look, 8)];
+      if (moving(opened) || moving(closed) || !shown(opened.at(-1)) || !gone(closed.at(-1))) still.push([name, opened, closed]);
+    }
+    check(!still.length, "nothing moves for people who ask for less motion", still);
+    await cdp.send("Emulation.setEmulatedMedia", { features: [] });
+    check((await js(`window.__errors?.length ?? 0`)) === 0, "nothing logged there", await js(`window.__errors`));
 
     await open(320);
     clean("it fits a phone", await audit.reflow());

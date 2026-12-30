@@ -5,6 +5,8 @@
 ### Added
 
 - Styles for the time columns of `TimePicker` and `DateTimePicker`, and for `Switch` sizes. Icons on a switch are larger.
+- `Accordion`: a section opens and closes smoothly, and its arrow turns. At once where the browser can't animate to
+  `auto`, or for people who ask for less motion.
 
 ### Fixed
 
