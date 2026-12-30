@@ -1,6 +1,6 @@
 ---
 title: Date and time picker
-description: A field for a date and a time, with a calendar and a list of times.
+description: A field for a date and a time, with a calendar and the hours and minutes.
 ---
 
 import Demo from "../../../components/ui/Demo.jsx";
@@ -10,13 +10,15 @@ import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Date and time picker
 
-The browser's own input, with the kit's calendar and times beside it. For a day alone, use a [Date picker](/ui/date-picker).
+The browser's own input, with the kit's calendar, and its hours and minutes beside that. For a day alone, use a [Date picker](/ui/date-picker).
 
 <Demo source={basicSource} label="Date and time picker example" align="form"><BasicDemo /></Demo>
 
 ## Opening hours
 
-`dayStart` and `dayEnd` limit the times on the list. Blocked days and times can't be picked.
+- `dayStart` and `dayEnd` limit the times of each day.
+- `interval` shows one list of whole times in place of the columns.
+- Blocked days and times can't be picked.
 
 <Demo source={hoursSource} label="Date and time picker with opening hours" align="form"><HoursDemo /></Demo>
 
@@ -35,9 +37,10 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | `onValueChange` | `(value) => void` |  | `null` when empty |
 | `min` | `string` |  | The first moment allowed, such as `"2026-12-23T08:00"` |
 | `max` | `string` |  | The last moment allowed |
-| `dayStart` | `string` |  | The first time on the list, each day |
-| `dayEnd` | `string` |  | The last time on the list, each day |
-| `interval` | `number` | `30` | Minutes between the times on the list |
+| `dayStart` | `string` |  | The first time to pick, each day |
+| `dayEnd` | `string` |  | The last time to pick, each day |
+| `minuteStep` | `number` | `1` | Minutes between the rows of the minutes |
+| `interval` | `number` |  | One list with a time every so many minutes, in place of the columns |
 | `isDateDisabled` | `(date) => boolean` |  | Block some days |
 | `isTimeDisabled` | `(time, date) => boolean` |  | Block some times |
 | `disabled` | `boolean` | `false` |  |

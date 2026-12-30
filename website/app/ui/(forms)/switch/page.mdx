@@ -25,7 +25,8 @@ The word in the track means the state isn't shown by color alone.
 
 - `onIcon` and `offIcon` are drawn on the thumb, 1em wide.
 - With an icon for each state, the words can go: `onLabel="" offLabel=""`.
-- Use simple shapes with thick lines. The icon is small.
+- `size="lg"` gives the icon more room.
+- Use simple shapes with thick lines.
 
 <Demo source={iconsSource} label="Switch with icons" align="form"><IconsDemo /></Demo>
 
@@ -41,6 +42,7 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | --- | --- | --- | --- |
 | `checked` | `boolean` |  |  |
 | `onCheckedChange` | `(checked) => void` |  |  |
+| `size` | `"md"` `"lg"` | `"md"` |  |
 | `onLabel` | `string` | `"On"` | The word while it is on, `""` for none |
 | `offLabel` | `string` | `"Off"` | The word while it is off |
 | `onIcon` | `element` |  | On the thumb while it is on |

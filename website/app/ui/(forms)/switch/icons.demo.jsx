@@ -18,10 +18,10 @@ export default function Icons() {
   return (
     <Card>
       <Stack gap="md">
-        <Switch onLabel="" offLabel="" checked={dark} onCheckedChange={(on) => { dark = on; }} onIcon={<Icon d={MOON} />} offIcon={<Icon d={SUN} />}>Dark mode</Switch>
-        <Switch onLabel="" offLabel="" checked={alerts} onCheckedChange={(on) => { alerts = on; }} onIcon={<Icon d={BELL} />} offIcon={<Icon d={CROSS} />}>Notifications</Switch>
-        <Switch onLabel="" offLabel="" checked={locked} onCheckedChange={(on) => { locked = on; }} onIcon={<Icon d={LOCK} />} offIcon={<Icon d={CROSS} />}>Ask for a PIN</Switch>
-        <Switch onLabel="" offLabel="" checked={open} onCheckedChange={(on) => { open = on; }} onIcon={<Icon d={CHECK} />} offIcon={<Icon d={CROSS} />}>Open for bookings</Switch>
+        <Switch size="lg" onLabel="" offLabel="" checked={dark} onCheckedChange={(on) => { dark = on; }} onIcon={<Icon d={MOON} />} offIcon={<Icon d={SUN} />}>Dark mode</Switch>
+        <Switch size="lg" onLabel="" offLabel="" checked={alerts} onCheckedChange={(on) => { alerts = on; }} onIcon={<Icon d={BELL} />} offIcon={<Icon d={CROSS} />}>Notifications</Switch>
+        <Switch size="lg" onLabel="" offLabel="" checked={locked} onCheckedChange={(on) => { locked = on; }} onIcon={<Icon d={LOCK} />} offIcon={<Icon d={CROSS} />}>Ask for a PIN</Switch>
+        <Switch size="lg" onLabel="" offLabel="" checked={open} onCheckedChange={(on) => { open = on; }} onIcon={<Icon d={CHECK} />} offIcon={<Icon d={CROSS} />}>Open for bookings</Switch>
       </Stack>
     </Card>
   );

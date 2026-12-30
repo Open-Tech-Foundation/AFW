@@ -5,6 +5,7 @@ description: A link or a text for a phone's camera.
 
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import LogoDemo, { source as logoSource } from "./logo.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # QR code
@@ -12,6 +13,14 @@ import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 For a ticket, a login or a link that people take from a screen to their phone.
 
 <Demo source={basicSource} label="QR code example"><BasicDemo /></Demo>
+
+## With a logo
+
+- `logo` is a picture's address. A square one with little in it scans best.
+- The code is made to be read with the picture there: `level` is then `"H"`, and never lower than `"Q"`.
+- Scan it with a phone before you print it.
+
+<Demo source={logoSource} label="QR code with a logo"><LogoDemo /></Demo>
 
 ## Right to left
 
@@ -26,7 +35,8 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | `value` | `string` |  | Required. A link or a text |
 | `label` | `string` | `"QR code"` | Say what it opens |
 | `size` | `number` `string` | `160` | Its width. A number is pixels |
-| `level` | `"L"` `"M"` `"Q"` `"H"` | `"M"` | How much may be damaged or covered: 7, 15, 25 or 30% |
+| `level` | `"L"` `"M"` `"Q"` `"H"` | `"M"` | How much may be damaged or covered: 7, 15, 25 or 30%. With a logo, `"H"` |
+| `logo` | `string` |  | The address of a picture for the middle |
 
 ## Keyboard and accessibility
 

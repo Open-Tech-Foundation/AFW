@@ -1,22 +1,37 @@
 ---
 title: Time picker
-description: A time field with a list of times beside it.
+description: A time field with its hours and minutes to pick beside it.
 ---
 
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import SecondsDemo, { source as secondsSource } from "./seconds.demo.jsx";
+import SlotsDemo, { source as slotsSource } from "./slots.demo.jsx";
 import LimitsDemo, { source as limitsSource } from "./limits.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
 
 # Time picker
 
-The browser's own time input, with a list to pick from. For a date and a time together, use a [Date and time picker](/ui/date-time-picker).
+The browser's own time input, with a column of hours and one of minutes to pick from. For a date and a time together, use a [Date and time picker](/ui/date-time-picker).
 
 <Demo source={basicSource} label="Time picker example" align="form"><BasicDemo /></Demo>
 
-## Limits and steps
+## Steps and seconds
 
-The list has a time every `interval` minutes. A blocked time that is typed anyway stops the form from submitting.
+- `minuteStep` shows fewer minutes. Any minute can still be typed.
+- `seconds` adds a column, and values such as `"14:30:05"`.
+
+<Demo source={secondsSource} label="Time picker with steps and seconds" align="form"><SecondsDemo /></Demo>
+
+## Slots to book
+
+With `interval`, one list of whole times takes the place of the columns.
+
+<Demo source={slotsSource} label="Time picker with a list of slots" align="form"><SlotsDemo /></Demo>
+
+## Limits
+
+Times outside `min` and `max` can't be picked. A blocked time that is typed anyway stops the form from submitting.
 
 <Demo source={limitsSource} label="Time picker limits" align="form"><LimitsDemo /></Demo>
 
@@ -35,15 +50,17 @@ Set `dir="rtl"` on the page, or on a part of it, as here.
 | `onValueChange` | `(value) => void` |  | `null` when empty |
 | `min` | `string` |  | The first time allowed |
 | `max` | `string` |  | The last time allowed |
-| `interval` | `number` | `30` | Minutes between the times on the list |
+| `minuteStep` | `number` | `1` | Minutes between the rows of the minutes |
+| `seconds` | `boolean` | `false` | Adds a column for the seconds |
+| `interval` | `number` |  | One list with a time every so many minutes, in place of the columns |
 | `isTimeDisabled` | `(time) => boolean` |  | Block some times |
 | `disabled` | `boolean` | `false` |  |
 | `readonly` | `boolean` | `false` |  |
 | `variant` | `"outline"` `"filled"` | `"outline"` |  |
-| `locale` | `string` | the page's | For the format of the list |
+| `locale` | `string` | the page's | For the format of the times, and AM and PM |
 | `labels` | `object` |  | Translates its texts |
 
 ## Keyboard and accessibility
 
-- Type any minute, in your own format, or press the button for the list.
+- Type any minute, in your own format, or press the button to pick one.
 - Times are text, as a form submits them. `Temporal.PlainTime.from(value)` reads one.
