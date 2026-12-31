@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-31
+
 ### Fixed
 
 - `vite build` printed the table of routes, and its warnings, once per environment: three times for an app with a

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-31
+
 ### Changed
 
 - The browser tests press a `Collapsible` button with a real mouse. The components are unchanged; the fix for its
