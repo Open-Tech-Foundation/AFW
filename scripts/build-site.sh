@@ -6,9 +6,9 @@ installer="$(mktemp)"
 trap 'rm -f "$installer"' EXIT
 
 # Pin the toolchain used by automated builds; ESDEV_VERSION can override it.
-# 0.30 or later: website/esdev.json writes `outDir` (0.29) and `dev.servers` (0.30).
+# 0.34 or later: older ones break CSS transitions when they minify (`0s` written as `0`).
 curl -fsSL https://raw.githubusercontent.com/Open-Tech-Foundation/ES-Runtime/main/install.sh -o "$installer"
-ESDEV_VERSION="${ESDEV_VERSION:-0.30.0}" bash "$installer" --only=esdev
+ESDEV_VERSION="${ESDEV_VERSION:-0.34.0}" bash "$installer" --only=esdev
 
 install_prefix="${ES_RUNTIME_INSTALL:-${ESRUN_INSTALL:-$HOME/.es-runtime}}"
 export PATH="$install_prefix/bin:$PATH"

@@ -54,7 +54,7 @@ pnpm add -D @opentf/afw-cli @opentf/esdev-plugin-afw
 pnpm add @opentf/afw
 ```
 
-Requires esdev 0.30 or newer.
+Requires esdev 0.34 or newer.
 
 ## The prerender step
 

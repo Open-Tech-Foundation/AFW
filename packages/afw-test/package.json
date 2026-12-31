@@ -81,7 +81,7 @@
   "bugs": "https://github.com/Open-Tech-Foundation/afw/issues",
   "license": "MIT",
   "engines": {
-    "esdev": ">=0.30.0"
+    "esdev": ">=0.34.0"
   },
   "publishConfig": {
     "access": "public"

@@ -18,7 +18,7 @@
     "bin"
   ],
   "engines": {
-    "esdev": ">=0.30.0",
+    "esdev": ">=0.34.0",
     "node": ">=22"
   },
   "keywords": [

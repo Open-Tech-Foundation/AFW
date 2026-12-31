@@ -173,7 +173,7 @@ covers the HTML entry, routes and TypeScript setup.
 
 ## Develop
 
-Requires esdev 0.30+, a Rust toolchain, pnpm and [tsr](https://tsr.opentechf.org).
+Requires esdev 0.34+, a Rust toolchain, pnpm and [tsr](https://tsr.opentechf.org).
 Install once with `pnpm install` at the repository root, then:
 
 ```sh

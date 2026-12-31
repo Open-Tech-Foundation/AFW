@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Needs esdev 0.34 or newer. Older ones write `0s` as `0` when they minify CSS, which stops transitions, such as the
+  UI kit's `Accordion`. On x86-64, that esdev needs a processor with AVX2 (Intel from 2013, AMD from 2015).
+
 ## [1.44.0] - 2026-12-30
 
 _Dependency updates._

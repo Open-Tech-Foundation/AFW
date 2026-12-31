@@ -44,7 +44,7 @@ Checks run for this verification:
 | Issue | Seen in | Fix | Regression coverage here |
 | --- | --- | --- | --- |
 | `esdev test --browser` left `runtime:test` unresolved (an alias-plugin regression), so every browser test file failed to load with "Failed to fetch dynamically imported module …/setup0.js" | 0.25 | 0.26 ([release notes](https://github.com/Open-Tech-Foundation/ES-Runtime/releases/tag/esdev%400.26.0)) | `tsr test-e2e-afw-test` |
-| `--minify` drops the unit of a zero time in CSS: `transition: overflow 0s 200ms` becomes `overflow 0 200ms`, and `transition-delay: 0s` becomes `0`. A time needs its unit, so browsers ignore the whole declaration. In a minified app the UI kit's `Accordion` and `Collapsible` open at once, a pressed button eases in, and Chrome's autofill color shows in fields that hide it | 0.30, 0.33 (2026-12-31) | fixed on a branch, in the release after 0.33.0 | none: the kit's browser suite runs on an unminified build |
+| `--minify` drops the unit of a zero time in CSS: `transition: overflow 0s 200ms` becomes `overflow 0 200ms`, and `transition-delay: 0s` becomes `0`. A time needs its unit, so browsers ignore the whole declaration. In a minified app the UI kit's `Accordion` and `Collapsible` open at once, a pressed button eases in, and Chrome's autofill color shows in fields that hide it | 0.30, 0.33 (2026-12-31) | 0.34 | none: the kit's browser suite runs on an unminified build. Measured on the minified site in Chrome |
 
 Use esdev 0.26 or newer for the browser tier (`esdev upgrade`).
 

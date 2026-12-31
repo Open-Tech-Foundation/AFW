@@ -65,7 +65,7 @@ describe("generated esdev starters", () => {
   // esdev 0.29 refuses a key that is not camelCase (`outdir`), and 0.30 every `dev` key but
   // `servers`, so a starter written the old way fails its first build or start; the package
   // asks for the esdev that reads it.
-  test("every esdev.json spells its keys in camelCase, and the package needs esdev 0.30", async () => {
+  test("every esdev.json spells its keys in camelCase, and the package needs esdev 0.34", async () => {
     let configs = 0;
     for (const name of Object.keys(ESDEV_TEMPLATES)) {
       for (const [path, contents] of Object.entries(esdevTemplate(name))) {
@@ -82,7 +82,7 @@ describe("generated esdev starters", () => {
     }
     assert.ok(configs >= 7);
     const manifest = JSON.parse(await readFile(join(pkg, "package.json"), "utf8"));
-    assert.equal(manifest.engines.esdev, ">=0.30.0");
+    assert.equal(manifest.engines.esdev, ">=0.34.0");
   });
 
   test("dev.servers: the app's server on 3000 when it has one, else esdev serves the web target on 5173", () => {
