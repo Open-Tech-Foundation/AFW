@@ -36,7 +36,7 @@ toolchain's own files differ.
 
 | Workflow | Command | Needs |
 | --- | --- | --- |
-| esdev + ES-Runtime | `esdev create my-app` (pick **AFW**) | esdev 0.30 or newer, [installed below](#install-esdev) |
+| esdev + ES-Runtime | `esdev create my-app` (pick **AFW**) | esdev 0.34 or newer, [installed below](#install-esdev) |
 | Vite + Node | `npm create @opentf/afw my-app` (or `pnpm`/`yarn`/`bun create`) | Node 24 or newer |
 
 Both ask the same questions:
@@ -103,6 +103,10 @@ Verify the installation before continuing:
 ```bash
 esdev --version
 ```
+
+- **Processor:** on x86-64 it needs AVX2, which Intel Core has had since 2013 and AMD since 2015. On an older
+  one it stops with an illegal instruction error. Any 64-bit ARM processor works.
+- **Virtual machines** can hide AVX2: set the machine's processor type to the host's.
 
 See the official [installation guide](https://esrun.opentechf.org/docs/install)
 for version pinning, upgrades and custom install locations.
