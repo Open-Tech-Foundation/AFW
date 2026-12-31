@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-31
+
 ### Fixed
 
 - `DataTable`: hiding a column no longer logs "A list rendered without `key` reordered", and each cell keeps its own
