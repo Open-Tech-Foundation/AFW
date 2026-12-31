@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-31
+
+### Changed
+
+- The browser tests press a `Collapsible` button with a real mouse. The components are unchanged; the fix for its
+  arrow is in `@opentf/afw-ui-theme`.
+
 ## [0.7.0] - 2026-12-30
 
 ### Added

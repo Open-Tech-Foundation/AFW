@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-31
+
 ### Fixed
 
 - `Collapsible`: with a `variant`, its button lost its arrow and got narrower for as long as it was pressed.

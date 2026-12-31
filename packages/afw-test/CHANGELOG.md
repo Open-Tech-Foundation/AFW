@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.45.0] - 2026-12-31
+
 ### Changed
 
 - Needs esdev 0.34 or newer. Older ones write `0s` as `0` when they minify CSS, which stops transitions, such as the
