@@ -1,5 +1,7 @@
 import { fmt, t, createI18n } from "@opentf/afw-i18n";
 import { router, setLocale } from "@opentf/afw";
+import { IconButton, ToggleGroup, ToggleItem } from "@opentf/afw-ui";
+import PackageDemo from "../../components/PackageDemo.jsx";
 
 // Hero demo for @opentf/afw-i18n: a localized order receipt. Tap a language and the
 // whole card re-renders fine-grained — ICU plurals, currency, dates, relative time,
@@ -60,15 +62,6 @@ createI18n({
 const MONEY = { en: ["USD", 42], fr: ["EUR", 39], ja: ["JPY", 6200], ar: ["SAR", 158] };
 const ORDER_DATE = new Date(Date.UTC(2026, 5, 28));
 
-const wrap = "not-prose mt-6 mb-12 rounded-3xl border border-[var(--border)] bg-[var(--bg-main)] p-5 sm:p-6 text-[var(--text-main)]";
-const tag = "inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[var(--accent-text)]";
-const pillOn = "px-3 py-1.5 rounded-full text-sm font-bold bg-indigo-600 text-white shadow-lg shadow-indigo-600/25 transition-all";
-const pillOff = "px-3 py-1.5 rounded-full text-sm font-semibold text-[var(--text-muted)] border border-[var(--border)] hover:border-indigo-500/50 transition-all";
-const row = "flex items-center justify-between gap-4 py-2.5 border-b border-[var(--border)] last:border-0";
-const rk = "text-sm text-[var(--text-muted)]";
-const rv = "text-sm font-bold text-[var(--text-main)] text-right";
-const step = "w-8 h-8 grid place-items-center rounded-lg border border-[var(--border)] text-lg font-bold text-[var(--text-main)] hover:border-indigo-500/60 disabled:opacity-40 transition-all";
-
 export default function LocaleDemo() {
   // This demo owns the (global) locale; start it in English. In a real app the
   // locale comes from the URL, so you wouldn't set it imperatively.
@@ -84,48 +77,36 @@ export default function LocaleDemo() {
   const placedWhen = () => fmt.relativeTime(-2, "day");
 
   return (
-    <div class={wrap}>
-      <div class="flex items-center justify-between gap-3 mb-5 pb-4 border-b border-[var(--border)]">
-        <div class={tag}>
-          <span class="w-1.5 h-1.5 rounded-full bg-accent"></span>Live demo
-        </div>
-        <div class="flex flex-wrap items-center justify-end gap-2">
-          <button onclick={() => setLocale("en")} class={router.locale === "en" ? pillOn : pillOff}>English</button>
-          <button onclick={() => setLocale("fr")} class={router.locale === "fr" ? pillOn : pillOff}>Français</button>
-          <button onclick={() => setLocale("ja")} class={router.locale === "ja" ? pillOn : pillOff}>日本語</button>
-          <button onclick={() => setLocale("ar")} class={router.locale === "ar" ? pillOn : pillOff}>العربية</button>
-        </div>
-      </div>
-
-      <div dir={router.locale === "ar" ? "rtl" : "ltr"}>
-        <p class="text-lg font-black mb-1">{t("greeting", { name: "Ada" })}</p>
-        <p class="text-sm text-[var(--text-muted)] mb-5">{items()}</p>
-
-        <div class="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4 sm:p-5">
-          <div class={row}>
-            <span class={rk}>{t("cart.items", { count: count })}</span>
-            <span class="flex items-center gap-2">
-              <button class={step} onclick={() => (count = Math.max(0, count - 1))} aria-label="decrease">−</button>
-              <span class="w-6 text-center font-black tabular-nums">{count}</span>
-              <button class={step} onclick={() => (count = count + 1)} aria-label="increase">+</button>
-            </span>
-          </div>
-          <div class={row}>
-            <span class={rk}>{t("total")}</span>
-            <span class={rv}>{money()}</span>
-          </div>
-          <div class={row}>
-            <span class={rk}>{t("placed", { when: placedWhen() })}</span>
-            <span class={rv}>{fmt.date(ORDER_DATE, { dateStyle: "medium" })}</span>
-          </div>
-          <div class={row}>
-            <span class={rk}>{t("ships", { days: 3 })}</span>
-            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-[var(--demo-emerald)] border border-emerald-500/30">
-              {router.locale}
-            </span>
-          </div>
+    <PackageDemo>
+      <div class="pkg-form" data-wide="">
+        <ToggleGroup label="Language" value={router.locale} onValueChange={setLocale}>
+          <ToggleItem value="en">English</ToggleItem>
+          <ToggleItem value="fr">Français</ToggleItem>
+          <ToggleItem value="ja">日本語</ToggleItem>
+          <ToggleItem value="ar">العربية</ToggleItem>
+        </ToggleGroup>
+        <div class="pkg-receipt" lang={router.locale} dir={router.locale === "ar" ? "rtl" : "ltr"}>
+          <p class="pkg-hello">{t("greeting", { name: "Ada" })}</p>
+          <p class="pkg-quiet">{items()}</p>
+          <dl>
+            <div>
+              <dt>{t("cart.items", { count: count })}</dt>
+              <dd class="pkg-count">
+                <IconButton label="Remove an item" size="sm" variant="outline" disabled={count === 0} onclick={() => { count = count - 1; }}><Sign d="M3 8h10" /></IconButton>
+                <span>{count}</span>
+                <IconButton label="Add an item" size="sm" variant="outline" onclick={() => { count = count + 1; }}><Sign d="M8 3v10M3 8h10" /></IconButton>
+              </dd>
+            </div>
+            <div><dt>{t("total")}</dt><dd>{money()}</dd></div>
+            <div><dt>{t("placed", { when: placedWhen() })}</dt><dd>{fmt.date(ORDER_DATE, { dateStyle: "medium" })}</dd></div>
+            <div><dt>{t("ships", { days: 3 })}</dt></div>
+          </dl>
         </div>
       </div>
-    </div>
+    </PackageDemo>
   );
+}
+
+function Sign({ d }) {
+  return <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d={d} /></svg>;
 }

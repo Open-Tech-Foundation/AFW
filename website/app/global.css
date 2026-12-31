@@ -27,13 +27,6 @@ html {
   display: block;
 }
 
-/* Flight-booking demo: make native date inputs adopt the active theme so the
- * calendar picker indicator stays visible in dark mode (it's near-black on the
- * dark surface by default). */
-[data-theme='dark'] .afw-flight-demo input[type='date'] {
-  color-scheme: dark;
-}
-
 /* "Output" frame for a live, running snippet result (docs intro). */
 .demo-output {
   position: relative;
@@ -469,7 +462,6 @@ html {
    * backgrounds takes a darker shade of it (WCAG AA, 4.5:1). Fills keep --accent. */
   --accent-text: #ad5100;
   /* The live demos' state colors, readable as text on their tints. */
-  --demo-indigo: #4338ca;
   --demo-emerald: #065f46;
   --code-bg: #0f172a;
   --selection-bg: rgba(255, 133, 27, 0.2);
@@ -485,7 +477,6 @@ html {
   --accent: #ff851b;
   --accent-soft: rgba(255, 133, 27, 0.2);
   --accent-text: #ff851b;
-  --demo-indigo: #a5b4fc;
   --demo-emerald: #34d399;
   --code-bg: #000000;
   --selection-bg: rgba(255, 133, 27, 0.3);
@@ -1613,7 +1604,7 @@ a.ui-demo-copy {
   display: grid;
   gap: 0.35rem;
   padding: 0.85rem;
-  border: 1px solid var(--afw-ui-line);
+  border: 1px solid var(--afw-border);
   border-radius: var(--afw-ui-radius-overlay);
   background: var(--afw-ui-raised);
   box-shadow: var(--afw-ui-shadow);
@@ -1646,7 +1637,7 @@ a.ui-demo-copy {
 .ui-mini-menu > hr {
   margin: 0.25rem 0;
   border: 0;
-  border-block-start: 1px solid var(--afw-ui-line);
+  border-block-start: 1px solid var(--afw-border);
 }
 .ui-mini-tip {
   padding: 0.25rem 0.55rem;
@@ -1668,7 +1659,7 @@ a.ui-demo-copy {
 .ui-mini-shell {
   inline-size: 12rem;
   block-size: 8.5rem;
-  border: 1px solid var(--afw-ui-line);
+  border: 1px solid var(--afw-border);
   border-radius: var(--afw-ui-radius-overlay);
   background: var(--afw-ui-surface);
   overflow: hidden;
@@ -1685,7 +1676,7 @@ a.ui-demo-copy {
   display: grid;
   grid-template: 1.4rem 1fr / 3.2rem 1fr;
   gap: 1px;
-  background: var(--afw-ui-line);
+  background: var(--afw-border);
 }
 .ui-mini-shell > i {
   background: var(--afw-ui-surface);
@@ -1704,7 +1695,7 @@ a.ui-demo-copy {
 .ui-mini-list > span {
   display: block;
   padding: 0.45rem 0.75rem;
-  border-block-end: 1px solid var(--afw-ui-line);
+  border-block-end: 1px solid var(--afw-border);
 }
 .ui-mini-list > span:last-child {
   border: 0;
@@ -1725,7 +1716,7 @@ a.ui-demo-copy {
   grid-template-columns: 1fr 1px 1.7fr;
   inline-size: 12rem;
   block-size: 7rem;
-  border: 1px solid var(--afw-ui-line);
+  border: 1px solid var(--afw-border);
   border-radius: var(--afw-ui-radius-overlay);
   background: var(--afw-ui-surface);
 }
@@ -1753,4 +1744,263 @@ a.ui-demo-copy {
   border-radius: var(--afw-ui-radius-control);
   background: var(--afw-ui-accent-wash);
   border: 1px solid var(--afw-ui-accent-edge);
+}
+
+/* Packages: the list, the bar under a package's title, and its live demos. */
+.pkg-list {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1.5rem 2rem;
+}
+.pkg-row {
+  container-type: inline-size;
+  position: relative;
+  border: 1px solid var(--afw-border);
+  border-radius: var(--afw-radius);
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+.pkg-row:has(a:hover) {
+  border-color: var(--afw-accent);
+}
+.pkg-row:has(a:focus-visible) {
+  outline: 2px solid var(--afw-accent);
+  outline-offset: 2px;
+}
+.pkg-row-text {
+  padding: 1.25rem 1.5rem;
+}
+.pkg-row-text > p {
+  margin: 0;
+  color: var(--afw-text-muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+.pkg-row-name.pkg-row-name {
+  margin: 0 0 0.35rem;
+  padding: 0;
+  border: 0;
+  font-size: 1.2rem;
+}
+.pkg-row-name a {
+  color: var(--afw-text);
+  font-weight: inherit;
+  text-decoration: none;
+  outline: none;
+}
+.pkg-row-name a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.pkg-row-stage {
+  padding: 1.25rem 1.5rem;
+  border-block-start: 1px solid var(--afw-border);
+  user-select: none;
+}
+@container (width >= 34rem) {
+  .pkg-row-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+  .pkg-row-text {
+    align-self: center;
+  }
+  .pkg-row-stage {
+    min-block-size: 12rem;
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--afw-border);
+  }
+}
+.pkg-sample-ui {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  max-inline-size: 18rem;
+}
+.pkg-sample-form,
+.pkg-sample-i18n,
+.pkg-sample-test,
+.pkg-sample-docs {
+  inline-size: min(100%, 18rem);
+}
+.pkg-sample-i18n > li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.5rem;
+}
+.pkg-sample-i18n > li + li {
+  border-block-start: 1px solid var(--afw-border);
+}
+.pkg-sample-test {
+  display: grid;
+  gap: 0.75rem;
+}
+.pkg-sample-test li {
+  display: flex;
+  gap: 0.5rem;
+  padding-block: 0.15rem;
+}
+.pkg-sample-test li::before {
+  content: "✓";
+  color: var(--demo-emerald);
+  font-weight: 700;
+}
+
+.pkg-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-block: 1.25rem 2rem;
+}
+.pkg-install {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-inline-size: 100%;
+  padding: 0.35rem 0.4rem 0.35rem 0.9rem;
+  border: 1px solid var(--afw-border);
+  border-radius: var(--afw-radius);
+}
+.pkg-install > code {
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--afw-text);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.pkg-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  font-size: 0.925rem;
+}
+
+.pkg-demo {
+  container-type: inline-size;
+  display: block;
+  margin-block: 1.5rem 2.5rem;
+  padding: 1.5rem;
+  border: 1px solid var(--afw-border);
+  border-radius: var(--afw-radius);
+}
+.pkg-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: 1rem;
+  max-inline-size: 26rem;
+}
+.pkg-form[data-wide],
+.pkg-flight .pkg-form,
+.pkg-split > .pkg-form {
+  max-inline-size: none;
+}
+.pkg-demo .pkg-hello {
+  font-size: 1.2rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pkg-demo .pkg-quiet {
+  color: var(--afw-text-muted);
+}
+.pkg-flags,
+.pkg-actions,
+.pkg-tag {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.pkg-tag {
+  flex-wrap: nowrap;
+}
+.pkg-split,
+.pkg-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.pkg-state.pkg-state {
+  max-block-size: 18rem;
+  margin: 0;
+  padding: 0.9rem 1rem;
+  overflow: auto;
+  border: 1px solid var(--afw-border);
+  border-radius: calc(var(--afw-radius) - 2px);
+  background: var(--afw-bg-surface);
+  color: var(--afw-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+@container (width >= 32rem) {
+  .pkg-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .pkg-split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+    align-items: start;
+  }
+}
+.pkg-flight {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+.pkg-flight-step {
+  min-block-size: 19rem;
+}
+.pkg-flight-foot {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--afw-border);
+}
+.pkg-fare {
+  margin-inline-start: auto;
+  font-weight: 600;
+}
+.pkg-receipt {
+  display: grid;
+  gap: 0.35rem;
+}
+.pkg-receipt dl {
+  margin: 0.75rem 0 0;
+}
+.pkg-receipt dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-block-size: 2.9rem;
+  border-block-start: 1px solid var(--afw-border);
+}
+.pkg-receipt dt {
+  color: var(--afw-text-muted);
+}
+.pkg-receipt dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: end;
+}
+.pkg-count {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.pkg-count > span {
+  min-inline-size: 1.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.pkg-flight .pkg-state {
+  margin-block-start: 0.75rem;
 }

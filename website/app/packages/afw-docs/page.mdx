@@ -3,17 +3,16 @@ title: afw-docs
 description: A documentation-site generator for AFW — themed shell, build-time nav, and MDX content.
 ---
 
+import PackageBar from "../../components/PackageBar.jsx";
 import { Callout } from "@opentf/afw-docs";
 
-# @opentf/afw-docs
+# afw-docs
 
 The documentation theme that powers this very site. It layers a themed shell —
 navbar, sidebar, table of contents, breadcrumbs, prev/next — over your MDX content,
 and generates the navigation tree from the file system at build time.
 
-```bash
-pnpm add @opentf/afw-docs
-```
+<PackageBar name="afw-docs" />
 
 <Callout type="info" title="A package, not a fork">
   Your docs site is an ordinary AFW app that imports afw-docs. The same compiler,
