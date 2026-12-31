@@ -3301,6 +3301,21 @@ try {
     check(tight[0] && roomy[0], "and stays with its button when that moves while it is open", [tight, roomy]);
     await js(`(() => { const nav = document.querySelector("#nav"); nav.querySelector(".afw-ui-navbar-sub").hidePopover(); nav.style.cssText = ""; })()`);
     await viewport(1100);
+    // Its arrow is the button's `::after`: a press shrinks both and leaves the arrow where it is.
+    {
+      const details = `[...document.querySelectorAll(".afw-ui-collapsible-trigger")].find((b) => b.textContent === "Details")`;
+      const look = () => js(`(() => { const b = ${details}, a = getComputedStyle(b, "::after"), r = b.getBoundingClientRect(); return { width: b.offsetWidth, arrow: [a.position, a.width, a.borderRightWidth].join(" "), x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+      await js(`${details}.scrollIntoView({ block: "center", behavior: "instant" })`);
+      const before = await look();
+      const at = { x: before.x, y: before.y, button: "left", clickCount: 1 };
+      await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", ...at });
+      const held = await look();
+      const pressed = await js(`${details}.matches(":active")`);
+      await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...at });
+      check(pressed && held.width === before.width && held.arrow === before.arrow, "a pressed collapsible keeps its arrow and its width", { before, held, pressed });
+      await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", ...at });
+      await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...at });
+    }
     const fold = `document.querySelector("#fold .afw-ui-collapsible-content")`;
     check((await js(`${fold}.offsetHeight`)) === 0, "a closed collapsible takes no room", await js(`${fold}.offsetHeight`));
     const heights = await js(`(async () => { const c = ${fold}; const seen = []; document.querySelector("#fold button").click(); for (let i = 0; i < 24; i++) { await new Promise(requestAnimationFrame); seen.push(c.offsetHeight); } return seen; })()`);

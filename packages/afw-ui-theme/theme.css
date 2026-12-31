@@ -6389,8 +6389,9 @@
       scale: 0.95;
       transition-duration: 0s;
     }
-    /* The size it had, to press on: released on an edge that moved away, a press is no click. */
-    :is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger, .afw-ui-dialog-close, .afw-ui-popover-close, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-clock-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-chip-remove, .afw-ui-tag-remove):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [style*="anchor-name"])::after {
+    /* The size it had, to press on: released on an edge that moved away, a press is no click.
+       Not `::after`: that is the arrow of a Collapsible's button. */
+    :is(.afw-ui-button, .afw-ui-dialog-trigger, .afw-ui-popover-trigger, .afw-ui-menu-trigger, .afw-ui-dialog-close, .afw-ui-popover-close, .afw-ui-dialog-x, .afw-ui-toast-close, .afw-ui-alert-close, .afw-ui-password-toggle, .afw-ui-date-button, .afw-ui-clock-button, .afw-ui-calendar-turn, .afw-ui-upload-remove, .afw-ui-shell-menu-button, .afw-ui-chip-remove, .afw-ui-tag-remove):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [style*="anchor-name"])::before {
       content: "";
       position: absolute;
       inset: calc((1 - 1 / var(--afw-ui-press)) * 50% - 1px);
