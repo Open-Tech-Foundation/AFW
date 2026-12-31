@@ -5,6 +5,7 @@ description: Pick one option from a list.
 
 import Demo from "../../../components/ui/Demo.jsx";
 import BasicDemo, { source as basicSource } from "./basic.demo.jsx";
+import CountryDemo, { source as countrySource } from "./country.demo.jsx";
 import GroupsDemo, { source as groupsSource } from "./groups.demo.jsx";
 import OptionsDemo, { source as optionsSource } from "./options.demo.jsx";
 import RtlDemo, { source as rtlSource } from "./rtl.demo.jsx";
@@ -26,6 +27,14 @@ Pass `options` in place of `<option>` elements, and a `placeholder` for no choic
 <Demo source={optionsSource} label="Select with options from data" align="form"><OptionsDemo /></Demo>
 
 - Where the browser can't draw icons and second lines, such as in Firefox, people see the names.
+
+## Country with its flag
+
+<Demo source={countrySource} label="Country select" align="form"><CountryDemo /></Demo>
+
+- An option's `icon` can be any picture. The chosen country keeps its flag in the closed field.
+- Draw the flags or take them from an icon set. Flag emoji have no color on Windows.
+- For a full list of countries, use a [Combobox](/ui/combobox), so people can type to find theirs.
 
 ## Right to left
 

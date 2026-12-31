@@ -6,11 +6,12 @@ const Icon = ({ d }) => (
 );
 
 export default function Rtl() {
+  let page = $state(1);
   return (
     <>
-      <IconButton label="السابق"><Icon d="M6 4l4 4-4 4" /></IconButton>
-      <IconButton label="التالي"><Icon d="M10 4 6 8l4 4" /></IconButton>
-      <IconButton label="إضافة" variant="filled"><Icon d="M8 3v10M3 8h10" /></IconButton>
+      <IconButton label="السابق" disabled={page === 1} onclick={() => { page -= 1; }}><Icon d="M6 4l4 4-4 4" /></IconButton>
+      <span>صفحة {page}</span>
+      <IconButton label="التالي" onclick={() => { page += 1; }}><Icon d="M10 4 6 8l4 4" /></IconButton>
     </>
   );
 }

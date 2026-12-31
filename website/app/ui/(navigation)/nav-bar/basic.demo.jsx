@@ -19,7 +19,7 @@ export default function Basic() {
         <NavBarLink href="/ui/nav-bar">Navigation bar</NavBarLink>
         <NavBarLink href="/ui/icons">Icons</NavBarLink>
       </NavBarLinks>
-      <NavBarActions><Button size="sm" variant="filled">Sign up</Button></NavBarActions>
+      <NavBarActions><Button size="sm" variant="filled" href="/ui/installation">Sign up</Button></NavBarActions>
     </NavBar>
   );
 }

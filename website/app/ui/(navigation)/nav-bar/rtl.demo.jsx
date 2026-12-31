@@ -19,7 +19,7 @@ export default function Rtl() {
         <NavBarLink href="/ui/nav-bar">شريط التنقل</NavBarLink>
         <NavBarLink href="/ui/icons">الأيقونات</NavBarLink>
       </NavBarLinks>
-      <NavBarActions><Button size="sm" variant="filled">إنشاء حساب</Button></NavBarActions>
+      <NavBarActions><Button size="sm" variant="filled" href="/ui/installation">إنشاء حساب</Button></NavBarActions>
     </NavBar>
   );
 }

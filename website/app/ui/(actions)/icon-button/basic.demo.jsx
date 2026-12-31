@@ -9,10 +9,12 @@ function Icon({ d }) {
 }
 
 export default function Basic() {
+  let count = $state(2);
   return (
     <>
-      <IconButton label="Add"><Icon d="M8 3v10M3 8h10" /></IconButton>
-      <IconButton label="Close" variant="ghost"><Icon d="M4 4l8 8M12 4l-8 8" /></IconButton>
+      <span>Guests: {count}</span>
+      <IconButton label="Add a guest" onclick={() => { count += 1; }}><Icon d="M8 3v10M3 8h10" /></IconButton>
+      <IconButton label="Remove all" variant="ghost" disabled={count === 0} onclick={() => { count = 0; }}><Icon d="M4 4l8 8M12 4l-8 8" /></IconButton>
     </>
   );
 }

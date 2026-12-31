@@ -13,7 +13,7 @@ export default function ResourceDemo() {
     (id, { signal }) => {
       const fail = failNext;
       failNext = false;
-      requests++;
+      queueMicrotask(() => requests++); // after the page has taken over the server's HTML
       return fakeRequest(() => person(id), { fail, signal });
     },
   );
