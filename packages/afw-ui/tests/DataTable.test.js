@@ -142,6 +142,25 @@ describe("DataTable", () => {
     expect(container.querySelectorAll("tbody tr:first-child > *").length).toBe(4); // with the checkbox
   });
 
+  test("hiding a column keeps the other columns' own cells, without a warning about keys", async () => {
+    const warn = console.warn;
+    const warned = [];
+    console.warn = (...args) => warned.push(args.join(" "));
+    try {
+      const { container } = render(Bar, { log: () => {} });
+      await tick();
+      const row = container.querySelector("tbody tr");
+      const before = [...row.children]; // the checkbox, Name, Date, Id
+      container.querySelector(".afw-ui-popover input").click(); // Date
+      await tick();
+      expect([...row.children].map((c) => before.indexOf(c))).toEqual([0, 1, 3]);
+      expect(row.children[1].tagName).toBe("TH");
+      expect(warned.filter((w) => w.includes("without `key`"))).toEqual([]);
+    } finally {
+      console.warn = warn;
+    }
+  });
+
   test("an error takes the rows' place; retrying shows placeholders, then the rows", async () => {
     const view = render(Broken);
     await tick();
