@@ -195,28 +195,34 @@ try {
   await until('window.__hmrDocumentToken!=='+JSON.stringify(token2));
   await until('document.getElementById("counter")?.textContent==="Component C: 0"');
   assert(true,'incompatible state declaration reloads');
-  const shapeToken=await evaluate('window.__hmrDocumentToken');
-  await write(project+'/Counter.jsx','export const helper = 1;\n'+(await file(project+'/Counter.jsx').text()));
-  await until('window.__hmrDocumentToken!=='+JSON.stringify(shapeToken));
-  await until('document.getElementById("counter")?.textContent==="Component C: 0"');
-  assert(true,'introducing a helper export reloads');
-  // With the helper unchanged, editing the component alone refreshes it in place.
+  // A module whose exports change hands the update to its importers. The page takes it in
+  // place (esdev 0.34; older ones reloaded), and the component keeps its state.
   const mixedToken=await evaluate('window.__hmrDocumentToken');
+  const inPlace=async label=>assert(await evaluate('window.__hmrDocumentToken')===mixedToken&&await evaluate('document.querySelectorAll(".afw-counter").length')===1,label);
   await evaluate('document.getElementById("counter").click()');
   await until('document.getElementById("counter")?.textContent==="Component C: 1"');
+  await write(project+'/Counter.jsx','export const helper = 1;\n'+(await file(project+'/Counter.jsx').text()));
+  const beforeHelper=await file(project+'/app/page.jsx').text();
+  await write(project+'/app/page.jsx',beforeHelper.replace('import Counter from','import Counter, { helper } from').replace('<h1>Page E</h1>','<h1>Page E</h1><i id="helper">{helper}</i>'));
+  await until('document.getElementById("helper")?.textContent==="1"');
+  await until('document.getElementById("counter")?.textContent==="Component C: 1"');
+  await inPlace('introducing a helper export, and using it, refreshes in place');
   await write(project+'/Counter.jsx',(await file(project+'/Counter.jsx').text()).replace('Component C','Component M'));
   await until('document.getElementById("counter")?.textContent==="Component M: 1"');
-  assert(await evaluate('window.__hmrDocumentToken')===mixedToken,'component edit in a module with a helper export refreshes in place');
+  await inPlace('so does a component edit in a module with a helper export');
   await write(project+'/Counter.jsx',(await file(project+'/Counter.jsx').text()).replace('Component M','Component C'));
   await until('document.getElementById("counter")?.textContent==="Component C: 1"');
-  assert(await evaluate('window.__hmrDocumentToken')===mixedToken,'and keeps its state');
-  // Changing the helper reaches its importers, so that reloads.
-  await write(project+'/Counter.jsx',(await file(project+'/Counter.jsx').text()).replace('export const helper = 1;','export const helper = 2;'));
-  await until('window.__hmrDocumentToken!=='+JSON.stringify(mixedToken));
-  await until('document.getElementById("counter")?.textContent==="Component C: 0"');
-  assert(true,'changing a helper export reloads');
+  // Twice: the second update must reach the importer that took the first.
+  for (const value of [2,3]) {
+    await write(project+'/Counter.jsx',(await file(project+'/Counter.jsx').text()).replace(/helper = \d;/,'helper = '+value+';'));
+    await until('document.getElementById("helper")?.textContent==="'+value+'"');
+    await until('document.getElementById("counter")?.textContent==="Component C: 1"');
+    await inPlace('a changed helper export reaches the page that uses it: '+value);
+  }
+  await write(project+'/app/page.jsx',(await file(project+'/app/page.jsx').text()).replace('import Counter, { helper } from','import Counter from').replace('<i id="helper">{helper}</i>',''));
+  await until('!document.getElementById("helper")');
   const helperToken=await evaluate('window.__hmrDocumentToken');
-  const withProps=(await file(project+'/Counter.jsx').text()).replace('export const helper = 2;\n','').replace('function Counter()','function Counter({label = "Label"})').replace('<Badge/>','<Badge/><span id="prop">{label}</span>');
+  const withProps=(await file(project+'/Counter.jsx').text()).replace('export const helper = 3;\n','').replace('function Counter()','function Counter({label = "Label"})').replace('<Badge/>','<Badge/><span id="prop">{label}</span>');
   await write(project+'/Counter.jsx',withProps);
   await until('window.__hmrDocumentToken!=='+JSON.stringify(helperToken));
   await until('document.getElementById("prop")?.textContent==="Label"');
