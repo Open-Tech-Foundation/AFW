@@ -5,14 +5,16 @@ const Icon = ({ d }) => (
 );
 
 export default function Rtl() {
+  let saved = $state(0);
   return (
     <>
-      <Button variant="filled">
+      <Button variant="filled" onclick={() => saved++}>
         حفظ التغييرات
         <Icon d="M13 8H3M7 4 3 8l4 4" />
       </Button>
-      <Button>إلغاء</Button>
+      <Button onclick={() => (saved = 0)}>إلغاء</Button>
       <Button variant="ghost" loading>جارٍ الإرسال</Button>
+      <span>عمليات الحفظ: {saved}</span>
     </>
   );
 }

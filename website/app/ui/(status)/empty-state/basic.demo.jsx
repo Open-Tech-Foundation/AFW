@@ -1,7 +1,14 @@
-import { Button, EmptyState } from "@opentf/afw-ui";
+import { Button, EmptyState, IconButton, List, ListItem } from "@opentf/afw-ui";
 
 export default function Basic() {
-  return (
+  let invoices = $state([]);
+  return invoices.length ? (
+    <List label="Invoices" variant="outlined">
+      {invoices.map((n) => (
+        <ListItem key={n} title={`Invoice ${n}`} description="Draft" actions={<IconButton size="sm" variant="ghost" label={`Delete invoice ${n}`} onclick={() => { invoices = invoices.filter((x) => x !== n); }}>×</IconButton>} />
+      ))}
+    </List>
+  ) : (
     <EmptyState
       title="No invoices yet"
       description="Invoices you send to customers show up here."
@@ -11,7 +18,7 @@ export default function Basic() {
         </svg>
       }
     >
-      <Button variant="filled">Create invoice</Button>
+      <Button variant="filled" onclick={() => { invoices = [1042]; }}>Create invoice</Button>
     </EmptyState>
   );
 }

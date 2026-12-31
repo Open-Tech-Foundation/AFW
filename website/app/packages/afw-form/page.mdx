@@ -3,30 +3,25 @@ title: afw-form
 description: A reactive, path-based form engine for AFW — signal-bound fields, nested state, and pluggable validation.
 ---
 
+import PackageBar from "../../components/PackageBar.jsx";
 import { Callout } from "@opentf/afw-docs";
 import FlightDemo from "./FlightDemo.jsx";
 import LoginMini from "./LoginMini.jsx";
 import ReactiveMini from "./ReactiveMini.jsx";
 import StatusMini from "./StatusMini.jsx";
 
-# @opentf/afw-form
+# afw-form
 
-A high-performance form engine built on AFW's signals. Fields bind directly to
-state, updates affect the bindings that read changed fields, and deeply nested values are addressed by
-path string.
+Forms for AFW. Each field binds straight to the form's state, an update touches only what shows
+that field, and nested values have a path such as `travelers.0.firstName`.
 
-A full multi-step booking flow on one shared form — tap through it and watch the live
-state on the right:
+<PackageBar name="afw-form" />
+
+A booking in five steps, all on one form. Fill it in and watch the state below:
 
 <FlightDemo />
 
-## Installation
-
-Install the package from npm with your preferred package manager:
-
-```bash
-pnpm add @opentf/afw-form
-```
+## TypeScript
 
 - The package ships TypeScript declarations.
 - `createForm<T>()` types `form.values`, `reset()` and the `handleSubmit` callback from

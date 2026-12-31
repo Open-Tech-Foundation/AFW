@@ -3,26 +3,23 @@ title: afw-i18n
 description: Internationalization for AFW — URL-prefix locale routing, ICU messages, and locale-aware Intl formatters, all reactive.
 ---
 
+import PackageBar from "../../components/PackageBar.jsx";
 import { Callout } from "@opentf/afw-docs";
 import LocaleDemo from "./LocaleDemo.jsx";
 
-# @opentf/afw-i18n
+# afw-i18n
 
 Internationalization for AFW. It pairs **URL path-prefix locale routing** (built
 into the core router) with a small message layer: a reactive `t()` backed by full
 **ICU MessageFormat**, and locale-aware **`Intl` formatters**. Translations bind like
 any signal — switching locale re-renders only the affected text, fine-grained.
 
-Tap a language — greeting, item list, plurals, currency, dates, and relative time all
-follow the active locale (Arabic flips the card to right-to-left):
+<PackageBar name="afw-i18n" />
+
+Choose a language. The text, plurals, price and dates follow it, and Arabic turns the card
+right to left:
 
 <LocaleDemo />
-
-## Installation
-
-```bash
-pnpm add @opentf/afw-i18n
-```
 
 `@opentf/afw-i18n` is an opt-in companion to `@opentf/afw` (a peer dependency) — apps
 that don't need i18n ship none of it.

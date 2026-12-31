@@ -6,16 +6,17 @@ const PEOPLE = [
 ];
 
 export default function Rtl() {
+  let people = $state(PEOPLE);
   return (
     <List label="الأعضاء" variant="outlined">
-      {PEOPLE.map((p) => (
+      {people.map((p) => (
         <ListItem
           key={p.name}
           icon={<Avatar name={p.name} size="sm" />}
           title={p.name}
           description={p.role}
           meta={p.seen}
-          actions={<IconButton size="sm" variant="ghost" label={`إزالة ${p.name}`}>×</IconButton>}
+          actions={<IconButton size="sm" variant="ghost" label={`إزالة ${p.name}`} onclick={() => { people = people.filter((x) => x !== p); }}>×</IconButton>}
         />
       ))}
     </List>

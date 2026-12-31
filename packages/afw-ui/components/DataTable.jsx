@@ -486,13 +486,12 @@ export function DataTable({
                 <Checkbox aria-label={text.selectRow(valueOf(cols[0], row))} checked={chosen.has(keyOf(row))} onCheckedChange={(on) => select([keyOf(row)], on)} />
               </td>
             ) : null}
-            {(isGap(row) ? [] : cols).map((column, i) =>
-              i === 0 ? (
-                <th key={column.key} class={classes?.cell} scope="row" data-align={alignOf(column)} data-type={column.type}>{column.cell ? column.cell(row) : valueOf(column, row)}</th>
-              ) : (
-                <td key={column.key} class={classes?.cell} data-align={alignOf(column)} data-type={column.type}>{column.cell ? column.cell(row) : valueOf(column, row)}</td>
-              ),
+            {isGap(row) || !cols.length ? null : (
+              <th class={classes?.cell} scope="row" data-align={alignOf(cols[0])} data-type={cols[0].type}>{cols[0].cell ? cols[0].cell(row) : valueOf(cols[0], row)}</th>
             )}
+            {(isGap(row) ? [] : cols.slice(1)).map((column) => (
+              <td key={column.key} class={classes?.cell} data-align={alignOf(column)} data-type={column.type}>{column.cell ? column.cell(row) : valueOf(column, row)}</td>
+            ))}
           </tr>
         ))}
         {blanks.map((i) => (
